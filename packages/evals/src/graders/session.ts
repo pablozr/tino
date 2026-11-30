@@ -10,7 +10,7 @@ export const sessionGraders = [
     name: "draft-proposed-once",
     params: {},
     check: (obs) => {
-      const accepted = calledTools(obs).filter((call) => call.name === "propose_today_session" && call.ok).length;
+      const accepted = calledTools(obs).filter((call) => call.name === "propose_session" && call.ok).length;
       return { pass: accepted === 1 && obs.draft !== null, detail: `${accepted} propostas aceitas, rascunho ${obs.draft ? "capturado" : "ausente"}` };
     },
   }),

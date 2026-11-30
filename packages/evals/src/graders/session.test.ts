@@ -25,7 +25,7 @@ function materialized(minutes: number[]): TodaySession {
 }
 
 function proposals(...oks: boolean[]) {
-  const toolCalls = oks.map((ok) => ({ name: "mcp__tino__propose_today_session", ok, errorCode: ok ? null : "invalid_input", durationMs: 1 }));
+  const toolCalls = oks.map((ok) => ({ name: "mcp__tino__propose_session", ok, errorCode: ok ? null : "invalid_input", durationMs: 1 }));
   return [sampleRun({ kind: "session", toolCalls })];
 }
 

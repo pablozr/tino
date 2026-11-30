@@ -19,7 +19,7 @@ const ALLOWED_TOOLS = new Set([
   "author_lesson",
   "write_profile",
   "write_plan",
-  "propose_today_session",
+  "propose_session",
   "WebSearch",
   "WebFetch",
 ]);
