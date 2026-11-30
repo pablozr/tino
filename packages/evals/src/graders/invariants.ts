@@ -1,3 +1,4 @@
+import { TOOL_SETS, WEB_TOOLS } from "@tino/agent";
 import { z } from "zod";
 import {
   parseCourseMarkdown,
@@ -11,18 +12,7 @@ import type { EvalObservation, Result } from "@tino/core";
 import { calledTools } from "./called-tools.ts";
 import { defineGrader } from "./define-grader.ts";
 
-const ALLOWED_TOOLS = new Set([
-  "read_study_state",
-  "read_lesson",
-  "search_vault",
-  "author_course",
-  "author_lesson",
-  "write_profile",
-  "write_plan",
-  "propose_session",
-  "WebSearch",
-  "WebFetch",
-]);
+const ALLOWED_TOOLS = new Set<string>([...Object.values(TOOL_SETS).flatMap((set) => set.map((t) => t.name)), ...WEB_TOOLS]);
 
 /** Relê um arquivo escrito pelo agente com o parser do core. Devolve a mensagem de erro, ou null se válido. */
 function parseWritten(path: string, content: string): string | null {

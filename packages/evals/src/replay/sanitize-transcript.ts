@@ -1,7 +1,8 @@
+import { TOOL_PREFIX, WEB_TOOLS } from "@tino/agent";
 import { z } from "zod";
 
 const text = z.string();
-const toolName = (name: string) => name.startsWith("mcp__tino__") || name === "WebSearch" || name === "WebFetch";
+const toolName = (name: string) => name.startsWith(TOOL_PREFIX) || (WEB_TOOLS as readonly string[]).includes(name);
 
 // Lista branca por tipo de mensagem: o que o zod não nomeia é descartado (session_id, uuid, cwd, plugins, mcp_servers...).
 const initSchema = z.object({

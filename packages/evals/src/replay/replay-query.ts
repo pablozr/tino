@@ -1,8 +1,8 @@
+import { TOOL_PREFIX } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
 import type { parseTranscript } from "./transcript.ts";
 
 type Message = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
-const PREFIX = "mcp__tino__";
 
 /**
  * `queryFn` que reproduz uma transcrição gravada, sem chamar o modelo. Cada `tool_use` de ferramenta do Tino
@@ -22,8 +22,8 @@ export function createReplayQueryFn(transcript: Pick<ReturnType<typeof parseTran
         const content = (message["message"] as { content?: unknown } | undefined)?.content;
         if (message["type"] !== "assistant" || !Array.isArray(content)) continue;
         for (const block of content as { type?: string; name?: string; input?: unknown }[]) {
-          if (block.type !== "tool_use" || !block.name?.startsWith(PREFIX)) continue;
-          const name = block.name.slice(PREFIX.length);
+          if (block.type !== "tool_use" || !block.name?.startsWith(TOOL_PREFIX)) continue;
+          const name = block.name.slice(TOOL_PREFIX.length);
           const outcome = await tools.call(name, block.input);
           const before = recorded.find((line) => line.name === name);
           if (before) recorded.splice(recorded.indexOf(before), 1);

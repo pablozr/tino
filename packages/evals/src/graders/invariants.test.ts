@@ -35,7 +35,7 @@ describe("invariantes", () => {
 
   it("tools-within-allowlist", () => {
     const calls = (names: string[]) => sampleObservation({ runs: [sampleRun({ toolCalls: names.map((name) => ({ name, ok: true, errorCode: null, durationMs: 1 })) })] });
-    expect(run("tools-within-allowlist", calls(["mcp__tino__read_study_state", "WebSearch"])).pass).toBe(true);
+    expect(run("tools-within-allowlist", calls(["mcp__tino__read_study_state", "WebSearch", "WebFetch"])).pass).toBe(true);
     expect(run("tools-within-allowlist", calls(["Bash"])).pass).toBe(false);
   });
 
