@@ -1,0 +1,36 @@
+import type { ConversationEntry } from "../conversation/conversation.types.ts";
+import type { Course, CourseSummary } from "../course/course.types.ts";
+import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
+import type { Plan, Profile } from "../profile/profile.types.ts";
+import type { Progress } from "../progress/progress.types.ts";
+import type { Result } from "../shared/result.types.ts";
+import type { TodaySession } from "../session/session.types.ts";
+
+export type VaultTopic = "today" | "sessions" | "courses" | "progress" | "profile" | "plan" | "conversation";
+
+export type VaultIssue = { path: string; message: string };
+
+export interface VaultPort {
+  /** Arquivo inválido: renomeia para hoje.invalid-<ts>.json e registra uma issue. */
+  readToday(): Promise<TodaySession | null>;
+  writeToday(s: TodaySession): Promise<void>;
+  /** Move hoje.json para sessoes/<date>.json. */
+  archiveToday(): Promise<void>;
+  listSessions(sinceDate: string): Promise<TodaySession[]>;
+  listCourses(): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }>;
+  readCourse(id: string): Promise<Result<Course>>;
+  readLesson(ref: LessonRef): Promise<Result<Lesson>>;
+  writeCourse(c: Course): Promise<void>;
+  writeLesson(courseId: string, l: Lesson): Promise<void>;
+  readProgress(): Promise<Progress>;
+  writeProgress(p: Progress): Promise<void>;
+  readProfile(): Promise<Profile | null>;
+  writeProfile(p: Profile): Promise<void>;
+  readPlan(): Promise<Plan | null>;
+  writePlan(p: Plan): Promise<void>;
+  readConversation(date: string): Promise<ConversationEntry[]>;
+  appendConversation(date: string, e: ConversationEntry): Promise<void>;
+  lessonFilePath(ref: LessonRef): string;
+  issues(): VaultIssue[];
+  watch(listener: (topics: VaultTopic[]) => void): () => void;
+}

@@ -1,0 +1,59 @@
+import type { CourseSummary } from "../course/course.types.ts";
+import type { LessonRef } from "../lesson/lesson.types.ts";
+import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import type { Plan } from "../profile/profile.types.ts";
+import type { TodaySession } from "../session/session.types.ts";
+import { daysBetween, lastNDates, toLocalDate } from "../shared/date.rules.ts";
+import type { Progress } from "./progress.types.ts";
+
+export function emptyProgress(): Progress {
+  return { version: 1, lessons: {} };
+}
+
+export function markLessonDone(p: Progress, ref: LessonRef, at: string): Progress {
+  const key = lessonRefKey(ref);
+  if (p.lessons[key]) return p;
+  return { ...p, lessons: { ...p.lessons, [key]: { completedAt: at } } };
+}
+
+export function courseProgress(summary: CourseSummary, p: Progress): { done: number; total: number } {
+  const done = summary.lessons.filter((l) => p.lessons[`${summary.id}/${l.id}`] !== undefined).length;
+  return { done, total: summary.total };
+}
+
+/** Uma entrada por dia, da mais antiga para hoje: verdadeiro se algum item ficou `done` naquele dia. */
+export function sessionDays(sessions: TodaySession[], today: string, n = 14): boolean[] {
+  const studied = new Set(sessions.filter((s) => s.items.some((i) => i.status === "done")).map((s) => s.date));
+  return lastNDates(today, n).map((date) => studied.has(date));
+}
+
+export function streakNote(days: boolean[]): string | null {
+  if (!days.includes(true)) return null;
+  const before = days.slice(0, -1);
+  let trailing = 0;
+  while (trailing < before.length && before[before.length - 1 - trailing] === false) trailing++;
+  if (trailing >= 3 && days[days.length - 1] === false) return `Você está há ${trailing} dias sem sessão.`;
+
+  let longest = 0;
+  let run = 0;
+  for (const studied of before) {
+    run = studied ? 0 : run + 1;
+    longest = Math.max(longest, run);
+  }
+  return longest >= 3 ? `Você faltou ${longest} dias seguidos nos últimos 14 dias.` : null;
+}
+
+export function planWeek(plan: Plan, today: string): { week: number; total: number } | null {
+  if (!plan.startedOn || !plan.weeks) return null;
+  const week = Math.floor(daysBetween(plan.startedOn, today) / 7) + 1;
+  return { week: Math.min(Math.max(week, 1), plan.weeks), total: plan.weeks };
+}
+
+export function courseIdleDays(courseId: string, p: Progress, today: string): number | null {
+  const prefix = `${courseId}/`;
+  let latest: string | null = null;
+  for (const [key, entry] of Object.entries(p.lessons)) {
+    if (key.startsWith(prefix) && (latest === null || entry.completedAt > latest)) latest = entry.completedAt;
+  }
+  return latest === null ? null : daysBetween(toLocalDate(new Date(latest)), today);
+}

@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { sampleSummary } from "../course/course.test-data.ts";
+import type { Plan } from "../profile/profile.types.ts";
+import { buildFallbackSession } from "../session/session.rules.ts";
+import type { TodaySession } from "../session/session.types.ts";
+import { courseIdleDays, courseProgress, emptyProgress, markLessonDone, planWeek, sessionDays, streakNote } from "./progress.rules.ts";
+import { progressSchema } from "./progress.schema.ts";
+
+const ref = { courseId: "alfa", lessonId: "01-a" };
+
+describe("markLessonDone", () => {
+  it("é idempotente e mantém a primeira data", () => {
+    const first = markLessonDone(emptyProgress(), ref, "2026-11-20T10:00:00.000Z");
+    const again = markLessonDone(first, ref, "2026-11-25T10:00:00.000Z");
+    expect(again).toBe(first);
+    expect(again.lessons["alfa/01-a"]?.completedAt).toBe("2026-11-20T10:00:00.000Z");
+    expect(progressSchema.safeParse(first).success).toBe(true);
+  });
+
+  it("não altera o objeto original", () => {
+    const base = emptyProgress();
+    markLessonDone(base, ref, "2026-11-20T10:00:00.000Z");
+    expect(base.lessons).toEqual({});
+  });
+});
+
+describe("courseProgress e courseIdleDays", () => {
+  const summary = sampleSummary("alfa", ["01-a", "02-b"], ["03-c"]);
+  const p = markLessonDone(emptyProgress(), ref, new Date(2026, 10, 20, 12).toISOString());
+
+  it("conta concluídas sobre o total do curso", () => {
+    expect(courseProgress(summary, p)).toEqual({ done: 1, total: 3 });
+  });
+
+  it("conta dias parado, ou null sem atividade", () => {
+    expect(courseIdleDays("alfa", p, "2026-11-30")).toBe(10);
+    expect(courseIdleDays("beta", p, "2026-11-30")).toBeNull();
+  });
+});
+
+describe("sessionDays e streakNote", () => {
+  const today = "2026-11-30";
+  const sessionOn = (date: string, done: boolean): TodaySession => {
+    const s = buildFallbackSession({
+      date,
+      nextLesson: { ref, meta: sampleSummary("alfa", ["01-a"]).lessons[0]!, courseTitle: "Alfa" },
+      recall: null,
+      reason: null,
+    });
+    return done ? { ...s, items: s.items.map((i) => ({ ...i, status: "done" as const })) } : s;
+  };
+
+  it("marca só os dias com item concluído, da mais antiga para hoje", () => {
+    const days = sessionDays([sessionOn("2026-11-30", true), sessionOn("2026-11-29", false), sessionOn("2026-11-17", true)], today);
+    expect(days).toHaveLength(14);
+    expect(days[13]).toBe(true);
+    expect(days[12]).toBe(false);
+    expect(days[0]).toBe(true);
+    expect(days.filter(Boolean)).toHaveLength(2);
+  });
+
+  const week = (pattern: string): boolean[] => [...pattern].map((c) => c === "x");
+
+  it("avisa quando os 3 ou mais dias antes de hoje estão vazios", () => {
+    expect(streakNote(week("xxxxxxxxx....."))).toBe("Você está há 4 dias sem sessão.");
+  });
+
+  it("avisa de buraco de 3 ou mais dias dentro da janela", () => {
+    expect(streakNote(week("xx....xxxxxxxxx"))).toBe("Você faltou 4 dias seguidos nos últimos 14 dias.");
+    expect(streakNote(week("xxx...xxxxxxxxx"))).toBe("Você faltou 3 dias seguidos nos últimos 14 dias.");
+  });
+
+  it("devolve null sem buraco, com buraco curto ou sem histórico", () => {
+    expect(streakNote(week("xxxxxxxxxxxxxx"))).toBeNull();
+    expect(streakNote(week("xxxx..xxxxxxxx"))).toBeNull();
+    expect(streakNote(week("xxxxxxxxxxxx.."))).toBeNull();
+    expect(streakNote(week(".............."))).toBeNull();
+  });
+});
+
+describe("planWeek", () => {
+  const plan = (extra: Partial<Plan>): Plan => ({ dailyMinutes: 25, body: "", ...extra });
+
+  it("calcula a semana a partir de startedOn e limita ao total", () => {
+    expect(planWeek(plan({ startedOn: "2026-11-23", weeks: 8 }), "2026-11-23")).toEqual({ week: 1, total: 8 });
+    expect(planWeek(plan({ startedOn: "2026-11-23", weeks: 8 }), "2026-11-30")).toEqual({ week: 2, total: 8 });
+    expect(planWeek(plan({ startedOn: "2026-01-01", weeks: 8 }), "2026-11-30")).toEqual({ week: 8, total: 8 });
+    expect(planWeek(plan({ startedOn: "2026-12-10", weeks: 8 }), "2026-11-30")).toEqual({ week: 1, total: 8 });
+  });
+
+  it("devolve null sem startedOn ou weeks", () => {
+    expect(planWeek(plan({ weeks: 8 }), "2026-11-30")).toBeNull();
+    expect(planWeek(plan({ startedOn: "2026-11-23" }), "2026-11-30")).toBeNull();
+  });
+});
