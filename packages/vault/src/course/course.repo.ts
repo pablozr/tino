@@ -17,7 +17,7 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
 export function createCourseRepo(root: string, book: IssueBook) {
   // Cada escrita invalida as leituras em andamento: elas só mexem no book se nenhuma escrita aconteceu desde que começaram.
   let writeEpoch = 0;
-  const parseCache = new Map<string, { mtimeMs: number; size: number; result: Result<Course> | Result<Lesson> }>();
+  const parseCache = new Map<string, { mtimeMs: number; size: number; result: Result<Course | Lesson> }>();
 
   /** Lê e parseia um arquivo, reaproveitando o resultado enquanto mtime e tamanho não mudam. `null` = arquivo ausente. */
   async function parseFile<T extends Course | Lesson>(file: string, parse: (text: string) => Result<T>): Promise<Result<T> | null> {
