@@ -42,6 +42,7 @@ export async function generateSession(
       cwd: deps.cwd,
       toolServer: createToolServer("session", ctx),
       toolNames: TOOL_SETS.session.map((t) => t.name),
+      web: false,
       maxTurns: limits.session.maxTurns,
       maxBudgetUsd: limits.session.maxBudgetUsd,
     }),

@@ -3,29 +3,34 @@ import type { ModelName } from "@tino/core";
 import { modelOption } from "./models.config.ts";
 
 const TOOL_SERVER_NAME = "tino";
+/** Prefixo com que o SDK enxerga uma ferramenta do servidor in-process. */
+export const TOOL_PREFIX = `mcp__${TOOL_SERVER_NAME}__`;
+/** Únicas ferramentas nativas liberadas, e só no chat. */
+export const WEB_TOOLS = ["WebSearch", "WebFetch"] as const;
 
 // Sem ferramentas nativas, sem settings do usuário, sem sessão salva, e o que não está liberado é negado.
 const ISOLATED = { tools: [], settingSources: [], persistSession: false, permissionMode: "dontAsk" } satisfies Options;
 
-/** Chat e sessão: só as ferramentas do servidor `tino` listadas em `toolNames`. */
+/** Chat e sessão: as ferramentas do servidor `tino` listadas em `toolNames` e, com `web`, WebSearch e WebFetch. Nada mais é liberado. */
 export function buildToolOptions(input: {
   model: ModelName;
   env: Record<string, string>;
   cwd: string;
   toolServer: McpServerConfig;
   toolNames: string[];
+  web: boolean;
   maxTurns: number;
   maxBudgetUsd?: number;
   effort?: EffortLevel;
 }): Options {
   return {
     ...ISOLATED,
+    ...(input.web ? { tools: [...WEB_TOOLS] } : {}),
     ...modelOption(input.model),
     env: input.env,
     cwd: input.cwd,
     mcpServers: { [TOOL_SERVER_NAME]: input.toolServer },
-    // Nome com que o SDK enxerga uma ferramenta do servidor in-process.
-    allowedTools: input.toolNames.map((name) => `mcp__${TOOL_SERVER_NAME}__${name}`),
+    allowedTools: [...input.toolNames.map((name) => `${TOOL_PREFIX}${name}`), ...(input.web ? WEB_TOOLS : [])],
     maxTurns: input.maxTurns,
     ...(input.maxBudgetUsd !== undefined ? { maxBudgetUsd: input.maxBudgetUsd } : {}),
     ...(input.effort !== undefined ? { effort: input.effort } : {}),

@@ -11,8 +11,11 @@ export const assistantText = (text: string, error?: string) =>
 export const assistantToolUse = (name: string, input: unknown, id = "toolu_1") =>
   asSdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name: `mcp__tino__${name}`, input }] } });
 
-export const toolResultMessage = (id: string, text: string) =>
-  asSdk({ type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: text }] } });
+export const rawToolUse = (name: string, input: unknown, id = "toolu_1") =>
+  asSdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name, input }] } });
+
+export const toolResultMessage = (id: string, text: string, isError = false) =>
+  asSdk({ type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: text, ...(isError ? { is_error: true } : {}) }] } });
 
 export function resultMessage(opts: { subtype?: string; cost?: number; usage?: Partial<Record<"inputTokens" | "outputTokens" | "cacheReadInputTokens" | "cacheCreationInputTokens", number>>; structured?: unknown; errors?: string[]; denied?: string[]; numTurns?: number } = {}) {
   const subtype = opts.subtype ?? "success";

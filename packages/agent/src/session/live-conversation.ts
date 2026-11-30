@@ -70,6 +70,7 @@ export function createLiveConversation(deps: AgentDeps) {
         cwd: deps.cwd,
         toolServer: createToolServer(mode, ctx),
         toolNames: TOOL_SETS[mode].map((t) => t.name),
+        web: mode === "chat",
         maxTurns: deps.limits.chat.maxToolRounds + 1,
         effort: CHAT_EFFORT,
       }),

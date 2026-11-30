@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { runRecordSchema } from "@tino/core";
 import type { RunRecord, TutorErrorKind } from "@tino/core";
+import { WEB_TOOLS } from "../config/agent-options.ts";
 
 const USAGE_KEYS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"] as const;
 
@@ -23,6 +24,8 @@ export function createRunRecorder(opts: {
   const cumulative = opts.cumulative ?? newCumulative();
   const toolCalls: RunRecord["toolCalls"] = [];
   const deniedTools: string[] = [];
+  // As ferramentas web não passam por `onToolCall`: o recorder as acompanha pelas mensagens do SDK.
+  const webCalls = new Map<string, { name: string; startedAt: number }>();
   const usage = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
   let apiKeySource: string | null = null;
   let rounds = 0;
@@ -39,6 +42,20 @@ export function createRunRecorder(opts: {
     onMessage(message: SDKMessage) {
       if (message.type === "system" && message.subtype === "init") apiKeySource = message.apiKeySource;
       if (message.type === "assistant" && message.message.content.some((b) => b.type === "tool_use")) rounds += 1;
+      if (message.type === "assistant") {
+        for (const block of message.message.content) {
+          if (block.type === "tool_use" && (WEB_TOOLS as readonly string[]).includes(block.name)) webCalls.set(block.id, { name: block.name, startedAt: opts.now().getTime() });
+        }
+      }
+      if (message.type === "user" && Array.isArray(message.message.content)) {
+        for (const block of message.message.content) {
+          const call = block.type === "tool_result" ? webCalls.get(block.tool_use_id) : undefined;
+          if (block.type !== "tool_result" || !call) continue;
+          webCalls.delete(block.tool_use_id);
+          const failed = block.is_error === true;
+          toolCalls.push({ name: call.name, ok: !failed, errorCode: failed ? "tool_error" : null, durationMs: Math.max(0, opts.now().getTime() - call.startedAt) });
+        }
+      }
       if (message.type !== "result") return;
       numTurns = message.num_turns;
       resultSubtype = message.subtype;

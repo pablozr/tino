@@ -64,6 +64,8 @@ describe("createLiveConversation", () => {
     expect(runs.map((r) => r.kind)).toEqual(["chat-turn", "chat-turn"]);
     expect(runs[0]?.outcome).toBe("ok");
     expect(fake.calls[0]?.options.allowedTools).toContain("mcp__tino__author_lesson");
+    expect(fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
+    expect(fake.calls[0]?.options.allowedTools).toEqual(expect.arrayContaining(["WebSearch", "WebFetch"]));
     expect(fake.calls[0]?.options.model).toBe("claude-sonnet-5-5");
     expect(fake.calls[0]?.options.effort).toBe("medium");
   });
@@ -82,6 +84,8 @@ describe("createLiveConversation", () => {
     expect(fake.calls).toHaveLength(2);
     expect(fake.state.closed).toBe(1);
     expect(fake.calls[0]?.options.allowedTools).not.toContain("mcp__tino__author_lesson");
+    expect(fake.calls[0]?.options.tools).toEqual([]);
+    expect(fake.calls[0]?.options.allowedTools).not.toContain("WebFetch");
     expect(String(fake.calls[0]?.options.systemPrompt)).toContain("entrevista");
     expect(fake.calls.map((c) => c.options.effort)).toEqual(["medium", "medium"]);
   });

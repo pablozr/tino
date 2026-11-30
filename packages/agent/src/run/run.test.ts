@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mapSdkMessage } from "../stream/map-sdk-message.ts";
-import { assistantText, assistantToolUse, initMessage, resultMessage } from "../testing/sdk-messages.ts";
+import { assistantText, assistantToolUse, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
 import { consumeTurn } from "./consume-query.ts";
 import { createRunRecorder, newCumulative } from "./run-recorder.ts";
 import { startDeadline } from "./with-deadline.ts";
@@ -37,6 +37,22 @@ describe("createRunRecorder", () => {
       resultSubtype: "success",
     });
     expect(record.toolCalls).toHaveLength(1);
+  });
+
+  it("registra as chamadas web pelo resultado correspondente, com e sem erro", () => {
+    let ms = 0;
+    const recorder = createRunRecorder({ ...recorderOpts, now: () => new Date(ms) });
+    recorder.onMessage(rawToolUse("WebFetch", { url: "https://a.dev" }, "w1"));
+    ms = 40;
+    recorder.onMessage(toolResultMessage("w1", "404", true));
+    recorder.onMessage(rawToolUse("WebSearch", { query: "filas" }, "w2"));
+    ms = 100;
+    recorder.onMessage(toolResultMessage("w2", "ok"));
+    recorder.onMessage(toolResultMessage("desconhecido", "ignorado"));
+    expect(recorder.finish({ outcome: "ok", errorKind: null }).toolCalls).toEqual([
+      { name: "WebFetch", ok: false, errorCode: "tool_error", durationMs: 40 },
+      { name: "WebSearch", ok: true, errorCode: null, durationMs: 60 },
+    ]);
   });
 
   it("grava só a diferença quando a query é acumulada entre turnos", () => {
