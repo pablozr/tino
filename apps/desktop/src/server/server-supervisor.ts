@@ -1,0 +1,111 @@
+import { createWriteStream, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import type { Readable } from "node:stream";
+import { z } from "zod";
+
+export const SERVER_STATES = ["starting", "ready", "reused", "port-busy", "crashed", "stopped"] as const;
+
+const EXIT_PORT_BUSY = 3;
+const healthSchema = z.object({ app: z.literal("tino"), pid: z.number() });
+
+/** O que a casca usa de um `UtilityProcess`; o teste entrega um falso. */
+type ServerChild = {
+  pid: number | undefined;
+  stdout: Readable | null;
+  stderr: Readable | null;
+  postMessage(message: unknown): void;
+  kill(): boolean;
+  on(event: "exit", listener: (code: number) => void): unknown;
+};
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Sobe o servidor como processo filho, mantém o ping que o `parent-link` exige e conta como está. */
+export function createServerSupervisor(deps: {
+  fork: (entry: string, args: string[], options: { stdio: "pipe"; env: NodeJS.ProcessEnv; serviceName: string }) => ServerChild;
+  fetch: typeof fetch;
+  entry: string;
+  args: string[];
+  port: number;
+  logFile: string;
+  onState: (state: (typeof SERVER_STATES)[number]) => void;
+  pingMs?: number;
+  pollMs?: number;
+  readyTimeoutMs?: number;
+  stopTimeoutMs?: number;
+}) {
+  const { pingMs = 5000, pollMs = 300, readyTimeoutMs = 30_000, stopTimeoutMs = 3000 } = deps;
+  let run: { child: ServerChild; stopping: boolean; done: boolean; exited: Promise<void> } | null = null;
+  let state: (typeof SERVER_STATES)[number] = "stopped";
+
+  function setState(next: typeof state): void {
+    state = next;
+    deps.onState(next);
+  }
+
+  async function probe(): Promise<z.infer<typeof healthSchema> | null> {
+    try {
+      const response = await deps.fetch(`http://127.0.0.1:${deps.port}/health`);
+      const parsed = healthSchema.safeParse(await response.json());
+      return parsed.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function waitReady(current: NonNullable<typeof run>): Promise<void> {
+    const deadline = Date.now() + readyTimeoutMs;
+    while (run === current && state === "starting" && Date.now() < deadline) {
+      const health = await probe();
+      if (run === current && state === "starting" && health?.pid === current.child.pid) return setState("ready");
+      await sleep(pollMs);
+    }
+    if (run === current && state === "starting") {
+      current.stopping = true;
+      current.child.kill();
+      setState("crashed");
+    }
+  }
+
+  function start(): void {
+    if (run && state !== "crashed" && state !== "port-busy") return;
+    mkdirSync(dirname(deps.logFile), { recursive: true });
+    const log = createWriteStream(deps.logFile, { flags: "a" });
+    const child = deps.fork(deps.entry, [...deps.args, "--parent", "utility"], { stdio: "pipe", env: { ...process.env }, serviceName: "tino-server" });
+    child.stdout?.pipe(log, { end: false });
+    child.stderr?.pipe(log, { end: false });
+    const ping = setInterval(() => child.postMessage({ type: "ping" }), pingMs);
+    ping.unref();
+
+    const current: NonNullable<typeof run> = { child, stopping: false, done: false, exited: Promise.resolve() };
+    current.exited = new Promise<void>((resolve) => {
+      child.on("exit", async (code) => {
+        current.done = true;
+        clearInterval(ping);
+        log.end();
+        if (run === current && !current.stopping) {
+          if (code === EXIT_PORT_BUSY) setState((await probe()) ? "reused" : "port-busy");
+          else setState("crashed");
+        }
+        resolve();
+      });
+    });
+    run = current;
+    setState("starting");
+    void waitReady(current);
+  }
+
+  async function stop(): Promise<void> {
+    const current = run;
+    if (!current) return setState("stopped");
+    run = null;
+    if (!current.done) {
+      current.stopping = true;
+      current.child.postMessage({ type: "shutdown" });
+      await Promise.race([current.exited, sleep(stopTimeoutMs).then(() => current.child.kill())]);
+    }
+    setState("stopped");
+  }
+
+  return { start, stop, retry: start };
+}

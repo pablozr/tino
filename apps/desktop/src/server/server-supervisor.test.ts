@@ -1,0 +1,136 @@
+import { EventEmitter } from "node:events";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createServerSupervisor } from "./server-supervisor";
+
+function fakeChild(pid = 4242) {
+  const emitter = new EventEmitter();
+  const messages: unknown[] = [];
+  const child = {
+    pid,
+    stdout: new PassThrough(),
+    stderr: new PassThrough(),
+    postMessage: (message: unknown) => {
+      messages.push(message);
+    },
+    kill: vi.fn(() => {
+      emitter.emit("exit", 1);
+      return true;
+    }),
+    on: (event: "exit", listener: (code: number) => void) => emitter.on(event, listener),
+  };
+  return { child, messages, exit: (code: number) => emitter.emit("exit", code) };
+}
+
+function healthFetch(body: unknown | null) {
+  return vi.fn(async () => {
+    if (body === null) throw new Error("ECONNREFUSED");
+    return { json: async () => body } as Response;
+  }) as unknown as typeof fetch;
+}
+
+const waitFor = async (check: () => boolean) => {
+  for (let i = 0; i < 200 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(check()).toBe(true);
+};
+
+function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChild> }) {
+  const fake = options.child ?? fakeChild();
+  const states: string[] = [];
+  const fork = vi.fn(() => fake.child);
+  const logFile = join(mkdtempSync(join(tmpdir(), "tino-desktop-")), "logs", "server.log");
+  const supervisor = createServerSupervisor({
+    fork,
+    fetch: options.fetch,
+    entry: "main.ts",
+    args: ["--tutor", "fake"],
+    port: 47821,
+    logFile,
+    onState: (state) => states.push(state),
+    pingMs: 10,
+    pollMs: 5,
+    readyTimeoutMs: 100,
+    stopTimeoutMs: 30,
+  });
+  return { ...fake, fork, states, supervisor, logFile };
+}
+
+describe("createServerSupervisor", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("sobe o filho com --parent utility e fica pronto quando o /health é do filho", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }) });
+    t.supervisor.start();
+    await waitFor(() => t.states.includes("ready"));
+    expect(t.states).toEqual(["starting", "ready"]);
+    expect(t.fork).toHaveBeenCalledWith("main.ts", ["--tutor", "fake", "--parent", "utility"], expect.objectContaining({ stdio: "pipe" }));
+    await t.supervisor.stop();
+  });
+
+  it("manda ping enquanto roda e shutdown ao parar", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }) });
+    t.supervisor.start();
+    await waitFor(() => t.messages.length >= 2);
+    const stopped = t.supervisor.stop();
+    t.exit(0);
+    await stopped;
+    expect(t.messages[0]).toEqual({ type: "ping" });
+    expect(t.messages.at(-1)).toEqual({ type: "shutdown" });
+    expect(t.states.at(-1)).toBe("stopped");
+  });
+
+  it("mata o filho que não sai depois do shutdown", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }) });
+    t.supervisor.start();
+    await waitFor(() => t.states.includes("ready"));
+    await t.supervisor.stop();
+    expect(t.child.kill).toHaveBeenCalledOnce();
+  });
+
+  it("filho que sai com 3 e porta com outro Tino vira reused", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 999 }) });
+    t.supervisor.start();
+    t.exit(3);
+    await waitFor(() => t.states.includes("reused"));
+    await t.supervisor.stop();
+    expect(t.child.kill).not.toHaveBeenCalled();
+  });
+
+  it("filho que sai com 3 e porta com outra coisa vira port-busy", async () => {
+    const t = setup({ fetch: healthFetch(null) });
+    t.supervisor.start();
+    t.exit(3);
+    await waitFor(() => t.states.includes("port-busy"));
+  });
+
+  it("qualquer outra saída vira crashed e retry sobe de novo", async () => {
+    const t = setup({ fetch: healthFetch(null) });
+    t.supervisor.start();
+    t.exit(1);
+    await waitFor(() => t.states.includes("crashed"));
+    t.supervisor.retry();
+    expect(t.fork).toHaveBeenCalledTimes(2);
+  });
+
+  it("vira crashed e mata o filho que nunca responde", async () => {
+    const t = setup({ fetch: healthFetch(null) });
+    t.supervisor.start();
+    await waitFor(() => t.states.includes("crashed"));
+    expect(t.child.kill).toHaveBeenCalledOnce();
+  });
+
+  it("copia stdout e stderr do filho para o arquivo de log", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }) });
+    t.supervisor.start();
+    t.child.stdout.write("linha-um\n");
+    t.child.stderr.write("linha-dois\n");
+    await waitFor(() => t.states.includes("ready"));
+    const stopped = t.supervisor.stop();
+    t.exit(0);
+    await stopped;
+    await waitFor(() => /linha-um[\s\S]*linha-dois|linha-dois[\s\S]*linha-um/.test(readFileSync(t.logFile, "utf8")));
+  });
+});
