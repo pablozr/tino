@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSchema, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
@@ -7,6 +7,8 @@ import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
+// Arquivo modificado há menos que isso pode mudar de novo dentro da resolução do mtime, então não entra no cache.
+const CACHE_SETTLE_MS = 2000;
 
 function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
@@ -15,6 +17,31 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
 export function createCourseRepo(root: string, book: IssueBook) {
   // Cada escrita invalida as leituras em andamento: elas só mexem no book se nenhuma escrita aconteceu desde que começaram.
   let writeEpoch = 0;
+  const parseCache = new Map<string, { mtimeMs: number; size: number; result: Result<Course> | Result<Lesson> }>();
+
+  /** Lê e parseia um arquivo, reaproveitando o resultado enquanto mtime e tamanho não mudam. `null` = arquivo ausente. */
+  async function parseFile<T extends Course | Lesson>(file: string, parse: (text: string) => Result<T>): Promise<Result<T> | null> {
+    let info;
+    try {
+      info = await stat(file);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        parseCache.delete(file);
+        return null;
+      }
+      throw error;
+    }
+    const hit = parseCache.get(file);
+    if (hit && hit.mtimeMs === info.mtimeMs && hit.size === info.size) return hit.result as Result<T>;
+    const text = await readText(file);
+    if (text === null) {
+      parseCache.delete(file);
+      return null;
+    }
+    const result = parse(text);
+    if (info.mtimeMs < Date.now() - CACHE_SETTLE_MS) parseCache.set(file, { mtimeMs: info.mtimeMs, size: info.size, result });
+    return result;
+  }
 
   async function readCourse(id: string): Promise<Result<Course>> {
     if (!courseIdSchema.safeParse(id).success) {
@@ -23,9 +50,8 @@ export function createCourseRepo(root: string, book: IssueBook) {
     const ticket = writeEpoch;
     const file = courseFile(root, id);
     const rel = relativeToRoot(root, file);
-    const text = await readText(file);
-    if (text === null) return { ok: false, error: { path: rel, message: `Curso "${id}" não encontrado.` } };
-    const parsed = parseCourseMarkdown(id, text);
+    const parsed = await parseFile(file, (text) => parseCourseMarkdown(id, text));
+    if (parsed === null) return { ok: false, error: { path: rel, message: `Curso "${id}" não encontrado.` } };
     if (!parsed.ok) {
       if (ticket === writeEpoch) book.set(rel, parsed.error.message);
       return { ok: false, error: { ...parsed.error, path: rel } };
@@ -44,9 +70,8 @@ export function createCourseRepo(root: string, book: IssueBook) {
     const ticket = writeEpoch;
     const file = lessonFile(root, ref.courseId, ref.lessonId);
     const rel = relativeToRoot(root, file);
-    const text = await readText(file);
-    if (text === null) return { ok: false, error: { path: rel, message: `Aula "${ref.courseId}/${ref.lessonId}" não encontrada.` } };
-    const parsed = parseLessonMarkdown(ref.lessonId, text);
+    const parsed = await parseFile(file, (text) => parseLessonMarkdown(ref.lessonId, text));
+    if (parsed === null) return { ok: false, error: { path: rel, message: `Aula "${ref.courseId}/${ref.lessonId}" não encontrada.` } };
     if (!parsed.ok) {
       if (ticket === writeEpoch) book.set(rel, parsed.error.message);
       return { ok: false, error: { ...parsed.error, path: rel } };
@@ -98,6 +123,7 @@ export function createCourseRepo(root: string, book: IssueBook) {
   async function writeCourse(course: Course): Promise<void> {
     writeEpoch++;
     const file = courseFile(root, course.id);
+    parseCache.delete(file);
     await writeFileAtomic(file, formatCourseMarkdown(course));
     book.clear(relativeToRoot(root, file));
   }
@@ -105,6 +131,7 @@ export function createCourseRepo(root: string, book: IssueBook) {
   async function writeLesson(courseId: string, lesson: Lesson): Promise<void> {
     writeEpoch++;
     const file = lessonFile(root, courseId, lesson.id);
+    parseCache.delete(file);
     await mkdir(courseDir(root, courseId), { recursive: true });
     await writeFileAtomic(file, formatLessonMarkdown(lesson));
     book.clear(relativeToRoot(root, file));

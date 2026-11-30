@@ -1,12 +1,19 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCourseRepo } from "./course.repo.ts";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createTempRoots, sampleCourse, sampleLesson } from "../testing/vault.test-data.ts";
 
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, readFile: vi.fn(actual.readFile) };
+});
+
 const roots = createTempRoots();
 afterEach(() => roots.cleanup());
+
+const LONG_AGO = new Date(Date.now() - 60_000);
 
 async function setup() {
   const root = await roots.make();
@@ -111,5 +118,56 @@ describe("course.repo", () => {
     await listing;
 
     expect(book.list()).toEqual([]);
+  });
+
+  describe("cache de parse", () => {
+    const lessonPath = (root: string) => join(root, "cursos", "sistemas-distribuidos", "03-filas.md");
+    const markdownReads = () => vi.mocked(readFile).mock.calls.filter(([file]) => String(file).endsWith(".md")).length;
+
+    it("não relê arquivos antigos e inalterados", async () => {
+      const { root, repo } = await setup();
+      await repo.writeCourse(sampleCourse());
+      await repo.writeLesson("sistemas-distribuidos", sampleLesson());
+      await utimes(lessonPath(root), LONG_AGO, LONG_AGO);
+      await utimes(join(root, "cursos", "sistemas-distribuidos", "COURSE.md"), LONG_AGO, LONG_AGO);
+
+      const first = await repo.listCourses();
+      vi.mocked(readFile).mockClear();
+      const second = await repo.listCourses();
+
+      expect(markdownReads()).toBe(0);
+      expect(second).toEqual(first);
+    });
+
+    it("detecta a mudança de um arquivo em cache", async () => {
+      const { root, repo } = await setup();
+      await repo.writeCourse(sampleCourse());
+      await repo.writeLesson("sistemas-distribuidos", sampleLesson());
+      await utimes(lessonPath(root), LONG_AGO, LONG_AGO);
+      await repo.listCourses();
+
+      const edited = (await readFile(lessonPath(root), "utf8")).replace("Filas e idempotência", "Título novo, bem mais longo");
+      await writeFile(lessonPath(root), edited);
+      const { courses } = await repo.listCourses();
+
+      expect(courses[0]?.lessons[0]?.title).toBe("Título novo, bem mais longo");
+    });
+
+    it("a issue continua aparecendo nas listagens com cache", async () => {
+      const { root, book, repo } = await setup();
+      await repo.writeCourse(sampleCourse());
+      await writeFile(lessonPath(root), "quebrado");
+      await utimes(lessonPath(root), LONG_AGO, LONG_AGO);
+      await utimes(join(root, "cursos", "sistemas-distribuidos", "COURSE.md"), LONG_AGO, LONG_AGO);
+
+      const first = await repo.listCourses();
+      vi.mocked(readFile).mockClear();
+      const second = await repo.listCourses();
+
+      expect(second.issues).toEqual(first.issues);
+      expect(second.issues).toHaveLength(1);
+      expect(book.list()).toEqual(second.issues);
+      expect(markdownReads()).toBe(0);
+    });
   });
 });
