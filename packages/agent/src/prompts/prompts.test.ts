@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./context.prompt.ts";
 import { loadPrompt, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user"];
+const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "structured-repair.user", "discover-topics.system", "discover-topics.user"];
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
@@ -19,7 +19,7 @@ describe("loadPrompt", () => {
 
   it("não deixa as ferramentas fora do prompt do tutor", () => {
     const text = loadPrompt("tutor.system").text;
-    for (const tool of ["read_study_state", "read_lesson", "author_course", "author_lesson"]) expect(text).toContain(tool);
+    for (const tool of ["read_study_state", "read_lesson", "author_course", "author_lesson", "discover_topics"]) expect(text).toContain(tool);
   });
 });
 
@@ -36,9 +36,9 @@ describe("renderTemplate", () => {
   });
 
   it("exige todas as chaves dos prompts de autoria", () => {
-    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", brief: "b", repair: "" };
+    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", brief: "b" };
     expect(renderTemplate(loadPrompt("author-lesson.user").text, lesson)).toContain("Aula a escrever: 01-a");
-    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b", repair: "" })).toContain("Id do curso: c");
+    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b" })).toContain("Id do curso: c");
   });
 });
 

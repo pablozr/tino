@@ -10,4 +10,3 @@ Aulas já escritas (possíveis pré-requisitos):
 
 Pedido do aluno:
 {{brief}}
-{{repair}}

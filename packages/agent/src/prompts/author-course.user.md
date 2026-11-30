@@ -5,4 +5,3 @@ Perfil do aluno:
 
 Pedido do aluno:
 {{brief}}
-{{repair}}

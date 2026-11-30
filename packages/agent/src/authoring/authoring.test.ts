@@ -32,7 +32,7 @@ describe("author_lesson", () => {
     expect(events.map((e) => e.type)).toEqual(["status", "action"]);
     expect(events[1]).toMatchObject({ action: { verb: "created", target: "lesson", link: { screen: "lesson", courseId: "backend", lessonId: "02-cache" } } });
     expect(fake.calls[0]?.options.model).toBe("opus");
-    expect(fake.calls[0]?.prompt).toContain("foco em invalidação");
+    expect(fake.received[0]).toContain("foco em invalidação");
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
   });
 
@@ -41,8 +41,8 @@ describe("author_lesson", () => {
     const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
-    expect(fake.calls).toHaveLength(2);
-    expect(fake.calls[1]?.prompt).toContain("09-inexistente");
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.received[1]).toContain("09-inexistente");
     expect(writes).toHaveLength(1);
   });
 
@@ -51,7 +51,7 @@ describe("author_lesson", () => {
     const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: false, code: "upstream_failed" });
-    expect(fake.calls).toHaveLength(2);
+    expect(fake.received).toHaveLength(2);
     expect(writes).toEqual([]);
   });
 
@@ -88,7 +88,7 @@ describe("author_course", () => {
     expect(out.text).toContain("- 01-a: A");
     expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
     expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course" } });
-    expect(fake.calls[0]?.prompt).toContain("(o aluno ainda não tem perfil)");
+    expect(fake.received[0]).toContain("(o aluno ainda não tem perfil)");
   });
 
   it("recusa id de curso que já existe sem chamar o modelo", async () => {

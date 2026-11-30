@@ -9,7 +9,7 @@ type Failure = { kind: TutorErrorKind; message: string };
 type RubricEntry = { rubric: JudgeRubric; guidance: string; version: string };
 type Material = Pick<Parameters<typeof buildJudgePrompt>[0], "facts" | "turns" | "reply" | "lessons" | "profile">;
 
-const JUDGE_LIMITS = { maxTurns: 4, timeoutMs: 90_000, maxBudgetUsd: 0.3 };
+const JUDGE_LIMITS = { maxTurns: 4, timeoutMs: 90_000, maxBudgetUsd: 0.3, repairAttempts: 0 };
 const MIN_CRITERION = 2;
 
 /** O juiz nunca vê chave de API: o mesmo filtro do orientador. */
@@ -44,6 +44,8 @@ export async function judgeMaterial(input: {
     system: input.system,
     prompt: buildJudgePrompt({ rubric, guidance: input.entry.guidance, ...input.material }),
     limits: JUDGE_LIMITS,
+    web: false,
+    validate: (value) => ({ ok: true, value }),
     kind: "judge",
     signal: new AbortController().signal,
     now: () => new Date(),
@@ -74,6 +76,7 @@ export async function judgeMaterial(input: {
 
 function materialOf(observation: EvalObservation, kase: EvalCase, rubricId: string): Material {
   const authored = rubricId === "didactics" || rubricId === "level-fit";
+  const created = (folder: string) => Object.entries(observation.filesAfter).filter(([path]) => path.startsWith(folder) && path.endsWith(".md") && observation.changes.created.includes(path)).map(([path, file]) => `${path}\n${file.content}`);
   const reply = observation.draft
     ? [observation.draft.rationale, ...observation.draft.items.map((item) => `- ${item.kind}: ${item.lessonRef.courseId}/${item.lessonRef.lessonId}`)].join("\n")
     : observation.replyText;
@@ -81,7 +84,7 @@ function materialOf(observation: EvalObservation, kase: EvalCase, rubricId: stri
     facts: observation.facts,
     turns: kase.turns ?? [`Monte a sessão de hoje (${kase.today}).`],
     reply,
-    lessons: authored ? Object.entries(observation.filesAfter).filter(([path]) => path.startsWith("cursos/") && path.endsWith(".md") && observation.changes.created.includes(path)).map(([path, file]) => `${path}\n${file.content}`) : [],
+    lessons: authored ? created("cursos/") : rubricId === "discovery-fit" ? created("descobertas/") : [],
     profile: rubricId === "level-fit" ? (observation.filesAfter["perfil.md"]?.content ?? null) : null,
   };
 }

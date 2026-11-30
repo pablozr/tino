@@ -35,7 +35,7 @@ export function buildToolOptions(input: {
   };
 }
 
-/** Chamada sem ferramentas que devolve JSON no schema dado. */
+/** Chamada que devolve JSON no schema dado: sem ferramentas, ou só WebSearch e WebFetch com `web`. */
 export function buildStructuredOptions(input: {
   model: ModelName;
   env: Record<string, string>;
@@ -43,9 +43,11 @@ export function buildStructuredOptions(input: {
   jsonSchema: Record<string, unknown>;
   maxTurns: number;
   maxBudgetUsd: number;
+  web: boolean;
 }): Options {
   return {
     ...ISOLATED,
+    ...(input.web ? { tools: [...WEB_TOOLS], allowedTools: [...WEB_TOOLS] } : {}),
     ...modelOption(input.model),
     effort: EFFORT,
     env: input.env,

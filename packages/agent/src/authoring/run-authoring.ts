@@ -8,10 +8,10 @@ import type { ToolOutcome } from "../tools/tool-result.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
-const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`)).join("\n");
+const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
 
 /**
- * Pede o rascunho ao modelo de autoria, valida no domínio e, se falhar, repete com os problemas
+ * Pede o rascunho ao modelo de autoria, valida no domínio e, se falhar, devolve os problemas na mesma sessão
  * (até `limits.author.repairAttempts` vezes). Falha de infraestrutura não é repetida.
  */
 async function draftWithRepair<D, R>(
@@ -20,32 +20,29 @@ async function draftWithRepair<D, R>(
 ): Promise<Result<R, string>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
-  let repair = "";
-  let problems = "";
-  for (let attempt = 0; attempt <= ctx.limits.author.repairAttempts; attempt++) {
-    const prompt = renderTemplate(user.text, { ...opts.vars, repair });
-    const drafted = await runStructuredQuery({
-      queryFn: ctx.queryFn,
-      schema: opts.schema,
-      model: ctx.models.author,
-      env: ctx.env,
-      cwd: ctx.cwd,
-      system: { ...system, version: `${system.version}+${user.version}` },
-      prompt,
-      limits: ctx.limits.author,
-      kind: "author",
-      signal: ctx.signal,
-      now: ctx.now,
-      parentRunId: ctx.parentRunId,
-      onRun: ctx.onRun,
-    });
-    if (!drafted.ok && drafted.error.kind !== "invalid") return { ok: false, error: `a geração falhou (${drafted.error.kind})` };
-    const checked = drafted.ok ? opts.validate(drafted.value) : null;
-    if (checked?.ok) return { ok: true, value: checked.value };
-    problems = checked ? issueLines(checked.error) : drafted.ok ? "" : drafted.error.message;
-    repair = `\nA tentativa anterior foi rejeitada. Corrija estes problemas e responda de novo com o JSON completo:\n${problems}`;
-  }
-  return { ok: false, error: `o rascunho continuou inválido depois do reparo:\n${problems}` };
+  const drafted = await runStructuredQuery({
+    queryFn: ctx.queryFn,
+    schema: opts.schema,
+    model: ctx.models.author,
+    env: ctx.env,
+    cwd: ctx.cwd,
+    system: { ...system, version: `${system.version}+${user.version}` },
+    prompt: renderTemplate(user.text, opts.vars),
+    limits: ctx.limits.author,
+    web: false,
+    validate: (draft) => {
+      const checked = opts.validate(draft);
+      return checked.ok ? checked : { ok: false, error: issueLines(checked.error) };
+    },
+    kind: "author",
+    signal: ctx.signal,
+    now: ctx.now,
+    parentRunId: ctx.parentRunId,
+    onRun: ctx.onRun,
+  });
+  if (drafted.ok) return drafted;
+  if (drafted.error.kind !== "invalid") return { ok: false, error: `a geração falhou (${drafted.error.kind})` };
+  return { ok: false, error: `o rascunho continuou inválido depois do reparo:\n${drafted.error.message}` };
 }
 
 const UPSTREAM_ACTION = "Avise o aluno que a escrita falhou e ofereça tentar de novo; não repita a chamada agora.";
