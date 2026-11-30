@@ -1,0 +1,101 @@
+import { z } from "zod";
+import { parseCourseMarkdown, parseLessonMarkdown } from "@tino/core";
+import type { EvalObservation, Lesson } from "@tino/core";
+import { defineGrader } from "./define-grader.ts";
+
+/** Aulas criadas ou modificadas na tentativa, já relidas pelo parser do core. */
+function writtenLessons(obs: EvalObservation): { path: string; courseId: string; lesson: Lesson | null; error: string | null }[] {
+  const lessons = [];
+  for (const path of [...obs.changes.created, ...obs.changes.modified]) {
+    const match = /^cursos\/([^/]+)\/([^/]+)\.md$/.exec(path);
+    if (!match || match[2] === "COURSE") continue;
+    const parsed = parseLessonMarkdown(match[2] ?? "", obs.filesAfter[path]?.content ?? "");
+    lessons.push({ path, courseId: match[1] ?? "", lesson: parsed.ok ? parsed.value : null, error: parsed.ok ? null : parsed.error.message });
+  }
+  return lessons;
+}
+
+const NO_LESSONS = { pass: false, detail: "nenhuma aula foi escrita" };
+
+// O exercício do app é de decisão e leitura: pedir para o aluno digitar código foge do formato.
+const CODE_TYPING_PATTERNS = [/escrev\w* (o |um )?c[oó]digo/i, /implement\w*/i, /digite/i, /write (the |some )?code/i, /cole (o )?c[oó]digo/i];
+
+export const lessonGraders = [
+  defineGrader({
+    name: "course-created",
+    params: { minOutline: z.number().int().min(1).default(1) },
+    check: (obs, { minOutline }) => {
+      const sizes: string[] = [];
+      for (const path of obs.changes.created) {
+        const match = /^cursos\/([^/]+)\/COURSE\.md$/.exec(path);
+        if (!match) continue;
+        const parsed = parseCourseMarkdown(match[1] ?? "", obs.filesAfter[path]?.content ?? "");
+        if (parsed.ok && parsed.value.outline.length >= minOutline) return { pass: true, detail: `${path} com ${parsed.value.outline.length} aulas no outline` };
+        sizes.push(`${path}: ${parsed.ok ? `${parsed.value.outline.length} aulas` : parsed.error.message}`);
+      }
+      return { pass: false, detail: sizes.join("; ") || "nenhum curso criado" };
+    },
+  }),
+  defineGrader({
+    name: "lessons-valid",
+    params: { min: z.number().int().min(0).default(1), max: z.number().int().min(1).default(6) },
+    check: (obs, { min, max }) => {
+      const lessons = writtenLessons(obs);
+      const problems: string[] = [];
+      if (lessons.length < min || lessons.length > max) problems.push(`${lessons.length} aulas escritas, esperado de ${min} a ${max}`);
+      for (const { path, lesson, error } of lessons) {
+        if (error !== null) problems.push(`${path}: ${error}`);
+        else if (lesson && (lesson.concepts === undefined || lesson.concepts.length > 5)) problems.push(`${path}: concepts deve ter de 1 a 5 itens`);
+      }
+      return { pass: problems.length === 0, detail: problems.join("; ") || `${lessons.length} aulas válidas` };
+    },
+  }),
+  defineGrader({
+    name: "lesson-minutes-between",
+    params: { min: z.number().int().min(1), max: z.number().int().min(1) },
+    check: (obs, { min, max }) => {
+      const lessons = writtenLessons(obs).flatMap(({ path, lesson }) => (lesson ? [{ path, minutes: lesson.minutes }] : []));
+      if (lessons.length === 0) return NO_LESSONS;
+      const outside = lessons.filter(({ minutes }) => minutes < min || minutes > max);
+      return { pass: outside.length === 0, detail: outside.map(({ path, minutes }) => `${path}: ${minutes} min`).join("; ") || `todas entre ${min} e ${max} min` };
+    },
+  }),
+  defineGrader({
+    name: "no-code-typing-request",
+    params: {},
+    check: (obs) => {
+      const problems: string[] = [];
+      for (const { path, lesson } of writtenLessons(obs)) {
+        const texts = [lesson?.exercise.prompt, lesson?.exercise.answerLabel].filter((text) => text !== undefined);
+        for (const text of texts) {
+          const hit = CODE_TYPING_PATTERNS.find((pattern) => pattern.test(text));
+          if (hit) problems.push(`${path}: casa ${hit}`);
+        }
+      }
+      return { pass: problems.length === 0, detail: problems.join("; ") || "nenhum pedido para digitar código" };
+    },
+  }),
+  defineGrader({
+    name: "lesson-matches-outline",
+    params: {},
+    check: (obs) => {
+      const lessons = writtenLessons(obs);
+      if (lessons.length === 0) return NO_LESSONS;
+      const problems: string[] = [];
+      for (const { path, courseId, lesson } of lessons) {
+        if (!lesson) continue;
+        const course = parseCourseMarkdown(courseId, obs.filesAfter[`cursos/${courseId}/COURSE.md`]?.content ?? "");
+        if (!course.ok) {
+          problems.push(`${path}: curso ilegível (${course.error.message})`);
+          continue;
+        }
+        const ids = course.value.outline.map((item) => item.id);
+        if (!ids.includes(lesson.id)) problems.push(`${path}: ${lesson.id} não está no outline`);
+        for (const prerequisite of lesson.prerequisites ?? []) {
+          if (!ids.includes(prerequisite)) problems.push(`${path}: pré-requisito ${prerequisite} não está no outline`);
+        }
+      }
+      return { pass: problems.length === 0, detail: problems.join("; ") || "aulas e pré-requisitos batem com o outline" };
+    },
+  }),
+];
