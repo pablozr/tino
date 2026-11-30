@@ -1,0 +1,33 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.thread {
+  flex-grow: 1;
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 40px 24px 24px;
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 24px 24px;
+  background: var(--bg);
+}
+
+.composer > * {
+  max-width: 612px;
+}
+
+.message {
+  padding: 40px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}

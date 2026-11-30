@@ -4,6 +4,7 @@ import { Sidebar } from "../layout/Sidebar.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
+import { TutorScreen } from "../tutor/TutorScreen.tsx";
 import { TodayScreen } from "../today/TodayScreen.tsx";
 import styles from "./App.module.css";
 import { useRoute } from "./useRoute.ts";
@@ -32,7 +33,7 @@ export function App() {
             fromToday={route.from === "today"}
           />
         ) : null}
-        {route.screen === "tutor" ? <Provisional title="Orientador" /> : null}
+        {route.screen === "tutor" ? <TutorScreen key={route.lesson ?? ""} ask={route.ask} lesson={route.lesson} draft={route.draft} /> : null}
         {route.screen === "board" ? <Provisional title="Quadro" /> : null}
       </main>
     </div>
