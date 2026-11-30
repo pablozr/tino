@@ -1,0 +1,91 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import type { ChatStreamEvent, ConversationEntry, TutorContext, TutorEvent, TutorPort } from "@tino/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
+import { createTempVaults } from "../testing/temp-vault.ts";
+import { runChatTurn } from "./chat-turn.ts";
+
+const vaults = createTempVaults();
+afterEach(() => vaults.cleanup());
+const now = () => new Date(2026, 10, 30, 12, 0, 0);
+const action = { verb: "created", target: "lesson", label: "Aula 03" } as const;
+
+describe("runChatTurn", () => {
+  it("repassa os eventos, grava a resposta e só então manda done", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createScriptedTutor({
+      chat: [{ type: "status", text: "pensando" }, { type: "text", text: "Olá, " }, { type: "text", text: "mundo." }, { type: "action", action }],
+    });
+    const order: string[] = [];
+    const sent: ChatStreamEvent[] = [];
+    const spy = {
+      ...vault,
+      appendConversation: async (date: string, entry: ConversationEntry) => {
+        order.push(`append:${entry.role}`);
+        await vault.appendConversation(date, entry);
+      },
+    };
+    await runChatTurn({
+      vault: spy,
+      tutor,
+      req: { message: "oi" },
+      signal: new AbortController().signal,
+      send: (ev) => {
+        order.push(ev.type);
+        sent.push(ev);
+      },
+      now,
+    });
+
+    expect(order).toEqual(["append:user", "status", "text", "text", "action", "append:assistant", "done"]);
+    const entries = await vault.readConversation("2026-11-30");
+    expect(entries[1]).toMatchObject({ text: "Olá, mundo.", actions: [action] });
+    expect(sent.at(-1)).toEqual({ type: "done", entry: entries[1] });
+  });
+
+  it("monta o contexto com entrevista sem perfil e com a aula pedida", async () => {
+    const { vault, root } = await vaults.make();
+    await rm(join(root, "perfil.md"));
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+      },
+    };
+    await runChatTurn({
+      vault,
+      tutor,
+      req: { message: "explica", context: { lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } } },
+      signal: new AbortController().signal,
+      send: () => {},
+      now,
+    });
+    expect(seen).toMatchObject({ mode: "interview", lesson: { title: "Segunda" }, recent: [] });
+  });
+
+  it("registra o erro do orientador na entrada e no stream", async () => {
+    const { vault } = await vaults.make();
+    const error: TutorEvent = { type: "error", kind: "limit", message: "limite" };
+    const sent: ChatStreamEvent[] = [];
+    await runChatTurn({ vault, tutor: createScriptedTutor({ chat: [error] }), req: { message: "oi" }, signal: new AbortController().signal, send: (e) => sent.push(e), now });
+    const entries = await vault.readConversation("2026-11-30");
+    expect(entries[1]?.error).toEqual({ kind: "limit", message: "limite" });
+    expect(sent.at(-1)?.type).toBe("done");
+  });
+
+  it("converte exceção do orientador em erro e ainda fecha o turno", async () => {
+    const { vault } = await vaults.make();
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat() {
+        throw new Error("quebrou");
+      },
+    };
+    const sent: ChatStreamEvent[] = [];
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (e) => sent.push(e), now });
+    expect(sent.map((e) => e.type)).toEqual(["error", "done"]);
+    expect(JSON.stringify(sent)).not.toContain("quebrou");
+  });
+});
