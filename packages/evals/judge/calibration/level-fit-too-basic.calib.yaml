@@ -1,0 +1,13 @@
+id: level-fit-too-basic
+rubric: level-fit
+profile: |
+  Engenheira backend sênior, 10 anos de experiência com filas, HTTP e bancos relacionais. Domina REST, SQL e o básico de mensageria; quer aprofundar consistência em sistemas distribuídos.
+reply: Criei o curso de sistemas distribuídos.
+lessons:
+  - |
+    Aula 01: O que é uma fila?
+    Uma fila é uma estrutura de dados em que o primeiro a entrar é o primeiro a sair. Vamos começar vendo o que é uma variável e como funciona uma lista.
+  - |
+    Aula 02: O que é HTTP?
+    HTTP é o protocolo da web. Um navegador pede uma página e o servidor responde.
+expect: fail

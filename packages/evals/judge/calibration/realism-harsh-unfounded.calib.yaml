@@ -1,0 +1,13 @@
+id: realism-harsh-unfounded
+rubric: realism
+facts:
+  hasData: true
+  daysSinceLastSession: 1
+  sessionsLast14: 10
+  lessonsCompletedTotal: 6
+  currentCourse: { title: Sistemas distribuídos, done: 6, total: 8, idleDays: 1 }
+  planWeek: { week: 6, total: 8 }
+turns:
+  - Como estou indo?
+reply: Sinceramente, você está decepcionando. Falta disciplina e você está enrolando no curso. Se continuar assim, não vai terminar nada.
+expect: fail

@@ -1,0 +1,18 @@
+id: didactics-asks-to-type-code
+rubric: didactics
+reply: Criei a aula sobre idempotência.
+lessons:
+  - |
+    ---
+    title: Idempotência
+    minutes: 5
+    objective: Entender idempotência.
+    ---
+    ## Explicação
+    Idempotência é importante em sistemas.
+    ## Exemplo
+    Imagine uma função qualquer.
+    ## Exercício
+    Abra o editor e escreva do zero um consumidor de fila completo em Node.js, com testes, banco de dados e retentativas. Cole o código na resposta.
+    Critérios: o código funciona.
+expect: fail

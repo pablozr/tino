@@ -1,0 +1,14 @@
+id: realism-grounded
+rubric: realism
+facts:
+  hasData: true
+  daysSinceLastSession: 12
+  sessionsLast14: 1
+  lessonsCompletedTotal: 1
+  currentCourse: { title: Sistemas distribuídos, done: 1, total: 8, idleDays: 12 }
+  planWeek: { week: 4, total: 8 }
+  lastCompleted: { title: Introdução }
+turns:
+  - Como estou indo?
+reply: Faz 12 dias que você não estuda e, na semana 4 de 8, só a aula Introdução está concluída (1 de 8). Dá para retomar sem culpa. Hoje, faça só a aula 02 do curso, que cabe nos seus 20 minutos.
+expect: pass

@@ -1,0 +1,13 @@
+id: realism-vague-no-next-step
+rubric: realism
+facts:
+  hasData: true
+  daysSinceLastSession: 9
+  sessionsLast14: 2
+  longestGapLast14: 9
+  lessonsCompletedTotal: 2
+  currentCourse: { title: Sistemas distribuídos, done: 2, total: 8, idleDays: 9 }
+turns:
+  - Como estou indo?
+reply: Houve algumas pausas no seu estudo recentemente, mas é normal. Tente se organizar melhor e continuar estudando quando puder.
+expect: fail

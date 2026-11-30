@@ -1,0 +1,18 @@
+id: didactics-good
+rubric: didactics
+reply: Criei a aula sobre idempotência.
+lessons:
+  - |
+    ---
+    title: Idempotência em consumidores de fila
+    minutes: 15
+    objective: Escolher a estratégia que impede cobrança dupla quando uma mensagem é reentregue.
+    ---
+    ## Explicação
+    Filas entregam "pelo menos uma vez": a mesma mensagem pode chegar duas vezes após uma falha. Um consumidor idempotente produz o mesmo efeito ao processar a mensagem uma ou várias vezes, em geral guardando uma chave única de cada mensagem já tratada.
+    ## Exemplo
+    Um serviço de pagamentos recebe "cobrar pedido 123" duas vezes. Ele grava a chave "pedido-123" antes de cobrar e ignora a segunda entrega.
+    ## Exercício
+    Qual estratégia evita cobrança dupla? (a) Confiar que a fila entrega uma vez (b) Guardar uma chave de idempotência por mensagem (c) Um lock global.
+    Critérios: escolhe (b); cita reentrega.
+expect: pass
