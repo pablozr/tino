@@ -2,7 +2,6 @@ import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Plan } from "../profile/profile.types.ts";
-import type { TodaySession } from "../session/session.types.ts";
 import { daysBetween, lastNDates, toLocalDate } from "../shared/date.rules.ts";
 import type { Progress } from "./progress.types.ts";
 
@@ -22,8 +21,8 @@ export function courseProgress(summary: CourseSummary, p: Progress): { done: num
 }
 
 /** Uma entrada por dia, da mais antiga para hoje: verdadeiro se algum item ficou `done` naquele dia. */
-export function sessionDays(sessions: TodaySession[], today: string, n = 14): boolean[] {
-  const studied = new Set(sessions.filter((s) => s.items.some((i) => i.status === "done")).map((s) => s.date));
+export function sessionDays(days: { date: string; itemsDone: number }[], today: string, n = 14): boolean[] {
+  const studied = new Set(days.filter((d) => d.itemsDone > 0).map((d) => d.date));
   return lastNDates(today, n).map((date) => studied.has(date));
 }
 

@@ -19,6 +19,8 @@ export * from "./session/session.rules.ts";
 export * from "./progress/progress.schema.ts";
 export * from "./progress/progress.types.ts";
 export * from "./progress/progress.rules.ts";
+export * from "./progress/history.types.ts";
+export * from "./progress/history.rules.ts";
 export * from "./profile/profile.schema.ts";
 export * from "./profile/profile.types.ts";
 export * from "./profile/profile.format.ts";

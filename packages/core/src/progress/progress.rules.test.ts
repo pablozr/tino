@@ -3,6 +3,7 @@ import { sampleSummary } from "../course/course.test-data.ts";
 import type { Plan } from "../profile/profile.types.ts";
 import { buildFallbackSession } from "../session/session.rules.ts";
 import type { TodaySession } from "../session/session.types.ts";
+import { summarizeSession } from "./history.rules.ts";
 import { courseIdleDays, courseProgress, emptyProgress, markLessonDone, planWeek, sessionDays, streakNote } from "./progress.rules.ts";
 import { progressSchema } from "./progress.schema.ts";
 
@@ -51,7 +52,8 @@ describe("sessionDays e streakNote", () => {
   };
 
   it("marca só os dias com item concluído, da mais antiga para hoje", () => {
-    const days = sessionDays([sessionOn("2026-11-30", true), sessionOn("2026-11-29", false), sessionOn("2026-11-17", true)], today);
+    const sessions = [sessionOn("2026-11-30", true), sessionOn("2026-11-29", false), sessionOn("2026-11-17", true)];
+    const days = sessionDays(sessions.map(summarizeSession), today);
     expect(days).toHaveLength(14);
     expect(days[13]).toBe(true);
     expect(days[12]).toBe(false);
