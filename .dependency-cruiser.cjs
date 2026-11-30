@@ -51,10 +51,10 @@ module.exports = {
       to: { dependencyTypes: ["core"] },
     },
     {
-      name: "web-core-so-tipos",
+      name: "web-core-so-esquemas",
       severity: "error",
       from: { path: "^apps/web/" },
-      to: { path: "^packages/core/", dependencyTypesNot: ["type-only"] },
+      to: { path: "^packages/core/", pathNot: "\.schema\.ts$", dependencyTypesNot: ["type-only"] },
     },
     {
       name: "desktop-sem-dominio",
