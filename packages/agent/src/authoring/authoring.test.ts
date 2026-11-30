@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createFakeQuery } from "../testing/fake-query.ts";
 import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { authorCourseTool } from "../tools/author-course.tool.ts";
 import { authorLessonTool } from "../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 
-const { id: _id, ...lessonDraft } = sampleLesson({ id: "02-cache", title: "Cache" });
+const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
+const lessonDraft = { ...lessonBase, cards: sampleCards };
 const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A" }, { id: "02-b", title: "B" }, { id: "03-c", title: "C" }] };
 const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
 const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
@@ -17,6 +18,12 @@ describe("schemas de rascunho", () => {
     expect(courseDraftSchema.safeParse(courseDraft).success).toBe(true);
     expect(courseDraftSchema.safeParse({ ...courseDraft, outline: courseDraft.outline.slice(0, 2) }).success).toBe(false);
     expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [courseDraft.outline[0], courseDraft.outline[0], courseDraft.outline[1]] }).success).toBe(false);
+  });
+
+  it("exigem de 3 a 5 cartões de revisão", () => {
+    const { cards: _cards, ...semCartoes } = lessonDraft;
+    expect(lessonDraftSchema.safeParse(semCartoes).success).toBe(false);
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: sampleCards.slice(0, 2) }).success).toBe(false);
   });
 });
 
@@ -34,6 +41,23 @@ describe("author_lesson", () => {
     expect(fake.calls[0]?.options.model).toBe("opus");
     expect(fake.received[0]).toContain("foco em invalidação");
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
+  });
+
+  it("grava os cartões no frontmatter e a aula relê com eles", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read.ok && read.value.cards).toEqual(sampleCards);
+  });
+
+  it("repara quando o rascunho vem sem cartões e depois grava", async () => {
+    const { cards: _cards, ...semCartoes } = lessonDraft;
+    const fake = createFakeQuery([[resultMessage({ structured: semCartoes })], [resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.received[1]).toContain("cards");
+    expect(writes).toHaveLength(1);
   });
 
   it("repara uma vez quando o rascunho viola o domínio e depois grava", async () => {

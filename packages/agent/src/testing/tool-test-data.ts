@@ -1,4 +1,4 @@
-import type { Course, Lesson, RunRecord, TutorEvent } from "@tino/core";
+import type { Card, Course, Lesson, RunRecord, TutorEvent } from "@tino/core";
 import { DEFAULT_LIMITS } from "../config/limits.ts";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
 import { defaultQueryFn } from "../run/query-fn.ts";
@@ -26,6 +26,12 @@ export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
     ...overrides,
   };
 }
+
+export const sampleCards: Card[] = [
+  { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
+  { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
+  { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
+];
 
 export function sampleCourse(overrides: Partial<Course> = {}): Course {
   return {

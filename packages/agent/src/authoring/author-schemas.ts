@@ -1,8 +1,8 @@
-import { courseSchema, lessonSchema, outlineItemSchema } from "@tino/core";
+import { cardsSchema, courseSchema, lessonSchema, outlineItemSchema } from "@tino/core";
 import { z } from "zod";
 
-/** O que o modelo escreve: o que o core já exige de uma aula, menos o id (vem do pedido). */
-export const lessonDraftSchema = lessonSchema.omit({ id: true });
+/** O que o modelo escreve: o que o core já exige de uma aula, menos o id (vem do pedido), e com cartões de revisão obrigatórios. */
+export const lessonDraftSchema = lessonSchema.omit({ id: true }).extend({ cards: cardsSchema });
 
 /** O que o modelo escreve de um curso: id e data vêm do pedido. */
 export const courseDraftSchema = courseSchema
