@@ -95,7 +95,8 @@ export const evalBaselineSchema = z.object({
   commit: z.string().min(1),
   trials: z.number().int().min(1),
   promptVersions: z.record(z.string(), z.string()),
-  models: modelConfigSchema,
+  // Baselines anteriores ao papel research não o têm.
+  models: modelConfigSchema.partial({ research: true }),
   fingerprint: z.object({ combined: z.string().min(1), files: z.record(z.string(), z.string()) }),
   cases: z.record(z.string(), z.object({ passRate: rateSchema, trials: z.number().int().min(1), caseHash: z.string().min(1) })),
   totals: z.object({ passRate: rateSchema, costUsdEstimate: z.number().min(0).nullable() }),

@@ -8,7 +8,7 @@ export const runRecordSchema = z.object({
   version: z.literal(1),
   runId: z.string().min(1),
   parentRunId: z.string().min(1).nullable(),
-  kind: z.enum(["chat-turn", "session", "author", "judge"]),
+  kind: z.enum(["chat-turn", "session", "research", "author", "judge"]),
   startedAt: isoDateTimeSchema,
   durationMs: z.number().min(0),
   model: z.string().min(1).nullable(),

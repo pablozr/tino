@@ -15,7 +15,7 @@ describe("modelNameSchema", () => {
 });
 
 describe("modelConfigSchema", () => {
-  const config = { session: "haiku", chat: "sonnet", author: "opus", grader: "sonnet", judge: "opus" };
+  const config = { session: "haiku", chat: "sonnet", research: "sonnet", author: "opus", grader: "sonnet", judge: "opus" };
 
   it("exige todos os papéis", () => {
     expect(modelConfigSchema.safeParse(config).success).toBe(true);
@@ -23,7 +23,7 @@ describe("modelConfigSchema", () => {
     expect(modelConfigSchema.safeParse(incomplete).success).toBe(false);
   });
 
-  it("lista os cinco papéis", () => {
-    expect(modelRoleSchema.options).toEqual(["session", "chat", "author", "grader", "judge"]);
+  it("lista os seis papéis", () => {
+    expect(modelRoleSchema.options).toEqual(["session", "chat", "research", "author", "grader", "judge"]);
   });
 });

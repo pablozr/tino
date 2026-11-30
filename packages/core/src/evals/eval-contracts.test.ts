@@ -22,7 +22,7 @@ expect:
       minScore: 3
 `;
 
-const models = { session: "sonnet", chat: "sonnet", author: "opus", grader: "haiku", judge: "opus" };
+const models = { session: "sonnet", chat: "sonnet", research: "sonnet", author: "opus", grader: "haiku", judge: "opus" };
 
 describe("evalCaseSchema", () => {
   it("aceita um caso de sessão e aplica os padrões", () => {

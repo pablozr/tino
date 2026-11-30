@@ -5,6 +5,7 @@ import type { ModelConfig, ModelName, ModelRole, Result } from "@tino/core";
 export const DEFAULT_MODELS = {
   session: "haiku",
   chat: "claude-sonnet-5-5",
+  research: "sonnet",
   author: "opus",
   grader: "sonnet",
   judge: "opus",
@@ -16,6 +17,7 @@ export const EFFORT: EffortLevel = "medium";
 const MODEL_ENV = {
   session: "TINO_MODEL_SESSION",
   chat: "TINO_MODEL_CHAT",
+  research: "TINO_MODEL_RESEARCH",
   author: "TINO_MODEL_AUTHOR",
   grader: "TINO_MODEL_GRADER",
   judge: "TINO_MODEL_JUDGE",

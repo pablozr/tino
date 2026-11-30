@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const modelRoleSchema = z.enum(["session", "chat", "author", "grader", "judge"]);
+export const modelRoleSchema = z.enum(["session", "chat", "research", "author", "grader", "judge"]);
 
 export const modelNameSchema = z.union([
   z.enum(["haiku", "sonnet", "opus", "fable", "default"]),
@@ -10,6 +10,7 @@ export const modelNameSchema = z.union([
 export const modelConfigSchema = z.object({
   session: modelNameSchema,
   chat: modelNameSchema,
+  research: modelNameSchema,
   author: modelNameSchema,
   grader: modelNameSchema,
   judge: modelNameSchema,

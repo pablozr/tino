@@ -33,6 +33,11 @@ describe("runRecordSchema", () => {
     expect(runRecordSchema.safeParse(author).success).toBe(true);
   });
 
+  it("aceita o registro de uma pesquisa ligada ao turno que a pediu", () => {
+    const research = { ...record, runId: "run-3", parentRunId: "run-1", kind: "research" as const };
+    expect(runRecordSchema.safeParse(research).success).toBe(true);
+  });
+
   it("recusa tipo desconhecido, contagem negativa e erro fora da lista", () => {
     expect(runRecordSchema.safeParse({ ...record, kind: "other" }).success).toBe(false);
     expect(runRecordSchema.safeParse({ ...record, toolRounds: -1 }).success).toBe(false);

@@ -45,7 +45,7 @@ const draft: SessionDraft = {
     { kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } },
   ],
 };
-const models = { session: "haiku", chat: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
+const models = { session: "haiku", chat: "sonnet", research: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
 
 async function boot(): Promise<number> {
   const { vault } = await vaults.make();
