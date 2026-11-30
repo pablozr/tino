@@ -35,6 +35,7 @@ describe("runStructuredQuery", () => {
     const { options, prompt } = fake.calls[0]!;
     expect(prompt).toBe("escreva");
     expect(options).toMatchObject({ model: "opus", tools: [], settingSources: [], persistSession: false, permissionMode: "dontAsk", maxTurns: 4, maxBudgetUsd: 1, systemPrompt: "sistema", outputFormat: { type: "json_schema" } });
+    expect(options.outputFormat).toMatchObject({ schema: { $schema: "http://json-schema.org/draft-07/schema#", type: "object" } });
     expect(options.mcpServers).toBeUndefined();
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "parent-1", outcome: "ok", costUsdEstimate: 0.2, promptVersions: { "author-test": "v1" } })]);
     expect(fake.state.closed).toBe(1);

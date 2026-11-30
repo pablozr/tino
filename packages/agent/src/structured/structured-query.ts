@@ -30,8 +30,10 @@ export async function runStructuredQuery<T>(input: {
   onRun: (record: RunRecord) => void;
 }): Promise<Result<T, { kind: TutorErrorKind; message: string }>> {
   const recorder = createRunRecorder({ kind: input.kind, model: input.model, promptVersions: { [input.system.name]: input.system.version }, now: input.now, parentRunId: input.parentRunId });
+  // O Claude Code valida o schema com draft-07; o draft 2020-12 (padrão do zod) é recusado antes da chamada.
+  const jsonSchema = z.toJSONSchema(input.schema, { target: "draft-7" });
   const options = {
-    ...buildStructuredOptions({ model: input.model, env: input.env, cwd: input.cwd, jsonSchema: z.toJSONSchema(input.schema), maxTurns: input.limits.maxTurns, maxBudgetUsd: input.limits.maxBudgetUsd }),
+    ...buildStructuredOptions({ model: input.model, env: input.env, cwd: input.cwd, jsonSchema, maxTurns: input.limits.maxTurns, maxBudgetUsd: input.limits.maxBudgetUsd }),
     systemPrompt: input.system.text,
   };
   const query = input.queryFn({ prompt: input.prompt, options, tools: { call: async () => ({ ok: false, code: "precondition_failed", text: "Sem ferramentas nesta chamada." }) } });
