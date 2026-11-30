@@ -1,0 +1,63 @@
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { resolveModels } from "@tino/agent";
+import { issueFromZod, serverConfigSchema } from "@tino/core";
+import type { Result, ServerConfig } from "@tino/core";
+
+const DEFAULT_PORT = 47821;
+
+/** Prioridade: flag, depois variável `TINO_*`, depois o padrão. Caminhos relativos valem a partir de `cwd`. */
+export function loadConfig(argv: string[], env: Record<string, string | undefined>, cwd = process.cwd()): Result<ServerConfig> {
+  let flags;
+  try {
+    flags = parseArgs({
+      args: argv,
+      options: {
+        port: { type: "string" },
+        "data-dir": { type: "string" },
+        "web-dist": { type: "string" },
+        tutor: { type: "string" },
+        parent: { type: "string" },
+        "log-dir": { type: "string" },
+        "index-file": { type: "string" },
+        "rebuild-index": { type: "boolean" },
+        "model-session": { type: "string" },
+        "model-chat": { type: "string" },
+        "model-author": { type: "string" },
+      },
+      strict: true,
+    }).values;
+  } catch (error) {
+    return { ok: false, error: { message: error instanceof Error ? error.message : String(error) } };
+  }
+
+  const models = resolveModels({
+    env,
+    overrides: {
+      ...(flags["model-session"] ? { session: flags["model-session"] } : {}),
+      ...(flags["model-chat"] ? { chat: flags["model-chat"] } : {}),
+      ...(flags["model-author"] ? { author: flags["model-author"] } : {}),
+    },
+  });
+  if (!models.ok) return { ok: false, error: { message: `Modelo inválido: ${models.error.message}` } };
+
+  const localData = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Tino");
+  const dataDir = resolve(cwd, flags["data-dir"] ?? env.TINO_DATA_DIR ?? join(homedir(), "Documents", "Tino"));
+  const webDist = flags["web-dist"];
+  const vaultHash = createHash("sha256").update(dataDir).digest("hex").slice(0, 12);
+
+  const parsed = serverConfigSchema.safeParse({
+    port: Number(flags.port ?? env.TINO_PORT ?? DEFAULT_PORT),
+    dataDir,
+    webDist: webDist === undefined ? null : resolve(cwd, webDist),
+    tutor: flags.tutor ?? "claude",
+    parent: flags.parent ?? "none",
+    logDir: resolve(cwd, flags["log-dir"] ?? env.TINO_LOG_DIR ?? join(localData, "logs")),
+    indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash}.sqlite`)),
+    rebuildIndex: flags["rebuild-index"] ?? false,
+    models: models.value,
+  });
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: issueFromZod(parsed.error) };
+}

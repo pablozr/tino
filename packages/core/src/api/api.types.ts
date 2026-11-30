@@ -13,6 +13,7 @@ import type {
   todayAndamentoSchema,
   todayResponseSchema,
 } from "./response.schema.ts";
+import type { serverConfigSchema } from "./server-config.schema.ts";
 import type { chatRequestSchema, completeLessonRequestSchema, itemStatusRequestSchema, revealRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
@@ -32,3 +33,5 @@ export type BoardResponse = z.infer<typeof boardResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;
 export type ServerEvent = z.infer<typeof serverEventSchema>;
+
+export type ServerConfig = z.infer<typeof serverConfigSchema>;

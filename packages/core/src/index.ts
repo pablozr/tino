@@ -43,6 +43,7 @@ export * from "./tutor/run-record.types.ts";
 export * from "./ports/tutor.port.ts";
 export * from "./api/api.schema.ts";
 export * from "./api/response.schema.ts";
+export * from "./api/server-config.schema.ts";
 export * from "./api/api.types.ts";
 export * from "./tutor/models.schema.ts";
 export * from "./tutor/models.types.ts";

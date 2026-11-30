@@ -3,9 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+  "exports": {
+    ".": "./src/index.ts"
   },
-  "dependencies": { "@tino/core": "*", "@tino/vault": "*", "@tino/agent": "*" }
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tino/agent": "*",
+    "@tino/core": "*",
+    "@tino/index": "*",
+    "@tino/vault": "*",
+    "zod": "^4.6.7"
+  }
 }
