@@ -1,0 +1,63 @@
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
+import { todaySessionSchema } from "@study/core";
+import type { TodaySession } from "@study/core";
+import { renameWithRetry, writeFileAtomic } from "./atomic-write.ts";
+import type { createIssueBook } from "./issue-book.ts";
+import { parseJsonText, quarantine, serializeJson } from "./json-files.ts";
+import { listEntries, readText } from "./markdown-files.ts";
+import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "./paths.ts";
+
+const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
+
+export function createSessionRepo(root: string, book: ReturnType<typeof createIssueBook>) {
+  const today = todayFile(root);
+  const todayRel = relativeToRoot(root, today);
+
+  async function readToday(): Promise<TodaySession | null> {
+    const text = await readText(today);
+    if (text === null) return null;
+    const parsed = parseJsonText(text, todaySessionSchema);
+    if (!parsed.ok) {
+      await quarantine(root, book, today, `hoje.json inválido: ${parsed.error.message}`);
+      return null;
+    }
+    book.clear(todayRel);
+    return parsed.value;
+  }
+
+  async function writeToday(session: TodaySession): Promise<void> {
+    await writeFileAtomic(today, `${serializeJson(todaySessionSchema, session, "hoje.json", 2)}\n`);
+    book.clear(todayRel);
+  }
+
+  async function archiveToday(): Promise<void> {
+    const session = await readToday();
+    if (session === null) return;
+    const target = sessionFile(root, session.date);
+    await mkdir(dirname(target), { recursive: true });
+    await renameWithRetry(today, target);
+  }
+
+  async function listSessions(sinceDate: string): Promise<TodaySession[]> {
+    const found: TodaySession[] = [];
+    for (const entry of await listEntries(sessionsDir(root))) {
+      const date = SESSION_NAME.exec(entry.name)?.[1];
+      if (!entry.isFile() || date === undefined || date < sinceDate) continue;
+      const file = sessionFile(root, date);
+      const rel = relativeToRoot(root, file);
+      const text = await readText(file);
+      if (text === null) continue;
+      const parsed = parseJsonText(text, todaySessionSchema);
+      if (!parsed.ok) {
+        book.set(rel, `Sessão inválida: ${parsed.error.message}`);
+        continue;
+      }
+      book.clear(rel);
+      found.push(parsed.value);
+    }
+    return found.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
+  return { readToday, writeToday, archiveToday, listSessions };
+}

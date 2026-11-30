@@ -1,0 +1,84 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createIssueBook } from "./issue-book.ts";
+import { createSessionRepo } from "./session.repo.ts";
+import { createTempRoots, sampleSession } from "./vault.test-data.ts";
+
+const roots = createTempRoots();
+afterEach(() => roots.cleanup());
+
+async function setup() {
+  const root = await roots.make();
+  const book = createIssueBook();
+  return { root, book, repo: createSessionRepo(root, book) };
+}
+
+describe("session.repo", () => {
+  it("ida e volta de hoje.json sem deixar temporários", async () => {
+    const { root, repo } = await setup();
+    expect(await repo.readToday()).toBeNull();
+    await repo.writeToday(sampleSession());
+    expect(await repo.readToday()).toEqual(sampleSession());
+    expect(await readdir(root)).toEqual(["hoje.json"]);
+  });
+
+  it("recusa gravar uma sessão inválida", async () => {
+    const { root, repo } = await setup();
+    await expect(repo.writeToday({ ...sampleSession(), date: "30/11/2026" })).rejects.toThrow();
+    expect(await readdir(root)).toEqual([]);
+  });
+
+  it("archiveToday move hoje.json para sessoes/<data>.json", async () => {
+    const { root, repo } = await setup();
+    await repo.writeToday(sampleSession("2026-11-29"));
+    await repo.archiveToday();
+    expect(await repo.readToday()).toBeNull();
+    expect(await readdir(root)).toEqual(["sessoes"]);
+    expect(await readdir(join(root, "sessoes"))).toEqual(["2026-11-29.json"]);
+    await expect(repo.archiveToday()).resolves.toBeUndefined();
+  });
+
+  it("hoje.json inválido é renomeado, vira issue e não é sobrescrito", async () => {
+    const { root, book, repo } = await setup();
+    await writeFile(join(root, "hoje.json"), "{ quebrado");
+    expect(await repo.readToday()).toBeNull();
+
+    const names = await readdir(root);
+    const kept = names.find((n) => n.startsWith("hoje.invalid-") && n.endsWith(".json"));
+    expect(names).toHaveLength(1);
+    expect(kept).toBeDefined();
+    expect(await readFile(join(root, kept ?? ""), "utf8")).toBe("{ quebrado");
+    expect(book.list()).toHaveLength(1);
+    expect(book.list()[0]?.path).toBe("hoje.json");
+    expect(book.list()[0]?.message).toContain(kept ?? "");
+
+    await repo.writeToday(sampleSession());
+    expect(book.list()).toEqual([]);
+    expect((await readdir(root)).sort()).toEqual(["hoje.json", kept ?? ""].sort());
+  });
+
+  it("hoje.json com esquema errado também é guardado como inválido", async () => {
+    const { root, repo } = await setup();
+    await writeFile(join(root, "hoje.json"), JSON.stringify({ version: 2 }));
+    expect(await repo.readToday()).toBeNull();
+    expect((await readdir(root)).some((n) => n.startsWith("hoje.invalid-"))).toBe(true);
+  });
+
+  it("listSessions devolve só as sessões desde a data, em ordem, e ignora as inválidas", async () => {
+    const { root, book, repo } = await setup();
+    for (const date of ["2026-11-27", "2026-11-29", "2026-11-28"]) {
+      await repo.writeToday(sampleSession(date));
+      await repo.archiveToday();
+    }
+    await writeFile(join(root, "sessoes", "2026-11-30.json"), "nada");
+    await writeFile(join(root, "sessoes", "anotacoes.txt"), "ignorado");
+
+    const sessions = await repo.listSessions("2026-11-28");
+    expect(sessions.map((s) => s.date)).toEqual(["2026-11-28", "2026-11-29"]);
+    expect(book.list().map((i) => i.path)).toEqual(["sessoes/2026-11-30.json"]);
+
+    const all = await repo.listSessions("2026-11-01");
+    expect(all.map((s) => s.date)).toEqual(["2026-11-27", "2026-11-28", "2026-11-29"]);
+  });
+});
