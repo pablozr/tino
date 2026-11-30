@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
+import type { DiscoveryEntry } from "../discovery/discovery.types.ts";
 import type { Course, CourseSummary } from "../course/course.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Plan, Profile } from "../profile/profile.types.ts";
@@ -12,7 +13,7 @@ export type VaultTopic = z.infer<typeof vaultTopicSchema>;
 
 export type VaultIssue = z.infer<typeof vaultIssueSchema>;
 
-export type VaultDocumentKind = "course" | "lesson" | "today" | "session" | "progress" | "profile" | "plan";
+export type VaultDocumentKind = "course" | "lesson" | "today" | "session" | "progress" | "profile" | "plan" | "discovery";
 
 export type VaultManifestEntry = {
   /** Relativo à raiz, com "/". */
@@ -47,6 +48,9 @@ export interface VaultPort {
   writeProfile(p: Profile): Promise<void>;
   readPlan(): Promise<Plan | null>;
   writePlan(p: Plan): Promise<void>;
+  /** Grava em descobertas/ e devolve o caminho relativo; nome já usado ganha sufixo -2, -3... */
+  writeDiscovery(entry: DiscoveryEntry): Promise<string>;
+  readDiscovery(path: string): Promise<Result<DiscoveryEntry>>;
   readConversation(date: string): Promise<ConversationEntry[]>;
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
   /**

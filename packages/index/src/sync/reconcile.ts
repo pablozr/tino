@@ -1,9 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, summarizeSession } from "@tino/core";
-import type { Course, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
+import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
 
-type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson };
+type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson; discovery?: DiscoveryEntry };
 
 const knownRowsSchema = z.array(z.object({ path: z.string(), sha256: z.string(), kind: z.string(), mtime_ms: z.number(), size: z.number(), indexed_at: z.string() }));
 const countSchema = z.object({ n: z.number() });
@@ -37,6 +37,9 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       const ref = { courseId: courseIdSchema.parse(entry.courseId), lessonId: lessonIdSchema.parse(entry.lessonId) };
       const result = await source.readLesson(ref);
       loaded.push(result.ok ? { entry, title: result.value.title, issue: null, lesson: result.value } : { entry, title: null, issue: result.error.message });
+    } else if (entry.kind === "discovery") {
+      const result = await source.readDiscovery(entry.path);
+      loaded.push(result.ok ? { entry, title: result.value.topic, issue: null, discovery: result.value } : { entry, title: null, issue: result.error.message });
     } else {
       loaded.push({ entry, title: null, issue: null });
     }
@@ -87,7 +90,7 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       deleteSearch.run(row.path);
     }
 
-    for (const { entry, title, issue, course, lesson } of loaded) {
+    for (const { entry, title, issue, course, lesson, discovery } of loaded) {
       upsertDocument.run(entry.path, entry.kind, entry.courseId, entry.lessonId, entry.date, title, entry.sha256, entry.mtimeMs, entry.size, issue === null ? 1 : 0, issue, stamp);
       deleteCourse.run(entry.path);
       deleteLesson.run(entry.path);
@@ -114,6 +117,11 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
         // Sem `rubric` nem `check.answer`: o que o aluno ainda não viu não pode aparecer na busca.
         const body = [lesson.summary, lesson.objective, lesson.explanation, lesson.example, lesson.exercise.prompt, lesson.check?.question ?? ""].join("\n");
         db.prepare("INSERT INTO search (path, kind, course_id, lesson_id, title, body) VALUES (?, 'lesson', ?, ?, ?, ?)").run(entry.path, courseId, lesson.id, lesson.title, body);
+      }
+
+      if (discovery) {
+        const body = [discovery.brief, ...discovery.proposals.map((p) => [p.title, p.why, ...p.whatYouWillLearn].join("\n"))].join("\n\n");
+        db.prepare("INSERT INTO search (path, kind, course_id, lesson_id, title, body) VALUES (?, 'discovery', NULL, NULL, ?, ?)").run(entry.path, discovery.topic, body);
       }
     }
 

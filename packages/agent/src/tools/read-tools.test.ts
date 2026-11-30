@@ -37,12 +37,19 @@ describe("read_lesson", () => {
 });
 
 describe("search_vault", () => {
-  const hit = { kind: "lesson" as const, courseId: "backend", lessonId: "01-filas", title: "Filas", snippet: "idempotência", score: 1 };
+  const hit = { path: "cursos/backend/01-filas.md", kind: "lesson" as const, courseId: "backend", lessonId: "01-filas", title: "Filas", snippet: "idempotência", score: 1 };
 
   it("formata os resultados", async () => {
     const { ctx } = createTestContext({ seed, index: { hits: [hit] } });
     const out = await searchVaultTool.call({ text: "fila" }, ctx);
     expect(out.text).toBe('- cursos/backend/01-filas.md "Filas": idempotência');
+  });
+
+  it("mostra o caminho de uma descoberta", async () => {
+    const found = { path: "descobertas/2026-11-30-avaliacao.md", kind: "discovery" as const, courseId: null, lessonId: null, title: "Avaliação", snippet: "medir", score: 1 };
+    const { ctx } = createTestContext({ seed, index: { hits: [found] } });
+    const out = await searchVaultTool.call({ text: "medir" }, ctx);
+    expect(out.text).toBe('- descobertas/2026-11-30-avaliacao.md "Avaliação": medir');
   });
 
   it("explica quando o índice está degradado", async () => {

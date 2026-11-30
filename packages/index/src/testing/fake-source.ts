@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { formatCourseMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseLessonMarkdown, progressSchema, todaySessionSchema } from "@tino/core";
-import type { Course, IndexSource, Lesson, Progress, TodaySession, VaultDocumentKind } from "@tino/core";
+import { formatCourseMarkdown, formatDiscoveryMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseDiscoveryMarkdown, parseLessonMarkdown, progressSchema, todaySessionSchema } from "@tino/core";
+import type { Course, DiscoveryEntry, IndexSource, Lesson, Progress, TodaySession, VaultDocumentKind } from "@tino/core";
 
 function kindOf(path: string): { kind: VaultDocumentKind; courseId: string | null; lessonId: string | null; date: string | null } {
   const course = /^cursos\/([^/]+)\/COURSE\.md$/.exec(path);
@@ -9,6 +9,7 @@ function kindOf(path: string): { kind: VaultDocumentKind; courseId: string | nul
   if (lesson) return { kind: "lesson", courseId: lesson[1] ?? null, lessonId: lesson[2] ?? null, date: null };
   const session = /^sessoes\/(.+)\.json$/.exec(path);
   if (session) return { kind: "session", courseId: null, lessonId: null, date: session[1] ?? null };
+  if (/^descobertas\/[^/]+\.md$/.test(path)) return { kind: "discovery", courseId: null, lessonId: null, date: null };
   if (path === "hoje.json") return { kind: "today", courseId: null, lessonId: null, date: null };
   if (path === "progresso.json") return { kind: "progress", courseId: null, lessonId: null, date: null };
   throw new Error(`caminho desconhecido no vault falso: ${path}`);
@@ -46,6 +47,11 @@ export function createFakeSource() {
       if (raw === null) return { ok: false, error: { message: `Aula "${ref.lessonId}" não encontrada.` } };
       return parseLessonMarkdown(ref.lessonId, raw);
     },
+    async readDiscovery(path) {
+      const raw = text(path);
+      if (raw === null) return { ok: false, error: { message: `Descoberta "${path}" não encontrada.` } };
+      return parseDiscoveryMarkdown(raw);
+    },
     async listSessions(sinceDate) {
       const found: TodaySession[] = [];
       for (const [path] of files) {
@@ -71,6 +77,7 @@ export function createFakeSource() {
     files,
     putCourse: (course: Course) => void files.set(`cursos/${course.id}/COURSE.md`, formatCourseMarkdown(course)),
     putLesson: (courseId: string, lesson: Lesson) => void files.set(`cursos/${courseId}/${lesson.id}.md`, formatLessonMarkdown(lesson)),
+    putDiscovery: (path: string, entry: DiscoveryEntry) => void files.set(path, formatDiscoveryMarkdown(entry)),
     putSession: (session: TodaySession) => void files.set(`sessoes/${session.date}.json`, JSON.stringify(session)),
     putToday: (session: TodaySession) => void files.set("hoje.json", JSON.stringify(session)),
     putProgress: (progress: Progress) => void files.set("progresso.json", JSON.stringify(progress)),

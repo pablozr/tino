@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndexDatabase } from "../schema/open-database.ts";
 import { reconcile } from "../sync/reconcile.ts";
 import { createFakeSource } from "../testing/fake-source.ts";
-import { sampleCourse, sampleLesson } from "../testing/sample-data.ts";
+import { sampleCourse, sampleDiscovery, sampleLesson } from "../testing/sample-data.ts";
 import { searchDocuments } from "./search.ts";
 
 let db: DatabaseSync;
@@ -15,6 +15,7 @@ beforeEach(async () => {
   vault.putLesson("sistemas", sampleLesson());
   vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", title: "Padrão outbox", summary: "gravar evento e dado juntos", explanation: "Texto sobre mensagens.\n", example: "Exemplo." }));
   vault.putLesson("sistemas", sampleLesson({ id: "05-sagas", title: "Sagas", summary: "coordenar passos", explanation: "Uma saga pode usar outbox para publicar eventos.\n", example: "Exemplo." }));
+  vault.putDiscovery("descobertas/2026-11-30-avaliacao-de-agentes.md", sampleDiscovery());
   vault.putCourse(sampleCourse({ id: "banco", title: "Bancos de dados", goal: "Modelar dados.", outline: [], description: "Sobre índices." }));
   vault.putLesson("banco", sampleLesson({ id: "01-indices", title: "Índices", summary: "acelerar leituras", explanation: "Idempotência também vale aqui.\n" }));
   await reconcile(db, vault.source, new Date());
@@ -48,6 +49,12 @@ describe("searchDocuments", () => {
     expect(new Set(hits.map((hit) => hit.courseId))).toEqual(new Set(["sistemas", "banco"]));
     expect(searchDocuments(db, { text: "idempotencia", courseId: "banco" }).map((hit) => hit.lessonId)).toEqual(["01-indices"]);
     expect(searchDocuments(db, { text: "distribuidos", kinds: ["course"] })[0]).toMatchObject({ kind: "course", lessonId: null });
+  });
+
+  it("acha a descoberta pelo texto do brief", () => {
+    const hits = searchDocuments(db, { text: "medir", kinds: ["discovery"] });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({ kind: "discovery", path: "descobertas/2026-11-30-avaliacao-de-agentes.md", courseId: null, lessonId: null, title: "Avaliação de agentes" });
   });
 
   it("recusa consulta inválida", () => {

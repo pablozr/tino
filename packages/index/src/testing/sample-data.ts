@@ -1,4 +1,4 @@
-import type { Course, Lesson, TodaySession } from "@tino/core";
+import type { Course, DiscoveryEntry, Lesson, TodaySession } from "@tino/core";
 
 export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
   return {
@@ -16,6 +16,24 @@ export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
     check: { question: "O que torna um consumidor idempotente?", answer: "SEGREDO-DA-RESPOSTA" },
     explanation: "Texto da explicação.\n\n### Entrega ao menos uma vez\n\nDetalhe.",
     example: "Um exemplo com `código`.",
+    ...overrides,
+  };
+}
+
+export function sampleDiscovery(overrides: Partial<DiscoveryEntry> = {}): DiscoveryEntry {
+  const source = (n: number) => ({ title: `Fonte ${n}`, url: `https://www.anthropic.com/engineering/f-${n}`, kind: "anchor" as const, note: "Explica a técnica." });
+  const proposal = (title: string) => ({
+    title,
+    why: "Serve para quem avalia agentes em produção.",
+    whatYouWillLearn: ["Montar um conjunto de casos", "Escolher graders", "Ler regressões"],
+    level: "intermediário" as const,
+    sources: [source(1), source(2)],
+  });
+  return {
+    date: "2026-11-30",
+    topic: "Avaliação de agentes",
+    brief: "Sinto falta de uma forma de medir se o agente melhorou.",
+    proposals: [proposal("Evals para agentes"), proposal("Juízes de LLM")],
     ...overrides,
   };
 }

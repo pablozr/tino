@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { emptyProgress, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse } from "@tino/core";
-import type { ConversationEntry, Course, Lesson, Plan, Profile, Progress, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import { discoveryFileName, emptyProgress, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse } from "@tino/core";
+import type { ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -10,6 +10,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let plan: Plan | null = seed.plan ?? null;
   let today: TodaySession | null = seed.today ?? null;
   let progress: Progress = emptyProgress();
+  const discoveries = new Map<string, DiscoveryEntry>();
   const writes: string[] = [];
 
   const vault: VaultPort = {
@@ -50,6 +51,19 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     async writePlan(p) {
       plan = p;
       writes.push("plano.md");
+    },
+    async writeDiscovery(entry) {
+      const base = discoveryFileName(entry);
+      let name = base;
+      for (let n = 2; discoveries.has(`descobertas/${name}.md`); n++) name = `${base}-${n}`;
+      const path = `descobertas/${name}.md`;
+      discoveries.set(path, entry);
+      writes.push(path);
+      return path;
+    },
+    async readDiscovery(path) {
+      const entry = discoveries.get(path);
+      return entry ? { ok: true, value: entry } : { ok: false, error: { message: `Descoberta "${path}" não existe.` } };
     },
     readConversation: async (): Promise<ConversationEntry[]> => [],
     appendConversation: async () => {},

@@ -5,8 +5,9 @@ import type { SearchHit, SearchQuery } from "@tino/core";
 import { toFtsQuery } from "./fts-query.ts";
 
 const rowSchema = z.object({
-  kind: z.enum(["lesson", "course"]),
-  course_id: z.string(),
+  path: z.string(),
+  kind: z.enum(["lesson", "course", "discovery"]),
+  course_id: z.string().nullable(),
   lesson_id: z.string().nullable(),
   title: z.string(),
   snippet: z.string(),
@@ -33,13 +34,14 @@ export function searchDocuments(db: DatabaseSync, input: SearchQuery): SearchHit
 
   const rows = db
     .prepare(
-      `SELECT kind, course_id, lesson_id, title, snippet(search, 5, '«', '»', '…', 12) AS snippet,
+      `SELECT path, kind, course_id, lesson_id, title, snippet(search, 5, '«', '»', '…', 12) AS snippet,
               -bm25(search, 0, 0, 0, 0, 5, 1) AS score
        FROM search WHERE search MATCH ? ${filters.join(" ")}
        ORDER BY score DESC LIMIT ?`,
     )
     .all(...params);
   return z.array(rowSchema).parse(rows).map((row) => ({
+    path: row.path,
     kind: row.kind,
     courseId: row.course_id,
     lessonId: row.lesson_id,

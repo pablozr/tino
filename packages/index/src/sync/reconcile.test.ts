@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndexDatabase } from "../schema/open-database.ts";
 import { createFakeSource } from "../testing/fake-source.ts";
-import { sampleCourse, sampleLesson, sampleSession } from "../testing/sample-data.ts";
+import { sampleCourse, sampleDiscovery, sampleLesson, sampleSession } from "../testing/sample-data.ts";
 import { reconcile } from "./reconcile.ts";
 
 let db: DatabaseSync;
@@ -79,6 +79,13 @@ describe("reconcile", () => {
     vault.putToday(sampleSession("2026-11-30", { source: "fallback" }));
     await sync();
     expect(db.prepare("SELECT path, source FROM sessions").get()).toMatchObject({ path: "hoje.json", source: "fallback" });
+  });
+
+  it("indexa a descoberta pelo tópico e pelo texto", async () => {
+    vault.putDiscovery("descobertas/2026-11-30-avaliacao-de-agentes.md", sampleDiscovery());
+    await sync();
+    expect(count("SELECT count(*) FROM documents WHERE kind = 'discovery' AND valid = 1")).toBe(1);
+    expect(count("SELECT title FROM search WHERE kind = 'discovery'")).toBe("Avaliação de agentes");
   });
 
   it("a busca não guarda rubrica nem resposta da checagem", async () => {

@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { conversationFile, courseDir, lessonFile, sessionFile, todayFile, topicForPath } from "./paths.ts";
+import { conversationFile, courseDir, discoveryFile, lessonFile, sessionFile, todayFile, topicForPath } from "./paths.ts";
 
 const root = resolve("pasta-de-dados");
 
@@ -21,6 +21,7 @@ describe("paths", () => {
     expect(() => lessonFile(root, "curso", "03-a/../../x")).toThrow();
     expect(() => sessionFile(root, "../../2026-11-30")).toThrow();
     expect(() => conversationFile(root, "2026-11-30/../../x")).toThrow();
+    expect(() => discoveryFile(root, "2026-11-30-../../x")).toThrow();
   });
 
   it("classifica caminhos em tópicos e ignora temporários", () => {
@@ -31,6 +32,7 @@ describe("paths", () => {
     expect(topicForPath("perfil.md")).toBe("profile");
     expect(topicForPath("plano.md")).toBe("plan");
     expect(topicForPath("conversas/2026-11-30.jsonl")).toBe("conversation");
+    expect(topicForPath("descobertas/2026-11-30-x.md")).toBe("discoveries");
     expect(topicForPath("hoje.json.tmp-ab12")).toBeNull();
     expect(topicForPath("cursos/a/03-x.md.tmp-ab12")).toBeNull();
     expect(topicForPath("outra-coisa.txt")).toBeNull();

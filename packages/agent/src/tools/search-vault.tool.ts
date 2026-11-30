@@ -4,7 +4,7 @@ import { toolError, toolOk } from "./tool-result.ts";
 
 export const searchVaultTool = defineTool({
   name: "search_vault",
-  description: "Busca por texto nas aulas e cursos escritos. Devolve título, trecho e caminho de cada resultado.",
+  description: "Busca por texto nas aulas, nos cursos e nas descobertas de assuntos já gravadas. Devolve título, trecho e caminho de cada resultado.",
   shape: searchQuerySchema.shape,
   readOnly: true,
   async run(input, ctx) {
@@ -17,7 +17,7 @@ export const searchVaultTool = defineTool({
     if (hits.length === 0) return toolOk("Nenhum resultado.");
     return toolOk(
       hits
-        .map((h) => `- ${h.kind === "lesson" ? `cursos/${h.courseId}/${h.lessonId}.md` : `cursos/${h.courseId}/COURSE.md`} "${h.title}": ${h.snippet}`)
+        .map((h) => `- ${h.path} "${h.title}": ${h.snippet}`)
         .join("\n"),
     );
   },

@@ -5,8 +5,9 @@ import type { indexStatusSchema, searchQuerySchema } from "./index.schema.ts";
 export type SearchQuery = z.input<typeof searchQuerySchema>;
 
 export type SearchHit = {
-  kind: "lesson" | "course";
-  courseId: string;
+  path: string;
+  kind: "lesson" | "course" | "discovery";
+  courseId: string | null;
   lessonId: string | null;
   title: string;
   snippet: string;
@@ -25,4 +26,4 @@ export type IndexSyncReport = {
 export type IndexStatus = z.infer<typeof indexStatusSchema>;
 
 /** O que o índice precisa do vault: o manifesto com hashes e os leitores de cada tipo de documento. */
-export type IndexSource = Pick<VaultPort, "manifest" | "readCourse" | "readLesson" | "listSessions" | "readToday" | "readProgress">;
+export type IndexSource = Pick<VaultPort, "manifest" | "readCourse" | "readLesson" | "listSessions" | "readToday" | "readProgress" | "readDiscovery">;

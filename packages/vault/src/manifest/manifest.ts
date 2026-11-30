@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
-import { MTIME_SETTLE_MS, courseIdSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
+import { MTIME_SETTLE_MS, courseIdSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
 import type { KnownManifestEntry, VaultDocumentKind, VaultManifestEntry } from "@tino/core";
 import { listEntries } from "../fs/read-files.ts";
-import { courseDir, courseFile, coursesDir, lessonFile, planFile, profileFile, progressFile, relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
+import { courseDir, courseFile, coursesDir, discoveriesDir, discoveryFile, lessonFile, planFile, profileFile, progressFile, relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
 
 type Where = { courseId?: string; lessonId?: string; date?: string };
 
@@ -43,6 +43,15 @@ export function createManifestReader(root: string) {
     return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(sessionFile(root, date), "session", { date }, known)));
   }
 
+  async function discoveryEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
+    const names = (await listEntries(discoveriesDir(root))).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
+    return Promise.all(
+      names
+        .filter((name) => discoveryNameSchema.safeParse(name).success)
+        .map((name) => entry(discoveryFile(root, name), "discovery", { date: name.slice(0, 10) }, known)),
+    );
+  }
+
   async function courseEntries(courseId: string, known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
     const names = (await listEntries(courseDir(root, courseId))).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
     const lessons = names.filter((lessonId) => lessonIdSchema.safeParse(lessonId).success);
@@ -62,6 +71,7 @@ export function createManifestReader(root: string) {
       entry(profileFile(root), "profile", {}, known),
       entry(planFile(root), "plan", {}, known),
       sessionEntries(known),
+      discoveryEntries(known),
       ...courseIds.map((courseId) => courseEntries(courseId, known)),
     ]);
     return found

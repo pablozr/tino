@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type { LessonRef, VaultPort } from "@tino/core";
 import { createConversationRepo } from "./conversation/conversation.repo.ts";
 import { createCourseRepo } from "./course/course.repo.ts";
+import { createDiscoveryRepo } from "./discovery/discovery.repo.ts";
 import { createIssueBook } from "./fs/issue-book.ts";
 import { lessonFile } from "./fs/paths.ts";
 import { createManifestReader } from "./manifest/manifest.ts";
@@ -19,6 +20,7 @@ export function createFileVault(options: { root: string }): VaultPort {
     ...createCourseRepo(root, book),
     ...createProgressRepo(root, book),
     ...createProfileRepo(root, book),
+    ...createDiscoveryRepo(root, book),
     ...createConversationRepo(root, book),
     ...createManifestReader(root),
     lessonFilePath: (ref: LessonRef) => lessonFile(root, ref.courseId, ref.lessonId),
