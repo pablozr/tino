@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { serverEventSchema } from "@tino/core/api/response.schema.ts";
 import { useEffect, useState } from "react";
 import { apiBase } from "./client.ts";
-import { topicKeys } from "./query-keys.ts";
+import { keysForTopics } from "./query-keys.ts";
 
 export function useServerEvents() {
   const queryClient = useQueryClient();
@@ -22,9 +22,7 @@ export function useServerEvents() {
         startedAt = event.serverStartedAt;
         return;
       }
-      for (const topic of event.topics) {
-        for (const queryKey of topicKeys[topic]) void queryClient.invalidateQueries({ queryKey });
-      }
+      for (const queryKey of keysForTopics(event.topics)) void queryClient.invalidateQueries({ queryKey });
     };
     return () => source.close();
   }, [queryClient]);

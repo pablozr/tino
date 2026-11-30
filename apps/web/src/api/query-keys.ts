@@ -1,3 +1,4 @@
+import type { QueryKey } from "@tanstack/react-query";
 import type { VaultTopic } from "@tino/core";
 
 export const queryKeys = {
@@ -18,3 +19,11 @@ export const topicKeys: Record<VaultTopic, string[][]> = {
   plan: [queryKeys.today],
   conversation: [queryKeys.conversation],
 };
+
+export function keysForTopics(topics: readonly VaultTopic[]): QueryKey[] {
+  const byKey = new Map<string, QueryKey>();
+  for (const topic of topics) {
+    for (const key of topicKeys[topic]) byKey.set(JSON.stringify(key), key);
+  }
+  return [...byKey.values()];
+}
