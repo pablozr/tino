@@ -8,7 +8,7 @@ import { createTray } from "./tray/tray";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
 import { createMainWindow } from "./window/main-window";
 
-const config = loadDesktopConfig(process.argv, process.env);
+const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
 if (!config.ok) {
   console.error(`configuração inválida:\n${config.message}`);
   app.exit(2);

@@ -16,15 +16,16 @@ const desktopConfigSchema = z.object({
 /**
  * `argv` é o `process.argv`: executável, opções do Electron (`--inspect=…`), caminho do app e, depois dele,
  * as opções do servidor. `--hidden` é só da casca e não segue para o servidor.
+ * No app instalado (`packaged`) não há caminho do app no argv, e `TINO_WEB_URL` é ignorada: ela é só de desenvolvimento.
  */
-export function loadDesktopConfig(argv: string[], env: Record<string, string | undefined>) {
-  const appIndex = argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
+export function loadDesktopConfig(argv: string[], env: Record<string, string | undefined>, packaged: boolean) {
+  const appIndex = packaged ? 0 : argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
   const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
   const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" } }, strict: false });
   const parsed = desktopConfigSchema.safeParse({
     port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
-    webUrl: env.TINO_WEB_URL ?? null,
+    webUrl: packaged ? null : (env.TINO_WEB_URL ?? null),
     hidden: appArgs.includes("--hidden"),
   });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
