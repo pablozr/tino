@@ -68,9 +68,17 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
        date = excluded.date, title = excluded.title, sha256 = excluded.sha256, mtime_ms = excluded.mtime_ms,
        size = excluded.size, valid = excluded.valid, issue = excluded.issue, indexed_at = excluded.indexed_at`,
   );
+  const refreshStamp = db.prepare("UPDATE documents SET mtime_ms = ?, size = ?, indexed_at = ? WHERE path = ?");
 
   db.exec("BEGIN IMMEDIATE");
   try {
+    // Na passada completa todo sha acabou de ser recalculado: renova o carimbo dos inalterados, senão um arquivo indexado logo após ser gravado nunca pularia o hash.
+    if (!reuseStamps) {
+      for (const entry of manifest) {
+        if (known.get(entry.path)?.sha256 === entry.sha256) refreshStamp.run(entry.mtimeMs, entry.size, stamp, entry.path);
+      }
+    }
+
     for (const row of removed) {
       deleteDocument.run(row.path);
       deleteSearch.run(row.path);

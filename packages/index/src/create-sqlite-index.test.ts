@@ -102,6 +102,17 @@ describe("createSqliteIndex", () => {
     expect(known.get("sessoes/2026-11-29.json")).toMatchObject({ mtimeMs: 0, hashedAtMs: clock.getTime() });
   });
 
+  it("a passada completa de um novo processo renova o carimbo dos arquivos inalterados", async () => {
+    create();
+    await index.sync();
+    index.close();
+    clock = new Date("2026-12-01T08:00:00.000Z");
+    create();
+    await index.sync();
+    await index.sync();
+    expect(manifestArgs.at(-1)!.get("sessoes/2026-11-29.json")).toMatchObject({ hashedAtMs: clock.getTime() });
+  });
+
   it("depois do primeiro sync, um arquivo de tamanho diferente é reindexado", async () => {
     create();
     await index.sync();
