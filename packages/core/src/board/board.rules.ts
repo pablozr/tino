@@ -31,11 +31,11 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
   columns.done.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
 
   for (const item of scheduled) {
-    if (item.kind !== "recall" || item.lessonRef.courseId !== course.id) continue;
+    if (item.kind === "lesson" || item.lessonRef.courseId !== course.id) continue;
     columns.week.push({
       id: `recall:${item.id}`,
       kind: "recall",
-      title: item.subtitle ?? item.title,
+      title: item.kind === "review" ? item.title : (item.subtitle ?? item.title),
       minutes: item.minutes,
       lessonRef: item.lessonRef,
       scheduledFor: todayDate,

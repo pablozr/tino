@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { LessonMeta, LessonRef } from "../lesson/lesson.types.ts";
 import type {
   itemStatusSchema,
+  reviewItemSchema,
   sessionDraftSchema,
   sessionItemSchema,
   todaySessionSchema,
@@ -10,7 +11,8 @@ import type {
 
 export type TodaySession = z.infer<typeof todaySessionSchema>;
 export type SessionItem = z.infer<typeof sessionItemSchema>;
-export type ItemStatus = z.infer<typeof itemStatusSchema>;
+export type ReviewItem = z.infer<typeof reviewItemSchema>;
+export type ItemStatus= z.infer<typeof itemStatusSchema>;
 export type TutorErrorKind = z.infer<typeof tutorErrorKindSchema>;
 export type SessionDraft = z.infer<typeof sessionDraftSchema>;
 

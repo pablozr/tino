@@ -45,7 +45,7 @@ describe("sessionDays e streakNote", () => {
     const s = buildFallbackSession({
       date,
       nextLesson: { ref, meta: sampleSummary("alfa", ["01-a"]).lessons[0]!, courseTitle: "Alfa" },
-      recall: null,
+      reviews: [],
       reason: null,
     });
     return done ? { ...s, items: s.items.map((i) => ({ ...i, status: "done" as const })) } : s;

@@ -26,7 +26,23 @@ export const recallItemSchema = z.object({
 
 export const lessonItemSchema = z.object({ ...itemBase, kind: z.literal("lesson") });
 
-export const sessionItemSchema = z.discriminatedUnion("kind", [recallItemSchema, lessonItemSchema]);
+export const reviewItemSchema = z.object({
+  ...itemBase,
+  kind: z.literal("review"),
+  cards: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        kind: z.enum(["selecao", "texto"]),
+        prompt: z.string().min(1),
+        options: z.array(z.string().min(1)).min(2).max(6).optional(),
+        status: z.enum(["pending", "answered"]),
+      }),
+    )
+    .min(1),
+});
+
+export const sessionItemSchema = z.discriminatedUnion("kind", [recallItemSchema, lessonItemSchema, reviewItemSchema]);
 
 export const generationSchema = z.object({
   state: generationStateSchema,
@@ -47,17 +63,5 @@ export const todaySessionSchema = z.object({
 
 export const sessionDraftSchema = z.object({
   rationale: z.string().min(1),
-  items: z
-    .array(
-      z.discriminatedUnion("kind", [
-        z.object({
-          kind: z.literal("recall"),
-          lessonRef: lessonRefSchema,
-          question: z.string().min(1),
-          answer: z.string().min(1),
-        }),
-        z.object({ kind: z.literal("lesson"), lessonRef: lessonRefSchema }),
-      ]),
-    )
-    .min(1),
+  items: z.array(z.object({ kind: z.literal("lesson"), lessonRef: lessonRefSchema })).min(1),
 });

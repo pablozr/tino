@@ -12,7 +12,7 @@ const session = (): TodaySession =>
       meta: sampleSummary("alfa", ["01-a"]).lessons[0]!,
       courseTitle: "Alfa",
     },
-    recall: null,
+    reviews: [],
     reason: null,
   });
 

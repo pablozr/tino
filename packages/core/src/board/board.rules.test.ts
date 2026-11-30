@@ -8,12 +8,24 @@ const todayDate = "2026-11-30";
 const course = sampleSummary("alfa", ["01-a", "02-b", "03-c"], ["04-d"]);
 const done01 = markLessonDone(emptyProgress(), { courseId: "alfa", lessonId: "01-a" }, "2026-11-28T12:00:00.000Z");
 
-function sessionWith(lessonId: string, recallLessonId: string | null = null) {
+function sessionWith(lessonId: string, reviewLessonId: string | null = null) {
   const meta = course.lessons.find((l) => l.id === lessonId)!;
   return buildFallbackSession({
     date: todayDate,
     nextLesson: { ref: { courseId: "alfa", lessonId }, meta, courseTitle: course.title },
-    recall: recallLessonId ? { ref: { courseId: "alfa", lessonId: recallLessonId }, title: "Aula 01-a", check: { question: "q", answer: "a" } } : null,
+    reviews: reviewLessonId
+      ? [
+          {
+            id: `review-alfa-${reviewLessonId}`,
+            kind: "review",
+            title: "Revisão: Aula 01-a",
+            minutes: 2,
+            status: "pending",
+            lessonRef: { courseId: "alfa", lessonId: reviewLessonId },
+            cards: [{ id: "check", kind: "texto", prompt: "q", status: "pending" }],
+          },
+        ]
+      : [],
     reason: null,
   });
 }
@@ -44,6 +56,7 @@ describe("buildBoard", () => {
     const board = buildBoard({ courses: [course], progress: done01, today: sessionWith("02-b", "01-a"), todayDate });
     const lane = board.lanes[0]!;
     expect(lane.columns.week).toHaveLength(2);
+    expect(lane.columns.week.find((c) => c.kind === "recall")).toMatchObject({ id: "recall:review-alfa-01-a", title: "Revisão: Aula 01-a" });
     expect(lane.columns.todo).toHaveLength(2);
     expect(lane.columns.saved).toEqual([]);
     expect(board.pending).toBe(4);
