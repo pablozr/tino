@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { createClaudeTutor } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
@@ -6,6 +7,7 @@ import type { ServerConfig } from "@tino/core";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
+import { createRunLogSink } from "./logging/run-log.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
@@ -24,8 +26,11 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   const startedAt = now().toISOString();
   const vault = createFileVault({ root: config.dataDir });
   const index = createSqliteIndex({ file: config.indexFile, vaultRoot: config.dataDir, source: vault, log });
-  if (config.tutor === "claude") throw new Error("O orientador Claude ainda não está ligado; use --tutor fake.");
-  const tutor = createFakeTutor({ vault });
+  const runLog = createRunLogSink(config.logDir, log);
+  const tutor =
+    config.tutor === "fake"
+      ? createFakeTutor({ vault })
+      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
   const ensureToday = createEnsureToday({ vault, tutor, now, log });
   const sse = createSseHub({ startedAt });
 
