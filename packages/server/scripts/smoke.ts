@@ -34,6 +34,8 @@ try {
   }
   check(ready, "o índice não ficou pronto em 5 s");
 
+  const ensured = await send(PORT, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+  check(ensured.status === 204, "POST /api/today/ensure não deu 204");
   const today = todayResponseSchema.parse((await send(PORT, { path: "/api/today" })).json);
   const items = today.session?.items ?? [];
   check(today.session?.source === "agent" && today.session.generation.state === "done", "a sessão não foi gerada pelo orientador");

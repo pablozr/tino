@@ -9,10 +9,13 @@ export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureTo
   const { vault, ensureToday } = deps;
   const router = Router();
 
-  // Cobre a volta de uma suspensão: a sessão de hoje existe antes de a tela pedir.
   router.get("/api/today", async (_req, res) => {
-    await ensureToday.ensure();
     res.json(await buildTodayView(deps));
+  });
+
+  router.post("/api/today/ensure", async (_req, res) => {
+    await ensureToday.ensure();
+    res.status(204).end();
   });
 
   router.post("/api/today/items/:id/status", async (req, res) => {

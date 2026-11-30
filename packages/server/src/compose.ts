@@ -60,6 +60,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
     async start() {
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
+      ensureToday.ensure().catch(logError);
 
       unwatch = vault.watch((topics) => {
         // A conversa não é indexada: um turno do chat não deve forçar um sync.

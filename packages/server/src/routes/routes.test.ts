@@ -9,7 +9,7 @@ import {
   todayResponseSchema,
 } from "@tino/core";
 import type { SessionDraft } from "@tino/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
 import { createSseHub } from "../http/sse.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
@@ -29,6 +29,7 @@ import { todayRoutes } from "./today.routes.ts";
 
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
+let ensure = vi.fn(async () => {});
 afterEach(async () => {
   await running?.close();
   running = null;
@@ -50,7 +51,8 @@ async function boot(): Promise<number> {
   const { vault } = await vaults.make();
   const index = createFakeIndex();
   const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }] });
-  const ensureToday = createEnsureToday({ vault, tutor, now, log: () => {} });
+  ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {} }).ensure);
+  const ensureToday = { ensure };
   const sse = createSseHub({ startedAt: "t0" });
   running = await startTestServer((port) =>
     createApp({
@@ -90,8 +92,18 @@ describe("rotas", () => {
     expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, next: { id: "02-segunda" } });
   });
 
-  it("GET /api/today garante a sessão antes de responder", async () => {
+  it("GET /api/today não prepara a sessão", async () => {
     const port = await boot();
+    const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+    expect(ensure).not.toHaveBeenCalled();
+    expect(body.session).toBeNull();
+  });
+
+  it("POST /api/today/ensure prepara a sessão e responde 204", async () => {
+    const port = await boot();
+    const res = await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    expect(res.status).toBe(204);
+    expect(ensure).toHaveBeenCalledTimes(1);
     const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
     expect(body.session).toMatchObject({ source: "agent", generation: { state: "done" } });
     expect(body.session?.items.map((i) => i.id)).toEqual(["recall-1", "lesson-1"]);
@@ -99,7 +111,7 @@ describe("rotas", () => {
 
   it("POST /api/today/items/:id/status valida o corpo e grava", async () => {
     const port = await boot();
-    await send(port, { path: "/api/today" });
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
     const bad = await send(port, { method: "POST", path: "/api/today/items/lesson-1/status", headers: json, body: '{"status":"zzz"}' });
     expect(bad.status).toBe(400);
     const missing = await send(port, { method: "POST", path: "/api/today/items/nada/status", headers: json, body: '{"status":"done"}' });
