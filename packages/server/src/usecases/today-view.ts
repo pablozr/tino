@@ -1,0 +1,33 @@
+import { addDays, courseProgress, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
+import type { IndexPort, TodayResponse, VaultPort } from "@tino/core";
+
+export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date }): Promise<TodayResponse> {
+  const { vault, index } = deps;
+  const today = toLocalDate(deps.now());
+  const [session, profile, plan, progress, { courses }, history] = await Promise.all([
+    vault.readToday(),
+    vault.readProfile(),
+    vault.readPlan(),
+    vault.readProgress(),
+    vault.listCourses(),
+    index.history({ since: addDays(today, -13) }),
+  ]);
+
+  // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
+  const days = history.sessions.filter((d) => d.date !== today);
+  if (session?.date === today) days.push(summarizeSession(session));
+  const last14 = sessionDays(days, today);
+
+  const current = courses.find((c) => c.id === plan?.currentCourse);
+  return {
+    session,
+    needsInterview: profile === null,
+    andamento: {
+      plan: plan ? planWeek(plan, today) : null,
+      course: current ? { id: current.id, title: current.title, ...courseProgress(current, progress) } : null,
+      last14,
+      sessions14: last14.filter(Boolean).length,
+      streakNote: streakNote(last14),
+    },
+  };
+}
