@@ -9,6 +9,13 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # The runtime is Node 24 (also inside Electron), so the types stay on 24.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # dependency-cruiser does not support TypeScript 7.0; the layer check would cruise 0 modules.
+      - dependency-name: typescript
+        versions: ["7.0.x"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
