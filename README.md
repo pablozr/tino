@@ -1,6 +1,7 @@
 # Tino
 
-![verify](https://github.com/pablozr/tino/actions/workflows/verify.yml/badge.svg)
+[![verify](https://github.com/pablozr/tino/actions/workflows/verify.yml/badge.svg)](https://github.com/pablozr/tino/actions/workflows/verify.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
@@ -118,3 +119,11 @@ spike             throwaway prototypes from Phase 0
 ## Contributing
 
 Commit conventions and the pre-commit checklist are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Roadmap
+
+Ideas approved for after the Phase 1 core (concept graph, spaced review, skills, an MCP server for use outside the app) are listed in [`docs/roadmap.md`](docs/roadmap.md), in Portuguese.
+
+## License
+
+[MIT](LICENSE)
