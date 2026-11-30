@@ -1,0 +1,6 @@
+{
+  "name": "@study/web",
+  "private": true,
+  "scripts": {},
+  "devDependencies": { "@study/core": "*" }
+}

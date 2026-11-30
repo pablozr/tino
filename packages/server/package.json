@@ -1,0 +1,11 @@
+{
+  "name": "@study/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": { "@study/core": "*", "@study/vault": "*", "@study/agent": "*" }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "study",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=24.12" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.scripts.json && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
+    "build": "npm run build --workspaces --if-present",
+    "verify": "npm run typecheck && npm run check:layers && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "concurrently": "^10.0.7",
+    "dependency-cruiser": "^18.9.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
