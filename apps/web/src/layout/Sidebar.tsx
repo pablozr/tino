@@ -2,6 +2,7 @@ import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./Sidebar.module.css";
+import { SidebarCourse } from "./SidebarCourse.tsx";
 import { useOverview } from "./useOverview.ts";
 
 export function Sidebar({ connected }: { connected: boolean }) {
@@ -32,20 +33,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
         </a>
       ))}
       {overview && overview.courses.length > 0 ? <span className={styles.section}>Cursos</span> : null}
-      {overview?.courses.map((course) => {
-        const first = course.lessons[0];
-        return (
-          <a
-            key={course.id}
-            href={routeHref(first ? { screen: "lesson", courseId: course.id, lessonId: first.id } : { screen: "tutor" })}
-            className={`${styles.item} ${styles.course}`}
-          >
-            <Icon name="book" className={styles.courseIcon} />
-            <span className={styles.courseTitle}>{course.title}</span>
-            <span className={styles.count}>{course.total}</span>
-          </a>
-        );
-      })}
+      {overview?.courses.map((course) => <SidebarCourse key={course.id} course={course} />)}
       <div className={styles.spacer} />
       {connected ? null : (
         <p role="status" className={styles.offline}>

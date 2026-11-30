@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiBase, getJson, postJson } from "./client.ts";
 
@@ -16,19 +17,27 @@ describe("apiBase", () => {
 });
 
 describe("getJson e postJson", () => {
-  it("lê o corpo JSON da resposta", async () => {
+  const schema = z.object({ ok: z.boolean() });
+
+  it("devolve o corpo validado pelo esquema", async () => {
     vi.stubGlobal("location", { port: "47821" });
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true })));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await getJson<{ ok: boolean }>("/api/today")).toEqual({ ok: true });
+    expect(await getJson("/api/today", schema)).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledWith("/api/today");
+  });
+
+  it("rejeita uma resposta fora do esquema", async () => {
+    vi.stubGlobal("location", { port: "47821" });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: "sim" }))));
+    await expect(getJson("/api/today", schema)).rejects.toThrow();
   });
 
   it("envia JSON no POST e aceita resposta vazia", async () => {
     vi.stubGlobal("location", { port: "47821" });
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await postJson<void>("/api/progress/lessons", { courseId: "a", lessonId: "01-b" })).toBeUndefined();
+    await postJson("/api/progress/lessons", { courseId: "a", lessonId: "01-b" });
     expect(fetchMock).toHaveBeenCalledWith("/api/progress/lessons", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -39,6 +48,6 @@ describe("getJson e postJson", () => {
   it("falha com o status quando a resposta não é ok", async () => {
     vi.stubGlobal("location", { port: "47821" });
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
-    await expect(getJson("/api/board")).rejects.toThrow("HTTP 404");
+    await expect(getJson("/api/board", schema)).rejects.toThrow("HTTP 404");
   });
 });

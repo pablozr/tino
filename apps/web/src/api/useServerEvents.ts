@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { ServerEvent } from "@tino/core";
+import { serverEventSchema } from "@tino/core/api/response.schema.ts";
 import { useEffect, useState } from "react";
 import { apiBase } from "./client.ts";
 import { topicKeys } from "./query-keys.ts";
@@ -14,7 +14,9 @@ export function useServerEvents() {
     source.onopen = () => setConnected(true);
     source.onerror = () => setConnected(false);
     source.onmessage = (message) => {
-      const event = JSON.parse(message.data) as ServerEvent;
+      const parsed = serverEventSchema.safeParse(JSON.parse(message.data));
+      if (!parsed.success) return;
+      const event = parsed.data;
       if (event.type === "hello") {
         if (startedAt !== null && startedAt !== event.serverStartedAt) void queryClient.invalidateQueries();
         startedAt = event.serverStartedAt;
