@@ -1,0 +1,30 @@
+:root {
+  --bg: #08090a;
+  --sidebar: #0c0d0e;
+  --surface: #0f1011;
+  --hover: #131416;
+  --active: #16171a;
+  --border: #1c1d21;
+  --border-strong: #26282d;
+  --card-hover-border: #34363d;
+  --text: #f7f8f8;
+  --text-body: #d0d2d6;
+  --text-secondary: #8a8f98;
+  --icon-tertiary: #62666d;
+  --accent: #5e6ad2;
+  --accent-text: #a5acf0;
+  --progress-mid: #3a3d45;
+  --segment-active: #1e2024;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --h-nav: 30px;
+  --h-btn: 28px;
+  --h-btn-lg: 32px;
+  --h-topbar: 44px;
+  --h-row: 44px;
+  --h-row-sm: 40px;
+}
