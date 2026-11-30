@@ -1,11 +1,12 @@
 import { createServer } from "node:http";
-import { createClaudeTutor } from "@tino/agent";
+import { createClaudeGrader, createClaudeTutor } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
+import { createFakeGrader } from "./dev/fake-grader.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
@@ -31,6 +32,10 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
     config.tutor === "fake"
       ? createFakeTutor({ vault })
       : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
+  const grader =
+    config.tutor === "fake"
+      ? createFakeGrader()
+      : createClaudeGrader({ cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
   const ensureToday = createEnsureToday({ vault, tutor, now, log });
   const sse = createSseHub();
 
@@ -43,7 +48,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       healthRoutes({ tutor, index, models: config.models, startedAt }),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now }),
-      lessonRoutes({ vault }),
+      lessonRoutes({ vault, grader, now }),
       progressRoutes({ vault, now }),
       boardRoutes({ vault, now }),
       conversationRoutes({ vault, now }),

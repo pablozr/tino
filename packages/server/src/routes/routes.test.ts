@@ -5,7 +5,7 @@ import {
   healthResponseSchema,
   lessonResponseSchema,
   overviewResponseSchema,
-  revealResponseSchema,
+  submitExerciseResponseSchema,
   todayResponseSchema,
 } from "@tino/core";
 import type { SessionDraft } from "@tino/core";
@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
 import { createSseHub } from "../http/sse.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
+import { createScriptedGrader } from "../testing/scripted-grader.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
@@ -64,7 +65,7 @@ async function boot(): Promise<number> {
         healthRoutes({ tutor, index, models, startedAt: "t0" }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now }),
-        lessonRoutes({ vault }),
+        lessonRoutes({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now }),
         progressRoutes({ vault, now }),
         boardRoutes({ vault, now }),
         conversationRoutes({ vault, now }),
@@ -123,7 +124,7 @@ describe("rotas", () => {
     expect(after.session?.items.find((i) => i.id === "lesson-1")?.status).toBe("skipped");
   });
 
-  it("a aula sai sem a régua e o reveal devolve a régua", async () => {
+  it("a aula sai sem a régua e o envio do exercício devolve a avaliação e a régua", async () => {
     const port = await boot();
     const lesson = await send(port, { path: "/api/courses/exemplo/lessons/01-primeira" });
     expect(lesson.status).toBe(200);
@@ -131,8 +132,12 @@ describe("rotas", () => {
     expect(lesson.text).not.toContain("Duas é a certa");
     expect(lessonResponseSchema.parse(lesson.json).completedAt).not.toBeNull();
 
-    const reveal = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/reveal", headers: json, body: '{"option":1}' });
-    expect(revealResponseSchema.parse(reveal.json).rubric.expectedOption).toBe(2);
+    const submit = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"text":"porque sim","elapsedMs":1200}' });
+    const body = submitExerciseResponseSchema.parse(submit.json);
+    expect(body.rubric.expectedOption).toBe(2);
+    expect(body.assessment).toMatchObject({ status: "corrigida", score: 100, option: { correct: true } });
+    const invalid = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: "{}" });
+    expect(invalid.status).toBe(400);
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {

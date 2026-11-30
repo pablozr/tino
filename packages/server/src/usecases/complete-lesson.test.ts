@@ -29,4 +29,15 @@ describe("completeLesson", () => {
     expect((await vault.readProgress()).lessons["exemplo/02-segunda"]).toEqual(first);
     expect(await vault.readToday()).toBeNull();
   });
+
+  it("semeia os cartões novos da aula sem reajustar os que já existem", async () => {
+    const { vault } = await vaults.make();
+    await completeLesson({ vault, now }, ref);
+    const seeded = (await vault.readReviewState()).cards["exemplo/02-segunda#check"];
+    expect(seeded?.log).toEqual([]);
+    expect(seeded?.fsrs.due).toBe(now().toISOString());
+
+    await completeLesson({ vault, now: () => new Date(2026, 10, 30, 13) }, ref);
+    expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]).toEqual(seeded);
+  });
 });

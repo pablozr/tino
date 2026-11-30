@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assessmentSchema } from "../assessment/assessment.schema.ts";
 import { boardSchema } from "../board/board.schema.ts";
 import { conversationEntrySchema } from "../conversation/conversation.schema.ts";
 import { courseSummarySchema } from "../course/course.schema.ts";
@@ -74,6 +75,9 @@ export const lessonResponseSchema = z.object({
 
 /** POST /api/courses/:c/lessons/:l/reveal */
 export const revealResponseSchema = z.object({ rubric: rubricSchema });
+
+/** POST /api/courses/:c/lessons/:l/exercise */
+export const submitExerciseResponseSchema = z.object({ assessment: assessmentSchema, rubric: rubricSchema });
 
 /** GET /api/board */
 export const boardResponseSchema = boardSchema;

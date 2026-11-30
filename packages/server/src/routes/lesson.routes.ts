@@ -1,10 +1,11 @@
-import { lessonRefKey, lessonRefSchema, revealRequestSchema, revealRubric, toPublicLesson } from "@tino/core";
-import type { LessonResponse, RevealResponse, VaultPort } from "@tino/core";
+import { lessonRefKey, lessonRefSchema, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import type { GraderPort, LessonResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
+import { submitExercise } from "../usecases/submit-exercise.ts";
 
-export function lessonRoutes(deps: { vault: VaultPort }): Router {
+export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: () => Date }): Router {
   const { vault } = deps;
   const router = Router();
 
@@ -23,14 +24,11 @@ export function lessonRoutes(deps: { vault: VaultPort }): Router {
     res.json(body);
   });
 
-  // A régua só sai aqui; a resposta do aluno é validada mas não é gravada.
-  router.post("/api/courses/:course/lessons/:lesson/reveal", async (req, res) => {
+  // A régua só sai aqui, junto da avaliação gravada; reenviar devolve a mesma avaliação.
+  router.post("/api/courses/:course/lessons/:lesson/exercise", async (req, res) => {
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson });
-    parseInput(revealRequestSchema, req.body ?? {});
-    const lesson = await vault.readLesson(ref);
-    if (!lesson.ok) throw new HttpError(404, "not_found", lesson.error.message);
-    const body: RevealResponse = { rubric: revealRubric(lesson.value) };
-    res.json(body);
+    const body = parseInput(submitExerciseRequestSchema, req.body ?? {});
+    res.json(await submitExercise(deps, ref, body));
   });
 
   return router;

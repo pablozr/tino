@@ -12,6 +12,12 @@ export const revealRequestSchema = z.object({
   text: z.string().max(8000).optional(),
 });
 
+export const submitExerciseRequestSchema = z.object({
+  option: z.number().int().min(1).optional(),
+  text: z.string().max(8000).default(""),
+  elapsedMs: z.number().int().min(0),
+});
+
 export const itemStatusRequestSchema = z.object({ status: itemStatusSchema });
 
 export const completeLessonRequestSchema = lessonRefSchema;

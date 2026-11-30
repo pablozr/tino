@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, revealResponseSchema, todayResponseSchema } from "@tino/core";
+import { boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 
 const PORT = 47899;
@@ -45,8 +45,10 @@ try {
   const lesson = await send(PORT, { path: "/api/courses/exemplo/lessons/01-primeira" });
   lessonResponseSchema.parse(lesson.json);
   check(!lesson.text.includes("rubric"), "a aula veio com a régua");
-  const reveal = await send(PORT, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/reveal", headers: json, body: "{}" });
-  check(revealResponseSchema.safeParse(reveal.json).success, "o reveal não devolveu a régua");
+  const submit = await send(PORT, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"elapsedMs":1000}' });
+  const submitted = submitExerciseResponseSchema.safeParse(submit.json);
+  check(submitted.success, "o envio do exercício não devolveu a avaliação e a régua");
+  check(submitted.data?.assessment.status === "corrigida", "a avaliação não ficou corrigida pelo corretor de teste");
 
   const chat = await send(PORT, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi"}' });
   const events = chat.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
