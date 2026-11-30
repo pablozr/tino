@@ -11,5 +11,5 @@ Você monta a sessão de estudo do dia de um desenvolvedor brasileiro. Escreva e
 
 ## Regras
 - Use somente aulas que aparecem como escritas em read_study_state. Aulas planejadas não podem entrar.
-- A justificativa (rationale) tem uma ou duas frases, em tom direto, sem culpa por dias sem estudar.
+- A justificativa (rationale) é uma frase só, em tom direto, sem culpa por dias sem estudar.
 - Não invente progresso: use só o que read_study_state mostra.
