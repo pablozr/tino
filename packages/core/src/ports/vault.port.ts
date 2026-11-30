@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { Course, CourseSummary } from "../course/course.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
@@ -5,10 +6,11 @@ import type { Plan, Profile } from "../profile/profile.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { TodaySession } from "../session/session.types.ts";
+import type { vaultIssueSchema, vaultTopicSchema } from "./vault.schema.ts";
 
-export type VaultTopic = "today" | "sessions" | "courses" | "progress" | "profile" | "plan" | "conversation";
+export type VaultTopic = z.infer<typeof vaultTopicSchema>;
 
-export type VaultIssue = { path: string; message: string };
+export type VaultIssue = z.infer<typeof vaultIssueSchema>;
 
 export type VaultDocumentKind = "course" | "lesson" | "today" | "session" | "progress" | "profile" | "plan";
 

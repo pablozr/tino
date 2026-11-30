@@ -1,14 +1,12 @@
-import type { AgentAction, ConversationEntry } from "../conversation/conversation.types.ts";
+import type { z } from "zod";
+import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import type { TutorErrorKind } from "../session/session.types.ts";
+import type { tutorEventSchema, tutorStatusSchema } from "./tutor.schema.ts";
 
 export type { TutorErrorKind };
 
-export type TutorEvent =
-  | { type: "text"; text: string }
-  | { type: "action"; action: AgentAction }
-  | { type: "status"; text: string }
-  | { type: "error"; kind: TutorErrorKind; message: string };
+export type TutorEvent = z.infer<typeof tutorEventSchema>;
 
 export type TutorContext = {
   mode: "interview" | "normal";
@@ -16,11 +14,7 @@ export type TutorContext = {
   recent: ConversationEntry[];
 };
 
-export type TutorStatus = {
-  apiKeyWasSet: boolean;
-  authTokenWasSet: boolean;
-  lastApiKeySource: string | null;
-};
+export type TutorStatus = z.infer<typeof tutorStatusSchema>;
 
 /** Fatos de progresso calculados pelo app; o orientador só os repete. */
 export type ProgressFacts = {

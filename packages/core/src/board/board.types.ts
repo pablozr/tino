@@ -1,22 +1,6 @@
-import type { LessonRef } from "../lesson/lesson.types.ts";
+import type { z } from "zod";
+import type { boardCardSchema, boardLaneSchema, boardSchema } from "./board.schema.ts";
 
-export type BoardCard = {
-  id: string;
-  kind: "lesson" | "planned" | "recall";
-  title: string;
-  minutes: number | null;
-  lessonRef: LessonRef | null;
-  scheduledFor: string | null;
-  completedAt: string | null;
-};
-
-export type BoardLane = {
-  courseId: string;
-  title: string;
-  done: number;
-  total: number;
-  idleDays: number | null;
-  columns: { saved: BoardCard[]; todo: BoardCard[]; week: BoardCard[]; done: BoardCard[] };
-};
-
-export type Board = { pending: number; lanes: BoardLane[] };
+export type BoardCard = z.infer<typeof boardCardSchema>;
+export type BoardLane = z.infer<typeof boardLaneSchema>;
+export type Board = z.infer<typeof boardSchema>;

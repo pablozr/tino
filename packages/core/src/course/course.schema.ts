@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { courseIdSchema, isoDateSchema } from "../shared/id.schema.ts";
-import { lessonIdSchema } from "../lesson/lesson.schema.ts";
+import { lessonIdSchema, lessonMetaSchema } from "../lesson/lesson.schema.ts";
 
 export const outlineItemSchema = z.object({
   id: lessonIdSchema,
@@ -18,4 +18,13 @@ export const courseFrontmatterSchema = z.object({
 export const courseSchema = courseFrontmatterSchema.extend({
   id: courseIdSchema,
   description: z.string(),
+});
+
+export const courseSummarySchema = z.object({
+  id: courseIdSchema,
+  title: z.string(),
+  goal: z.string(),
+  lessons: z.array(lessonMetaSchema.extend({ written: z.literal(true) })),
+  planned: z.array(outlineItemSchema),
+  total: z.number().int().min(0),
 });

@@ -7,3 +7,10 @@ export const searchQuerySchema = z.object({
   courseId: courseIdSchema.optional(),
   limit: z.number().int().min(1).max(20).default(8),
 });
+
+export const indexStatusSchema = z.object({
+  state: z.enum(["empty", "syncing", "ready", "degraded"]),
+  documents: z.number().int().min(0),
+  lastSyncAt: z.string().nullable(),
+  error: z.string().nullable(),
+});

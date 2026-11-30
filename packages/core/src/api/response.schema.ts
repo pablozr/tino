@@ -1,0 +1,94 @@
+import { z } from "zod";
+import { boardSchema } from "../board/board.schema.ts";
+import { conversationEntrySchema } from "../conversation/conversation.schema.ts";
+import { courseSummarySchema } from "../course/course.schema.ts";
+import { indexStatusSchema } from "../index/index.schema.ts";
+import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
+import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
+import { courseIdSchema } from "../shared/id.schema.ts";
+import { todaySessionSchema } from "../session/session.schema.ts";
+import { modelConfigSchema } from "../tutor/models.schema.ts";
+import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
+
+/** GET /health: só booleanos e o rótulo da origem, nunca valores do ambiente. */
+export const healthResponseSchema = z.object({
+  app: z.literal("tino"),
+  ok: z.boolean(),
+  pid: z.number().int(),
+  startedAt: z.string(),
+  env: z.object({ apiKeyWasSet: z.boolean(), authTokenWasSet: z.boolean() }),
+  tutor: z.object({ lastApiKeySource: z.string().nullable() }),
+  index: indexStatusSchema,
+  models: modelConfigSchema,
+});
+
+/** Corpo de toda resposta de erro da API. */
+export const apiErrorBodySchema = z.object({
+  error: z.object({
+    code: z.enum(["invalid_input", "not_found", "conflict", "forbidden", "unsupported_media_type", "payload_too_large", "internal"]),
+    message: z.string(),
+    issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+  }),
+});
+
+/** `done`: aulas concluídas; `next`: a primeira aula escrita ainda pendente. */
+export const overviewCourseSchema = courseSummarySchema.extend({
+  done: z.number().int().min(0),
+  next: z.object({ id: lessonIdSchema, title: z.string() }).nullable(),
+});
+
+/** GET /api/overview */
+export const overviewResponseSchema = z.object({
+  profileExists: z.boolean(),
+  courses: z.array(overviewCourseSchema),
+  todayRemaining: z.number().int().min(0),
+  boardPending: z.number().int().min(0),
+  issues: z.array(vaultIssueSchema),
+  tutor: tutorStatusSchema,
+});
+
+export const todayAndamentoSchema = z.object({
+  plan: z.object({ week: z.number().int(), total: z.number().int() }).nullable(),
+  course: z.object({ id: courseIdSchema, title: z.string(), done: z.number().int(), total: z.number().int() }).nullable(),
+  last14: z.array(z.boolean()),
+  sessions14: z.number().int(),
+  streakNote: z.string().nullable(),
+});
+
+/** GET /api/today */
+export const todayResponseSchema = z.object({
+  session: todaySessionSchema.nullable(),
+  needsInterview: z.boolean(),
+  andamento: todayAndamentoSchema,
+});
+
+/** GET /api/courses/:c/lessons/:l (sem a régua) */
+export const lessonResponseSchema = z.object({
+  courseId: courseIdSchema,
+  courseTitle: z.string(),
+  lesson: publicLessonSchema,
+  fileName: z.string(),
+  filePath: z.string(),
+  completedAt: z.string().nullable(),
+});
+
+/** POST /api/courses/:c/lessons/:l/reveal */
+export const revealResponseSchema = z.object({ rubric: rubricSchema });
+
+/** GET /api/board */
+export const boardResponseSchema = boardSchema;
+
+/** GET /api/conversation */
+export const conversationResponseSchema = z.object({ entries: z.array(conversationEntrySchema) });
+
+/** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
+export const chatStreamEventSchema = z.discriminatedUnion("type", [
+  ...tutorEventSchema.options,
+  z.object({ type: z.literal("done"), entry: conversationEntrySchema }),
+]);
+
+/** Eventos de GET /api/events (SSE). */
+export const serverEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("hello"), serverStartedAt: z.string() }),
+  z.object({ type: z.literal("change"), topics: z.array(vaultTopicSchema) }),
+]);

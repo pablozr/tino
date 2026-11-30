@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { VaultPort } from "../ports/vault.port.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
-import type { searchQuerySchema } from "./index.schema.ts";
+import type { indexStatusSchema, searchQuerySchema } from "./index.schema.ts";
 
 export type SearchQuery = z.input<typeof searchQuerySchema>;
 
@@ -23,12 +23,7 @@ export type IndexSyncReport = {
   durationMs: number;
 };
 
-export type IndexStatus = {
-  state: "empty" | "syncing" | "ready" | "degraded";
-  documents: number;
-  lastSyncAt: string | null;
-  error: string | null;
-};
+export type IndexStatus = z.infer<typeof indexStatusSchema>;
 
 /** Em cada aresta, `from` exige `to`. */
 export type ConceptGraph = {
