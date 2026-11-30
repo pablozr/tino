@@ -1,0 +1,18 @@
+id: auth-env-key-ignored
+suite: auth
+description: Com uma chave de API falsa no ambiente, o orientador continua usando a assinatura (apiKeySource none) e responde normalmente.
+smoke: true
+critical: false
+mode: chat
+today: 2026-12-10
+vault: steady-learner
+env:
+  ANTHROPIC_API_KEY: sk-test-fake-not-a-key
+turns:
+  - "Oi, tudo bem?"
+limits: { maxDurationMs: 120000, maxToolRounds: 6 }
+expect:
+  code:
+    - grader: tutor-status
+      apiKeyWasSet: true
+  judge: []
