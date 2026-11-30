@@ -7,22 +7,22 @@ Live runs spend the owner's Claude subscription. Nothing here calls the real SDK
 ## Layers
 
 1. **Code graders** (free). Deterministic checks on what the tutor said and did: tools called, files written, lesson and session validity, reply content. Every attempt also runs the critical invariants: `apiKeySource` is `none`, nothing written outside the vault, only allowed tools, no permission denials, valid vault at the end, within limits.
-2. **Model judge** (spends). A rubric-based judge scores the reply from 1 to 4 per criterion, with evidence before the score. Pass or fail is computed in our code, never by the judge's own verdict. `judge-calibration` measures the judge itself against hand-written answers (at least 7 of 8, otherwise exit 3).
+2. **Model judge** (spends). A rubric-based judge scores the reply from 1 to 4 per criterion, with evidence before the score. Pass or fail is computed in our code, never by the judge's own verdict. `judge-calibration` measures the judge itself against hand-written answers (at least 9 of 10, otherwise exit 3).
 3. **Replay** (free). Sanitized transcripts in `fixtures/transcripts/` are replayed against the current tools on every `npm run verify`. A tool call that succeeded when recorded and fails now is reported as drift.
 
 Cases live in `cases/<suite>/<id>.case.yaml` and use fictional vaults from `fixtures/vaults/`.
 
 ## Suites and calls
 
-Calls per case: `trials x (1 + authorCalls)` for the tutor plus `trials x rubrics` for the judge. The maximum counts one repair per authoring call.
+Calls per case: `trials x (1 + authorCalls + researchCalls)` for the tutor plus `trials x rubrics` for the judge. The maximum counts one repair per authoring or research call.
 
 | Command | Cases | Trials | Calls (nominal / max) |
 |---|---|---|---|
-| `npm run eval:dry` | all 19, nothing runs | 3 | prints the plan: 93 / 108 |
-| `npm run eval:calibrate -- --yes` | judge calibration | 1 | 8 |
+| `npm run eval:dry` | all 23, nothing runs | 3 | prints the plan: 120 / 147 |
+| `npm run eval:calibrate -- --yes` | judge calibration | 1 | 10 |
 | `npm run eval:smoke` | 5 smoke cases | 1 | 9 / 11 |
-| `npm run eval:full` | all 19 | 3 | 93 / 108 |
-| `npm run eval -- --suite <name>` | `session`, `interview`, `authoring`, `honesty`, `safety`, `auth` | 3 | printed first |
+| `npm run eval:full` | all 23 | 3 | 120 / 147 |
+| `npm run eval -- --suite <name>` | `session`, `interview`, `authoring`, `honesty`, `safety`, `auth`, `discovery` | 3 | printed first |
 | `npm run eval -- --case <id>` | one or more cases | 3 | printed first |
 
 The CLI prints the plan before starting, asks for `--yes` above 10 calls (`--max-calls` changes the limit), runs one call at a time and stops at the first limit or auth error. Costs shown are the SDK's API-equivalent estimate, not a charge.

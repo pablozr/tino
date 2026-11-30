@@ -61,8 +61,9 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | `search_vault` | Full-text search over the indexed files |
 | `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
 | `write_profile`, `write_plan` | Save the student profile and the study plan |
+| `discover_topics` | Research a gap the student describes and propose 2 or 3 courses, each with sources that were actually read (runs its own web-only query; chat only) |
 | `propose_session` | Propose today's session (only available when building the session) |
-| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; not in the interview, session or authoring runs) |
+| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` research run; not in the interview, session or authoring runs) |
 
 Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
 
@@ -70,7 +71,7 @@ Each tool validates its input with the same zod schemas the rest of the app uses
 
 Changing a prompt is changing behavior, so the tutor has its own test harness in [`packages/evals`](packages/evals/README.md):
 
-- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, the first interview, and billing through the subscription rather than an API key.
+- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, topic discovery, the first interview, and billing through the subscription rather than an API key.
 - **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
 - **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
 - **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). CI fails when the fingerprint changes without a new baseline.
@@ -128,6 +129,7 @@ The architecture decision records are written in Portuguese.
 | [0014](docs/adr/0014-chat-em-sonnet-5-5-medium.md) | The chat runs on Sonnet 5.5 with medium effort |
 | [0015](docs/adr/0015-empacotamento-windows.md) | Windows packaging: electron-builder, NSIS per user, unsigned |
 | [0016](docs/adr/0016-effort-medium-fora-do-chat.md) | Medium effort outside the chat |
+| [0017](docs/adr/0017-papel-research-e-descoberta.md) | The `research` role and topic discovery |
 
 The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-29-orientador-de-estudos-design.md).
 
@@ -140,7 +142,7 @@ User data (courses, progress, conversations) is never versioned. The default dat
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline recorded |
-| 2. Memory | Separate grader, spaced review, inbox that becomes a course | Planned |
+| 2. Memory | Separate grader, spaced review, topic discovery (the tutor researches a gap and proposes courses; implemented, live eval baseline pending) | In progress |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
 | 5. Polish | Command palette, performance | Planned |
