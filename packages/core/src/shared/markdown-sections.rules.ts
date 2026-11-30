@@ -23,12 +23,3 @@ export function splitH2Sections(body: string): { heading: string; content: strin
   });
   return sections.map((s) => ({ heading: s.heading, content: s.lines.join("\n").trim() }));
 }
-
-export function listH3(content: string): string[] {
-  const titles: string[] = [];
-  eachLine(content, (line, inFence) => {
-    const title = inFence ? null : /^### +(.+?) *#*\s*$/.exec(line)?.[1];
-    if (title) titles.push(title);
-  });
-  return titles;
-}

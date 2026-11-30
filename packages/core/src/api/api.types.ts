@@ -14,12 +14,11 @@ import type {
   todayResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { chatRequestSchema, completeLessonRequestSchema, itemStatusRequestSchema, revealRequestSchema } from "./api.schema.ts";
+import type { chatRequestSchema, itemStatusRequestSchema, revealRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type RevealRequest = z.infer<typeof revealRequestSchema>;
 export type ItemStatusRequest = z.infer<typeof itemStatusRequestSchema>;
-export type CompleteLessonRequest = z.infer<typeof completeLessonRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;

@@ -13,7 +13,6 @@ function headingAnchor(text: string): string {
   return slug || "secao";
 }
 
-// Mesma regra de âncoras do core (lessonOutline), que a web não pode importar em execução.
 // `line` é a linha (1-based) do `###` na explicação, para o markdown achar a própria âncora.
 export function lessonOutline(explanation: string, kind: ExerciseKind, hasCheck: boolean): OutlineEntry[] {
   const used = new Set(["exemplo", "exercicio", "checagem"]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listH3, splitH2Sections } from "./markdown-sections.rules.ts";
+import { splitH2Sections } from "./markdown-sections.rules.ts";
 
 describe("seções de markdown", () => {
   it("divide por ## e ignora ## dentro de bloco de código", () => {
@@ -15,9 +15,5 @@ describe("seções de markdown", () => {
       { heading: "A", content: "x" },
       { heading: "B", content: "y" },
     ]);
-  });
-
-  it("lista só os ### fora de código", () => {
-    expect(listH3("### Um\n```\n### Falso\n```\n### Dois\n#### Fundo")).toEqual(["Um", "Dois"]);
   });
 });
