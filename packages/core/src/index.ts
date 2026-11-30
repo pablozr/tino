@@ -1,3 +1,4 @@
+export * from "./shared/abort.types.ts";
 export * from "./shared/result.types.ts";
 export * from "./shared/id.schema.ts";
 export * from "./shared/zod.rules.ts";
@@ -24,3 +25,9 @@ export * from "./profile/profile.format.ts";
 export * from "./conversation/conversation.schema.ts";
 export * from "./conversation/conversation.types.ts";
 export * from "./ports/vault.port.ts";
+export * from "./board/board.types.ts";
+export * from "./board/board.rules.ts";
+export * from "./tutor/tutor.types.ts";
+export * from "./ports/tutor.port.ts";
+export * from "./api/api.schema.ts";
+export * from "./api/api.types.ts";

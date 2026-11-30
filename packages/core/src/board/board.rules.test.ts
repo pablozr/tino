@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { sampleSummary } from "../course/course.test-data.ts";
+import { emptyProgress, markLessonDone } from "../progress/progress.rules.ts";
+import { buildFallbackSession } from "../session/session.rules.ts";
+import { buildBoard } from "./board.rules.ts";
+
+const todayDate = "2026-11-30";
+const course = sampleSummary("alfa", ["01-a", "02-b", "03-c"], ["04-d"]);
+const done01 = markLessonDone(emptyProgress(), { courseId: "alfa", lessonId: "01-a" }, "2026-11-28T12:00:00.000Z");
+
+function sessionWith(lessonId: string, recallLessonId: string | null = null) {
+  const meta = course.lessons.find((l) => l.id === lessonId)!;
+  return buildFallbackSession({
+    date: todayDate,
+    nextLesson: { ref: { courseId: "alfa", lessonId }, meta, courseTitle: course.title },
+    recall: recallLessonId ? { ref: { courseId: "alfa", lessonId: recallLessonId }, title: "Aula 01-a", check: { question: "q", answer: "a" } } : null,
+    reason: null,
+  });
+}
+
+describe("buildBoard", () => {
+  it("aula na sessão vai para week e não para todo", () => {
+    const board = buildBoard({ courses: [course], progress: done01, today: sessionWith("02-b"), todayDate });
+    const { columns } = board.lanes[0]!;
+    expect(columns.week.map((c) => [c.id, c.scheduledFor])).toEqual([["lesson:alfa/02-b", todayDate]]);
+    expect(columns.todo.map((c) => c.id)).not.toContain("lesson:alfa/02-b");
+  });
+
+  it("aula escrita fora da sessão e planejada vão para todo, com kind planned", () => {
+    const board = buildBoard({ courses: [course], progress: done01, today: sessionWith("02-b"), todayDate });
+    const todo = board.lanes[0]!.columns.todo;
+    expect(todo.map((c) => [c.id, c.kind])).toEqual([["lesson:alfa/03-c", "lesson"], ["planned:alfa/04-d", "planned"]]);
+    expect(todo[1]).toMatchObject({ lessonRef: null, minutes: null });
+  });
+
+  it("concluída vai para done, da mais recente para a mais antiga", () => {
+    const progress = markLessonDone(done01, { courseId: "alfa", lessonId: "02-b" }, "2026-11-29T12:00:00.000Z");
+    const board = buildBoard({ courses: [course], progress, today: null, todayDate });
+    expect(board.lanes[0]!.columns.done.map((c) => c.id)).toEqual(["lesson:alfa/02-b", "lesson:alfa/01-a"]);
+    expect(board.lanes[0]).toMatchObject({ done: 2, total: 4, idleDays: 1 });
+  });
+
+  it("calcula pending e mantém saved vazio", () => {
+    const board = buildBoard({ courses: [course], progress: done01, today: sessionWith("02-b", "01-a"), todayDate });
+    const lane = board.lanes[0]!;
+    expect(lane.columns.week).toHaveLength(2);
+    expect(lane.columns.todo).toHaveLength(2);
+    expect(lane.columns.saved).toEqual([]);
+    expect(board.pending).toBe(4);
+  });
+
+  it("itens concluídos da sessão não ficam em week", () => {
+    const session = sessionWith("02-b");
+    const finished = { ...session, items: session.items.map((i) => ({ ...i, status: "done" as const })) };
+    const board = buildBoard({ courses: [course], progress: done01, today: finished, todayDate });
+    expect(board.lanes[0]!.columns.week).toEqual([]);
+  });
+
+  it("funciona sem sessão e sem cursos", () => {
+    const board = buildBoard({ courses: [course], progress: emptyProgress(), today: null, todayDate });
+    expect(board.lanes[0]!.columns.week).toEqual([]);
+    expect(board.lanes[0]!.columns.todo).toHaveLength(4);
+    expect(board.lanes[0]!.idleDays).toBeNull();
+    expect(board.pending).toBe(4);
+    expect(buildBoard({ courses: [], progress: emptyProgress(), today: null, todayDate })).toEqual({ pending: 0, lanes: [] });
+  });
+});
