@@ -13,6 +13,10 @@ const files = (await readdir(transcriptsDir)).filter((name) => name.endsWith(".j
 const cases = await loadCases();
 
 describe("transcrições gravadas", () => {
+  for (const kase of cases.filter((candidate) => candidate.replay && !files.includes(`${candidate.id}.jsonl`))) {
+    it.todo(`${kase.id}: record with npm run eval -- --case ${kase.id} --record`);
+  }
+
   it.each(files)("%s passa nos corretores de código contra as ferramentas atuais", async (file) => {
     const text = await readFile(join(transcriptsDir, file), "utf8");
     const transcript = parseTranscript(text);
