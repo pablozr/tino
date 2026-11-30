@@ -64,7 +64,7 @@ export function createLiveConversation(deps: AgentDeps) {
     const prompts = createAsyncQueue<SDKUserMessage>();
     const options = {
       ...buildToolOptions({
-        model: "chat",
+        model: deps.models.chat,
         env: deps.env,
         cwd: deps.cwd,
         toolServer: createToolServer(mode, ctx),

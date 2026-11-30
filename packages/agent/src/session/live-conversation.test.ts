@@ -64,6 +64,7 @@ describe("createLiveConversation", () => {
     expect(runs.map((r) => r.kind)).toEqual(["chat-turn", "chat-turn"]);
     expect(runs[0]?.outcome).toBe("ok");
     expect(fake.calls[0]?.options.allowedTools).toContain("mcp__tino__author_lesson");
+    expect(fake.calls[0]?.options.model).toBe("sonnet");
   });
 
   it("repassa os eventos das ferramentas e registra as chamadas", async () => {
