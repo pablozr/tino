@@ -1,0 +1,85 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 220px;
+  height: 100vh;
+  padding: 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--h-nav);
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--hover);
+}
+
+.item[aria-current="page"] {
+  background: var(--active);
+  color: var(--text);
+}
+
+.count {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.section {
+  padding: 18px 8px 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.course {
+  color: var(--text-body);
+  font-weight: 400;
+}
+
+.courseIcon {
+  color: var(--text-secondary);
+}
+
+.courseTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex-grow: 1;
+  min-height: 16px;
+}
+
+.offline {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}

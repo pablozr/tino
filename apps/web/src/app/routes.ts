@@ -1,0 +1,41 @@
+type Route =
+  | { screen: "today" }
+  | { screen: "board" }
+  | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
+  | { screen: "tutor"; ask?: string; lesson?: string; draft?: string };
+
+export function parseRoute(hash: string): Route {
+  const [path = "", query = ""] = hash.replace(/^#\/?/, "").split("?");
+  const params = new URLSearchParams(query);
+  const [screen, courseId, lessonId] = path.split("/");
+  if (screen === "aula" && courseId && lessonId) {
+    return { screen: "lesson", courseId, lessonId, ...(params.get("from") === "today" ? { from: "today" as const } : {}) };
+  }
+  if (screen === "orientador") {
+    const ask = params.get("ask");
+    const lesson = params.get("lesson");
+    const draft = params.get("draft");
+    return { screen: "tutor", ...(ask ? { ask } : {}), ...(lesson ? { lesson } : {}), ...(draft ? { draft } : {}) };
+  }
+  if (screen === "quadro") return { screen: "board" };
+  return { screen: "today" };
+}
+
+export function routeHref(route: Route): string {
+  switch (route.screen) {
+    case "today":
+      return "#/hoje";
+    case "board":
+      return "#/quadro";
+    case "lesson":
+      return `#/aula/${route.courseId}/${route.lessonId}${route.from ? `?from=${route.from}` : ""}`;
+    case "tutor": {
+      const params = new URLSearchParams();
+      if (route.ask) params.set("ask", route.ask);
+      if (route.lesson) params.set("lesson", route.lesson);
+      if (route.draft) params.set("draft", route.draft);
+      const query = params.toString();
+      return `#/orientador${query ? `?${query}` : ""}`;
+    }
+  }
+}
