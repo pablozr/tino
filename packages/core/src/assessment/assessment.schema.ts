@@ -24,7 +24,7 @@ export const assessmentItemRefSchema = z.discriminatedUnion("target", [
 ]);
 
 export const answerSchema = z.object({
-  option: z.number().int().min(0).optional(),
+  option: z.number().int().min(1).optional(),
   text: z.string().max(8000).default(""),
 });
 
@@ -36,7 +36,7 @@ export const assessmentSchema = z.object({
   elapsedMs: z.number().int().min(0).nullable(),
   status: z.enum(["corrigida", "pendente"]),
   score: z.number().int().min(0).max(100).nullable(),
-  option: z.object({ chosen: z.number().int().min(0), expected: z.number().int().min(0), correct: z.boolean() }).nullable(),
+  option: z.object({ chosen: z.number().int().min(1), expected: z.number().int().min(1), correct: z.boolean() }).nullable(),
   criteria: z.array(criterionResultSchema),
   gradedBy: z
     .discriminatedUnion("by", [
