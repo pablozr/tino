@@ -10,6 +10,6 @@ export const readLessonTool = defineTool({
   async run({ courseId, lessonId }, ctx) {
     const read = await ctx.vault.readLesson({ courseId, lessonId });
     if (!read.ok) return toolError("not_found", "Confira os ids com read_study_state; só aulas escritas podem ser lidas.", [{ message: read.error.message }]);
-    return toolOk(`# ${ctx.vault.lessonFilePath({ courseId, lessonId })}\n\n${formatLessonMarkdown(read.value)}`);
+    return toolOk(`# cursos/${courseId}/${lessonId}.md\n\n${formatLessonMarkdown(read.value)}`);
   },
 });
