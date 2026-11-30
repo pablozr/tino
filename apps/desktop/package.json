@@ -1,5 +1,16 @@
 {
   "name": "@tino/desktop",
   "private": true,
-  "scripts": {}
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
 }
