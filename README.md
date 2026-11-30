@@ -1,74 +1,103 @@
 # Tino
 
 [![verify](https://github.com/pablozr/tino/actions/workflows/verify.yml/badge.svg)](https://github.com/pablozr/tino/actions/workflows/verify.yml)
+[![codeql](https://github.com/pablozr/tino/actions/workflows/codeql.yml/badge.svg)](https://github.com/pablozr/tino/actions/workflows/codeql.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Status: early development. Phase 1 is in progress, and only the `core` and `vault` packages exist as working code. There is no runnable app yet.
+> Status: Phase 1 is implemented and runs from source. There is no installer yet, and the live eval suite against the real model has not been run, so there is no recorded baseline of the tutor's behavior. Everything that runs without the model is covered by tests and CI.
 
 ## What it is
 
-Tino lives in the system tray. Once a day it assembles a short session (a quick recall question about the previous lesson, then the next lesson) and lets you talk to a tutor that reads your courses and progress. Courses, lessons and progress are plain `.md` and `.json` files in a data folder, so they stay readable and portable.
+Tino lives in the system tray. Once a day it assembles a short session (a quick recall question about the previous lesson, then the next lesson) and lets you talk to a tutor that reads your courses and progress. The tutor can interview you, write a study plan, and author courses and lessons as plain Markdown.
 
-The screens are designed but not built yet. The approved design mockups are static HTML files in [`docs/design/mockups`](docs/design/mockups).
+Courses, lessons and progress are `.md` and `.json` files in a data folder, so they stay readable, portable and editable by hand. A SQLite index is derived from those files for search and can be rebuilt at any time.
 
 ## Why it exists
 
 - Keep a study routine going without having to decide what to do each day.
 - Exercises that do not require typing code: decide, predict, review, explain and specify, each with a rubric fixed before you answer.
-- A tutor that is honest about your progress instead of flattering you.
-
-These are goals, not shipped features.
-
-## Features by phase
-
-| Phase | Scope | Status |
-|---|---|---|
-| 1. Today | Domain core, file vault, local server, tutor agent, evals, web UI, Electron shell | In progress |
-| 2. Memory | Separate grader, spaced review, inbox that becomes a course | Planned |
-| 3. Projects | Reading your repositories, decision journal | Planned |
-| 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
-| 5. Polish | Command palette, performance | Planned |
-
-Phase 1 breakdown:
-
-| Component | Status |
-|---|---|
-| `core`: course and lesson format, daily session, progress, board derivation, tutor and API contracts | Done |
-| `vault`: safe paths, atomic writes, course, session, progress, profile and conversation storage, file watcher | Done |
-| Local server (Express 5) | Planned |
-| Tutor agent (Claude Agent SDK) | Planned |
-| Agent evals | Planned |
-| Web UI | Planned |
-| Desktop shell (Electron) | Planned |
-| SQLite index derived from the files (a rebuildable cache, files stay the source of truth) | Planned |
-
-Only the `core` and `vault` rows have code and tests in this repository today.
+- A tutor that is honest about your progress instead of flattering you. It receives precomputed facts (lessons done, days studied, longest gap) rather than estimating them.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  shell["Desktop shell (Electron)"] --> web["Web UI"]
-  web -->|HTTP| server["Local server"]
-  server --> core
+  shell["Desktop shell (Electron)"] -->|utility process| server["Local server (Express 5)"]
+  shell --> web["Web UI (React)"]
+  web -->|HTTP JSON, NDJSON chat, SSE| server
   server --> vault
+  server --> index["index (SQLite, derived)"]
   server --> agent
-  agent --> core
-  vault --> core
   vault --> data[("Data folder (.md / .json)")]
-  agent -->|Agent SDK| cc["Claude Code subprocess"]
+  agent -->|Claude Agent SDK| cc["Claude Code subprocess"]
+  evals -.->|drives| agent
 ```
 
-Layer rules:
+Every package depends on `core`, which holds the domain rules, the zod schemas and the ports the other packages implement.
 
-- `core` is pure: no I/O, no imports from other packages, no Node built-ins.
-- `vault`, `agent` and `server` depend on `core`; `vault` and `agent` do not depend on each other or on `server`.
-- Only `vault` touches the data folder.
-- `web` imports only types from `core`; the desktop shell knows nothing about the domain.
+| Package | Role |
+|---|---|
+| `packages/core` | Pure domain: file formats, session and progress rules, zod schemas, ports. No I/O, no Node built-ins. |
+| `packages/vault` | The only code that touches the data folder: safe paths, atomic writes, file watcher. |
+| `packages/index` | SQLite index (`node:sqlite`, FTS5) rebuilt from the vault. A cache, never the source of truth. |
+| `packages/agent` | The tutor: prompts, tools, limits and model choice per task, on top of the Claude Agent SDK. |
+| `packages/server` | Local HTTP server on `127.0.0.1`. Composes vault, index and agent; guards `Host` and `Origin`. |
+| `packages/evals` | Evaluation harness for the tutor: cases, code graders, a model judge, replay and a behavior fingerprint. |
+| `apps/web` | React UI. Imports only types and schemas from `core`. |
+| `apps/desktop` | Electron shell: window, tray, server supervision. Knows nothing about the domain. |
 
-The rules are enforced by machine: [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) checks the import graph, `scripts/check-purity.ts` checks the purity rules (for example, exported types live only in `core`), and the `verify` workflow runs both on every push and pull request.
+The layer rules are enforced by machine, not by convention: [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) checks the import graph and `scripts/check-purity.ts` checks the purity rules (for example, exported types live only in `core`). Both run in CI.
+
+### How the tutor uses tools
+
+The tutor has no shell, no file system and no web access. Its only tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](packages/agent/src/tools):
+
+| Tool | What it does |
+|---|---|
+| `read_study_state` | Profile, plan, courses and progress facts for today |
+| `read_lesson` | Full text of a written lesson |
+| `search_vault` | Full-text search over the indexed files |
+| `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
+| `write_profile`, `write_plan` | Save the student profile and the study plan |
+| `propose_session` | Propose today's session (only available when building the session) |
+
+Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
+
+## Evals
+
+Changing a prompt is changing behavior, so the tutor has its own test harness in [`packages/evals`](packages/evals/README.md):
+
+- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection and out-of-scope requests, session building, the first interview, and billing through the subscription rather than an API key.
+- **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
+- **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
+- **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). Once a live baseline exists, CI fails when the fingerprint changes without a new baseline.
+
+Live runs spend the Claude subscription, so they run only by hand and never in CI. `npm run eval:dry` prints the plan without calling anything.
+
+## CI
+
+- [`verify`](.github/workflows/verify.yml): commit message check, typecheck, layer checks, eval fingerprint check, tests, build and a server smoke test, on Windows.
+- [`codeql`](.github/workflows/codeql.yml): static analysis.
+- Dependabot for npm and GitHub Actions.
+
+## Getting started
+
+Requirements: Windows 11 and Node 24 (`>=24.15`). The real tutor additionally needs [Claude Code](https://claude.com/claude-code) installed and logged in.
+
+```
+npm install
+npm run verify
+```
+
+| Command | What it runs |
+|---|---|
+| `npm run dev:fake` | Server and web UI with a fake tutor. No model calls, good for UI work. |
+| `npm run dev` | Server and web UI with the real tutor, using `dados/` as the data folder. |
+| `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
+| `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
+| `npm run eval:dry` | Prints the eval plan without calling the model. |
 
 ## Key decisions
 
@@ -83,46 +112,33 @@ The architecture decision records are written in Portuguese.
 | [0005](docs/adr/0005-camadas-e-portas-no-core.md) | Layered monorepo with ports defined in `core` |
 | [0006](docs/adr/0006-corretor-isolado.md) | The grader is isolated from the chat |
 | [0007](docs/adr/0007-arquivos-puros-por-assunto.md) | Pure files, grouped by subject |
+| [0009](docs/adr/0009-protocolo-local.md) | Local protocol between the app and the server |
+| [0010](docs/adr/0010-avaliacao-do-orientador.md) | Tutor evaluation: graders, judge, replay and fingerprint |
+| [0011](docs/adr/0011-express-no-servidor-local.md) | Express 5 at the HTTP edge of the local server |
+| [0012](docs/adr/0012-indice-sqlite-derivado.md) | A derived, rebuildable SQLite index |
+| [0013](docs/adr/0013-modelo-por-tarefa.md) | One model per task, configured in a single file |
 
 The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-29-orientador-de-estudos-design.md).
 
-## Getting started
-
-Requirements: Windows 11 and Node 24 (`>=24.12`). Running the tutor will additionally need Claude Code installed and logged in, but there is no runnable app yet.
-
-```
-npm install
-npm run verify
-```
-
-`npm run verify` runs typecheck, the layer checks, the tests and the build. Right now that covers `core` and `vault`.
-
 ## Data and privacy
 
-User data (courses, progress, conversations) is never versioned. Use `dados/` during development and `Documents/Tino` in normal use; `dados/` is git-ignored. Test fixtures are fictional.
-
-## Repository layout
-
-```
-packages/core     pure domain: formats, rules, schemas, ports
-packages/vault    file-based storage behind the vault port
-packages/agent    tutor agent (placeholder)
-packages/server   local server (placeholder)
-apps/web          web UI (placeholder)
-apps/desktop      Electron shell (placeholder)
-docs/adr          architecture decision records
-docs/design       design mockups
-scripts           repository checks (layers, purity, commit messages)
-spike             throwaway prototypes from Phase 0
-```
-
-## Contributing
-
-Commit conventions and the pre-commit checklist are in [CONTRIBUTING.md](CONTRIBUTING.md).
+User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
 
 ## Roadmap
 
-Ideas approved for after the Phase 1 core (concept graph, spaced review, skills, an MCP server for use outside the app) are listed in [`docs/roadmap.md`](docs/roadmap.md), in Portuguese.
+| Phase | Scope | Status |
+|---|---|---|
+| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline and installer pending |
+| 2. Memory | Separate grader, spaced review, inbox that becomes a course | Planned |
+| 3. Projects | Reading your repositories, decision journal | Planned |
+| 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
+| 5. Polish | Command palette, performance | Planned |
+
+Ideas approved for later (concept graph, skills, an MCP server for use outside the app) are listed in [`docs/roadmap.md`](docs/roadmap.md), in Portuguese.
+
+## Contributing
+
+Commit conventions and what to run before each commit are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
