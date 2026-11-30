@@ -1,9 +1,9 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createIssueBook } from "./issue-book.ts";
+import { createIssueBook } from "../fs/issue-book.ts";
 import { createSessionRepo } from "./session.repo.ts";
-import { createTempRoots, sampleSession } from "./vault.test-data.ts";
+import { createTempRoots, sampleSession } from "../testing/vault.test-data.ts";
 
 const roots = createTempRoots();
 afterEach(() => roots.cleanup());

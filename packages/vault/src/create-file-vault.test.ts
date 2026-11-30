@@ -2,7 +2,7 @@ import { readdir } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createFileVault } from "./create-file-vault.ts";
-import { createTempRoots, sampleCourse, sampleLesson, sampleSession } from "./vault.test-data.ts";
+import { createTempRoots, sampleCourse, sampleLesson, sampleSession } from "./testing/vault.test-data.ts";
 
 const roots = createTempRoots();
 afterEach(() => roots.cleanup());

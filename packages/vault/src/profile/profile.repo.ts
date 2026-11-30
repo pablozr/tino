@@ -1,9 +1,9 @@
 import { formatPlanMarkdown, formatProfileMarkdown, parsePlanMarkdown, parseProfileMarkdown } from "@tino/core";
 import type { Plan, Profile, Result } from "@tino/core";
-import { writeFileAtomic } from "./atomic-write.ts";
-import type { createIssueBook } from "./issue-book.ts";
-import { readText } from "./markdown-files.ts";
-import { planFile, profileFile, relativeToRoot } from "./paths.ts";
+import { writeFileAtomic } from "../fs/atomic-write.ts";
+import type { createIssueBook } from "../fs/issue-book.ts";
+import { readText } from "../fs/markdown-files.ts";
+import { planFile, profileFile, relativeToRoot } from "../fs/paths.ts";
 
 export function createProfileRepo(root: string, book: ReturnType<typeof createIssueBook>) {
   async function readMarkdown<T>(file: string, parse: (md: string) => Result<T>): Promise<T | null> {

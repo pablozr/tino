@@ -2,11 +2,11 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { todaySessionSchema } from "@tino/core";
 import type { TodaySession } from "@tino/core";
-import { renameWithRetry, writeFileAtomic } from "./atomic-write.ts";
-import type { createIssueBook } from "./issue-book.ts";
-import { parseJsonText, quarantine, serializeJson } from "./json-files.ts";
-import { listEntries, readText } from "./markdown-files.ts";
-import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "./paths.ts";
+import { renameWithRetry, writeFileAtomic } from "../fs/atomic-write.ts";
+import type { createIssueBook } from "../fs/issue-book.ts";
+import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
+import { listEntries, readText } from "../fs/markdown-files.ts";
+import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
 
 const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
 

@@ -1,13 +1,13 @@
 import { resolve } from "node:path";
 import type { LessonRef, VaultPort } from "@tino/core";
-import { createConversationRepo } from "./conversation.repo.ts";
-import { createCourseRepo } from "./course.repo.ts";
-import { createIssueBook } from "./issue-book.ts";
-import { lessonFile } from "./paths.ts";
-import { createProfileRepo } from "./profile.repo.ts";
-import { createProgressRepo } from "./progress.repo.ts";
-import { createSessionRepo } from "./session.repo.ts";
-import { createWatcher } from "./watcher.ts";
+import { createConversationRepo } from "./conversation/conversation.repo.ts";
+import { createCourseRepo } from "./course/course.repo.ts";
+import { createIssueBook } from "./fs/issue-book.ts";
+import { lessonFile } from "./fs/paths.ts";
+import { createProfileRepo } from "./profile/profile.repo.ts";
+import { createProgressRepo } from "./progress/progress.repo.ts";
+import { createSessionRepo } from "./session/session.repo.ts";
+import { createWatcher } from "./watch/watcher.ts";
 
 export function createFileVault(options: { root: string }): VaultPort {
   const root = resolve(options.root);

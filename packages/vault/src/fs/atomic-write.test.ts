@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { readText } from "./markdown-files.ts";
-import { createTempRoots } from "./vault.test-data.ts";
+import { createTempRoots } from "../testing/vault.test-data.ts";
 
 const roots = createTempRoots();
 afterEach(() => roots.cleanup());

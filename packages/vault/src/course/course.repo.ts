@@ -1,10 +1,10 @@
 import { mkdir } from "node:fs/promises";
 import { formatCourseMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
-import { writeFileAtomic } from "./atomic-write.ts";
-import type { createIssueBook } from "./issue-book.ts";
-import { listEntries, readText } from "./markdown-files.ts";
-import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "./paths.ts";
+import { writeFileAtomic } from "../fs/atomic-write.ts";
+import type { createIssueBook } from "../fs/issue-book.ts";
+import { listEntries, readText } from "../fs/markdown-files.ts";
+import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
 
