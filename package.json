@@ -26,7 +26,7 @@
     "eval:dry": "npm run eval -- --suite full --dry-run"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "concurrently": "^10.0.7",
     "dependency-cruiser": "^18.9.0",
     "typescript": "~6.0.3",
