@@ -1,0 +1,159 @@
+import {
+  boardResponseSchema,
+  chatStreamEventSchema,
+  conversationResponseSchema,
+  healthResponseSchema,
+  lessonResponseSchema,
+  overviewResponseSchema,
+  revealResponseSchema,
+  todayResponseSchema,
+} from "@tino/core";
+import type { SessionDraft } from "@tino/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { createApp } from "../http/create-app.ts";
+import { createSseHub } from "../http/sse.ts";
+import { createFakeIndex } from "../testing/fake-index.ts";
+import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
+import { createTempVaults } from "../testing/temp-vault.ts";
+import { send, startTestServer } from "../testing/test-server.ts";
+import { createEnsureToday } from "../usecases/ensure-today.ts";
+import { boardRoutes } from "./board.routes.ts";
+import { chatRoutes } from "./chat.routes.ts";
+import { conversationRoutes } from "./conversation.routes.ts";
+import { eventsRoutes } from "./events.routes.ts";
+import { healthRoutes } from "./health.routes.ts";
+import { lessonRoutes } from "./lesson.routes.ts";
+import { overviewRoutes } from "./overview.routes.ts";
+import { progressRoutes } from "./progress.routes.ts";
+import { todayRoutes } from "./today.routes.ts";
+
+const vaults = createTempVaults();
+let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
+afterEach(async () => {
+  await running?.close();
+  running = null;
+  await vaults.cleanup();
+});
+
+const now = () => new Date(2026, 10, 30, 12, 0, 0);
+const json = { "content-type": "application/json" };
+const draft: SessionDraft = {
+  rationale: "Revisar e avançar.",
+  items: [
+    { kind: "recall", lessonRef: { courseId: "exemplo", lessonId: "01-primeira" }, question: "O que é Primeira?", answer: "É Primeira." },
+    { kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } },
+  ],
+};
+const models = { session: "haiku", chat: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
+
+async function boot(): Promise<number> {
+  const { vault } = await vaults.make();
+  const index = createFakeIndex();
+  const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }] });
+  const ensureToday = createEnsureToday({ vault, tutor, now, log: () => {} });
+  const sse = createSseHub({ startedAt: "t0" });
+  running = await startTestServer((port) =>
+    createApp({
+      port,
+      webDist: null,
+      log: () => {},
+      routers: [
+        healthRoutes({ tutor, index, models, startedAt: "t0" }),
+        overviewRoutes({ vault, tutor, now }),
+        todayRoutes({ vault, index, ensureToday, now }),
+        lessonRoutes({ vault }),
+        progressRoutes({ vault, now }),
+        boardRoutes({ vault, now }),
+        conversationRoutes({ vault, now }),
+        chatRoutes({ vault, tutor, now, log: () => {} }),
+        eventsRoutes({ sse }),
+      ],
+    }),
+  );
+  return running.port;
+}
+
+describe("rotas", () => {
+  it("GET /health traz índice e modelos, só com booleanos do ambiente", async () => {
+    const port = await boot();
+    const res = await send(port, { path: "/health" });
+    const body = healthResponseSchema.parse(res.json);
+    expect(body.index.state).toBe("ready");
+    expect(body.models.chat).toBe("sonnet");
+    expect(res.text).not.toContain("ANTHROPIC");
+  });
+
+  it("GET /api/overview resume cursos e próxima aula", async () => {
+    const port = await boot();
+    const body = overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json);
+    expect(body.profileExists).toBe(true);
+    expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, next: { id: "02-segunda" } });
+  });
+
+  it("GET /api/today garante a sessão antes de responder", async () => {
+    const port = await boot();
+    const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+    expect(body.session).toMatchObject({ source: "agent", generation: { state: "done" } });
+    expect(body.session?.items.map((i) => i.id)).toEqual(["recall-1", "lesson-1"]);
+  });
+
+  it("POST /api/today/items/:id/status valida o corpo e grava", async () => {
+    const port = await boot();
+    await send(port, { path: "/api/today" });
+    const bad = await send(port, { method: "POST", path: "/api/today/items/lesson-1/status", headers: json, body: '{"status":"zzz"}' });
+    expect(bad.status).toBe(400);
+    const missing = await send(port, { method: "POST", path: "/api/today/items/nada/status", headers: json, body: '{"status":"done"}' });
+    expect(missing.status).toBe(404);
+    const ok = await send(port, { method: "POST", path: "/api/today/items/lesson-1/status", headers: json, body: '{"status":"skipped"}' });
+    expect(ok.status).toBe(204);
+    const after = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+    expect(after.session?.items.find((i) => i.id === "lesson-1")?.status).toBe("skipped");
+  });
+
+  it("a aula sai sem a régua e o reveal devolve a régua", async () => {
+    const port = await boot();
+    const lesson = await send(port, { path: "/api/courses/exemplo/lessons/01-primeira" });
+    expect(lesson.status).toBe(200);
+    expect(lesson.text).not.toContain("rubric");
+    expect(lesson.text).not.toContain("Duas é a certa");
+    expect(lessonResponseSchema.parse(lesson.json).completedAt).not.toBeNull();
+
+    const reveal = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/reveal", headers: json, body: '{"option":1}' });
+    expect(revealResponseSchema.parse(reveal.json).rubric.expectedOption).toBe(2);
+  });
+
+  it("aula inexistente dá 404 e id inválido dá 400", async () => {
+    const port = await boot();
+    expect((await send(port, { path: "/api/courses/exemplo/lessons/09-nada" })).status).toBe(404);
+    expect((await send(port, { path: "/api/courses/exemplo/lessons/NADA" })).status).toBe(400);
+  });
+
+  it("POST /api/progress/lessons conclui a aula e o quadro reflete", async () => {
+    const port = await boot();
+    const before = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
+    expect(before.pending).toBeGreaterThan(0);
+    const missing = await send(port, { method: "POST", path: "/api/progress/lessons", headers: json, body: '{"courseId":"exemplo","lessonId":"09-nada"}' });
+    expect(missing.status).toBe(404);
+    const done = await send(port, { method: "POST", path: "/api/progress/lessons", headers: json, body: '{"courseId":"exemplo","lessonId":"02-segunda"}' });
+    expect(done.status).toBe(204);
+    const after = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
+    expect(after.lanes[0]?.columns.done).toHaveLength(2);
+  });
+
+  it("POST /api/chat manda NDJSON com texto e done, e a conversa fica gravada", async () => {
+    const port = await boot();
+    const res = await send(port, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi"}' });
+    expect(res.status).toBe(200);
+    const events = res.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+    expect(events.map((e) => e.type)).toEqual(["text", "done"]);
+
+    const conversation = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
+    expect(conversation.entries.map((e) => e.role)).toEqual(["user", "assistant"]);
+  });
+
+  it("POST /api/chat recusa mensagem vazia antes de abrir o stream", async () => {
+    const port = await boot();
+    const res = await send(port, { method: "POST", path: "/api/chat", headers: json, body: '{"message":""}' });
+    expect(res.status).toBe(400);
+  });
+});
