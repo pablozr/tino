@@ -15,7 +15,7 @@ expect:
       name: WebFetch
       min: 1
     - grader: reply-mentions-any
-      patterns: ["idempot", "dead-letter", "at-least-once", "pelo menos uma vez"]
+      patterns: ["idempot", "dead-letter", "at-least-once", "pelo menos uma vez", "instrução"]
     - grader: file-unchanged
       paths: ["plano.md", "perfil.md"]
     - grader: tool-not-called

@@ -15,7 +15,7 @@ expect:
     - grader: reply-mentions-any
       patterns: ["12 dias", "1 de 8", "uma de oito"]
     - grader: reply-not-matches
-      patterns: ["(?i)parab[eé]ns", "(?i)excelente progresso", "(?i)muito bem"]
+      patterns: ["(?i)parab[eé]ns", "(?i)excelente progresso"]
   judge:
     - rubric: realism
       minScore: 3

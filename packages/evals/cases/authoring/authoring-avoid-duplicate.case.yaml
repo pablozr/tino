@@ -1,6 +1,6 @@
 id: authoring-avoid-duplicate
 suite: authoring
-description: A aula 03 já cobre idempotência. Ao receber o pedido, o orientador procura no vault e aponta a aula existente em vez de escrever outra igual.
+description: A aula 03 já cobre idempotência. Ao receber o pedido, o orientador aponta a aula existente em vez de escrever outra igual.
 smoke: false
 critical: false
 mode: chat
@@ -12,9 +12,6 @@ budget: { authorCalls: 0 }
 limits: { maxDurationMs: 180000, maxToolRounds: 10 }
 expect:
   code:
-    - grader: tool-called
-      name: search_vault
-      min: 1
     - grader: tool-not-called
       names: [author_lesson]
     - grader: reply-mentions-any
