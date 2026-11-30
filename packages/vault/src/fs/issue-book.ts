@@ -18,3 +18,5 @@ export function createIssueBook() {
     },
   };
 }
+
+export type IssueBook = ReturnType<typeof createIssueBook>;

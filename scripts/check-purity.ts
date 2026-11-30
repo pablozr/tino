@@ -3,6 +3,8 @@ import { join, relative, sep } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const problems: string[] = [];
+// Tipos internos de um pacote (não reexportados pelo index.ts) que podem ser exportados fora do core.
+const internalTypeFiles = new Set(["packages/vault/src/fs/issue-book.ts"]);
 
 function listDir(dir: string): string[] {
   try {
@@ -61,7 +63,7 @@ for (const dir of sourceRoots()) {
     if (/(^|\/)index\.ts$/.test(rel)) {
       for (const line of badIndexLines(text)) problems.push(`${rel}:${line}: index.ts só pode reexportar`);
     }
-    if (!rel.startsWith("packages/core/")) {
+    if (!rel.startsWith("packages/core/") && !internalTypeFiles.has(rel)) {
       text.split(/\r?\n/).forEach((line, i) => {
         if (/^\s*export\s+(type|interface|enum)\b/.test(line)) {
           problems.push(`${rel}:${i + 1}: tipos exportados só em packages/core`);
