@@ -1,0 +1,64 @@
+import { readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { renderTutorContext } from "./context.prompt.ts";
+import { loadPrompt, renderTemplate } from "./prompt-files.ts";
+
+const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user"];
+
+describe("loadPrompt", () => {
+  it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
+    const onDisk = readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
+    expect(onDisk.sort()).toEqual([...NAMES].sort());
+    for (const name of NAMES) {
+      const prompt = loadPrompt(name);
+      expect(prompt.text.length).toBeGreaterThan(20);
+      expect(prompt.text).not.toContain("\r");
+      expect(prompt.version).toMatch(/^[0-9a-f]{12}$/);
+    }
+  });
+
+  it("não deixa as ferramentas fora do prompt do tutor", () => {
+    const text = loadPrompt("tutor.system").text;
+    for (const tool of ["read_study_state", "read_lesson", "author_course", "author_lesson"]) expect(text).toContain(tool);
+  });
+});
+
+describe("renderTemplate", () => {
+  it("substitui as chaves do prompt de sessão", () => {
+    expect(renderTemplate(loadPrompt("session.user").text, { date: "2026-11-30", dailyMinutes: "25" })).toBe(
+      "Hoje é 2026-11-30. O aluno tem 25 minutos por dia. Monte a sessão de hoje.",
+    );
+  });
+
+  it("lança quando falta ou sobra chave", () => {
+    expect(() => renderTemplate("{{a}} {{b}}", { a: "1" })).toThrow("{{b}}");
+    expect(() => renderTemplate("{{a}}", { a: "1", c: "2" })).toThrow("c");
+  });
+
+  it("exige todas as chaves dos prompts de autoria", () => {
+    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", brief: "b", repair: "" };
+    expect(renderTemplate(loadPrompt("author-lesson.user").text, lesson)).toContain("Aula a escrever: 01-a");
+    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b", repair: "" })).toContain("Id do curso: c");
+  });
+});
+
+describe("renderTutorContext", () => {
+  const recent = [
+    { at: "2026-11-30T10:00:00-03:00", role: "user" as const, text: "oi" },
+    { at: "2026-11-30T10:00:05-03:00", role: "assistant" as const, text: "olá" },
+  ];
+  const lesson = { ref: { courseId: "backend", lessonId: "01-filas" }, title: "Filas", objective: "Escolher entrega segura" };
+
+  it("renderiza aula e conversa recente", () => {
+    expect(renderTutorContext({ mode: "normal", lesson, recent }, { withRecent: true })).toMatchInlineSnapshot(`
+      "Aula em foco: "Filas" (backend/01-filas). Objetivo: Escolher entrega segura
+      Conversa recente:
+      - aluno: oi
+      - tutor: olá"
+    `);
+  });
+
+  it("omite a conversa recente depois da abertura", () => {
+    expect(renderTutorContext({ mode: "normal", recent }, { withRecent: false })).toBe("");
+  });
+});
