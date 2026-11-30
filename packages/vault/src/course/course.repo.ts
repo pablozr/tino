@@ -1,5 +1,5 @@
 import { mkdir, stat } from "node:fs/promises";
-import { courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSchema, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
+import { MTIME_SETTLE_MS, courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSchema, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
@@ -7,8 +7,6 @@ import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
-// Arquivo modificado há menos que isso pode mudar de novo dentro da resolução do mtime, então não entra no cache.
-const CACHE_SETTLE_MS = 2000;
 
 function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
@@ -39,7 +37,8 @@ export function createCourseRepo(root: string, book: IssueBook) {
       return null;
     }
     const result = parse(text);
-    if (info.mtimeMs < Date.now() - CACHE_SETTLE_MS) parseCache.set(file, { mtimeMs: info.mtimeMs, size: info.size, result });
+    // Arquivo recém-modificado pode mudar de novo sem alterar o mtime, então não entra no cache.
+    if (info.mtimeMs < Date.now() - MTIME_SETTLE_MS) parseCache.set(file, { mtimeMs: info.mtimeMs, size: info.size, result });
     return result;
   }
 

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { courseIdSchema, lessonIdSchema, summarizeSession } from "@tino/core";
+import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, summarizeSession } from "@tino/core";
 import type { Course, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
 
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson };
@@ -16,10 +16,12 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
   const started = performance.now();
   const stamp = now.toISOString();
   const known = new Map(knownRowsSchema.parse(db.prepare("SELECT path, sha256, kind, mtime_ms, size, indexed_at FROM documents").all()).map((row) => [row.path, row]));
-  const stamps = new Map<string, KnownManifestEntry>(
-    [...known].map(([path, row]) => [path, { sha256: row.sha256, mtimeMs: row.mtime_ms, size: row.size, hashedAtMs: Date.parse(row.indexed_at) }]),
-  );
-  const manifest = await source.manifest(reuseStamps ? stamps : undefined);
+  const stamps = reuseStamps
+    ? new Map<string, KnownManifestEntry>(
+        [...known].map(([path, row]) => [path, { sha256: row.sha256, mtimeMs: row.mtime_ms, size: row.size, hashedAtMs: Date.parse(row.indexed_at) }]),
+      )
+    : undefined;
+  const manifest = await source.manifest(stamps);
   const present = new Set(manifest.map((entry) => entry.path));
   const removed = [...known.values()].filter((row) => !present.has(row.path));
   const changed = manifest.filter((entry) => known.get(entry.path)?.sha256 !== entry.sha256);
@@ -72,11 +74,12 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
 
   db.exec("BEGIN IMMEDIATE");
   try {
-    // Na passada completa todo sha acabou de ser recalculado: renova o carimbo dos inalterados, senão um arquivo indexado logo após ser gravado nunca pularia o hash.
-    if (!reuseStamps) {
-      for (const entry of manifest) {
-        if (known.get(entry.path)?.sha256 === entry.sha256) refreshStamp.run(entry.mtimeMs, entry.size, stamp, entry.path);
-      }
+    // Conteúdo igual, mas com um carimbo que o vault não aceitaria para pular o hash: renova, senão o arquivo seria hasheado em toda passada.
+    for (const entry of manifest) {
+      const row = known.get(entry.path);
+      if (row?.sha256 !== entry.sha256) continue;
+      const stale = row.mtime_ms !== entry.mtimeMs || row.size !== entry.size || entry.mtimeMs >= Date.parse(row.indexed_at) - MTIME_SETTLE_MS;
+      if (stale) refreshStamp.run(entry.mtimeMs, entry.size, stamp, entry.path);
     }
 
     for (const row of removed) {

@@ -102,15 +102,26 @@ describe("createSqliteIndex", () => {
     expect(known.get("sessoes/2026-11-29.json")).toMatchObject({ mtimeMs: 0, hashedAtMs: clock.getTime() });
   });
 
-  it("a passada completa de um novo processo renova o carimbo dos arquivos inalterados", async () => {
+  it("um arquivo indexado logo após ser gravado ganha carimbo novo na passada seguinte", async () => {
+    // Os arquivos falsos têm mtime 0: com o relógio em 1 s, foram indexados dentro da janela de assentamento.
+    clock = new Date(1000);
     create();
     await index.sync();
-    index.close();
     clock = new Date("2026-12-01T08:00:00.000Z");
+    await index.sync();
+    await index.sync();
+    expect(manifestArgs[1]!.get("sessoes/2026-11-29.json")).toMatchObject({ hashedAtMs: 1000 });
+    expect(manifestArgs[2]!.get("sessoes/2026-11-29.json")).toMatchObject({ hashedAtMs: clock.getTime() });
+  });
+
+  it("um carimbo já assentado não é regravado", async () => {
     create();
     await index.sync();
+    const first = clock.getTime();
+    clock = new Date("2026-12-01T08:00:00.000Z");
     await index.sync();
-    expect(manifestArgs.at(-1)!.get("sessoes/2026-11-29.json")).toMatchObject({ hashedAtMs: clock.getTime() });
+    await index.sync();
+    expect(manifestArgs[2]!.get("sessoes/2026-11-29.json")).toMatchObject({ hashedAtMs: first });
   });
 
   it("depois do primeiro sync, um arquivo de tamanho diferente é reindexado", async () => {

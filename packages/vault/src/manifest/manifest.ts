@@ -1,13 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
-import { courseIdSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
+import { MTIME_SETTLE_MS, courseIdSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
 import type { KnownManifestEntry, VaultDocumentKind, VaultManifestEntry } from "@tino/core";
 import { listEntries } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, planFile, profileFile, progressFile, relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
-
-// Um arquivo gravado dentro dessa janela antes do hash pode ter mudado sem alterar o mtime (resolução do sistema de arquivos).
-const QUIET_MS = 2000;
 
 type Where = { courseId?: string; lessonId?: string; date?: string };
 
@@ -23,7 +20,7 @@ export function createManifestReader(root: string) {
         previous.size === info.size &&
         previous.mtimeMs === info.mtimeMs &&
         info.mtimeMs <= Date.now() &&
-        info.mtimeMs < previous.hashedAtMs - QUIET_MS;
+        info.mtimeMs < previous.hashedAtMs - MTIME_SETTLE_MS;
       const sha256 = unchanged ? previous.sha256 : createHash("sha256").update(await readFile(file)).digest("hex");
       return {
         path,
