@@ -1,6 +1,5 @@
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Readable } from "node:stream";
 import { z } from "zod";
 
 export const SERVER_STATES = ["starting", "ready", "reused", "port-busy", "crashed", "stopped"] as const;
@@ -11,8 +10,8 @@ const healthSchema = z.object({ app: z.literal("tino"), pid: z.number() });
 /** O que a casca usa de um `UtilityProcess`; o teste entrega um falso. */
 type ServerChild = {
   pid: number | undefined;
-  stdout: Readable | null;
-  stderr: Readable | null;
+  stdout: NodeJS.ReadableStream | null;
+  stderr: NodeJS.ReadableStream | null;
   postMessage(message: unknown): void;
   kill(): boolean;
   on(event: "exit", listener: (code: number) => void): unknown;

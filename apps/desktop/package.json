@@ -1,6 +1,7 @@
 {
   "name": "@tino/desktop",
   "private": true,
+  "productName": "Tino",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

@@ -13,14 +13,19 @@ const desktopConfigSchema = z.object({
   hidden: z.boolean(),
 });
 
-/** Os argumentos depois do caminho do app seguem para o servidor, menos `--hidden`, que é só da casca. */
+/**
+ * `argv` é o `process.argv`: executável, opções do Electron (`--inspect=…`), caminho do app e, depois dele,
+ * as opções do servidor. `--hidden` é só da casca e não segue para o servidor.
+ */
 export function loadDesktopConfig(argv: string[], env: Record<string, string | undefined>) {
-  const serverArgs = argv.filter((arg) => arg !== "--hidden");
+  const appIndex = argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
+  const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
+  const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" } }, strict: false });
   const parsed = desktopConfigSchema.safeParse({
     port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
     webUrl: env.TINO_WEB_URL ?? null,
-    hidden: argv.includes("--hidden"),
+    hidden: appArgs.includes("--hidden"),
   });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
   return { ok: true as const, value: { ...parsed.data, serverArgs } };
