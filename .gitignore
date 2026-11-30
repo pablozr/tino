@@ -1,0 +1,15 @@
+node_modules/
+dist/
+out/
+target/
+coverage/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+
+# pasta de dados local (nunca versionar o estudo de ninguém)
+dados/
