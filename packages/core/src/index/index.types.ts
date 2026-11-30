@@ -26,4 +26,4 @@ export type IndexSyncReport = {
 export type IndexStatus = z.infer<typeof indexStatusSchema>;
 
 /** O que o índice precisa do vault: o manifesto com hashes e os leitores de cada tipo de documento. */
-export type IndexSource = Pick<VaultPort, "manifest" | "readCourse" | "readLesson" | "listSessions" | "readToday" | "readProgress" | "readDiscovery">;
+export type IndexSource = Pick<VaultPort, "manifest" | "readCourse" | "readLesson" | "listSessions" | "readToday" | "readProgress" | "readDiscovery" | "listAssessments" | "readReviewState">;

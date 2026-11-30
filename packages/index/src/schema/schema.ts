@@ -46,6 +46,15 @@ CREATE TABLE session_items (
   kind TEXT NOT NULL, status TEXT NOT NULL, minutes INTEGER NOT NULL, course_id TEXT NOT NULL, lesson_id TEXT NOT NULL,
   PRIMARY KEY (date, item_id)
 );
+CREATE TABLE assessments (
+  id TEXT PRIMARY KEY, course_id TEXT NOT NULL, lesson_id TEXT NOT NULL, card_id TEXT,
+  status TEXT NOT NULL, score INTEGER, answered_at TEXT NOT NULL
+);
+CREATE TABLE review_cards (
+  key TEXT PRIMARY KEY, course_id TEXT NOT NULL, lesson_id TEXT NOT NULL, card_id TEXT NOT NULL,
+  kind TEXT NOT NULL, due TEXT NOT NULL, pending INTEGER NOT NULL CHECK (pending IN (0,1))
+);
+CREATE INDEX review_cards_by_due ON review_cards(due);
 CREATE VIRTUAL TABLE search USING fts5(
   path UNINDEXED, kind UNINDEXED, course_id UNINDEXED, lesson_id UNINDEXED,
   title, body, tokenize = 'unicode61 remove_diacritics 2'

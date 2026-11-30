@@ -3,7 +3,29 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndexDatabase } from "../schema/open-database.ts";
 import { createFakeSource } from "../testing/fake-source.ts";
 import { sampleCourse, sampleDiscovery, sampleLesson, sampleSession } from "../testing/sample-data.ts";
+import type { Assessment, ReviewState } from "@tino/core";
 import { reconcile } from "./reconcile.ts";
+
+const assessment = (id: string, item: Assessment["item"], score: number | null): Assessment => ({
+  id,
+  item,
+  answer: { text: "resposta" },
+  answeredAt: "2026-11-30T09:00:00-03:00",
+  elapsedMs: null,
+  status: score === null ? "pendente" : "corrigida",
+  score,
+  option: null,
+  criteria: [],
+  gradedBy: score === null ? null : { by: "core" },
+  gradedAt: score === null ? null : "2026-11-30T09:00:01-03:00",
+});
+
+const reviewCard = (due: string, pendingAssessmentId: string | null = null): ReviewState["cards"][string] => ({
+  kind: "texto",
+  fsrs: { due, stability: 1, difficulty: 5, elapsedDays: 0, scheduledDays: 1, learningSteps: 0, reps: 1, lapses: 0, state: 2, lastReview: "2026-11-29T09:00:00-03:00" },
+  pendingAssessmentId,
+  log: [],
+});
 
 let db: DatabaseSync;
 let vault: ReturnType<typeof createFakeSource>;
@@ -97,5 +119,54 @@ describe("reconcile", () => {
     vault.putProgress({ version: 1, lessons: { "sistemas/03-filas": { completedAt: "2026-11-30T10:00:00-03:00" } } });
     await sync();
     expect(db.prepare("SELECT course_id, lesson_id FROM completions").all()).toEqual([{ course_id: "sistemas", lesson_id: "03-filas" }]);
+  });
+
+  it("indexa avaliações e refaz a tabela quando o dia muda", async () => {
+    const ref = { courseId: "sistemas", lessonId: "03-filas" };
+    vault.putAssessments("2026-11-30", [
+      assessment("a1", { target: "exercise", ...ref }, 85),
+      assessment("a2", { target: "card", ...ref, cardId: "check" }, null),
+    ]);
+    await sync();
+    expect(db.prepare("SELECT id, card_id, status, score FROM assessments ORDER BY id").all()).toEqual([
+      { id: "a1", card_id: null, status: "corrigida", score: 85 },
+      { id: "a2", card_id: "check", status: "pendente", score: null },
+    ]);
+    expect(count("SELECT count(*) FROM documents WHERE kind = 'assessment' AND valid = 1")).toBe(1);
+
+    vault.putAssessments("2026-11-30", [assessment("a1", { target: "exercise", ...ref }, 85)]);
+    await sync();
+    expect(count("SELECT count(*) FROM assessments")).toBe(1);
+
+    vault.remove("avaliacoes/2026-11-30.json");
+    await sync();
+    expect(count("SELECT count(*) FROM assessments")).toBe(0);
+  });
+
+  it("indexa os cartões de revisão e permite consultar os vencidos", async () => {
+    vault.putReviewState({
+      version: 1,
+      cards: {
+        "sistemas/03-filas#check": reviewCard("2026-11-29T12:00:00.000Z"),
+        "sistemas/03-filas#retry": reviewCard("2026-12-05T12:00:00.000Z"),
+        "sistemas/04-outbox#check": reviewCard("2026-11-28T12:00:00.000Z", "a9"),
+      },
+    });
+    await sync();
+    const due = db.prepare("SELECT key, pending FROM review_cards WHERE due <= ? ORDER BY due").all("2026-11-30T12:00:00.000Z");
+    expect(due).toEqual([
+      { key: "sistemas/04-outbox#check", pending: 1 },
+      { key: "sistemas/03-filas#check", pending: 0 },
+    ]);
+    expect(db.prepare("SELECT course_id, lesson_id, card_id, kind FROM review_cards WHERE key = 'sistemas/03-filas#retry'").get()).toEqual({
+      course_id: "sistemas",
+      lesson_id: "03-filas",
+      card_id: "retry",
+      kind: "texto",
+    });
+
+    vault.putReviewState({ version: 1, cards: {} });
+    await sync();
+    expect(count("SELECT count(*) FROM review_cards")).toBe(0);
   });
 });

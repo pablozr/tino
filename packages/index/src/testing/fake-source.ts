@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { formatCourseMarkdown, formatDiscoveryMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseDiscoveryMarkdown, parseLessonMarkdown, progressSchema, todaySessionSchema } from "@tino/core";
-import type { Course, DiscoveryEntry, IndexSource, Lesson, Progress, TodaySession, VaultDocumentKind } from "@tino/core";
+import { assessmentDaySchema, formatCourseMarkdown, formatDiscoveryMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseDiscoveryMarkdown, parseLessonMarkdown, progressSchema, reviewStateSchema, todaySessionSchema } from "@tino/core";
+import type { Assessment, Course, DiscoveryEntry, IndexSource, Lesson, Progress, ReviewState, TodaySession, VaultDocumentKind } from "@tino/core";
 
 function kindOf(path: string): { kind: VaultDocumentKind; courseId: string | null; lessonId: string | null; date: string | null } {
   const course = /^cursos\/([^/]+)\/COURSE\.md$/.exec(path);
@@ -10,6 +10,9 @@ function kindOf(path: string): { kind: VaultDocumentKind; courseId: string | nul
   const session = /^sessoes\/(.+)\.json$/.exec(path);
   if (session) return { kind: "session", courseId: null, lessonId: null, date: session[1] ?? null };
   if (/^descobertas\/[^/]+\.md$/.test(path)) return { kind: "discovery", courseId: null, lessonId: null, date: null };
+  const assessment = /^avaliacoes\/(.+)\.json$/.exec(path);
+  if (assessment) return { kind: "assessment", courseId: null, lessonId: null, date: assessment[1] ?? null };
+  if (path === "revisao.json") return { kind: "review", courseId: null, lessonId: null, date: null };
   if (path === "hoje.json") return { kind: "today", courseId: null, lessonId: null, date: null };
   if (path === "progresso.json") return { kind: "progress", courseId: null, lessonId: null, date: null };
   throw new Error(`caminho desconhecido no vault falso: ${path}`);
@@ -70,6 +73,19 @@ export function createFakeSource() {
       const parsed = progressSchema.safeParse(json("progresso.json"));
       return parsed.success ? parsed.data : { version: 1, lessons: {} };
     },
+    async listAssessments() {
+      const found: Assessment[] = [];
+      for (const [path] of files) {
+        if (kindOf(path).kind !== "assessment") continue;
+        const parsed = assessmentDaySchema.safeParse(json(path));
+        if (parsed.success) found.push(...parsed.data.assessments);
+      }
+      return found;
+    },
+    async readReviewState() {
+      const parsed = reviewStateSchema.safeParse(json("revisao.json"));
+      return parsed.success ? parsed.data : { version: 1, cards: {} };
+    },
   };
 
   return {
@@ -81,6 +97,8 @@ export function createFakeSource() {
     putSession: (session: TodaySession) => void files.set(`sessoes/${session.date}.json`, JSON.stringify(session)),
     putToday: (session: TodaySession) => void files.set("hoje.json", JSON.stringify(session)),
     putProgress: (progress: Progress) => void files.set("progresso.json", JSON.stringify(progress)),
+    putAssessments: (date: string, assessments: Assessment[]) => void files.set(`avaliacoes/${date}.json`, JSON.stringify({ version: 1, date, assessments })),
+    putReviewState: (state: ReviewState) => void files.set("revisao.json", JSON.stringify(state)),
     putRaw: (path: string, content: string) => void files.set(path, content),
     remove: (path: string) => void files.delete(path),
   };

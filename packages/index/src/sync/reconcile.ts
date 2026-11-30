@@ -51,6 +51,8 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
   const today = sessionsDirty ? await source.readToday() : null;
   const sessionDates = new Set(sessions.map((session) => session.date));
   const progress = touchedKinds.has("progress") ? await source.readProgress() : null;
+  const assessments = touchedKinds.has("assessment") ? await source.listAssessments() : null;
+  const reviewState = touchedKinds.has("review") ? await source.readReviewState() : null;
 
   for (const doc of loaded) {
     if (doc.entry.kind === "session" && !sessionDates.has(doc.entry.date ?? "")) doc.issue = "sessão inválida";
@@ -153,6 +155,24 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       for (const [key, value] of Object.entries(progress.lessons)) {
         const [courseId, lessonId] = key.split("/");
         insertCompletion.run(courseId ?? "", lessonId ?? "", value.completedAt);
+      }
+    }
+
+    if (assessments) {
+      db.exec("DELETE FROM assessments");
+      const insertAssessment = db.prepare("INSERT INTO assessments (id, course_id, lesson_id, card_id, status, score, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+      for (const a of assessments) {
+        insertAssessment.run(a.id, a.item.courseId, a.item.lessonId, a.item.target === "card" ? a.item.cardId : null, a.status, a.score, a.answeredAt);
+      }
+    }
+
+    if (reviewState) {
+      db.exec("DELETE FROM review_cards");
+      const insertReviewCard = db.prepare("INSERT INTO review_cards (key, course_id, lesson_id, card_id, kind, due, pending) VALUES (?, ?, ?, ?, ?, ?, ?)");
+      for (const [key, card] of Object.entries(reviewState.cards)) {
+        const [lessonKey = "", cardId = ""] = key.split("#");
+        const [courseId = "", lessonId = ""] = lessonKey.split("/");
+        insertReviewCard.run(key, courseId, lessonId, cardId, card.kind, card.fsrs.due, card.pendingAssessmentId === null ? 0 : 1);
       }
     }
 
