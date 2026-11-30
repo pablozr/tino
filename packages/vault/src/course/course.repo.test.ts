@@ -100,4 +100,16 @@ describe("course.repo", () => {
     await repo.writeLesson("sistemas-distribuidos", sampleLesson());
     expect(book.list()).toEqual([]);
   });
+
+  it("uma listagem em andamento não regrava issue de aula que acabou de ser corrigida", async () => {
+    const { root, book, repo } = await setup();
+    await repo.writeCourse(sampleCourse());
+    await writeFile(join(root, "cursos", "sistemas-distribuidos", "03-filas.md"), "quebrado");
+
+    const listing = repo.listCourses();
+    await repo.writeLesson("sistemas-distribuidos", sampleLesson());
+    await listing;
+
+    expect(book.list()).toEqual([]);
+  });
 });

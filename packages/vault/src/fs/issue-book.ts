@@ -10,8 +10,9 @@ export function createIssueBook() {
     clear(path: string): void {
       byPath.delete(path);
     },
-    clearUnder(prefix: string): void {
+    replaceUnder(prefix: string, issues: VaultIssue[]): void {
       for (const path of [...byPath.keys()]) if (path.startsWith(prefix)) byPath.delete(path);
+      for (const issue of issues) byPath.set(issue.path, issue.message);
     },
     list(): VaultIssue[] {
       return [...byPath].map(([path, message]) => ({ path, message }));

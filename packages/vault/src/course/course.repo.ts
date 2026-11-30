@@ -13,20 +13,24 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
 }
 
 export function createCourseRepo(root: string, book: IssueBook) {
+  // Cada escrita invalida as leituras em andamento: elas só mexem no book se nenhuma escrita aconteceu desde que começaram.
+  let writeEpoch = 0;
+
   async function readCourse(id: string): Promise<Result<Course>> {
     if (!courseIdSchema.safeParse(id).success) {
       return { ok: false, error: { path: `cursos/${id}`, message: `id de curso inválido: "${id}".` } };
     }
+    const ticket = writeEpoch;
     const file = courseFile(root, id);
     const rel = relativeToRoot(root, file);
     const text = await readText(file);
     if (text === null) return { ok: false, error: { path: rel, message: `Curso "${id}" não encontrado.` } };
     const parsed = parseCourseMarkdown(id, text);
     if (!parsed.ok) {
-      book.set(rel, parsed.error.message);
+      if (ticket === writeEpoch) book.set(rel, parsed.error.message);
       return { ok: false, error: { ...parsed.error, path: rel } };
     }
-    book.clear(rel);
+    if (ticket === writeEpoch) book.clear(rel);
     return parsed;
   }
 
@@ -37,16 +41,17 @@ export function createCourseRepo(root: string, book: IssueBook) {
     if (!lessonIdSchema.safeParse(ref.lessonId).success) {
       return { ok: false, error: { path: `cursos/${ref.courseId}/${ref.lessonId}.md`, message: `id de aula inválido: "${ref.lessonId}".` } };
     }
+    const ticket = writeEpoch;
     const file = lessonFile(root, ref.courseId, ref.lessonId);
     const rel = relativeToRoot(root, file);
     const text = await readText(file);
     if (text === null) return { ok: false, error: { path: rel, message: `Aula "${ref.courseId}/${ref.lessonId}" não encontrada.` } };
     const parsed = parseLessonMarkdown(ref.lessonId, text);
     if (!parsed.ok) {
-      book.set(rel, parsed.error.message);
+      if (ticket === writeEpoch) book.set(rel, parsed.error.message);
       return { ok: false, error: { ...parsed.error, path: rel } };
     }
-    book.clear(rel);
+    if (ticket === writeEpoch) book.clear(rel);
     return parsed;
   }
 
@@ -63,14 +68,13 @@ export function createCourseRepo(root: string, book: IssueBook) {
       }
       const fallback = `cursos/${courseId}/${names[index]}`;
       const path = result.error.path ?? fallback;
-      book.set(path, result.error.message);
       issues.push({ path, message: result.error.message });
     });
     return lessons;
   }
 
   async function listCourses(): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }> {
-    book.clearUnder("cursos/");
+    const ticket = writeEpoch;
     const issues: VaultIssue[] = [];
     const dirs = (await listEntries(coursesDir(root))).filter((e) => e.isDirectory());
     const summaries = await Promise.all(
@@ -78,13 +82,13 @@ export function createCourseRepo(root: string, book: IssueBook) {
         const course = await readCourse(dir.name);
         if (!course.ok) {
           const path = course.error.path ?? `cursos/${dir.name}`;
-          book.set(path, course.error.message);
           issues.push({ path, message: course.error.message });
           return null;
         }
         return summarizeCourse(course.value, await readCourseLessons(dir.name, issues));
       }),
     );
+    if (ticket === writeEpoch) book.replaceUnder("cursos/", issues);
     return {
       courses: summaries.filter((s) => s !== null).sort(byKey((s) => s.id)),
       issues: issues.sort(byKey((i) => i.path)),
@@ -92,12 +96,14 @@ export function createCourseRepo(root: string, book: IssueBook) {
   }
 
   async function writeCourse(course: Course): Promise<void> {
+    writeEpoch++;
     const file = courseFile(root, course.id);
     await writeFileAtomic(file, formatCourseMarkdown(course));
     book.clear(relativeToRoot(root, file));
   }
 
   async function writeLesson(courseId: string, lesson: Lesson): Promise<void> {
+    writeEpoch++;
     const file = lessonFile(root, courseId, lesson.id);
     await mkdir(courseDir(root, courseId), { recursive: true });
     await writeFileAtomic(file, formatLessonMarkdown(lesson));
