@@ -27,6 +27,8 @@ export function createSqliteIndex(options: {
   let lastSyncAt: Date | null = null;
   let running: Promise<IndexSyncReport> | null = null;
   let runAgain = false;
+  // O primeiro sync de cada processo hasheia tudo (rede de segurança a cada abertura); os seguintes reaproveitam tamanho e mtime.
+  let firstSyncDone = false;
 
   function degrade(error: unknown): void {
     degradedReason = error instanceof Error ? error.message : String(error);
@@ -51,7 +53,8 @@ export function createSqliteIndex(options: {
   async function syncOnce(): Promise<IndexSyncReport> {
     if (db === null) return EMPTY_REPORT;
     try {
-      const report = await reconcile(db, source, now());
+      const report = await reconcile(db, source, now(), firstSyncDone);
+      firstSyncDone = true;
       dirty = false;
       lastSyncAt = now();
       return report;

@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { IndexPort } from "@tino/core";
+import type { IndexPort, KnownManifestEntry } from "@tino/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSqliteIndex } from "./create-sqlite-index.ts";
 import { createFakeSource } from "./testing/fake-source.ts";
@@ -12,11 +12,12 @@ let dir: string;
 let file: string;
 let vault: ReturnType<typeof createFakeSource>;
 let manifestCalls: number;
+let manifestArgs: (ReadonlyMap<string, KnownManifestEntry> | undefined)[];
 let clock: Date;
 let index: IndexPort;
 
 function create(overrides: { file?: string; maxAgeMs?: number } = {}): IndexPort {
-  const source = { ...vault.source, manifest: () => (manifestCalls++, vault.source.manifest()) };
+  const source = { ...vault.source, manifest: (known?: ReadonlyMap<string, KnownManifestEntry>) => (manifestCalls++, manifestArgs.push(known), vault.source.manifest()) };
   index = createSqliteIndex({ file, vaultRoot: "vault", source, now: () => clock, ...overrides });
   return index;
 }
@@ -25,6 +26,7 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "tino-index-"));
   file = join(dir, "index.sqlite");
   manifestCalls = 0;
+  manifestArgs = [];
   clock = new Date("2026-11-30T12:00:00.000Z");
   vault = createFakeSource();
   vault.putCourse(sampleCourse());
@@ -88,6 +90,25 @@ describe("createSqliteIndex", () => {
     expect(dump()).toEqual(incremental);
     expect(incremental["lessons"]).toHaveLength(1);
     expect(incremental["sessions"]).toHaveLength(1);
+  });
+
+  it("o primeiro sync hasheia tudo e os seguintes passam os carimbos indexados", async () => {
+    create();
+    await index.sync();
+    await index.sync();
+    expect(manifestArgs[0]).toBeUndefined();
+    const known = manifestArgs[1]!;
+    expect([...known.keys()].sort()).toEqual(["cursos/sistemas/03-filas.md", "cursos/sistemas/COURSE.md", "sessoes/2026-11-29.json"]);
+    expect(known.get("sessoes/2026-11-29.json")).toMatchObject({ mtimeMs: 0, hashedAtMs: clock.getTime() });
+  });
+
+  it("depois do primeiro sync, um arquivo de tamanho diferente é reindexado", async () => {
+    create();
+    await index.sync();
+    vault.putLesson("sistemas", sampleLesson({ title: "Filas, revisado e maior" }));
+    const report = await index.sync();
+    expect(report).toMatchObject({ added: 0, updated: 1 });
+    expect(await index.search({ text: "revisado" })).toHaveLength(1);
   });
 
   it("markDirty faz a próxima consulta enxergar a mudança", async () => {

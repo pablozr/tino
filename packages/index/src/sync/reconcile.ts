@@ -1,19 +1,25 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { courseIdSchema, lessonIdSchema, summarizeSession } from "@tino/core";
-import type { Course, IndexSource, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
+import type { Course, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
 
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson };
 
-const knownRowsSchema = z.array(z.object({ path: z.string(), sha256: z.string(), kind: z.string() }));
+const knownRowsSchema = z.array(z.object({ path: z.string(), sha256: z.string(), kind: z.string(), mtime_ms: z.number(), size: z.number(), indexed_at: z.string() }));
 const countSchema = z.object({ n: z.number() });
 
-/** Compara o manifesto do vault com `documents` e aplica só a diferença, numa transação. */
-export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date): Promise<IndexSyncReport> {
+/**
+ * Compara o manifesto do vault com `documents` e aplica só a diferença, numa transação.
+ * Com `reuseStamps`, o vault pula o hash dos arquivos cujo tamanho e mtime batem com o que está indexado.
+ */
+export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date, reuseStamps = false): Promise<IndexSyncReport> {
   const started = performance.now();
   const stamp = now.toISOString();
-  const manifest = await source.manifest();
-  const known = new Map(knownRowsSchema.parse(db.prepare("SELECT path, sha256, kind FROM documents").all()).map((row) => [row.path, row]));
+  const known = new Map(knownRowsSchema.parse(db.prepare("SELECT path, sha256, kind, mtime_ms, size, indexed_at FROM documents").all()).map((row) => [row.path, row]));
+  const stamps = new Map<string, KnownManifestEntry>(
+    [...known].map(([path, row]) => [path, { sha256: row.sha256, mtimeMs: row.mtime_ms, size: row.size, hashedAtMs: Date.parse(row.indexed_at) }]),
+  );
+  const manifest = await source.manifest(reuseStamps ? stamps : undefined);
   const present = new Set(manifest.map((entry) => entry.path));
   const removed = [...known.values()].filter((row) => !present.has(row.path));
   const changed = manifest.filter((entry) => known.get(entry.path)?.sha256 !== entry.sha256);
