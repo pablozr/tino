@@ -12,14 +12,19 @@ function sha256(text: string, length: number): string {
   return createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex").slice(0, length);
 }
 
+/** Versão do Agent SDK declarada no pacote do agente. */
+export async function readSdkVersion(repoRoot: string): Promise<string> {
+  const agentPackage = agentPackageSchema.parse(JSON.parse(await readFile(join(repoRoot, "packages", "agent", "package.json"), "utf8")));
+  return agentPackage.dependencies["@anthropic-ai/claude-agent-sdk"];
+}
+
 /** Hash por entrada de comportamento (12 hex) e `combined` (16 hex) dos pares `caminho:hash` ordenados. */
 export async function computeFingerprint(repoRoot: string) {
   const files: Record<string, string> = {};
   for (const entry of BEHAVIOR_INPUTS) {
     for (const path of await listInputFiles(repoRoot, entry)) files[path] = sha256(await readFile(join(repoRoot, path), "utf8"), 12);
   }
-  const agentPackage = agentPackageSchema.parse(JSON.parse(await readFile(join(repoRoot, "packages", "agent", "package.json"), "utf8")));
-  const sdk = agentPackage.dependencies["@anthropic-ai/claude-agent-sdk"];
+  const sdk = await readSdkVersion(repoRoot);
   files[`sdk:${sdk}`] = sha256(sdk, 12);
   const combined = sha256(
     Object.keys(files)

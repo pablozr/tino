@@ -1,13 +1,12 @@
 import { join } from "node:path";
 import { createClaudeTutor } from "@tino/agent";
+import type { QueryFn } from "@tino/agent";
 import { addDays, buildProgressFacts, buildTutorContext, materializeDraft } from "@tino/core";
 import type { AgentAction, ConversationEntry, EvalCase, EvalObservation, ModelConfig, RunRecord, SessionDraft, TodaySession, TutorEvent } from "@tino/core";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { diffSnapshots, snapshotDir } from "../workspace/snapshot.ts";
 import { prepareWorkspace } from "../workspace/prepare-workspace.ts";
-
-type QueryFn = NonNullable<Parameters<typeof createClaudeTutor>[0]["queryFn"]>;
 
 /** Uma tentativa do caso contra o orientador de produção, num vault temporário. O `queryFn` é o único ponto onde o SDK real entra. */
 export async function runTrial(input: {

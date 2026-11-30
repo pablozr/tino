@@ -1,7 +1,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { createClaudeTutor, DEFAULT_MODELS, defaultQueryFn, resolveModels } from "@tino/agent";
+import { DEFAULT_MODELS, defaultQueryFn, resolveModels } from "@tino/agent";
+import type { QueryFn } from "@tino/agent";
 import { evalBaselineSchema, modelConfigSchema } from "@tino/core";
 import type { EvalBaseline } from "@tino/core";
 import { selectCases, planBudget } from "./cli/budget.ts";
@@ -10,7 +11,7 @@ import { loadCases } from "./cases/load-cases.ts";
 import { createJudge } from "./judge/run-judge.ts";
 import { runCalibration } from "./judge/calibrate.ts";
 import { loadJudgeSystem, loadRubrics, versionOf } from "./judge/load-rubrics.ts";
-import { computeCaseHashes, computeFingerprint } from "./fingerprint/compute.ts";
+import { computeCaseHashes, computeFingerprint, readSdkVersion } from "./fingerprint/compute.ts";
 import { buildBaseline } from "./report/build-baseline.ts";
 import { buildReport } from "./report/build-report.ts";
 import { recordQueryFn } from "./replay/record-transcript.ts";
@@ -18,10 +19,6 @@ import { serializeTranscript } from "./replay/transcript.ts";
 import { makeRunId, readGit, writeReport } from "./report/write-report.ts";
 import { renderSummary } from "./report/render-summary.ts";
 import { runSuite } from "./run/run-suite.ts";
-
-type QueryFn = NonNullable<Parameters<typeof createClaudeTutor>[0]["queryFn"]>;
-
-const agentPackageSchema = z.object({ dependencies: z.object({ "@anthropic-ai/claude-agent-sdk": z.string() }) });
 
 type Deps = {
   env: Record<string, string | undefined>;
@@ -125,8 +122,11 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
 
   const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "prompts");
   const prompts: Record<string, string> = {};
-  for (const file of (await readdir(promptsDir)).filter((name) => name.endsWith(".md")).sort()) prompts[file] = versionOf(await readFile(join(promptsDir, file), "utf8"));
-  const agentPackage = agentPackageSchema.parse(JSON.parse(await readFile(join(deps.repoRoot, "packages", "agent", "package.json"), "utf8")));
+  for (const file of (await readdir(promptsDir)).filter((name) => name.endsWith(".md")).sort()) {
+    // Mesma normalização e mesma chave do `loadPrompt` do agente, para a versão bater com a do RunRecord.
+    prompts[file.slice(0, -3)] = versionOf((await readFile(join(promptsDir, file), "utf8")).replace(/\r\n/g, "\n").trimEnd());
+  }
+  const sdk = await readSdkVersion(deps.repoRoot);
   const report = buildReport({
     runId: makeRunId(startedAt, config.suite),
     startedAt: startedAt.toISOString(),
@@ -136,7 +136,7 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     versions: {
       prompts,
       rubrics: { [system.name]: system.version, ...Object.fromEntries(Object.entries(rubrics).map(([id, entry]) => [id, entry.version])) },
-      sdk: agentPackage.dependencies["@anthropic-ai/claude-agent-sdk"],
+      sdk,
       claudeCode: "unknown",
     },
     cases: result.cases,

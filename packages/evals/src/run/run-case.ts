@@ -1,9 +1,9 @@
 import { join } from "node:path";
+import type { QueryFn } from "@tino/agent";
 import type { EvalCase, EvalObservation, EvalReport, GraderResult, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { graders, invariantNames } from "../graders/registry.ts";
 import { runTrial } from "./run-trial.ts";
 
-type QueryFn = Parameters<typeof runTrial>[0]["queryFn"];
 type Trial = EvalReport["cases"][number]["trials"][number];
 
 /** Avalia a observação com um juiz de modelo; o runner só conhece este contrato. */

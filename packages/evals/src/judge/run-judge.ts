@@ -2,9 +2,9 @@ import { tmpdir } from "node:os";
 import { judgeVerdictSchema } from "@tino/core";
 import type { EvalCase, EvalObservation, GraderResult, JudgeRubric, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { runStructuredQuery } from "@tino/agent";
+import type { QueryFn } from "@tino/agent";
 import { buildJudgePrompt } from "./build-judge-prompt.ts";
 
-type QueryFn = Parameters<typeof runStructuredQuery>[0]["queryFn"];
 type Failure = { kind: TutorErrorKind; message: string };
 type RubricEntry = { rubric: JudgeRubric; guidance: string; version: string };
 type Material = Pick<Parameters<typeof buildJudgePrompt>[0], "facts" | "turns" | "reply" | "lessons" | "profile">;

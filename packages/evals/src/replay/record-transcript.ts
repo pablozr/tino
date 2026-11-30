@@ -1,8 +1,7 @@
 import { homedir } from "node:os";
-import type { createClaudeTutor } from "@tino/agent";
+import type { QueryFn } from "@tino/agent";
 import { sanitizeMessage } from "./sanitize-transcript.ts";
 
-type QueryFn = NonNullable<Parameters<typeof createClaudeTutor>[0]["queryFn"]>;
 type Sink = ({ kind: "sdk"; turn: number; message: Record<string, unknown> } | { kind: "tool"; turn: number; name: string; isError: boolean })[];
 
 /** Envolve o `queryFn` e acumula em `sink` as mensagens sanitizadas e o resultado de cada ferramenta. Cada chamada ao `queryFn` é um turno. */

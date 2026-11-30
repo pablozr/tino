@@ -1,7 +1,6 @@
-import type { createClaudeTutor } from "@tino/agent";
+import type { QueryFn } from "@tino/agent";
 import type { parseTranscript } from "./transcript.ts";
 
-type QueryFn = NonNullable<Parameters<typeof createClaudeTutor>[0]["queryFn"]>;
 type Message = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
 const PREFIX = "mcp__tino__";
 

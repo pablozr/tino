@@ -10,7 +10,6 @@ const internalTypeFiles = new Set([
   "packages/agent/src/run/query-fn.ts",
   "packages/agent/src/tools/tool-context.ts",
   "packages/agent/src/tools/tool-result.ts",
-  "packages/agent/src/tools/tool-spec.ts",
 ]);
 
 function listDir(dir: string): string[] {
@@ -67,10 +66,12 @@ for (const dir of sourceRoots()) {
   for (const file of files) {
     const rel = relative(root, file).split(sep).join("/");
     const text = readFileSync(file, "utf8");
-    if (/(^|\/)index\.ts$/.test(rel)) {
+    const isIndex = /(^|\/)index\.ts$/.test(rel);
+    if (isIndex) {
       for (const line of badIndexLines(text)) problems.push(`${rel}:${line}: index.ts só pode reexportar`);
     }
-    if (!rel.startsWith("packages/core/") && !internalTypeFiles.has(rel)) {
+    // O index.ts só reexporta: um `export type { X } from` nele é a porta de saída de um tipo interno.
+    if (!rel.startsWith("packages/core/") && !internalTypeFiles.has(rel) && !isIndex) {
       text.split(/\r?\n/).forEach((line, i) => {
         if (/^\s*export\s+(type|interface|enum)\b/.test(line)) {
           problems.push(`${rel}:${i + 1}: tipos exportados só em packages/core`);

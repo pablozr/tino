@@ -1,6 +1,4 @@
-import type { createClaudeTutor } from "@tino/agent";
-
-type QueryFn = NonNullable<Parameters<typeof createClaudeTutor>[0]["queryFn"]>;
+import type { QueryFn } from "@tino/agent";
 
 type Step = { text: string } | { tool: string; input: unknown } | { result: string; structured?: unknown };
 type FakeMessage = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
