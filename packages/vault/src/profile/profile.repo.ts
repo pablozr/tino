@@ -2,7 +2,7 @@ import { formatPlanMarkdown, formatProfileMarkdown, parsePlanMarkdown, parseProf
 import type { Plan, Profile, Result } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { createIssueBook } from "../fs/issue-book.ts";
-import { readText } from "../fs/markdown-files.ts";
+import { readText } from "../fs/read-files.ts";
 import { planFile, profileFile, relativeToRoot } from "../fs/paths.ts";
 
 export function createProfileRepo(root: string, book: ReturnType<typeof createIssueBook>) {

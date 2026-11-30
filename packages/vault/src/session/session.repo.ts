@@ -5,7 +5,7 @@ import type { TodaySession } from "@tino/core";
 import { renameWithRetry, writeFileAtomic } from "../fs/atomic-write.ts";
 import type { createIssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
-import { listEntries, readText } from "../fs/markdown-files.ts";
+import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
 
 const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;

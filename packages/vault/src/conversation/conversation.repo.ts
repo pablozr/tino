@@ -4,7 +4,7 @@ import { conversationEntrySchema } from "@tino/core";
 import type { ConversationEntry } from "@tino/core";
 import type { createIssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
-import { readText } from "../fs/markdown-files.ts";
+import { readText } from "../fs/read-files.ts";
 import { conversationFile, relativeToRoot } from "../fs/paths.ts";
 
 export function createConversationRepo(root: string, book: ReturnType<typeof createIssueBook>) {

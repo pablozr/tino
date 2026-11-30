@@ -3,7 +3,7 @@ import { courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSch
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { createIssueBook } from "../fs/issue-book.ts";
-import { listEntries, readText } from "../fs/markdown-files.ts";
+import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";

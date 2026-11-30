@@ -3,7 +3,7 @@ import type { Progress } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { createIssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
-import { readText } from "../fs/markdown-files.ts";
+import { readText } from "../fs/read-files.ts";
 import { progressFile, relativeToRoot } from "../fs/paths.ts";
 
 export function createProgressRepo(root: string, book: ReturnType<typeof createIssueBook>) {
