@@ -1,10 +1,12 @@
 import type { z } from "zod";
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { DiscoveryEntry } from "../discovery/discovery.types.ts";
 import type { Course, CourseSummary } from "../course/course.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Plan, Profile } from "../profile/profile.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
+import type { ReviewState } from "../review/review.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { TodaySession } from "../session/session.types.ts";
 import type { vaultIssueSchema, vaultTopicSchema } from "./vault.schema.ts";
@@ -13,7 +15,7 @@ export type VaultTopic = z.infer<typeof vaultTopicSchema>;
 
 export type VaultIssue = z.infer<typeof vaultIssueSchema>;
 
-export type VaultDocumentKind = "course" | "lesson" | "today" | "session" | "progress" | "profile" | "plan" | "discovery";
+export type VaultDocumentKind = "course" | "lesson" | "today" | "session" | "progress" | "profile" | "plan" | "discovery" | "assessment" | "review";
 
 export type VaultManifestEntry = {
   /** Relativo à raiz, com "/". */
@@ -46,6 +48,13 @@ export interface VaultPort {
   writeProgress(p: Progress): Promise<void>;
   readProfile(): Promise<Profile | null>;
   writeProfile(p: Profile): Promise<void>;
+  /** Estado FSRS dos cartões; vazio quando revisao.json não existe. */
+  readReviewState(): Promise<ReviewState>;
+  writeReviewState(s: ReviewState): Promise<void>;
+  /** Avaliações dos dias do intervalo (datas locais AAAA-MM-DD, inclusivas), por dia e em ordem de gravação. */
+  listAssessments(range?: { from?: string; to?: string }): Promise<Assessment[]>;
+  /** Insere ou substitui por id, no arquivo do dia local de `answeredAt`. */
+  saveAssessment(a: Assessment): Promise<void>;
   readPlan(): Promise<Plan | null>;
   writePlan(p: Plan): Promise<void>;
   /** Grava em descobertas/ e devolve o caminho relativo; nome já usado ganha sufixo -2, -3... */

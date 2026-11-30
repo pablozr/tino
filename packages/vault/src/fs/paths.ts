@@ -52,6 +52,19 @@ export function progressFile(root: string): string {
   return inside(root, "progresso.json");
 }
 
+export function reviewFile(root: string): string {
+  return inside(root, "revisao.json");
+}
+
+export function assessmentsDir(root: string): string {
+  return inside(root, "avaliacoes");
+}
+
+export function assessmentFile(root: string, date: string): string {
+  checked("data", isoDateSchema.safeParse(date).success, date);
+  return inside(root, "avaliacoes", `${date}.json`);
+}
+
 export function profileFile(root: string): string {
   return inside(root, "perfil.md");
 }
@@ -86,11 +99,13 @@ export function topicForPath(rel: string): VaultTopic | null {
   if (rest.length === 0) {
     if (first === "hoje.json") return "today";
     if (first === "progresso.json") return "progress";
+    if (first === "revisao.json") return "reviews";
     if (first === "perfil.md") return "profile";
     if (first === "plano.md") return "plan";
     return null;
   }
   if (first === "sessoes" && normalized.endsWith(".json")) return "sessions";
+  if (first === "avaliacoes" && normalized.endsWith(".json")) return "assessments";
   if (first === "cursos") return "courses";
   if (first === "descobertas" && normalized.endsWith(".md")) return "discoveries";
   if (first === "conversas" && normalized.endsWith(".jsonl")) return "conversation";

@@ -4,7 +4,7 @@ import { basename } from "node:path";
 import { MTIME_SETTLE_MS, courseIdSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
 import type { KnownManifestEntry, VaultDocumentKind, VaultManifestEntry } from "@tino/core";
 import { listEntries } from "../fs/read-files.ts";
-import { courseDir, courseFile, coursesDir, discoveriesDir, discoveryFile, lessonFile, planFile, profileFile, progressFile, relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
+import { assessmentFile, assessmentsDir, courseDir, courseFile, coursesDir, discoveriesDir, discoveryFile, lessonFile, planFile, profileFile, progressFile, relativeToRoot, reviewFile, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
 
 type Where = { courseId?: string; lessonId?: string; date?: string };
 
@@ -43,6 +43,11 @@ export function createManifestReader(root: string) {
     return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(sessionFile(root, date), "session", { date }, known)));
   }
 
+  async function assessmentEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
+    const names = (await listEntries(assessmentsDir(root))).filter((e) => e.isFile() && e.name.endsWith(".json")).map((e) => basename(e.name, ".json"));
+    return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(assessmentFile(root, date), "assessment", { date }, known)));
+  }
+
   async function discoveryEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
     const names = (await listEntries(discoveriesDir(root))).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
     return Promise.all(
@@ -70,6 +75,8 @@ export function createManifestReader(root: string) {
       entry(progressFile(root), "progress", {}, known),
       entry(profileFile(root), "profile", {}, known),
       entry(planFile(root), "plan", {}, known),
+      entry(reviewFile(root), "review", {}, known),
+      assessmentEntries(known),
       sessionEntries(known),
       discoveryEntries(known),
       ...courseIds.map((courseId) => courseEntries(courseId, known)),

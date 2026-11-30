@@ -41,6 +41,21 @@ describe("manifest", () => {
     expect(profile.size).toBeGreaterThan(0);
   });
 
+  it("lista avaliações por dia e o estado da revisão", async () => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    await vault.writeReviewState({ version: 1, cards: {} });
+    await mkdir(join(root, "avaliacoes"));
+    await writeFile(join(root, "avaliacoes", "2026-11-30.json"), JSON.stringify({ version: 1, date: "2026-11-30", assessments: [] }));
+    await writeFile(join(root, "avaliacoes", "ontem.json"), "{}");
+
+    const entries = await vault.manifest();
+    expect(entries.map((e) => [e.path, e.kind, e.date])).toEqual([
+      ["avaliacoes/2026-11-30.json", "assessment", "2026-11-30"],
+      ["revisao.json", "review", null],
+    ]);
+  });
+
   it("muda o hash quando o conteúdo muda", async () => {
     const root = await roots.make();
     const vault = createFileVault({ root });

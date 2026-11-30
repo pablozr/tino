@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { discoveryFileName, emptyProgress, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse } from "@tino/core";
-import type { ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import { discoveryFileName, emptyProgress, emptyReviewState, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
+import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -10,6 +10,8 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let plan: Plan | null = seed.plan ?? null;
   let today: TodaySession | null = seed.today ?? null;
   let progress: Progress = emptyProgress();
+  let review: ReviewState = emptyReviewState();
+  const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
   const writes: string[] = [];
 
@@ -42,6 +44,14 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     },
     readProgress: async () => progress,
     writeProgress: async (p) => void (progress = p),
+    readReviewState: async () => review,
+    writeReviewState: async (s) => void (review = s),
+    listAssessments: async (range = {}) =>
+      [...assessments.values()].filter((a) => {
+        const date = toLocalDate(new Date(a.answeredAt));
+        return (range.from === undefined || date >= range.from) && (range.to === undefined || date <= range.to);
+      }),
+    saveAssessment: async (a) => void assessments.set(a.id, a),
     readProfile: async () => profile,
     async writeProfile(p) {
       profile = p;

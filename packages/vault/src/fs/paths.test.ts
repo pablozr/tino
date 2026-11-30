@@ -33,6 +33,8 @@ describe("paths", () => {
     expect(topicForPath("plano.md")).toBe("plan");
     expect(topicForPath("conversas/2026-11-30.jsonl")).toBe("conversation");
     expect(topicForPath("descobertas/2026-11-30-x.md")).toBe("discoveries");
+    expect(topicForPath("avaliacoes/2026-11-30.json")).toBe("assessments");
+    expect(topicForPath("revisao.json")).toBe("reviews");
     expect(topicForPath("hoje.json.tmp-ab12")).toBeNull();
     expect(topicForPath("cursos/a/03-x.md.tmp-ab12")).toBeNull();
     expect(topicForPath("outra-coisa.txt")).toBeNull();
