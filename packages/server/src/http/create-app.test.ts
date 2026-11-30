@@ -37,6 +37,14 @@ describe("createApp", () => {
     expect(res.status).toBe(403);
   });
 
+  it("sem Origin, recusa requisição que o navegador marca como vinda de outro site", async () => {
+    const port = await boot();
+    expect((await send(port, { path: "/health", headers: { "sec-fetch-site": "cross-site" } })).status).toBe(403);
+    expect((await send(port, { path: "/health", headers: { "sec-fetch-site": "same-site" } })).status).toBe(403);
+    expect((await send(port, { path: "/health", headers: { "sec-fetch-site": "same-origin" } })).status).toBe(200);
+    expect((await send(port, { path: "/health", headers: { "sec-fetch-site": "none" } })).status).toBe(200);
+  });
+
   it("recusa Origin desconhecida e libera a permitida", async () => {
     const port = await boot();
     const bad = await send(port, { path: "/health", headers: { origin: "https://evil.example" } });

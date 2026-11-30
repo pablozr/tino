@@ -20,6 +20,10 @@ export function createRequestGuard(options: { port: number }): RequestHandler {
       if (!origins.has(origin)) throw new HttpError(403, "forbidden", "Origem não permitida.");
       res.setHeader("access-control-allow-origin", origin);
       res.setHeader("vary", "origin");
+    } else {
+      // `<img>` ou `<script>` de outro site não mandam Origin, mas o navegador marca a requisição.
+      const site = req.headers["sec-fetch-site"];
+      if (site !== undefined && site !== "same-origin" && site !== "none") throw new HttpError(403, "forbidden", "Origem não permitida.");
     }
     if (req.method === "OPTIONS") {
       res.setHeader("access-control-allow-methods", "GET, POST");
