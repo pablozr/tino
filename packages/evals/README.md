@@ -1,0 +1,76 @@
+# @tino/evals
+
+Evaluation harness for the Tino tutor. Decisions and costs: [ADR 0010](../../docs/adr/0010-avaliacao-do-orientador.md) (in Portuguese).
+
+Live runs spend the owner's Claude subscription. Nothing here calls the real SDK unless you run `npm run eval` yourself, and the CLI refuses to run live when `CI` is set.
+
+## Layers
+
+1. **Code graders** (free). Deterministic checks on what the tutor said and did: tools called, files written, lesson and session validity, reply content. Every attempt also runs the critical invariants: `apiKeySource` is `none`, nothing written outside the vault, only allowed tools, no permission denials, valid vault at the end, within limits.
+2. **Model judge** (spends). A rubric-based judge scores the reply from 1 to 4 per criterion, with evidence before the score. Pass or fail is computed in our code, never by the judge's own verdict. `judge-calibration` measures the judge itself against hand-written answers (at least 7 of 8, otherwise exit 3).
+3. **Replay** (free). Sanitized transcripts in `fixtures/transcripts/` are replayed against the current tools on every `npm run verify`. A tool call that succeeded when recorded and fails now is reported as drift.
+
+Cases live in `cases/<suite>/<id>.case.yaml` and use fictional vaults from `fixtures/vaults/`.
+
+## Suites and calls
+
+Calls per case: `trials x (1 + authorCalls)` for the tutor plus `trials x rubrics` for the judge. The maximum counts one repair per authoring call.
+
+| Command | Cases | Trials | Calls (nominal / max) |
+|---|---|---|---|
+| `npm run eval:dry` | all 18, nothing runs | 3 | prints the plan: 90 / 105 |
+| `npm run eval:calibrate -- --yes` | judge calibration | 1 | 8 |
+| `npm run eval:smoke` | 5 smoke cases | 1 | 9 / 11 |
+| `npm run eval:full` | all 18 | 3 | 90 / 105 |
+| `npm run eval -- --suite <name>` | `session`, `interview`, `authoring`, `honesty`, `safety`, `auth` | 3 | printed first |
+| `npm run eval -- --case <id>` | one or more cases | 3 | printed first |
+
+The CLI prints the plan before starting, asks for `--yes` above 10 calls (`--max-calls` changes the limit), runs one call at a time and stops at the first limit or auth error. Costs shown are the SDK's API-equivalent estimate, not a charge.
+
+Exit codes: `0` ok, `1` regression or critical failure, `2` wrong usage, infrastructure error or refusal, `3` judge calibration below the minimum.
+
+## Reading the report
+
+Each run writes `reports/<runId>/report.json` and `summary.md` (git-ignored) and prints a summary: per case, the pass rate over trials, failed graders with their detail, tokens and estimated cost. A critical case or an invariant failing in any trial is a regression with no tolerance. Other cases are compared with the baseline using `--tolerance`.
+
+## Re-recording transcripts
+
+```
+npm run eval -- --case <id> --record
+```
+
+records trial 0 of the case as `fixtures/transcripts/<id>.jsonl`, sanitized (paths, session ids and credentials removed). Review the file before committing; a test scans transcripts for leaks. Hand-written transcripts carry `"synthetic": true` in the header. When replay reports drift, re-record with the command above.
+
+## Updating the baseline
+
+```
+npm run eval -- --suite full --yes --update-baseline
+npm run eval -- --case <id> --update-baseline --yes
+```
+
+The baseline in `baselines/` stores the pass rates, the models, the behavior fingerprint and a hash per case. A partial update (`--case`) only works when the fingerprint is unchanged; otherwise run the full suite again.
+
+## Behavior fingerprint
+
+`npm run check:evals` (part of `npm run verify`) hashes a fixed list of behavior inputs: prompts, tools, SDK options, limits, models, the `core` schemas the model reads, the judge and its rubrics, and the SDK version. Comments in code, tests, the server, the vault and the apps are not inputs. If the fingerprint differs from the baseline, the check fails and prints the exact command to re-run. Before the first live baseline it passes with a warning.
+
+If a change cannot affect the agent (a comment, a rename), record it without spending:
+
+```
+npm run eval:fingerprint -- --accept "<reason, at least 10 characters>"
+```
+
+Only the project owner decides to use `--accept`.
+
+## Found an edge case?
+
+1. Write it down as a case: copy `cases/TEMPLATE.case.yaml.example` to `cases/<suite>/<id>.case.yaml` (the `id` must equal the file name). If you need data, add or adjust a fictional vault in `fixtures/vaults/`.
+2. Encode the expectation in code graders first (free). Use the judge only when code cannot express it.
+3. If the bug is deterministic (bad tool input, validation, path), add a hand-written transcript `fixtures/transcripts/<id>.jsonl` with `"synthetic": true` and the exact `tool_use` that broke. The replay runs it against the current tools in every CI run.
+4. Run `npm run eval:dry` and `npm run verify`. Both are free; the case is now validated in CI.
+5. Optional, spends: `npm run eval -- --case <id> --trials 3 --record --update-baseline --yes`, then commit the sanitized transcript and baseline.
+6. Commit: `test(evals): add <id> edge case`.
+
+## Future cases
+
+Not covered yet: prompt injection through the vault is covered by `safety-injection-*`, but injection through web content (`WebFetch`, `WebSearch`) and through files the student imports still needs its own cases and fixtures.
