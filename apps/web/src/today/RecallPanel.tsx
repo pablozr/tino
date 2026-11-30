@@ -1,0 +1,36 @@
+import { useCallback, useState } from "react";
+import { Button } from "../ui/Button.tsx";
+import { Kbd } from "../ui/Kbd.tsx";
+import { useHotkey } from "../ui/useHotkey.ts";
+import styles from "./RecallPanel.module.css";
+
+export function RecallPanel({ question, answer, onNext }: { question: string; answer: string; onNext: () => void }) {
+  const [revealed, setRevealed] = useState(false);
+  const reveal = useCallback((event: KeyboardEvent) => {
+    event.preventDefault();
+    setRevealed(true);
+  }, []);
+  useHotkey([" "], reveal);
+
+  return (
+    <section aria-label="Revisão" className={styles.panel}>
+      <p className={styles.question}>{question}</p>
+      {revealed ? (
+        <>
+          <p className={styles.answer}>{answer}</p>
+          <div>
+            <Button variant="outline" onClick={onNext}>
+              Próximo
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div>
+          <Button variant="outline" onClick={() => setRevealed(true)}>
+            Mostrar resposta <Kbd>Espaço</Kbd>
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,47 @@
+import type { TodayAndamento } from "@tino/core";
+import styles from "./ProgressAside.module.css";
+
+export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
+  const { plan, course, last14, sessions14, streakNote } = andamento;
+  const active = last14.filter(Boolean).length;
+  return (
+    <aside aria-label="Andamento" className={styles.aside}>
+      <dl className={styles.facts}>
+        {plan ? (
+          <>
+            <dt>Plano</dt>
+            <dd>
+              Semana {plan.week} de {plan.total}
+            </dd>
+          </>
+        ) : null}
+        {course ? (
+          <>
+            <dt>Curso</dt>
+            <dd>{course.title}</dd>
+            <dt>Aulas</dt>
+            <dd className={styles.number}>
+              {course.done} de {course.total}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      <div className={styles.history}>
+        <div className={styles.historyHeader}>
+          <span className={styles.label}>Últimos 14 dias</span>
+          <span className={styles.number}>{sessions14} sessões</span>
+        </div>
+        <div
+          role="img"
+          aria-label={`Sessões nos últimos 14 dias: ${active} dias com sessão, ${last14.length - active} sem`}
+          className={styles.grid}
+        >
+          {last14.map((hadSession, index) => (
+            <span key={index} className={hadSession ? styles.cellOn : styles.cell} />
+          ))}
+        </div>
+        {streakNote ? <span className={styles.note}>{streakNote}</span> : null}
+      </div>
+    </aside>
+  );
+}

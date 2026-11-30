@@ -1,0 +1,33 @@
+import type { SessionItem } from "@tino/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { SessionList } from "./SessionList.tsx";
+
+const ref = { courseId: "sd", lessonId: "02-filas" };
+const items: SessionItem[] = [
+  { id: "a", kind: "recall", title: "Revisão", subtitle: "4 cartões vencem hoje", minutes: 5, status: "done", lessonRef: ref, question: "q", answer: "r" },
+  { id: "b", kind: "lesson", title: "Filas e idempotência", subtitle: "Aula 03", minutes: 15, status: "pending", lessonRef: ref },
+  { id: "c", kind: "lesson", title: "Decidir", minutes: 5, status: "pending", lessonRef: ref },
+];
+
+function render(selectedId: string | undefined) {
+  return renderToStaticMarkup(
+    <SessionList items={items} selectedId={selectedId} currentId="b" onSelect={() => {}} onOpen={() => {}} />,
+  );
+}
+
+describe("SessionList", () => {
+  it("mostra título, subtítulo e minutos de cada item", () => {
+    const html = render(undefined);
+    expect(html).toContain("Revisão");
+    expect(html).toContain("4 cartões vencem hoje");
+    expect(html).toContain("15 min");
+    expect(html.match(/<li/g)).toHaveLength(3);
+  });
+
+  it("marca só o item selecionado", () => {
+    const html = render("b");
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(html.indexOf("aria-current")).toBeGreaterThan(html.indexOf("Revisão"));
+  });
+});

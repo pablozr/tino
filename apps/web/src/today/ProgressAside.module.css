@@ -1,0 +1,65 @@
+.aside {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 40px 24px;
+  border-left: 1px solid var(--border);
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.historyHeader {
+  display: flex;
+  justify-content: space-between;
+}
+
+.label {
+  color: var(--text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cell,
+.cellOn {
+  height: 20px;
+  border-radius: 3px;
+  background: var(--active);
+}
+
+.cellOn {
+  background: var(--accent);
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
