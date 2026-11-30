@@ -9,5 +9,5 @@
     "test": "vitest run --passWithNoTests",
     "eval": "node src/cli.ts"
   },
-  "dependencies": { "@tino/core": "*", "@tino/vault": "*", "@tino/agent": "*", "yaml": "^2.8.1", "zod": "^4.6.7" }
+  "dependencies": { "@tino/core": "*", "@tino/vault": "*", "@tino/agent": "*", "@tino/index": "*", "yaml": "^2.8.1", "zod": "^4.6.7" }
 }

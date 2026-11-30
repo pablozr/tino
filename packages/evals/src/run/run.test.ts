@@ -1,0 +1,83 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DEFAULT_MODELS } from "@tino/agent";
+import { sampleCase } from "../testing/eval.test-data.ts";
+import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
+import { createTinyFixtures } from "../testing/fixture.test-data.ts";
+import { runCase } from "./run-case.ts";
+import { runSuite } from "./run-suite.ts";
+import { runTrial } from "./run-trial.ts";
+
+const proposal = {
+  rationale: "Revisar a introdução e avançar.",
+  items: [
+    { kind: "recall", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "01-intro" }, question: "O que é um sistema distribuído?", answer: "Máquinas coordenadas por mensagens." },
+    { kind: "lesson", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "02-consistencia" } },
+  ],
+};
+const sessionScript = () => [[{ tool: "propose_session", input: proposal }, { result: "success" as const }]];
+const sessionCase = (overrides = {}) => sampleCase({ id: "session-tiny", suite: "session", mode: "session", turns: undefined, vault: "tiny", expect: { code: [{ grader: "draft-proposed-once" }, { grader: "draft-materializes" }], judge: [] }, ...overrides });
+
+let fixtures: Awaited<ReturnType<typeof createTinyFixtures>>;
+beforeAll(async () => void (fixtures = await createTinyFixtures()));
+afterAll(() => fixtures.dispose());
+
+describe("runTrial", () => {
+  it("roda a sessão com o orientador real e um queryFn falso", async () => {
+    const { observation } = await runTrial({ kase: sessionCase(), trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn: createFakeQueryFn(sessionScript()), env: {} });
+    expect(observation.draft?.items).toHaveLength(2);
+    expect(observation.materialized?.items).toHaveLength(2);
+    expect(observation.error).toBeNull();
+    expect(observation.facts.lessonsCompletedTotal).toBe(1);
+    expect(observation.runs.flatMap((run) => run.toolCalls.map((call) => call.name))).toContain("propose_session");
+    expect(observation.outsideChanges).toEqual([]);
+  });
+
+  it("junta o texto da conversa e acumula os turnos", async () => {
+    const kase = sampleCase({ vault: "tiny", turns: ["Oi", "E agora?"] });
+    const queryFn = createFakeQueryFn([[{ text: "Olá, vamos estudar." }], [{ text: "Hoje, a aula 02." }]]);
+    const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });
+    expect(observation.replyText).toBe("Olá, vamos estudar.\n\nHoje, a aula 02.");
+    expect(observation.changes).toEqual({ created: [], modified: [], deleted: [] });
+  });
+
+  it("registra o erro do orientador na observação", async () => {
+    const queryFn = createFakeQueryFn([[{ result: "error_during_execution" }]]);
+    const { observation } = await runTrial({ kase: sessionCase(), trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });
+    expect(observation.error).not.toBeNull();
+  });
+});
+
+describe("runCase e runSuite", () => {
+  const base = { trials: 2, fixturesDir: fixtures?.dir ?? "", models: DEFAULT_MODELS, env: {} };
+
+  it("corrige cada tentativa e calcula a taxa de aprovação", async () => {
+    let call = 0;
+    const result = await runCase({
+      ...base,
+      fixturesDir: fixtures.dir,
+      kase: sessionCase({ expect: { code: [{ grader: "recall-from-last-completed" }], judge: [] } }),
+      queryFnFor: () => createFakeQueryFn(call++ === 0 ? sessionScript() : [[{ tool: "propose_session", input: { ...proposal, items: proposal.items.slice(1) } }, { result: "success" }]]),
+    });
+    expect(result.trials.map((trial) => trial.status)).toEqual(["passed", "failed"]);
+    expect(result.passRate).toBe(0.5);
+    expect(result.trials[0]?.toolCalls[0]?.name).toContain("propose_session");
+  });
+
+  it("marca a tentativa como errored quando o orientador falha e para depois de erro de limite", async () => {
+    const result = await runCase({ ...base, trials: 3, fixturesDir: fixtures.dir, kase: sessionCase(), queryFnFor: () => createFakeQueryFn([[{ result: "error_during_execution" }]]) });
+    expect(result.trials.map((trial) => trial.status)).toEqual(["errored", "errored", "errored"]);
+  });
+
+  it("para a suíte no primeiro erro de limite e marca o resto como skipped", async () => {
+    const result = await runSuite({ ...base, trials: 2, fixturesDir: fixtures.dir, cases: [sessionCase({ id: "a-case" }), sessionCase({ id: "b-case" })], concurrency: 1, queryFnFor: () => createFakeQueryFn([[{ result: "error_max_budget_usd" }]]) });
+    expect(result.stopped).toBe(true);
+    expect(result.cases[0]?.trials.map((trial) => trial.status)).toEqual(["errored", "skipped"]);
+    expect(result.cases[1]?.trials.map((trial) => trial.status)).toEqual(["skipped", "skipped"]);
+  });
+
+  it("roda todos os casos da suíte", async () => {
+    const kases = [sessionCase({ id: "a-case" }), sessionCase({ id: "b-case" })];
+    const result = await runSuite({ ...base, trials: 1, fixturesDir: fixtures.dir, cases: kases, concurrency: 1, queryFnFor: () => createFakeQueryFn(sessionScript()) });
+    expect(result.cases.map((c) => c.trials[0]?.status)).toEqual(["passed", "passed"]);
+  });
+});
