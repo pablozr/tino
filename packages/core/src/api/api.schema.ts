@@ -13,6 +13,9 @@ export const submitExerciseRequestSchema = z.object({
   elapsedMs: z.number().int().min(0),
 });
 
+/** POST /api/reviews/answer: a resposta de um cartão de revisão da sessão de hoje. */
+export const answerCardRequestSchema = submitExerciseRequestSchema.extend({ ...lessonRefSchema.shape, cardId: z.string().min(1).max(32) });
+
 export const itemStatusRequestSchema = z.object({ status: itemStatusSchema });
 
 export const completeLessonRequestSchema = lessonRefSchema;

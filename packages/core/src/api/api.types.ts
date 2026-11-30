@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+  answerCardResponseSchema,
   apiErrorBodySchema,
   boardResponseSchema,
   chatStreamEventSchema,
@@ -14,10 +15,11 @@ import type {
   todayResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { chatRequestSchema, itemStatusRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import type { answerCardRequestSchema, chatRequestSchema, itemStatusRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type SubmitExerciseRequest = z.infer<typeof submitExerciseRequestSchema>;
+export type AnswerCardRequest = z.infer<typeof answerCardRequestSchema>;
 export type ItemStatusRequest = z.infer<typeof itemStatusRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
@@ -28,6 +30,7 @@ export type TodayAndamento = z.infer<typeof todayAndamentoSchema>;
 export type TodayResponse = z.infer<typeof todayResponseSchema>;
 export type LessonResponse = z.infer<typeof lessonResponseSchema>;
 export type SubmitExerciseResponse = z.infer<typeof submitExerciseResponseSchema>;
+export type AnswerCardResponse = z.infer<typeof answerCardResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;

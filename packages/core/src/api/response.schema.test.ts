@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sampleSummary } from "../course/course.test-data.ts";
 import { toPublicLesson } from "../lesson/lesson.rules.ts";
 import { sampleLesson } from "../lesson/lesson.test-data.ts";
+import { answerCardRequestSchema } from "./api.schema.ts";
 import { chatStreamEventSchema, lessonResponseSchema, overviewResponseSchema, serverEventSchema, todayResponseSchema } from "./response.schema.ts";
 
 const tutor = { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null };
@@ -31,5 +32,12 @@ describe("esquemas de resposta da API", () => {
     expect(chatStreamEventSchema.safeParse({ type: "text" }).success).toBe(false);
     expect(serverEventSchema.parse({ type: "change", topics: ["today"] }).type).toBe("change");
     expect(serverEventSchema.safeParse({ type: "change", topics: ["nada"] }).success).toBe(false);
+  });
+
+  it("a resposta de um cartão pede a aula, o cartão e o tempo, e o texto começa vazio", () => {
+    const body = { courseId: "sd", lessonId: "01-intro", cardId: "check", elapsedMs: 1500 };
+    expect(answerCardRequestSchema.parse(body)).toMatchObject({ text: "", cardId: "check" });
+    expect(answerCardRequestSchema.safeParse({ ...body, cardId: "" }).success).toBe(false);
+    expect(answerCardRequestSchema.safeParse({ courseId: "sd", lessonId: "01-intro", elapsedMs: 1 }).success).toBe(false);
   });
 });
