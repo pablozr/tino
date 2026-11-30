@@ -10,6 +10,20 @@ export type VaultTopic = "today" | "sessions" | "courses" | "progress" | "profil
 
 export type VaultIssue = { path: string; message: string };
 
+export type VaultDocumentKind = "course" | "lesson" | "today" | "session" | "progress" | "profile" | "plan";
+
+export type VaultManifestEntry = {
+  /** Relativo à raiz, com "/". */
+  path: string;
+  kind: VaultDocumentKind;
+  courseId: string | null;
+  lessonId: string | null;
+  date: string | null;
+  mtimeMs: number;
+  size: number;
+  sha256: string;
+};
+
 export interface VaultPort {
   /** Arquivo inválido: renomeia para hoje.invalid-<ts>.json e registra uma issue. */
   readToday(): Promise<TodaySession | null>;
@@ -30,6 +44,8 @@ export interface VaultPort {
   writePlan(p: Plan): Promise<void>;
   readConversation(date: string): Promise<ConversationEntry[]>;
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
+  /** Arquivos conhecidos do vault, ordenados por caminho, com o sha256 do conteúdo. */
+  manifest(): Promise<VaultManifestEntry[]>;
   lessonFilePath(ref: LessonRef): string;
   issues(): VaultIssue[];
   watch(listener: (topics: VaultTopic[]) => void): () => void;
