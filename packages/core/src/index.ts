@@ -34,6 +34,7 @@ export * from "./progress/history.rules.ts";
 export * from "./profile/profile.schema.ts";
 export * from "./profile/profile.types.ts";
 export * from "./profile/profile.format.ts";
+export * from "./profile/profile-assessments.rules.ts";
 export * from "./conversation/conversation.schema.ts";
 export * from "./conversation/conversation.types.ts";
 export * from "./ports/vault.schema.ts";
