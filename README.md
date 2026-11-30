@@ -6,7 +6,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Status: Phase 1 is implemented and runs from source or from an unsigned Windows installer built locally. The live eval suite against the real model has not been run yet, so there is no recorded baseline of the tutor's behavior. Everything that runs without the model is covered by tests and CI.
+> Status: Phase 1 is implemented and runs from source or from an unsigned Windows installer built locally. The live eval suite has a recorded baseline against the real model: 19 cases, 3 trials each, 93% pass rate with every critical safety case at 100% (see `packages/evals/baselines/full.json`). Everything that runs without the model is covered by tests and CI.
 
 ## What it is
 
@@ -73,7 +73,7 @@ Changing a prompt is changing behavior, so the tutor has its own test harness in
 - **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, the first interview, and billing through the subscription rather than an API key.
 - **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
 - **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
-- **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). Once a live baseline exists, CI fails when the fingerprint changes without a new baseline.
+- **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). CI fails when the fingerprint changes without a new baseline.
 
 Live runs spend the Claude subscription, so they run only by hand and never in CI. `npm run eval:dry` prints the plan without calling anything.
 
@@ -138,7 +138,7 @@ User data (courses, progress, conversations) is never versioned. The default dat
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline pending |
+| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline recorded |
 | 2. Memory | Separate grader, spaced review, inbox that becomes a course | Planned |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
