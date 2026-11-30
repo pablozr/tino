@@ -1,4 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import { TOOL_PREFIX } from "../config/agent-options.ts";
 
 /** Mensagens mínimas do SDK para os testes; o cast fica só aqui. */
 const asSdk = (message: object) => message as unknown as SDKMessage;
@@ -8,11 +9,10 @@ export const initMessage = (apiKeySource = "none") => asSdk({ type: "system", su
 export const assistantText = (text: string, error?: string) =>
   asSdk({ type: "assistant", parent_tool_use_id: null, ...(error ? { error } : {}), message: { content: [{ type: "text", text }] } });
 
-export const assistantToolUse = (name: string, input: unknown, id = "toolu_1") =>
-  asSdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name: `mcp__tino__${name}`, input }] } });
-
 export const rawToolUse = (name: string, input: unknown, id = "toolu_1") =>
   asSdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name, input }] } });
+
+export const assistantToolUse = (name: string, input: unknown, id = "toolu_1") => rawToolUse(`${TOOL_PREFIX}${name}`, input, id);
 
 export const toolResultMessage = (id: string, text: string, isError = false) =>
   asSdk({ type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: text, ...(isError ? { is_error: true } : {}) }] } });

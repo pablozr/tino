@@ -6,7 +6,7 @@ const TOOL_SERVER_NAME = "tino";
 /** Prefixo com que o SDK enxerga uma ferramenta do servidor in-process. */
 export const TOOL_PREFIX = `mcp__${TOOL_SERVER_NAME}__`;
 /** Únicas ferramentas nativas liberadas, e só no chat. */
-export const WEB_TOOLS = ["WebSearch", "WebFetch"] as const;
+export const WEB_TOOLS: readonly string[] = ["WebSearch", "WebFetch"];
 
 // Sem ferramentas nativas, sem settings do usuário, sem sessão salva, e o que não está liberado é negado.
 const ISOLATED = { tools: [], settingSources: [], persistSession: false, permissionMode: "dontAsk" } satisfies Options;

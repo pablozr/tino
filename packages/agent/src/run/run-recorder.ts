@@ -44,13 +44,14 @@ export function createRunRecorder(opts: {
       if (message.type === "assistant" && message.message.content.some((b) => b.type === "tool_use")) rounds += 1;
       if (message.type === "assistant") {
         for (const block of message.message.content) {
-          if (block.type === "tool_use" && (WEB_TOOLS as readonly string[]).includes(block.name)) webCalls.set(block.id, { name: block.name, startedAt: opts.now().getTime() });
+          if (block.type === "tool_use" && WEB_TOOLS.includes(block.name)) webCalls.set(block.id, { name: block.name, startedAt: opts.now().getTime() });
         }
       }
       if (message.type === "user" && Array.isArray(message.message.content)) {
         for (const block of message.message.content) {
-          const call = block.type === "tool_result" ? webCalls.get(block.tool_use_id) : undefined;
-          if (block.type !== "tool_result" || !call) continue;
+          if (block.type !== "tool_result") continue;
+          const call = webCalls.get(block.tool_use_id);
+          if (!call) continue;
           webCalls.delete(block.tool_use_id);
           const failed = block.is_error === true;
           toolCalls.push({ name: call.name, ok: !failed, errorCode: failed ? "tool_error" : null, durationMs: Math.max(0, opts.now().getTime() - call.startedAt) });
