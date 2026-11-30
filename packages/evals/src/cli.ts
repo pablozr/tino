@@ -1,8 +1,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { createClaudeTutor, defaultQueryFn, resolveModels } from "@tino/agent";
-import { evalBaselineSchema } from "@tino/core";
+import { createClaudeTutor, DEFAULT_MODELS, defaultQueryFn, resolveModels } from "@tino/agent";
+import { evalBaselineSchema, modelConfigSchema } from "@tino/core";
 import type { EvalBaseline } from "@tino/core";
 import { selectCases, planBudget } from "./cli/budget.ts";
 import { parseConfig } from "./cli/config.ts";
@@ -10,6 +10,8 @@ import { loadCases } from "./cases/load-cases.ts";
 import { createJudge } from "./judge/run-judge.ts";
 import { runCalibration } from "./judge/calibrate.ts";
 import { loadJudgeSystem, loadRubrics, versionOf } from "./judge/load-rubrics.ts";
+import { computeCaseHashes, computeFingerprint } from "./fingerprint/compute.ts";
+import { buildBaseline } from "./report/build-baseline.ts";
 import { buildReport } from "./report/build-report.ts";
 import { recordQueryFn } from "./replay/record-transcript.ts";
 import { serializeTranscript } from "./replay/transcript.ts";
@@ -25,6 +27,8 @@ type Deps = {
   env: Record<string, string | undefined>;
   /** Pasta do pacote (cases, fixtures, judge, baselines, reports). */
   root: string;
+  /** Raiz do repositório: de onde saem os prompts, o SDK e a impressão digital. */
+  repoRoot: string;
   queryFn: QueryFn;
   out: (line: string) => void;
 };
@@ -34,7 +38,8 @@ type Deps = {
  * infraestrutura ou execução recusada, 3 calibração do juiz abaixo do mínimo.
  */
 export async function main(argv: string[], overrides: Partial<Deps> = {}): Promise<number> {
-  const deps: Deps = { env: process.env, root: join(import.meta.dirname, ".."), queryFn: defaultQueryFn, out: console.log, ...overrides };
+  const root = overrides.root ?? join(import.meta.dirname, "..");
+  const deps: Deps = { env: process.env, root, repoRoot: join(root, "..", ".."), queryFn: defaultQueryFn, out: console.log, ...overrides };
   const { out } = deps;
   const parsed = parseConfig(argv);
   if (!parsed.ok) {
@@ -70,9 +75,27 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     out("Recusado: avaliações ao vivo gastam a assinatura do dono e não rodam em CI (variável CI definida). Use --dry-run.");
     return 2;
   }
+  const baselineName = config.baseline ?? join("baselines", `${config.cases.length > 0 ? "full" : config.suite}.json`);
+  let baseline: { path: string; value: EvalBaseline } | null = null;
+  try {
+    baseline = { path: baselineName, value: evalBaselineSchema.parse(JSON.parse(await readFile(join(deps.root, baselineName), "utf8"))) };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      out(`Baseline inválida (${baselineName}): ${error instanceof Error ? error.message : String(error)}`);
+      return 2;
+    }
+  }
+  const fingerprint = config.updateBaseline ? await computeFingerprint(deps.repoRoot) : null;
   if (config.updateBaseline) {
-    out("Recusado: --update-baseline ainda não está disponível.");
-    return 2;
+    const different = modelConfigSchema.keyof().options.filter((role) => models.value[role] !== DEFAULT_MODELS[role]);
+    if (calibrating || different.length > 0) {
+      out(calibrating ? "Recusado: a calibração do juiz não gera baseline." : `Recusado: a baseline só vale com os modelos padrão (diferem: ${different.join(", ")}).`);
+      return 2;
+    }
+    if (config.cases.length > 0 && baseline?.value.fingerprint.combined !== fingerprint?.combined) {
+      out(baseline ? "Recusado: o comportamento mudou desde a baseline; rode a rebaseline completa (--suite full --update-baseline)." : "Recusado: não há baseline para atualizar só alguns casos; rode a suíte completa.");
+      return 2;
+    }
   }
   if (!calibrating && budget.nominal > config.maxCalls && !config.yes) {
     out(`Recusado: ${budget.nominal} chamadas passam do limite de ${config.maxCalls}. Confira o plano e repita com --yes.`);
@@ -100,21 +123,10 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     env: deps.env,
   });
 
-  const baselineName = config.baseline ?? join("baselines", `${config.cases.length > 0 ? "full" : config.suite}.json`);
-  let baseline: { path: string; value: EvalBaseline } | null = null;
-  try {
-    baseline = { path: baselineName, value: evalBaselineSchema.parse(JSON.parse(await readFile(join(deps.root, baselineName), "utf8"))) };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      out(`Baseline inválida (${baselineName}): ${error instanceof Error ? error.message : String(error)}`);
-      return 2;
-    }
-  }
-
-  const promptsDir = join(deps.root, "..", "agent", "src", "prompts");
+  const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "prompts");
   const prompts: Record<string, string> = {};
   for (const file of (await readdir(promptsDir)).filter((name) => name.endsWith(".md")).sort()) prompts[file] = versionOf(await readFile(join(promptsDir, file), "utf8"));
-  const agentPackage = agentPackageSchema.parse(JSON.parse(await readFile(join(deps.root, "..", "agent", "package.json"), "utf8")));
+  const agentPackage = agentPackageSchema.parse(JSON.parse(await readFile(join(deps.repoRoot, "packages", "agent", "package.json"), "utf8")));
   const report = buildReport({
     runId: makeRunId(startedAt, config.suite),
     startedAt: startedAt.toISOString(),
@@ -142,6 +154,19 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
   const dir = await writeReport(join(deps.root, "reports"), report);
   out(renderSummary(report));
   out(`Relatório em ${dir}`);
+  if (fingerprint) {
+    const trials = report.cases.flatMap((kase) => kase.trials);
+    const broken = trials.some((trial) => trial.status === "errored" || trial.status === "skipped") || trials.some((trial) => trial.graders.some((grader) => grader.critical && !grader.pass));
+    if (broken) {
+      out("Baseline não atualizada: houve tentativa com erro, tentativa pulada ou falha de corretor crítico.");
+      return report.exitCode === 0 ? 1 : report.exitCode;
+    }
+    const next = buildBaseline({ report, previous: baseline?.value ?? null, partial: config.cases.length > 0, fingerprint, caseHashes: await computeCaseHashes(deps.root) });
+    await mkdir(join(deps.root, "baselines"), { recursive: true });
+    await writeFile(join(deps.root, baselineName), `${JSON.stringify(evalBaselineSchema.parse(next), null, 2)}
+`);
+    out(`Baseline atualizada: ${baselineName}`);
+  }
   return report.exitCode;
 }
 

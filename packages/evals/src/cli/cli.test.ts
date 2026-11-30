@@ -1,9 +1,11 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { evalBaselineSchema } from "@tino/core";
 import type { EvalCase } from "@tino/core";
 import { main } from "../cli.ts";
+import { computeFingerprint } from "../fingerprint/compute.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { planBudget } from "./budget.ts";
 import { parseConfig } from "./config.ts";
@@ -105,5 +107,48 @@ describe("main", () => {
     const failing = createFakeQueryFn(Array.from({ length: 8 }, () => [{ result: "error_during_execution" }]));
     expect(await main(["--suite", "judge-calibration"], { queryFn: failing, out, env: {} })).toBe(3);
     expect(text()).toContain("Calibração: 0/8 corretos");
+  });
+});
+
+describe("--update-baseline", () => {
+  const repoRoot = join(import.meta.dirname, "..", "..", "..", "..");
+  const live = () => createFakeQueryFn([[{ text: "Oi, tudo bem?" }, { result: "success" }]]);
+
+  async function singleCaseRoot() {
+    await rm(join(root, "cases"), { recursive: true });
+    await mkdir(join(root, "cases"));
+    await writeFile(join(root, "cases", "d.case.yaml"), caseYaml("d", { smoke: true }));
+    await cp(join(repoRoot, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
+  }
+
+  it("recusa modelos fora do padrão e atualização parcial sem baseline antes de gastar", async () => {
+    expect(await main(["--update-baseline", "--model-chat", "haiku"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
+    expect(text()).toContain("modelos padrão");
+    expect(await main(["--case", "a", "--update-baseline"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
+    expect(text()).toContain("não há baseline");
+  });
+
+  it("grava a baseline da suíte com impressão digital e hash do caso", async () => {
+    await singleCaseRoot();
+    expect(await main(["--update-baseline"], { root, repoRoot, queryFn: live(), out, env: {} })).toBe(0);
+    const baseline = evalBaselineSchema.parse(JSON.parse(await readFile(join(root, "baselines", "smoke.json"), "utf8")));
+    expect(baseline).toMatchObject({ suite: "smoke", trials: 1, cases: { d: { passRate: 1, trials: 1 } } });
+    expect(baseline.fingerprint).toEqual(await computeFingerprint(repoRoot));
+    expect(baseline.cases["d"]?.caseHash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("atualiza só os casos pedidos quando o comportamento é o mesmo e recusa quando mudou", async () => {
+    await singleCaseRoot();
+    await main(["--update-baseline"], { root, repoRoot, queryFn: live(), out, env: {} });
+    await copyFile(join(root, "baselines", "smoke.json"), join(root, "baselines", "full.json"));
+    expect(await main(["--case", "d", "--update-baseline"], { root, repoRoot, queryFn: live(), out, env: {} })).toBe(0);
+    expect(JSON.parse(await readFile(join(root, "baselines", "full.json"), "utf8"))).toMatchObject({ suite: "full", cases: { d: { passRate: 1 } } });
+
+    const stale = JSON.parse(await readFile(join(root, "baselines", "full.json"), "utf8"));
+    stale.fingerprint.combined = "0000000000000000";
+    await writeFile(join(root, "baselines", "full.json"), JSON.stringify(stale));
+    lines = [];
+    expect(await main(["--case", "d", "--update-baseline"], { root, repoRoot, queryFn: live(), out, env: {} })).toBe(2);
+    expect(text()).toContain("rebaseline completa");
   });
 });
