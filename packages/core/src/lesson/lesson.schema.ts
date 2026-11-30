@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { courseIdSchema } from "../shared/id.schema.ts";
+import { conceptIdSchema, courseIdSchema } from "../shared/id.schema.ts";
 
 export const lessonIdSchema = z
   .string()
@@ -54,6 +54,12 @@ export const lessonFrontmatterSchema = z.object({
   objective: z.string().min(1),
   prerequisites: z.array(lessonIdSchema).optional(),
   minutes: z.number().int().min(5).max(40),
+  concepts: z
+    .array(conceptIdSchema)
+    .min(1)
+    .max(8)
+    .refine((ids) => new Set(ids).size === ids.length, "conceitos repetidos")
+    .optional(),
   exercise: exerciseSchema,
   check: checkSchema.optional(),
 });

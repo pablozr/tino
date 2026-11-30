@@ -65,4 +65,18 @@ describe("formato da aula", () => {
     expect(parseLessonMarkdown("03-filas", "## Explicação\n").ok).toBe(false);
     expect(parseLessonMarkdown("Filas", formatLessonMarkdown(sampleLesson())).ok).toBe(false);
   });
+
+  it("faz ida e volta com concepts", () => {
+    const lesson = sampleLesson({ concepts: ["idempotencia", "entrega-ao-menos-uma-vez"] });
+    expect(parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson))).toEqual({ ok: true, value: lesson });
+  });
+
+  it("recusa concepts repetidos ou com id inválido", () => {
+    const repetidos = sampleLesson({ concepts: ["filas", "filas"] });
+    const parsed = parseLessonMarkdown(repetidos.id, formatLessonMarkdown(repetidos));
+    expect(!parsed.ok && parsed.error.path).toBe("concepts");
+    expect(!parsed.ok && parsed.error.message).toContain("conceitos repetidos");
+    const invalido = sampleLesson({ concepts: ["Filas"] });
+    expect(parseLessonMarkdown(invalido.id, formatLessonMarkdown(invalido)).ok).toBe(false);
+  });
 });
