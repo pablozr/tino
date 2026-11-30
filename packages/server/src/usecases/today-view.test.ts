@@ -37,4 +37,13 @@ describe("buildTodayView", () => {
     expect(view.andamento.last14[13]).toBe(true);
     expect(view.session?.items).toHaveLength(2);
   });
+
+  it("não devolve a sessão de outro dia que ainda não foi arquivada", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {} }).ensure();
+
+    const tomorrow = () => new Date(2026, 11, 1, 8, 0, 0);
+    const view = await buildTodayView({ vault, index: createFakeIndex(), now: tomorrow });
+    expect(view.session).toBeNull();
+  });
 });

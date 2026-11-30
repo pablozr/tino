@@ -20,7 +20,8 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
 
   const current = courses.find((c) => c.id === plan?.currentCourse);
   return {
-    session,
+    // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
+    session: session?.date === today ? session : null,
     needsInterview: profile === null,
     andamento: {
       plan: plan ? planWeek(plan, today) : null,
