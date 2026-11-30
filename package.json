@@ -9,6 +9,7 @@
     "test": "npm run test --workspaces --if-present",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
     "build": "npm run build --workspaces --if-present",
+    "index:rebuild": "node packages/server/scripts/rebuild-index.ts",
     "verify": "npm run typecheck && npm run check:layers && npm test && npm run build",
     "eval": "npm run eval -w @tino/evals --",
     "eval:smoke": "npm run eval -- --suite smoke",
