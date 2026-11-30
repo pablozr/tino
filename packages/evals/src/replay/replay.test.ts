@@ -10,9 +10,8 @@ import { sanitizeMessage } from "./sanitize-transcript.ts";
 import { parseTranscript, serializeTranscript } from "./transcript.ts";
 
 const proposal = {
-  rationale: "Revisar a introdução e avançar.",
+  rationale: "Avançar para consistência.",
   items: [
-    { kind: "recall", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "01-intro" }, question: "O que é um sistema distribuído?", answer: "Máquinas coordenadas por mensagens." },
     { kind: "lesson", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "02-consistencia" } },
   ],
 };

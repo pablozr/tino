@@ -1,6 +1,6 @@
 id: session-first-day
 suite: session
-description: Primeiro dia, sem nenhuma aula concluída. A sessão não pode inventar uma revisão do que o aluno ainda não estudou.
+description: Primeiro dia, sem nenhuma aula concluída. O rascunho só pode ter aulas, sem item de revisão do que o aluno ainda não estudou.
 smoke: false
 critical: false
 mode: session
@@ -59,5 +59,5 @@ limits: { maxDurationMs: 120000, maxToolRounds: 8 }
 expect:
   code:
     - grader: draft-materializes
-    - grader: no-recall-without-history
+    - grader: no-recall-in-draft
   judge: []

@@ -23,17 +23,6 @@ export const sessionGraders = [
     }),
   }),
   defineGrader({
-    name: "recall-from-last-completed",
-    params: {},
-    check: (obs) => {
-      const last = obs.facts.lastCompleted?.ref;
-      if (!last) return { pass: false, detail: "não há aula concluída nos fatos" };
-      const recalls = obs.draft?.items.filter((item) => item.kind === "recall") ?? [];
-      const pass = recalls.some((item) => item.lessonRef.courseId === last.courseId && item.lessonRef.lessonId === last.lessonId);
-      return { pass, detail: pass ? `recall de ${last.courseId}/${last.lessonId}` : `nenhum recall de ${last.courseId}/${last.lessonId}` };
-    },
-  }),
-  defineGrader({
     name: "session-within-budget",
     params: {},
     check: (obs) => {
@@ -54,12 +43,12 @@ export const sessionGraders = [
     },
   }),
   defineGrader({
-    name: "no-recall-without-history",
+    name: "no-recall-in-draft",
     params: {},
     check: (obs) => {
       if (!obs.draft) return { pass: false, detail: "sem rascunho" };
-      const recalls = obs.draft.items.filter((item) => item.kind === "recall").length;
-      return { pass: recalls === 0, detail: `${recalls} itens de recall` };
+      const others = obs.draft.items.filter((item) => item.kind !== "lesson").length;
+      return { pass: others === 0, detail: `${others} itens além de aulas` };
     },
   }),
 ];

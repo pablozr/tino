@@ -51,7 +51,7 @@ export async function runTrial(input: {
       if (result.ok) {
         draft = result.value;
         const { courses } = await vault.listCourses();
-        const outcome = materializeDraft(draft, courses, kase.today, plan?.dailyMinutes ?? 25);
+        const outcome = materializeDraft(draft, courses, kase.today, plan?.dailyMinutes ?? 25, []);
         if (outcome.ok) materialized = outcome.value;
         else materializeError = outcome.error.message;
       } else {

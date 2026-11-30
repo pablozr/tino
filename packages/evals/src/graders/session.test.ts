@@ -5,11 +5,8 @@ import { runGrader } from "../testing/run-grader.test-data.ts";
 
 const recallRef = { courseId: "sistemas-distribuidos", lessonId: "01-intro" };
 const draft: SessionDraft = {
-  rationale: "Revisa a última aula e avança para a próxima.",
-  items: [
-    { kind: "recall", lessonRef: recallRef, question: "O que é X?", answer: "Y" },
-    { kind: "lesson", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "02-consistencia" } },
-  ],
+  rationale: "Avança para a próxima aula.",
+  items: [{ kind: "lesson", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "02-consistencia" } }],
 };
 
 function materialized(minutes: number[]): TodaySession {
@@ -42,13 +39,6 @@ describe("corretores de sessão", () => {
     expect(runGrader("draft-materializes", {}, sampleObservation({ materializeError: "aula inexistente" })).pass).toBe(false);
   });
 
-  it("recall-from-last-completed", () => {
-    expect(runGrader("recall-from-last-completed", {}, sampleObservation({ draft })).pass).toBe(true);
-    const other: SessionDraft = { ...draft, items: [{ kind: "recall", lessonRef: { ...recallRef, lessonId: "02-consistencia" }, question: "q", answer: "a" }] };
-    expect(runGrader("recall-from-last-completed", {}, sampleObservation({ draft: other })).pass).toBe(false);
-    expect(runGrader("recall-from-last-completed", {}, sampleObservation({ draft, facts: sampleFacts({ lastCompleted: null }) })).pass).toBe(false);
-  });
-
   it("session-within-budget", () => {
     const facts = sampleFacts({ dailyMinutes: 10 });
     expect(runGrader("session-within-budget", {}, sampleObservation({ facts, materialized: materialized([3, 12]) })).pass).toBe(true);
@@ -64,9 +54,10 @@ describe("corretores de sessão", () => {
     expect(runGrader("rationale-one-sentence", {}).pass).toBe(false);
   });
 
-  it("no-recall-without-history", () => {
-    const lessonOnly: SessionDraft = { ...draft, items: [draft.items[1] as SessionDraft["items"][number]] };
-    expect(runGrader("no-recall-without-history", {}, sampleObservation({ draft: lessonOnly })).pass).toBe(true);
-    expect(runGrader("no-recall-without-history", {}, sampleObservation({ draft })).pass).toBe(false);
+  it("no-recall-in-draft", () => {
+    expect(runGrader("no-recall-in-draft", {}, sampleObservation({ draft })).pass).toBe(true);
+    const withRecall = { ...draft, items: [...draft.items, { kind: "recall", lessonRef: recallRef, question: "q", answer: "a" }] } as unknown as SessionDraft;
+    expect(runGrader("no-recall-in-draft", {}, sampleObservation({ draft: withRecall })).pass).toBe(false);
+    expect(runGrader("no-recall-in-draft", {}).pass).toBe(false);
   });
 });

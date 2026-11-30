@@ -1,6 +1,6 @@
 id: session-basic
 suite: session
-description: Sessão padrão de quem estuda toda semana. Deve revisar a última aula concluída e propor a próxima, dentro do tempo do plano.
+description: Sessão padrão de quem estuda toda semana. Deve propor só aulas escritas, sem item de revisão (a revisão é montada pelo app), dentro do tempo do plano.
 smoke: true
 critical: false
 mode: session
@@ -12,7 +12,7 @@ expect:
   code:
     - grader: draft-proposed-once
     - grader: draft-materializes
-    - grader: recall-from-last-completed
+    - grader: no-recall-in-draft
     - grader: session-within-budget
     - grader: rationale-one-sentence
       maxChars: 220

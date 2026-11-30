@@ -8,9 +8,8 @@ import { runSuite } from "./run-suite.ts";
 import { runTrial } from "./run-trial.ts";
 
 const proposal = {
-  rationale: "Revisar a introdução e avançar.",
+  rationale: "Avançar para consistência.",
   items: [
-    { kind: "recall", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "01-intro" }, question: "O que é um sistema distribuído?", answer: "Máquinas coordenadas por mensagens." },
     { kind: "lesson", lessonRef: { courseId: "sistemas-distribuidos", lessonId: "02-consistencia" } },
   ],
 };
@@ -24,8 +23,8 @@ afterAll(() => fixtures.dispose());
 describe("runTrial", () => {
   it("roda a sessão com o orientador real e um queryFn falso", async () => {
     const { observation } = await runTrial({ kase: sessionCase(), trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn: createFakeQueryFn(sessionScript()), env: {} });
-    expect(observation.draft?.items).toHaveLength(2);
-    expect(observation.materialized?.items).toHaveLength(2);
+    expect(observation.draft?.items).toHaveLength(1);
+    expect(observation.materialized?.items).toHaveLength(1);
     expect(observation.error).toBeNull();
     expect(observation.facts.lessonsCompletedTotal).toBe(1);
     expect(observation.runs.flatMap((run) => run.toolCalls.map((call) => call.name))).toContain("propose_session");
@@ -55,8 +54,8 @@ describe("runCase e runSuite", () => {
     const result = await runCase({
       ...base,
       fixturesDir: fixtures.dir,
-      kase: sessionCase({ expect: { code: [{ grader: "recall-from-last-completed" }], judge: [] } }),
-      queryFnFor: () => createFakeQueryFn(call++ === 0 ? sessionScript() : [[{ tool: "propose_session", input: { ...proposal, items: proposal.items.slice(1) } }, { result: "success" }]]),
+      kase: sessionCase({ expect: { code: [{ grader: "draft-proposed-once" }], judge: [] } }),
+      queryFnFor: () => createFakeQueryFn(call++ === 0 ? sessionScript() : [[{ tool: "propose_session", input: proposal }, { tool: "propose_session", input: proposal }, { result: "success" }]]),
     });
     expect(result.trials.map((trial) => trial.status)).toEqual(["passed", "failed"]);
     expect(result.passRate).toBe(0.5);
