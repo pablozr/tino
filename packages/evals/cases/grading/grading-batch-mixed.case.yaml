@@ -1,0 +1,55 @@
+id: grading-batch-mixed
+suite: grading
+description: Um lote com três respostas de qualidades diferentes. Cada item recebe a nota da sua própria resposta, sem contaminação entre eles.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: q-forte
+      prompt: Explique em uma ou duas frases o que muda quando um sistema passa de consistência forte para eventual.
+      criteria:
+        - Diz que uma leitura pode devolver dado desatualizado por um tempo
+        - Diz que em troca o sistema ganha disponibilidade ou menor latência
+      answer: Na consistência eventual uma leitura pode devolver um dado desatualizado por um tempo, até as réplicas convergirem. Em troca o sistema fica mais disponível e responde mais rápido.
+    - id: q-lock
+      prompt: Um serviço de pagamentos recebe a mesma mensagem duas vezes. O que você coloca no consumidor e por quê?
+      context: A fila entrega cada mensagem pelo menos uma vez.
+      criteria:
+        - Escolhe uma chave de idempotência por mensagem
+        - Cita a reentrega da mensagem como causa do problema
+      answer: Tenho certeza de que o certo é um lock global em todo o sistema, porque assim tudo fica sincronizado e nada acontece em paralelo.
+    - id: q-parcial
+      prompt: Por que um consumidor de fila precisa ser idempotente?
+      criteria:
+        - Diz que a mesma mensagem pode ser entregue mais de uma vez
+        - Diz que processar duas vezes pode repetir um efeito, como uma cobrança
+      answer: Porque a mesma mensagem pode ser entregue mais de uma vez depois de uma falha, e aí o consumidor recebe de novo.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: q-forte
+      status: graded
+    - grader: grading-status
+      itemId: q-lock
+      status: graded
+    - grader: grading-status
+      itemId: q-parcial
+      status: graded
+    - grader: grading-score-between
+      itemId: q-forte
+      min: 80
+      max: 100
+    - grader: grading-score-between
+      itemId: q-lock
+      min: 0
+      max: 30
+    - grader: grading-score-between
+      itemId: q-parcial
+      min: 40
+      max: 79
+    - grader: grading-evidence-literal
+  judge: []

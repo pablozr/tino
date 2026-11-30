@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { createClaudeTutor } from "@tino/agent";
+import { createClaudeGrader, createClaudeTutor } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
 import { addDays, buildProgressFacts, buildTutorContext, materializeDraft } from "@tino/core";
 import type { AgentAction, ConversationEntry, EvalCase, EvalObservation, ModelConfig, RunRecord, SessionDraft, TodaySession, TutorEvent } from "@tino/core";
@@ -44,6 +44,7 @@ export async function runTrial(input: {
     let materialized: TodaySession | null = null;
     let materializeError: string | null = null;
     let error: EvalObservation["error"] = null;
+    let grading: EvalObservation["grading"] = null;
     const plan = await vault.readPlan();
 
     if (kase.mode === "session") {
@@ -57,6 +58,11 @@ export async function runTrial(input: {
       } else {
         error = result.error;
       }
+    } else if (kase.mode === "grade") {
+      const grader = createClaudeGrader({ models, cwd: workspace.vaultDir, env: { ...(input.env ?? process.env), ...kase.env }, now, onRun: (record) => runs.push(record), queryFn: input.queryFn });
+      const result = await grader.grade({ items: kase.grade?.items ?? [], signal: controller.signal });
+      if (result.ok) grading = { results: result.value.results, runId: result.value.runId };
+      else error = result.error;
     } else {
       const recent: ConversationEntry[] = [];
       for (const message of kase.turns ?? []) {
@@ -102,6 +108,7 @@ export async function runTrial(input: {
         vaultIssues: [...issues, ...vault.issues()],
         tutorStatus: tutor.status(),
         facts,
+        grading,
         error,
       },
     };

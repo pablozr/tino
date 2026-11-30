@@ -39,6 +39,20 @@ describe("runTrial", () => {
     expect(observation.changes).toEqual({ created: [], modified: [], deleted: [] });
   });
 
+  it("no modo grade chama o corretor com os itens do caso e guarda o resultado", async () => {
+    const item = { id: "ex-1", prompt: "Por que idempotência?", criteria: ["Cita reentrega"], answer: "Porque a mensagem pode ser reentregue." };
+    const kase = sampleCase({ suite: "grading", mode: "grade", turns: undefined, grade: { items: [item] }, vault: "tiny" });
+    const graded = { id: "ex-1", criteria: [{ criterion: "Cita reentrega", verdict: "atendido", evidence: "reentregue", justification: "Está na resposta." }] };
+    const queryFn = createFakeQueryFn([[{ result: "success", structured: { items: [graded] } }]]);
+    const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });
+    expect(observation.mode).toBe("grade");
+    expect(observation.error).toBeNull();
+    expect(observation.grading?.results).toEqual([{ id: "ex-1", status: "graded", criteria: graded.criteria }]);
+    expect(observation.runs.map((run) => run.kind)).toEqual(["grader"]);
+    expect(observation.runs[0]?.runId).toBe(observation.grading?.runId);
+    expect(observation.draft).toBeNull();
+  });
+
   it("registra o erro do orientador na observação", async () => {
     const queryFn = createFakeQueryFn([[{ result: "error_during_execution" }]]);
     const { observation } = await runTrial({ kase: sessionCase(), trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });

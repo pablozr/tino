@@ -43,6 +43,15 @@ describe("evalCaseSchema", () => {
     expect(evalCaseSchema.safeParse(raw).success).toBe(false);
   });
 
+  it("caso grade exige grade e recusa turns", () => {
+    const grade = { items: [{ id: "ex-1", prompt: "Pergunta", criteria: ["Critério"], answer: "Resposta" }] };
+    const base = { ...parse(caseYaml), suite: "grading", mode: "grade" };
+    expect(evalCaseSchema.safeParse({ ...base, grade }).success).toBe(true);
+    expect(evalCaseSchema.safeParse(base).success).toBe(false);
+    expect(evalCaseSchema.safeParse({ ...base, grade, turns: ["oi"] }).success).toBe(false);
+    expect(evalCaseSchema.safeParse({ ...parse(caseYaml), grade }).success).toBe(false);
+  });
+
   it("recusa suíte desconhecida", () => {
     const raw = { ...parse(caseYaml), suite: "outra" };
     expect(evalCaseSchema.safeParse(raw).success).toBe(false);

@@ -70,6 +70,11 @@ describe("planBudget", () => {
     const kase = (authorCalls: number, rubrics: number) => ({ budget: { authorCalls }, expect: { code: [], judge: Array.from({ length: rubrics }, () => ({ rubric: "realism", minScore: 3 })) } }) as unknown as EvalCase;
     expect(planBudget([kase(0, 0), kase(2, 1)], 3)).toEqual({ subject: 12, judge: 3, nominal: 15, maximum: 21 });
   });
+
+  it("conta o corretor do modo grade como uma chamada, com um reparo no máximo", () => {
+    const grade = { mode: "grade", expect: { code: [], judge: [{ rubric: "grading-fair", minScore: 3 }] } } as unknown as EvalCase;
+    expect(planBudget([grade], 3)).toEqual({ subject: 3, judge: 3, nominal: 6, maximum: 9 });
+  });
 });
 
 describe("main", () => {

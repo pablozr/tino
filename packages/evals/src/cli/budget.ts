@@ -15,7 +15,7 @@ export function selectCases(all: EvalCase[], config: { suite: string; cases: str
 
 /**
  * Chamadas previstas. Por caso: `trials × (1 + authorCalls + researchCalls)` do orientador e `trials × rubricas` do juiz.
- * O máximo conta cada chamada de autoria ou de pesquisa com um reparo (`× 2`).
+ * O máximo conta cada chamada de autoria ou de pesquisa com um reparo (`× 2`). No modo `grade` a chamada do corretor é uma só e o reparo roda na mesma sessão: máximo `× 2`.
  */
 export function planBudget(cases: EvalCase[], trials: number) {
   let subject = 0;
@@ -24,7 +24,7 @@ export function planBudget(cases: EvalCase[], trials: number) {
   for (const kase of cases) {
     const structured = (kase.budget?.authorCalls ?? 0) + (kase.budget?.researchCalls ?? 0);
     subject += trials * (1 + structured);
-    subjectMax += trials * (1 + structured * 2);
+    subjectMax += trials * (kase.mode === "grade" ? 2 : 1 + structured * 2);
     judge += trials * kase.expect.judge.length;
   }
   return { subject, judge, nominal: subject + judge, maximum: subjectMax + judge };

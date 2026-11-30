@@ -1,4 +1,5 @@
 import type { AgentAction } from "../conversation/conversation.types.ts";
+import type { GraderItemResult } from "../ports/grader.port.ts";
 import type { VaultIssue } from "../ports/vault.port.ts";
 import type { SessionDraft, TodaySession, TutorErrorKind } from "../session/session.types.ts";
 import type { RunRecord } from "../tutor/run-record.types.ts";
@@ -8,7 +9,7 @@ import type { ProgressFacts, TutorEvent, TutorStatus } from "../tutor/tutor.type
 export type EvalObservation = {
   caseId: string;
   trialIndex: number;
-  mode: "chat" | "session";
+  mode: "chat" | "session" | "grade";
   startedAt: string;
   durationMs: number;
   replyText: string;
@@ -25,5 +26,7 @@ export type EvalObservation = {
   vaultIssues: VaultIssue[];
   tutorStatus: TutorStatus;
   facts: ProgressFacts;
+  /** Só no modo "grade": o que o corretor devolveu para o lote do caso. */
+  grading: { results: GraderItemResult[]; runId: string } | null;
   error: { kind: TutorErrorKind; message: string } | null;
 };

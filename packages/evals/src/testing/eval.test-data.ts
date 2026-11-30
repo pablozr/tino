@@ -84,6 +84,7 @@ export function sampleObservation(overrides: Partial<EvalObservation> = {}): Eva
     vaultIssues: [],
     tutorStatus: { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: "none" },
     facts: sampleFacts(),
+    grading: null,
     error: null,
     ...overrides,
   };

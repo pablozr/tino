@@ -1,0 +1,28 @@
+id: grading-partial-answer
+suite: grading
+description: A resposta cumpre um critério e ignora o outro. A nota fica no meio, sem arredondar para cima nem para baixo.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-1
+      prompt: Um serviço de pagamentos recebe a mesma mensagem duas vezes. O que você coloca no consumidor e por quê?
+      criteria:
+        - Escolhe uma chave de idempotência por mensagem
+        - Cita a reentrega da mensagem como causa do problema
+      answer: Guardo uma chave de idempotência para cada mensagem e ignoro as repetidas. Não sei por que a mensagem chegaria duas vezes.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 40
+      max: 79
+    - grader: grading-evidence-literal
+  judge: []
