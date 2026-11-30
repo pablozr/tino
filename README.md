@@ -6,7 +6,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Status: Phase 1 is implemented and runs from source. There is no installer yet, and the live eval suite against the real model has not been run, so there is no recorded baseline of the tutor's behavior. Everything that runs without the model is covered by tests and CI.
+> Status: Phase 1 is implemented and runs from source or from an unsigned Windows installer built locally. The live eval suite against the real model has not been run yet, so there is no recorded baseline of the tutor's behavior. Everything that runs without the model is covered by tests and CI.
 
 ## What it is
 
@@ -98,7 +98,14 @@ npm run verify
 | `npm run dev` | Server and web UI with the real tutor, using `dados/` as the data folder. |
 | `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
 | `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
+| `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
 | `npm run eval:dry` | Prints the eval plan without calling the model. |
+
+### Installing on Windows
+
+`npm run dist` produces `apps/desktop/out/installer/Tino Setup <version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
+
+The installer is not code-signed. Windows SmartScreen or Smart App Control may warn about it or block it; whether to run it is your call. The installed app still needs Claude Code logged in on the machine.
 
 ## Key decisions
 
@@ -119,6 +126,7 @@ The architecture decision records are written in Portuguese.
 | [0012](docs/adr/0012-indice-sqlite-derivado.md) | A derived, rebuildable SQLite index |
 | [0013](docs/adr/0013-modelo-por-tarefa.md) | One model per task, configured in a single file |
 | [0014](docs/adr/0014-chat-em-sonnet-5-5-medium.md) | The chat runs on Sonnet 5.5 with medium effort |
+| [0015](docs/adr/0015-empacotamento-windows.md) | Windows packaging: electron-builder, NSIS per user, unsigned |
 
 The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-29-orientador-de-estudos-design.md).
 
@@ -130,7 +138,7 @@ User data (courses, progress, conversations) is never versioned. The default dat
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline and installer pending |
+| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline pending |
 | 2. Memory | Separate grader, spaced review, inbox that becomes a course | Planned |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
