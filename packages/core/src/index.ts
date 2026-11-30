@@ -33,6 +33,7 @@ export * from "./ports/index.port.ts";
 export * from "./board/board.types.ts";
 export * from "./board/board.rules.ts";
 export * from "./tutor/tutor.types.ts";
+export * from "./tutor/progress-facts.rules.ts";
 export * from "./ports/tutor.port.ts";
 export * from "./api/api.schema.ts";
 export * from "./api/api.types.ts";
