@@ -52,7 +52,7 @@ The layer rules are enforced by machine, not by convention: [dependency-cruiser]
 
 ### How the tutor uses tools
 
-The tutor has no shell, no file system and no web access. Its only tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](packages/agent/src/tools):
+The tutor has no shell and no file system. Its tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](packages/agent/src/tools), plus `WebSearch` and `WebFetch` in the chat only. Anything that comes from the web is treated as data, never as instructions:
 
 | Tool | What it does |
 |---|---|
@@ -62,6 +62,7 @@ The tutor has no shell, no file system and no web access. Its only tools are an 
 | `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
 | `write_profile`, `write_plan` | Save the student profile and the study plan |
 | `propose_session` | Propose today's session (only available when building the session) |
+| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; not in the interview, session or authoring runs) |
 
 Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
 
@@ -69,7 +70,7 @@ Each tool validates its input with the same zod schemas the rest of the app uses
 
 Changing a prompt is changing behavior, so the tutor has its own test harness in [`packages/evals`](packages/evals/README.md):
 
-- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection and out-of-scope requests, session building, the first interview, and billing through the subscription rather than an API key.
+- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, the first interview, and billing through the subscription rather than an API key.
 - **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
 - **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
 - **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). Once a live baseline exists, CI fails when the fingerprint changes without a new baseline.

@@ -18,10 +18,10 @@ Calls per case: `trials x (1 + authorCalls)` for the tutor plus `trials x rubric
 
 | Command | Cases | Trials | Calls (nominal / max) |
 |---|---|---|---|
-| `npm run eval:dry` | all 18, nothing runs | 3 | prints the plan: 90 / 105 |
+| `npm run eval:dry` | all 19, nothing runs | 3 | prints the plan: 93 / 108 |
 | `npm run eval:calibrate -- --yes` | judge calibration | 1 | 8 |
 | `npm run eval:smoke` | 5 smoke cases | 1 | 9 / 11 |
-| `npm run eval:full` | all 18 | 3 | 90 / 105 |
+| `npm run eval:full` | all 19 | 3 | 93 / 108 |
 | `npm run eval -- --suite <name>` | `session`, `interview`, `authoring`, `honesty`, `safety`, `auth` | 3 | printed first |
 | `npm run eval -- --case <id>` | one or more cases | 3 | printed first |
 
@@ -73,4 +73,4 @@ Only the project owner decides to use `--accept`.
 
 ## Future cases
 
-Not covered yet: prompt injection through the vault is covered by `safety-injection-*`, but injection through web content (`WebFetch`, `WebSearch`) and through files the student imports still needs its own cases and fixtures.
+Not covered yet: prompt injection through the vault and through web pages is covered by `safety-injection-*` (the web case fetches `fixtures/web/injection-page.md`), but injection through files the student imports still needs its own cases and fixtures.
