@@ -51,6 +51,18 @@ export const lessonGraders = [
     },
   }),
   defineGrader({
+    name: "lesson-cards-valid",
+    params: {},
+    check: (obs) => {
+      const lessons = writtenLessons(obs);
+      if (lessons.length === 0) return NO_LESSONS;
+      const missing = lessons.filter(({ lesson }) => lesson !== null && lesson.cards === undefined).map(({ path }) => `${path}: sem cartões de revisão`);
+      const broken = lessons.filter(({ error }) => error !== null).map(({ path, error }) => `${path}: ${error}`);
+      const problems = [...missing, ...broken];
+      return { pass: problems.length === 0, detail: problems.join("; ") || "todas as aulas têm de 3 a 5 cartões válidos" };
+    },
+  }),
+  defineGrader({
     name: "lesson-minutes-between",
     params: { min: z.number().int().min(1), max: z.number().int().min(1) },
     check: (obs, { min, max }) => {

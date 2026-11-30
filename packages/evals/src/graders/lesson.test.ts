@@ -23,6 +23,16 @@ describe("corretores de aulas", () => {
     expect(runGrader("lessons-valid", {}, broken).pass).toBe(false);
   });
 
+  it("lesson-cards-valid", () => {
+    const card = (id: string) => ({ id, kind: "texto" as const, prompt: "Explique com suas palavras.", rubric: { criteria: ["Cita reentrega"] } });
+    const withCards = (n: number) => written([sampleLesson({ cards: Array.from({ length: n }, (_, i) => card(`c${i}`)) })]);
+    expect(runGrader("lesson-cards-valid", {}, withCards(3)).pass).toBe(true);
+    expect(runGrader("lesson-cards-valid", {}, written()).pass).toBe(false);
+    expect(runGrader("lesson-cards-valid", {}, withCards(2)).pass).toBe(false);
+    expect(runGrader("lesson-cards-valid", {}, withCards(6)).pass).toBe(false);
+    expect(runGrader("lesson-cards-valid", {}).pass).toBe(false);
+  });
+
   it("lesson-minutes-between", () => {
     expect(runGrader("lesson-minutes-between", { min: 10, max: 20 }, written()).pass).toBe(true);
     expect(runGrader("lesson-minutes-between", { min: 10, max: 20 }, written([sampleLesson({ minutes: 30 })])).pass).toBe(false);
