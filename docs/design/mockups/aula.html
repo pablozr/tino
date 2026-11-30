@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Study — Aula</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#08090A}
+a{color:inherit}
+.nav:hover,.row:hover{background:#131416}
+.ghost:hover{background:#16171A;color:#F7F8F8}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: #08090A; color: #F7F8F8; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5; font-feature-settings: 'cv01', 'ss03'">
+<nav aria-label="Principal" style="flex: 1 1 220px; box-sizing: border-box; padding: 12px; border-right: 1px solid #1C1D21; background: #0C0D0E; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 8px; margin-bottom: 10px">
+<span style="display: flex; align-items: center; gap: 8px; font-weight: 600">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><rect x="1" y="1" width="14" height="14" rx="4" fill="{{accent}}"/><path d="M5 10.5c.6.6 1.7 1 3 1 1.7 0 3-.8 3-2s-1.3-1.6-3-1.900S5 6.900 5 5.900 6.300 4.500 8 4.500c1.200 0 2.200.3 2.800.9" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></svg>
+Study</span>
+<button type="button" aria-label="Buscar" class="ghost" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #8A8F98; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4"/><path d="M10 10l3 3"/></svg>
+</button>
+</div>
+<a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none; font-weight: 500">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"/></svg>
+Hoje<span style="margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums">3</span></a>
+<a href="Chat.dc.html" class="nav" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none; font-weight: 500">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11A1.5 1.5 0 0 1 3 9.5z"/></svg>
+Orientador</a>
+<a href="Quadro.dc.html" class="nav" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none; font-weight: 500"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="2.5" y="3" width="4" height="10" rx="1"/><rect x="9.5" y="3" width="4" height="6.5" rx="1"/></svg>Quadro<span style="margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums">9</span></a>
+<a href="#" class="nav" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none; font-weight: 500">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 13V9M6.5 13V5M10 13V7.5M13.5 13V3"/></svg>
+Progresso</a>
+<span style="padding: 18px 8px 6px; color: #8A8F98; font-size: 12px">Cursos</span>
+<a href="Aula.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; background: #16171A; color: #F7F8F8; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2zM8 4.2v9"/></svg>
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Sistemas distribuídos</span><span style="margin-left: auto; color: #8A8F98; font-size: 12px; font-variant-numeric: tabular-nums">2/9</span></a>
+<a href="Aula.dc.html" class="nav" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; color: #D0D2D6; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: #8A8F98"><path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2zM8 4.2v9"/></svg>
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Arquitetura de software</span><span style="margin-left: auto; color: #8A8F98; font-size: 12px; font-variant-numeric: tabular-nums">0/6</span></a>
+<span style="padding: 18px 8px 6px; color: #8A8F98; font-size: 12px">Projetos</span>
+<a href="#" class="nav" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; color: #D0D2D6; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: #8A8F98"><path d="M2.5 5A1.5 1.5 0 0 1 4 3.5h2.3l1.4 1.5H12A1.5 1.5 0 0 1 13.5 6.5V11A1.5 1.5 0 0 1 12 12.5H4A1.5 1.5 0 0 1 2.5 11z"/></svg>
+study</a>
+<div style="flex-grow: 1; min-height: 16px"></div>
+<button type="button" class="ghost" style="display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #8A8F98; font: inherit; cursor: pointer">
+<span>Comandos</span>
+<kbd style="font: inherit; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #26282D; color: #8A8F98">Ctrl K</kbd>
+</button>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 24px; border-bottom: 1px solid #1C1D21">
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+<a href="Aula.dc.html" style="color: #8A8F98; text-decoration: none">Sistemas distribuídos</a>
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#62666D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>
+<span style="font-weight: 500">03 · Filas e idempotência</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="color: #8A8F98; font-variant-numeric: tabular-nums">Passo 2 de 3</span>
+<div role="progressbar" aria-label="Progresso da sessão" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1" style="display: flex; gap: 3px">
+<span style="width: 20px; height: 4px; border-radius: 2px; background: {{accent}}"></span>
+<span style="width: 20px; height: 4px; border-radius: 2px; background: #3A3D45"></span>
+<span style="width: 20px; height: 4px; border-radius: 2px; background: #1C1D21"></span>
+</div>
+<div style="display: flex; gap: 2px">
+<button type="button" aria-label="Passo anterior" class="ghost" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #8A8F98; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.5L6 8l3.5 3.5"/></svg></button>
+<button type="button" aria-label="Próximo passo" class="ghost" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #8A8F98; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg></button>
+</div>
+</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex-grow: 1">
+<article style="flex: 999 1 460px; min-width: 0; box-sizing: border-box; padding: 48px 40px 40px; display: flex; justify-content: center">
+<div style="width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25">Filas e idempotência</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.7; color: #D0D2D6">Uma fila entrega cada mensagem <span style="color: #F7F8F8; font-weight: 500">pelo menos uma vez</span>. Se o consumidor cai depois de cobrar o cliente e antes de confirmar, a mensagem volta e a cobrança roda de novo.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.7; color: #D0D2D6">A saída não é impedir a repetição, e sim fazer com que repetir não mude o resultado. Isso é idempotência: a mesma operação aplicada duas vezes deixa o sistema no mesmo estado.</p>
+<div style="display: flex; gap: 12px; padding: 12px 14px; border-radius: 8px; background: #0F1011; border: 1px solid #1C1D21">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px; color: #8A8F98"><path d="M2.5 5A1.5 1.5 0 0 1 4 3.5h2.3l1.4 1.5H12A1.5 1.5 0 0 1 13.5 6.5V11A1.500 1.500 0 0 1 12 12.5H4A1.5 1.5 0 0 1 2.5 11z"/></svg>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #D0D2D6">No <span style="color: #F7F8F8; font-weight: 500">study</span>, o vault grava o arquivo antes de avisar a interface. Reenviar o mesmo evento não cria um segundo registro, pelo mesmo motivo. <a href="#" style="color: #8A8F98">packages/vault</a></p>
+</div>
+<section aria-label="Exercício" style="margin-top: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 8px; color: #8A8F98">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 8h3.5l3-4H13M6.5 8l3 4H13"/></svg>
+<span>Decidir</span>
+</div>
+<h2 style="margin: 0; font-size: 16px; font-weight: 500; line-height: 1.5">Um serviço de pagamentos recebe "cobrar pedido 812" duas vezes em 3 segundos. O que você coloca no consumidor?</h2>
+<div role="radiogroup" aria-label="Opções" style="display: flex; flex-direction: column; border-top: 1px solid #1C1D21">
+<button type="button" role="radio" aria-checked="false" class="row" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; border: 0; border-bottom: 1px solid #1C1D21; background: transparent; color: #D0D2D6; font: inherit; font-size: 14px; text-align: left; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><circle cx="8" cy="8" r="5.5" stroke="#62666D" stroke-width="1.5"/></svg>
+<span style="flex-grow: 1">Uma trava em memória por pedido</span>
+<kbd style="font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid #26282D; color: #8A8F98">1</kbd>
+</button>
+<button type="button" role="radio" aria-checked="true" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; border: 0; border-bottom: 1px solid #1C1D21; background: #131416; color: #F7F8F8; font: inherit; font-size: 14px; text-align: left; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><circle cx="8" cy="8" r="5.5" stroke="{{accent}}" stroke-width="1.5"/><circle cx="8" cy="8" r="2.5" fill="{{accent}}"/></svg>
+<span style="flex-grow: 1">Uma chave de idempotência gravada junto com a cobrança</span>
+<kbd style="font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid #26282D; color: #8A8F98">2</kbd>
+</button>
+<button type="button" role="radio" aria-checked="false" class="row" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; border: 0; border-bottom: 1px solid #1C1D21; background: transparent; color: #D0D2D6; font: inherit; font-size: 14px; text-align: left; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><circle cx="8" cy="8" r="5.5" stroke="#62666D" stroke-width="1.5"/></svg>
+<span style="flex-grow: 1">Trocar a fila por uma que entrega exatamente uma vez</span>
+<kbd style="font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid #26282D; color: #8A8F98">3</kbd>
+</button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: #8A8F98">Por quê, em uma frase</span>
+<input type="text" placeholder="O motivo conta mais que a opção" style="height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid #26282D; background: #0F1011; color: #F7F8F8; font: inherit; font-size: 14px">
+</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">Enviar para correção
+<kbd style="font: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; background: rgba(0,0,0,0.28)">Enter</kbd></button>
+<span style="color: #8A8F98; font-size: 12px">Quem corrige não vê esta conversa nem o seu histórico.</span>
+</div>
+</section>
+</div>
+</article>
+<aside aria-label="Nesta aula" style="flex: 1 1 240px; box-sizing: border-box; padding: 48px 16px 24px; border-left: 1px solid #1C1D21; display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 0 8px 8px; color: #8A8F98; font-size: 12px">Nesta aula</span>
+<a href="#" class="nav" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><circle cx="8" cy="8" r="6" fill="#3A3D45"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="#F7F8F8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+Entrega pelo menos uma vez</a>
+<a href="#" class="nav" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><circle cx="8" cy="8" r="6" fill="#3A3D45"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="#F7F8F8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+O que é idempotência</a>
+<a href="#" aria-current="location" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border-radius: 6px; background: #16171A; color: #F7F8F8; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="flex: none"><circle cx="8" cy="8" r="5.5" stroke="{{accent}}" stroke-width="1.5"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" fill="{{accent}}"/></svg>
+Exercício: decidir</a>
+<div style="flex-grow: 1; min-height: 24px"></div>
+<a href="#" class="nav" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4.5 2.5H9l3 3V12a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 3 12V4a1.5 1.5 0 0 1 1.5-1.5zM9 2.5v3h3"/></svg>
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">03-filas.md</span></a>
+<a href="Chat.dc.html" class="nav" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border-radius: 6px; color: #8A8F98; text-decoration: none">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11A1.5 1.5 0 0 1 3 9.5z"/></svg>
+Perguntar sobre esta aula</a>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5E6AD2","options":["#5E6AD2","#3E8E7E","#B8763A"]},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#5E6AD2' };
+}
+}
+</script>
+</body>
+</html>

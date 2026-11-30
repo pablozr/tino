@@ -49,7 +49,7 @@ Por quê:
 - **Limites do plano são compartilhados** com o uso normal de Claude Code de Pablo. Execuções automáticas precisam ser poucas e baratas.
 - **Windows 11**, PowerShell, WebView2 presente.
 - **[Pablo]** Não gosta de Electron (peso).
-- O diretório de trabalho ainda não é um repositório git.
+- Repositório git público em github.com/pablozr/study; nada da pasta de dados é versionado.
 
 ## 4. Abordagens consideradas
 
@@ -67,21 +67,22 @@ Risco aceito da escolha: empacotar um processo Node de vida longa que usa o Agen
 ## 5. Arquitetura
 
 ```
-┌──────────── Casca Tauri (Rust) ────────────┐
+┌────── Casca Electron (apps/desktop) ───────┐
 │ bandeja · início com o Windows · atalho    │
 │ global · notificações · janela             │
 │                                            │
-│  ┌─────── Interface (WebView2) ────────┐   │
-│  │ Hoje · Aula · Chat · Cursos ·       │   │
-│  │ Projetos · Progresso                │   │
+│  ┌── Interface (apps/web, na janela ───┐   │
+│  │ da casca ou no navegador)           │   │
+│  │ Hoje · Aula · Orientador · Quadro   │   │
 │  └───────────────┬─────────────────────┘   │
 └──────────────────┼─────────────────────────┘
-                   │ HTTP/WebSocket local
-        ┌──────────┴───────────┐
-        │ Processo Node        │
-        │ Agent SDK (assinatura)│
-        │ ferramentas do app   │
-        └──────────┬───────────┘
+                   │ HTTP local · NDJSON · SSE
+        ┌──────────┴───────────────────────┐
+        │ Servidor (packages/server,       │
+        │ processo separado)               │
+        │ Agent SDK (assinatura)           │
+        │ ferramentas do app               │
+        └──────────┬───────────────────────┘
                    │ lê e escreve
         ┌──────────┴───────────┐      ┌──────────────────┐
         │ Pasta de dados       │      │ Repositórios de  │
@@ -94,7 +95,7 @@ Decisões **[proposta]**:
 - **Arquivos são a fonte da verdade.** Tudo que o app mostra vem de uma pasta de dados com `.md` e `.json`. A interface observa a pasta e re-renderiza; o agente edita os mesmos arquivos. Sem banco de dados na primeira versão.
 - **O agente age por ferramentas próprias do app** (criar tarefa, criar aula, agendar revisão, registrar decisão), além de leitura de arquivos e busca na web. Assim as escritas ficam validadas e no formato certo.
 - **Acesso aos repositórios é só leitura**, restrito a uma lista de pastas que Pablo autoriza na configuração.
-- **Interface:** React + TypeScript + Vite, Tailwind com tokens próprios.
+- **Interface:** React + TypeScript + Vite, CSS Modules com tokens em variáveis CSS (estilo em arquivo próprio, ver ADR 0007).
 - **Revisão espaçada:** algoritmo FSRS por biblioteca pronta.
 
 ### Arquitetura do repositório **[Pablo aprovou em 2026-11-30]**
@@ -180,6 +181,15 @@ Cada aula `.md` tem cabeçalho (objetivo, pré-requisitos, duração estimada) e
 ```
 Lista curta à esquerda, conteúdo do item ativo abaixo, chat fixo à direita.
 
+Os mockups aprovados (`docs/design/mockups/`) prevalecem sobre o esboço: o orientador é uma tela própria e é aberto de qualquer item ('Perguntar sobre esta aula'); a coluna direita de Hoje é Andamento.
+
+### 6.2.1 Quadro
+- Kanban mantido pelo orientador, sem trabalho manual, conforme `docs/design/mockups/quadro.html`.
+- Colunas Guardado, A fazer, Esta semana e Feito, com faixas por assunto (curso ou projeto) e a opção "Sem faixas".
+- Na Fase 1, derivado só das aulas dos cursos (escritas e planejadas), do progresso e da sessão do dia; Guardado fica vazio.
+- Na Fase 2 entram itens guardados da caixa de entrada, cartões de revisão e "acertou x de y".
+- Na Fase 3, decisões de projeto e faixas de projetos.
+
 ### 6.3 Chat com o orientador
 - Sempre visível, com contexto do item aberto.
 - **[Pablo]** O fluxo básico: ele descreve o que quer estudar ou fazer; o agente transforma em tarefas, materiais, explicações e itens no app.
@@ -234,10 +244,10 @@ Cinco tipos: decidir, prever, revisar (ler um diff e apontar problemas), explica
 
 | Fase | Entrega | Pronto quando |
 |---|---|---|
-| 0. Fundação | Protótipo descartável: casca Tauri + processo Node + Agent SDK na assinatura. Mockups e tokens de design. | Uma mensagem enviada pela janela recebe resposta em streaming usando o plano, com o app iniciado pela bandeja; mockups aprovados |
-| 1. Hoje | Casca definitiva (bandeja, início automático, atalho, notificação), pasta de dados, chat, entrevista inicial, aulas geradas a pedido, sessão do dia gerada e sessão de reserva, player de aula. Exercícios só revelam a régua, sem nota. O primeiro item da sessão é uma pergunta curta sobre a aula anterior. | Pablo liga o PC e chega a uma aula pronta com um clique |
-| 2. Memória | Corretor separado com registro de evidência, revisão espaçada (o primeiro item passa a ser revisão), perfil do aluno atualizado pelas avaliações, caixa de entrada que vira curso | Um link colado vira curso; aulas concluídas voltam como revisão nos dias certos; cada nota aponta sua evidência |
-| 3. Projetos | Leitura de repositórios, sugestões, diário de decisões, exercícios sobre o código de Pablo | A sessão do dia inclui um item tirado de um projeto real |
+| 0. Fundação | Protótipo descartável: casca Tauri (Tauri substituído por Electron, ADR 0001) + processo Node + Agent SDK na assinatura. Mockups e tokens de design. | Uma mensagem enviada pela janela recebe resposta em streaming usando o plano, com o app iniciado pela bandeja; mockups aprovados |
+| 1. Hoje | Casca Electron definitiva, sem empacotar (bandeja, início automático, atalho, notificação), pasta de dados, chat, entrevista inicial, aulas geradas a pedido, sessão do dia gerada e sessão de reserva, player de aula, Quadro derivado (cursos e sessão do dia). Exercícios só revelam a régua, sem nota. O primeiro item da sessão é uma pergunta curta sobre a aula anterior. | Pablo liga o PC e chega a uma aula pronta com um clique |
+| 2. Memória | Corretor separado com registro de evidência, revisão espaçada (o primeiro item passa a ser revisão), perfil do aluno atualizado pelas avaliações, caixa de entrada que vira curso, Quadro com guardados e revisões | Um link colado vira curso; aulas concluídas voltam como revisão nos dias certos; cada nota aponta sua evidência |
+| 3. Projetos | Leitura de repositórios, sugestões, diário de decisões, exercícios sobre o código de Pablo, decisões no Quadro | A sessão do dia inclui um item tirado de um projeto real |
 | 4. Honestidade | Contestação de nota, relatório semanal, replanejamento automático | O relatório semanal sai sozinho e uma contestação sem argumento novo é recusada e registrada |
 | 5. Polimento | Paleta de comandos, desempenho, refinamento visual | Uso diário sem atrito conhecido; memória ociosa aceitável para Pablo |
 
