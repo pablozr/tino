@@ -1,6 +1,6 @@
 # Orientador de estudos — documento de design
 
-Data: 2026-11-29 · Nome de trabalho: **Study** (provisório)
+Data: 2026-11-29 · Nome: **Tino** (nome de trabalho anterior: "Study")
 
 Convenção deste documento: o que está marcado **[Pablo]** foi dito ou escolhido por ele. O que está marcado **[proposta]** é decisão do autor do documento, aberta a correção.
 
@@ -49,7 +49,7 @@ Por quê:
 - **Limites do plano são compartilhados** com o uso normal de Claude Code de Pablo. Execuções automáticas precisam ser poucas e baratas.
 - **Windows 11**, PowerShell, WebView2 presente.
 - **[Pablo]** Não gosta de Electron (peso).
-- Repositório git público em github.com/pablozr/study; nada da pasta de dados é versionado.
+- Repositório git público em github.com/pablozr/tino; nada da pasta de dados é versionado.
 
 ## 4. Abordagens consideradas
 
@@ -103,7 +103,7 @@ Decisões **[proposta]**:
 Vale a partir da Fase 1. O protótipo em `spike/` fica fora dela.
 
 ```
-study/
+tino/
   apps/
     desktop/   casca (janela, bandeja, início automático, atalho, notificações)
     web/       interface React
@@ -266,7 +266,7 @@ Cada fase vira seu próprio plano de implementação. A Fase 0 é descartável p
 
 | Questão | Padrão **[proposta]** |
 |---|---|
-| Onde fica a pasta de dados | `Documentos\Study`, configurável |
+| Onde fica a pasta de dados | `Documentos\Tino`, configurável |
 | Quais repositórios o agente pode ler | Lista escolhida por Pablo na primeira execução |
 | Duração da sessão diária | 25 minutos, ajustável |
 | Idioma do conteúdo | pt-BR, termos técnicos em inglês |
