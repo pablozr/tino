@@ -22,3 +22,8 @@ export type ToolContext = {
   /** Preenchido por `propose_session`. */
   proposed: { draft: SessionDraft | null };
 };
+
+/** O que o conversador e o gerador de sessão recebem da composição; o resto do contexto é por turno. */
+export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "queryFn" | "onRun"> & {
+  onApiKeySource: (source: string) => void;
+};
