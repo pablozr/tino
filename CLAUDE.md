@@ -16,3 +16,7 @@
 - Prefer a few explicit repeated lines over a helper.
 - One error style per package.
 - Reading any operation should take at most two jumps from its entry point.
+
+## Validation
+
+- Validate all data with zod schemas (API input, files read from disk, agent tool input, config). Reuse the schemas in `packages/core`; no hand-written type guards or ad-hoc checks.
