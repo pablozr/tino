@@ -1,0 +1,79 @@
+import { graderOutputSchema, validateGradedItem } from "@tino/core";
+import type { AbortSignalLike, CriterionResult, GradeItem, GraderBatch, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
+import type { Limits } from "../config/limits.ts";
+import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
+import type { QueryFn } from "../run/query-fn.ts";
+import { runStructuredQuery } from "../structured/structured-query.ts";
+
+type GradingDeps = {
+  models: ModelConfig;
+  env: Record<string, string>;
+  cwd: string;
+  limits: Limits["grader"];
+  queryFn: QueryFn;
+  now: () => Date;
+  onRun: (record: RunRecord) => void;
+};
+
+const renderItem = (item: GradeItem) =>
+  [
+    `<item id="${item.id}">`,
+    `Enunciado: ${item.prompt}`,
+    ...(item.context !== undefined ? [`Contexto: ${item.context}`] : []),
+    "Critérios:",
+    ...item.criteria.map((criterion, i) => `${i + 1}. ${criterion}`),
+    `<resposta id="${item.id}">`,
+    item.answer,
+    "</resposta>",
+    "</item>",
+  ].join("\n");
+
+/**
+ * Corrige um lote de respostas num query só, sem ferramentas. O prompt leva só os campos de `GradeItem`.
+ * Cada item é validado sozinho (critérios na ordem da régua, evidência literal); os problemas voltam ao modelo na mesma sessão.
+ * Se o reparo não basta, os itens que passaram saem `graded` e os outros `invalid`; falha de infraestrutura é erro do lote.
+ */
+export async function runGrading(deps: GradingDeps, input: { items: GradeItem[]; signal?: AbortSignalLike }): Promise<Result<GraderBatch, { kind: TutorErrorKind; message: string }>> {
+  const system = loadPrompt("grade-answers.system");
+  const user = loadPrompt("grade-answers.user");
+  const verdicts = new Map<string, Result<CriterionResult[], string[]>>();
+  let parsedOnce = false;
+  let runId = "";
+
+  const found = await runStructuredQuery({
+    queryFn: deps.queryFn,
+    schema: graderOutputSchema,
+    model: deps.models.grader,
+    env: deps.env,
+    cwd: deps.cwd,
+    system: { ...system, version: `${system.version}+${user.version}` },
+    prompt: renderTemplate(user.text, { items: input.items.map(renderItem).join("\n\n") }),
+    limits: deps.limits,
+    web: false,
+    validate: (value) => {
+      parsedOnce = true;
+      verdicts.clear();
+      for (const item of input.items) {
+        const output = value.items.find((o) => o.id === item.id);
+        verdicts.set(item.id, output ? validateGradedItem(item, output) : { ok: false, error: [`${item.id}: o item não foi corrigido`] });
+      }
+      const problems = [...verdicts.values()].flatMap((v) => (v.ok ? [] : v.error));
+      return problems.length > 0 ? { ok: false, error: problems.map((p) => `- ${p}`) } : { ok: true, value };
+    },
+    kind: "grader",
+    signal: input.signal ?? new AbortController().signal,
+    now: deps.now,
+    parentRunId: null,
+    onRun: (record) => {
+      runId = record.runId;
+      deps.onRun(record);
+    },
+  });
+
+  if (!found.ok && !(found.error.kind === "invalid" && parsedOnce)) return found;
+  const results = input.items.map((item) => {
+    const verdict = verdicts.get(item.id) ?? { ok: false as const, error: [`${item.id}: o item não foi corrigido`] };
+    return verdict.ok ? { id: item.id, status: "graded" as const, criteria: verdict.value } : { id: item.id, status: "invalid" as const, problems: verdict.error };
+  });
+  return { ok: true, value: { model: deps.models.grader, runId, results } };
+}

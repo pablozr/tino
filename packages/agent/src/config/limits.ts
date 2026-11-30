@@ -3,6 +3,7 @@ export const DEFAULT_LIMITS = {
   chat: { maxToolRounds: 12, turnTimeoutMs: 600_000, idleCloseMs: 300_000, perMessage: { author_lesson: 3, author_course: 1, discover_topics: 1 } as Record<string, number> },
   author: { maxTurns: 4, timeoutMs: 240_000, maxBudgetUsd: 1.5, repairAttempts: 1 },
   research: { maxTurns: 30, timeoutMs: 270_000, maxBudgetUsd: 1.0, repairAttempts: 1 },
+  grader: { maxTurns: 3, timeoutMs: 120_000, maxBudgetUsd: 0.4, repairAttempts: 1 },
   judge: { maxTurns: 4, timeoutMs: 90_000, maxBudgetUsd: 0.3 },
 };
 

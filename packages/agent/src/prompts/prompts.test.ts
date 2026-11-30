@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./context.prompt.ts";
 import { loadPrompt, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "structured-repair.user", "discover-topics.system", "discover-topics.user"];
+const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user"];
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
