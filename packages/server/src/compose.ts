@@ -62,7 +62,8 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       else index.sync().catch(logError);
 
       unwatch = vault.watch((topics) => {
-        index.markDirty();
+        // A conversa não é indexada: um turno do chat não deve forçar um sync.
+        if (topics.some((topic) => topic !== "conversation")) index.markDirty();
         sse.broadcast({ type: "change", topics });
         if (topics.includes("profile")) ensureToday.ensure().catch(logError);
       });
