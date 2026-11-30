@@ -42,6 +42,7 @@ describe("generateSession", () => {
     expect(result).toEqual({ ok: true, value: draft });
     expect(fake.calls[0]?.prompt).toContain("30 minutos");
     expect(fake.calls[0]?.options.model).toBe("haiku");
+    expect(fake.calls[0]?.options.effort).toBe("medium");
     expect(fake.calls[0]?.options.maxBudgetUsd).toBe(0.25);
     expect(runs).toEqual([expect.objectContaining({ kind: "session", outcome: "ok", toolCalls: [expect.objectContaining({ name: "propose_session", ok: true })] })]);
     expect(fake.state.closed).toBe(1);

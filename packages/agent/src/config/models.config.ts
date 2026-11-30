@@ -10,8 +10,8 @@ export const DEFAULT_MODELS = {
   judge: "opus",
 } satisfies ModelConfig;
 
-/** Esforço da conversa ao vivo (chat e entrevista inicial). */
-export const CHAT_EFFORT = "medium" satisfies EffortLevel;
+/** Esforço da sessão, da autoria e do juiz. O chat usa o padrão da CLI (ADR 0016). */
+export const EFFORT: EffortLevel = "medium";
 
 const MODEL_ENV = {
   session: "TINO_MODEL_SESSION",

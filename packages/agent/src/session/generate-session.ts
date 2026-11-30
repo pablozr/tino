@@ -1,6 +1,7 @@
 import type { AbortSignalLike, RunRecord, SessionDraft, TutorErrorKind } from "@tino/core";
 import type { Result } from "@tino/core";
 import { buildToolOptions } from "../config/agent-options.ts";
+import { EFFORT } from "../config/models.config.ts";
 import { classifyError, tutorErrorMessage } from "../errors/classify-error.ts";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
 import { consumeTurn } from "../run/consume-query.ts";
@@ -46,6 +47,7 @@ export async function generateSession(
       maxTurns: limits.session.maxTurns,
       maxBudgetUsd: limits.session.maxBudgetUsd,
     }),
+    effort: EFFORT,
     systemPrompt: system.text,
   };
   const prompt = renderTemplate(user.text, { date: input.date, dailyMinutes: String(input.dailyMinutes) });

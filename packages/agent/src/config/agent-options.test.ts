@@ -10,6 +10,7 @@ describe("buildToolOptions", () => {
     expect(options.tools).toEqual(["WebSearch", "WebFetch"]);
     expect(options.allowedTools).toEqual(["mcp__tino__read_study_state", "mcp__tino__write_plan", "WebSearch", "WebFetch"]);
     expect(options.permissionMode).toBe("dontAsk");
+    expect(options.effort).toBeUndefined();
   });
 
   it("sem web não há nenhuma ferramenta nativa", () => {

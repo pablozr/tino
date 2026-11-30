@@ -1,6 +1,6 @@
 # 0014 — Chat em Sonnet 5.5 com esforço medium
 
-- **Status:** Aceito
+- **Status:** Aceito (o chat voltou ao esforço padrão e o medium passou a valer fora dele pelo [0016](0016-effort-medium-fora-do-chat.md))
 - **Data:** 2026-11-30
 - **Decidido por:** Pablo
 

@@ -1,6 +1,6 @@
-import type { EffortLevel, McpServerConfig, Options } from "@anthropic-ai/claude-agent-sdk";
+import type { McpServerConfig, Options } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelName } from "@tino/core";
-import { modelOption } from "./models.config.ts";
+import { EFFORT, modelOption } from "./models.config.ts";
 
 const TOOL_SERVER_NAME = "tino";
 /** Prefixo com que o SDK enxerga uma ferramenta do servidor in-process. */
@@ -21,7 +21,6 @@ export function buildToolOptions(input: {
   web: boolean;
   maxTurns: number;
   maxBudgetUsd?: number;
-  effort?: EffortLevel;
 }): Options {
   return {
     ...ISOLATED,
@@ -33,7 +32,6 @@ export function buildToolOptions(input: {
     allowedTools: [...input.toolNames.map((name) => `${TOOL_PREFIX}${name}`), ...(input.web ? WEB_TOOLS : [])],
     maxTurns: input.maxTurns,
     ...(input.maxBudgetUsd !== undefined ? { maxBudgetUsd: input.maxBudgetUsd } : {}),
-    ...(input.effort !== undefined ? { effort: input.effort } : {}),
   };
 }
 
@@ -49,6 +47,7 @@ export function buildStructuredOptions(input: {
   return {
     ...ISOLATED,
     ...modelOption(input.model),
+    effort: EFFORT,
     env: input.env,
     cwd: input.cwd,
     maxTurns: input.maxTurns,

@@ -2,7 +2,6 @@ import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
 import { toLocalDate } from "@tino/core";
 import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
 import { buildToolOptions } from "../config/agent-options.ts";
-import { CHAT_EFFORT } from "../config/models.config.ts";
 import { classifyError, tutorErrorMessage } from "../errors/classify-error.ts";
 import { consumeTurn } from "../run/consume-query.ts";
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
@@ -72,7 +71,6 @@ export function createLiveConversation(deps: AgentDeps) {
         toolNames: TOOL_SETS[mode].map((t) => t.name),
         web: mode === "chat",
         maxTurns: deps.limits.chat.maxToolRounds + 1,
-        effort: CHAT_EFFORT,
       }),
       systemPrompt,
     };

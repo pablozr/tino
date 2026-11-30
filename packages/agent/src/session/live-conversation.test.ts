@@ -67,7 +67,7 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
     expect(fake.calls[0]?.options.allowedTools).toEqual(expect.arrayContaining(["WebSearch", "WebFetch"]));
     expect(fake.calls[0]?.options.model).toBe("claude-sonnet-5-5");
-    expect(fake.calls[0]?.options.effort).toBe("medium");
+    expect(fake.calls[0]?.options.effort).toBeUndefined();
   });
 
   it("repassa os eventos das ferramentas e registra as chamadas", async () => {
@@ -87,7 +87,7 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.tools).toEqual([]);
     expect(fake.calls[0]?.options.allowedTools).not.toContain("WebFetch");
     expect(String(fake.calls[0]?.options.systemPrompt)).toContain("entrevista");
-    expect(fake.calls.map((c) => c.options.effort)).toEqual(["medium", "medium"]);
+    expect(fake.calls.map((c) => c.options.effort)).toEqual([undefined, undefined]);
   });
 
   it("reabre quando o dia muda", async () => {

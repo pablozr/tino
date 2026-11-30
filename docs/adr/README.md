@@ -18,5 +18,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0013](0013-modelo-por-tarefa.md) | Modelo por tarefa, num arquivo só | Aceito (o modelo do chat foi alterado pelo [0014](0014-chat-em-sonnet-5-5-medium.md)) |
 | [0014](0014-chat-em-sonnet-5-5-medium.md) | Chat em Sonnet 5.5 com esforço medium | Aceito |
 | [0015](0015-empacotamento-windows.md) | Empacotamento Windows | Aceito |
+| [0016](0016-effort-medium-fora-do-chat.md) | Esforço medium fora do chat | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).
