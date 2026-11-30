@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { createFakeQuery } from "../testing/fake-query.ts";
+import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
+import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import { authorCourseTool } from "../tools/author-course.tool.ts";
+import { authorLessonTool } from "../tools/author-lesson.tool.ts";
+import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+
+const { id: _id, ...lessonDraft } = sampleLesson({ id: "02-cache", title: "Cache" });
+const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A" }, { id: "02-b", title: "B" }, { id: "03-c", title: "C" }] };
+const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
+const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
+
+describe("schemas de rascunho", () => {
+  it("aceitam um rascunho completo e viram JSON schema", () => {
+    expect(lessonDraftSchema.safeParse(lessonDraft).success).toBe(true);
+    expect(courseDraftSchema.safeParse(courseDraft).success).toBe(true);
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: courseDraft.outline.slice(0, 2) }).success).toBe(false);
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [courseDraft.outline[0], courseDraft.outline[0], courseDraft.outline[1]] }).success).toBe(false);
+  });
+});
+
+describe("author_lesson", () => {
+  it("grava a aula, emite status e ação com link, e registra a run com o pai", async () => {
+    const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });
+    ctx.parentRunId = "chat-1";
+    const out = await authorLessonTool.call(lessonInput, ctx);
+    expect(out).toMatchObject({ ok: true });
+    expect(out.text).toContain("cursos/backend/02-cache.md");
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+    expect(events.map((e) => e.type)).toEqual(["status", "action"]);
+    expect(events[1]).toMatchObject({ action: { verb: "created", target: "lesson", link: { screen: "lesson", courseId: "backend", lessonId: "02-cache" } } });
+    expect(fake.calls[0]?.options.model).toBe("opus");
+    expect(fake.calls[0]?.prompt).toContain("foco em invalidação");
+    expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
+  });
+
+  it("repara uma vez quando o rascunho viola o domínio e depois grava", async () => {
+    const bad = { ...lessonDraft, prerequisites: ["09-inexistente"] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.calls[1]?.prompt).toContain("09-inexistente");
+    expect(writes).toHaveLength(1);
+  });
+
+  it("desiste depois do reparo, sem gravar", async () => {
+    const bad = { ...lessonDraft, prerequisites: ["09-inexistente"] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: false, code: "upstream_failed" });
+    expect(fake.calls).toHaveLength(2);
+    expect(writes).toEqual([]);
+  });
+
+  it("não repara falha de infraestrutura", async () => {
+    const fake = createFakeQuery([[resultMessage({ subtype: "error_max_budget_usd", errors: ["budget"] })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(lessonInput, ctx);
+    expect(out).toMatchObject({ ok: false, code: "upstream_failed" });
+    expect(out.text).toContain("limit");
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it("recusa curso inexistente e aula já escrita antes de chamar o modelo", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call({ ...lessonInput, courseId: "nada" }, ctx)).toMatchObject({ ok: false, code: "not_found" });
+    expect(await authorLessonTool.call({ ...lessonInput, lessonId: "01-filas" }, ctx)).toMatchObject({ ok: false, code: "conflict" });
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("aplica o limite de 3 por mensagem", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    for (let i = 0; i < 3; i++) await authorLessonTool.call({ ...lessonInput, lessonId: "01-filas" }, ctx);
+    expect(await authorLessonTool.call({ ...lessonInput, lessonId: "01-filas" }, ctx)).toMatchObject({ ok: false, code: "limit_exceeded" });
+  });
+});
+
+describe("author_course", () => {
+  it("grava o curso com data de hoje e lista o outline", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
+    const { ctx, writes, events } = createTestContext({ queryFn: fake.queryFn });
+    const out = await authorCourseTool.call({ courseId: "sistemas", brief: "sistemas distribuídos" }, ctx);
+    expect(out.text).toContain("- 01-a: A");
+    expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
+    expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course" } });
+    expect(fake.calls[0]?.prompt).toContain("(o aluno ainda não tem perfil)");
+  });
+
+  it("recusa id de curso que já existe sem chamar o modelo", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorCourseTool.call({ courseId: "backend", brief: "x" }, ctx)).toMatchObject({ ok: false, code: "conflict" });
+    expect(fake.calls).toHaveLength(0);
+  });
+});

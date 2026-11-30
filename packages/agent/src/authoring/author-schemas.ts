@@ -1,0 +1,11 @@
+import { courseSchema, lessonSchema, outlineItemSchema } from "@tino/core";
+import { z } from "zod";
+
+/** O que o modelo escreve: o que o core já exige de uma aula, menos o id (vem do pedido). */
+export const lessonDraftSchema = lessonSchema.omit({ id: true });
+
+/** O que o modelo escreve de um curso: id e data vêm do pedido. */
+export const courseDraftSchema = courseSchema
+  .pick({ title: true, goal: true, description: true })
+  .extend({ outline: z.array(outlineItemSchema).min(3).max(12) })
+  .refine((draft) => new Set(draft.outline.map((o) => o.id)).size === draft.outline.length, { path: ["outline"], message: "ids de aula repetidos no outline" });
