@@ -62,6 +62,8 @@ describe("parseConfig", () => {
     expect(parseConfig(["--model-chat", "gpt-5"]).ok).toBe(false);
     expect(parseConfig(["--nao-existe"]).ok).toBe(false);
     expect(parseConfig(["--model-judge", "sonnet"])).toMatchObject({ ok: true, value: { overrides: { judge: "sonnet" } } });
+    expect(parseConfig(["--model-grader", "haiku"])).toMatchObject({ ok: true, value: { overrides: { grader: "haiku" } } });
+    expect(parseConfig(["--model-grader", "gpt-5"]).ok).toBe(false);
   });
 });
 

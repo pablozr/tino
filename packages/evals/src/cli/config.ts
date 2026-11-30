@@ -14,6 +14,7 @@ const configSchema = z.strictObject({
   "model-research": modelNameSchema.optional(),
   "model-author": modelNameSchema.optional(),
   "model-judge": modelNameSchema.optional(),
+  "model-grader": modelNameSchema.optional(),
   concurrency: z.coerce.number().int().min(1).max(2).default(1),
   record: z.boolean().default(false),
   "dry-run": z.boolean().default(false),
@@ -55,6 +56,7 @@ export function parseConfig(argv: string[]): Result<CliConfig, Issue> {
         "model-research": { type: "string" },
         "model-author": { type: "string" },
         "model-judge": { type: "string" },
+        "model-grader": { type: "string" },
         concurrency: { type: "string" },
         record: { type: "boolean" },
         "dry-run": { type: "boolean" },
@@ -73,7 +75,7 @@ export function parseConfig(argv: string[]): Result<CliConfig, Issue> {
   const data = parsed.data;
   const suite = data.suite ?? (data.case.length > 0 ? "full" : "smoke");
   const overrides: Partial<ModelConfig> = {};
-  for (const role of ["session", "chat", "research", "author", "judge"] as const) {
+  for (const role of ["session", "chat", "research", "author", "judge", "grader"] as const) {
     const name = data[`model-${role}`];
     if (name) overrides[role] = name;
   }
