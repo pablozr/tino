@@ -1,0 +1,38 @@
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+/**
+ * Tudo que muda o que o orientador diz ou faz: prompts, ferramentas, opções do SDK, limites, modelos, os esquemas
+ * e regras do `core` que o modelo lê, o juiz e a versão do SDK (esta entra em `compute.ts`).
+ *
+ * Ficam de fora, de propósito: testes, snapshots e `testing/`; a orquestração do agente (`run/`, `stream/`,
+ * `errors/`, `session/`, `create-claude-tutor.ts`); `packages/server`, `packages/vault`, `packages/index` e `apps/*`;
+ * CSS e documentos; e os casos, que têm hash próprio.
+ */
+const core = (dir: string, file: string) => ({ dir: `packages/core/src/${dir}`, pattern: new RegExp(`^${file.replaceAll(".", "\\.")}$`) });
+
+export const BEHAVIOR_INPUTS = [
+  { dir: "packages/agent/src/prompts", pattern: /^(?:[^/]+\.md|context\.prompt\.ts)$/ },
+  { dir: "packages/agent/src/tools", pattern: /^(?:[^/]+\.tool\.ts|tool-sets\.ts|tool-result\.ts|tool-spec\.ts)$/ },
+  { dir: "packages/agent/src/authoring", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  { dir: "packages/agent/src/config", pattern: /^(?:agent-options|limits|models\.config)\.ts$/ },
+  core("lesson", "lesson.schema.ts"),
+  core("course", "course.schema.ts"),
+  core("session", "session.schema.ts"),
+  core("session", "session.rules.ts"),
+  core("profile", "profile.schema.ts"),
+  core("tutor", "progress-facts.rules.ts"),
+  core("tutor", "tutor-context.rules.ts"),
+  core("index", "index.schema.ts"),
+  { dir: "packages/evals/judge", pattern: /^judge\.system\.md$/ },
+  { dir: "packages/evals/judge/rubrics", pattern: /^[^/]+\.md$/ },
+];
+
+/** Caminhos (relativos à raiz do repositório, com `/`) que uma entrada casa hoje, em ordem. */
+export async function listInputFiles(repoRoot: string, entry: (typeof BEHAVIOR_INPUTS)[number]): Promise<string[]> {
+  const names = await readdir(join(repoRoot, entry.dir), { withFileTypes: true });
+  return names
+    .filter((name) => name.isFile() && entry.pattern.test(name.name))
+    .map((name) => `${entry.dir}/${name.name}`)
+    .sort();
+}
