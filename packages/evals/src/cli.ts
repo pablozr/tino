@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { createClaudeTutor, defaultQueryFn, resolveModels } from "@tino/agent";
@@ -11,6 +11,8 @@ import { createJudge } from "./judge/run-judge.ts";
 import { runCalibration } from "./judge/calibrate.ts";
 import { loadJudgeSystem, loadRubrics, versionOf } from "./judge/load-rubrics.ts";
 import { buildReport } from "./report/build-report.ts";
+import { recordQueryFn } from "./replay/record-transcript.ts";
+import { serializeTranscript } from "./replay/transcript.ts";
 import { makeRunId, readGit, writeReport } from "./report/write-report.ts";
 import { renderSummary } from "./report/render-summary.ts";
 import { runSuite } from "./run/run-suite.ts";
@@ -68,8 +70,8 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     out("Recusado: avaliações ao vivo gastam a assinatura do dono e não rodam em CI (variável CI definida). Use --dry-run.");
     return 2;
   }
-  if (config.updateBaseline || config.record) {
-    out("Recusado: --update-baseline e --record ainda não estão disponíveis.");
+  if (config.updateBaseline) {
+    out("Recusado: --update-baseline ainda não está disponível.");
     return 2;
   }
   if (!calibrating && budget.nominal > config.maxCalls && !config.yes) {
@@ -86,13 +88,14 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
   }
 
   const startedAt = new Date();
+  const sinks: Record<string, Parameters<typeof recordQueryFn>[1]> = {};
   const result = await runSuite({
     cases,
     concurrency: config.concurrency,
     trials: config.trials,
     fixturesDir: join(deps.root, "fixtures", "vaults"),
     models: models.value,
-    queryFnFor: () => deps.queryFn,
+    queryFnFor: (kase, trialIndex) => (config.record && trialIndex === 0 ? recordQueryFn(deps.queryFn, (sinks[kase.id] = [])) : deps.queryFn),
     judge: createJudge({ queryFn: deps.queryFn, models: models.value, system, rubrics, env: deps.env }),
     env: deps.env,
   });
@@ -128,6 +131,14 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     baseline,
     tolerance: config.tolerance,
   });
+  const transcriptsDir = join(deps.root, "fixtures", "transcripts");
+  for (const [caseId, lines] of Object.entries(sinks)) {
+    const init = lines.find((line) => line.kind === "sdk" && line.message["subtype"] === "init");
+    const claudeCodeVersion = z.string().catch("unknown").parse(init?.kind === "sdk" ? init.message["claude_code_version"] : undefined);
+    await mkdir(transcriptsDir, { recursive: true });
+    await writeFile(join(transcriptsDir, `${caseId}.jsonl`), serializeTranscript([{ kind: "header", caseId, recordedAt: startedAt.toISOString(), sdkVersion: report.versions.sdk, claudeCodeVersion, models: models.value, promptVersions: prompts }, ...lines]));
+    out(`Transcrição gravada: fixtures/transcripts/${caseId}.jsonl`);
+  }
   const dir = await writeReport(join(deps.root, "reports"), report);
   out(renderSummary(report));
   out(`Relatório em ${dir}`);
