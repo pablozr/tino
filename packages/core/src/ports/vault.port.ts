@@ -26,6 +26,9 @@ export type VaultManifestEntry = {
   sha256: string;
 };
 
+/** O que o índice já guarda de um arquivo; `hashedAtMs` é quando o sha256 foi calculado. */
+export type KnownManifestEntry = Pick<VaultManifestEntry, "sha256" | "mtimeMs" | "size"> & { hashedAtMs: number };
+
 export interface VaultPort {
   /** Arquivo inválido: renomeia para hoje.invalid-<ts>.json e registra uma issue. */
   readToday(): Promise<TodaySession | null>;
@@ -46,8 +49,11 @@ export interface VaultPort {
   writePlan(p: Plan): Promise<void>;
   readConversation(date: string): Promise<ConversationEntry[]>;
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
-  /** Arquivos conhecidos do vault, ordenados por caminho, com o sha256 do conteúdo. */
-  manifest(): Promise<VaultManifestEntry[]>;
+  /**
+   * Arquivos conhecidos do vault, ordenados por caminho, com o sha256 do conteúdo.
+   * Com `known` (chave = caminho), o hash só é recalculado se tamanho ou mtime mudaram ou se o arquivo era recente demais quando foi hasheado.
+   */
+  manifest(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<VaultManifestEntry[]>;
   lessonFilePath(ref: LessonRef): string;
   issues(): VaultIssue[];
   watch(listener: (topics: VaultTopic[]) => void): () => void;

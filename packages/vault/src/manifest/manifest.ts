@@ -2,26 +2,38 @@ import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import { courseIdSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
-import type { VaultDocumentKind, VaultManifestEntry } from "@tino/core";
+import type { KnownManifestEntry, VaultDocumentKind, VaultManifestEntry } from "@tino/core";
 import { listEntries } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, planFile, profileFile, progressFile, relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
+
+// Um arquivo gravado dentro dessa janela antes do hash pode ter mudado sem alterar o mtime (resolução do sistema de arquivos).
+const QUIET_MS = 2000;
 
 type Where = { courseId?: string; lessonId?: string; date?: string };
 
 export function createManifestReader(root: string) {
   // Arquivo que sumiu entre a listagem e a leitura (ENOENT) simplesmente fica de fora.
-  async function entry(file: string, kind: VaultDocumentKind, where: Where = {}): Promise<VaultManifestEntry | null> {
+  async function entry(file: string, kind: VaultDocumentKind, where: Where, known?: ReadonlyMap<string, KnownManifestEntry>): Promise<VaultManifestEntry | null> {
     try {
-      const [info, bytes] = await Promise.all([stat(file), readFile(file)]);
+      const info = await stat(file);
+      const path = relativeToRoot(root, file);
+      const previous = known?.get(path);
+      const unchanged =
+        previous !== undefined &&
+        previous.size === info.size &&
+        previous.mtimeMs === info.mtimeMs &&
+        info.mtimeMs <= Date.now() &&
+        info.mtimeMs < previous.hashedAtMs - QUIET_MS;
+      const sha256 = unchanged ? previous.sha256 : createHash("sha256").update(await readFile(file)).digest("hex");
       return {
-        path: relativeToRoot(root, file),
+        path,
         kind,
         courseId: where.courseId ?? null,
         lessonId: where.lessonId ?? null,
         date: where.date ?? null,
         mtimeMs: info.mtimeMs,
         size: info.size,
-        sha256: createHash("sha256").update(bytes).digest("hex"),
+        sha256,
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
@@ -29,31 +41,31 @@ export function createManifestReader(root: string) {
     }
   }
 
-  async function sessionEntries(): Promise<(VaultManifestEntry | null)[]> {
+  async function sessionEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
     const names = (await listEntries(sessionsDir(root))).filter((e) => e.isFile() && e.name.endsWith(".json")).map((e) => basename(e.name, ".json"));
-    return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(sessionFile(root, date), "session", { date })));
+    return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(sessionFile(root, date), "session", { date }, known)));
   }
 
-  async function courseEntries(courseId: string): Promise<(VaultManifestEntry | null)[]> {
+  async function courseEntries(courseId: string, known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
     const names = (await listEntries(courseDir(root, courseId))).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
     const lessons = names.filter((lessonId) => lessonIdSchema.safeParse(lessonId).success);
     return Promise.all([
-      entry(courseFile(root, courseId), "course", { courseId }),
-      ...lessons.map((lessonId) => entry(lessonFile(root, courseId, lessonId), "lesson", { courseId, lessonId })),
+      entry(courseFile(root, courseId), "course", { courseId }, known),
+      ...lessons.map((lessonId) => entry(lessonFile(root, courseId, lessonId), "lesson", { courseId, lessonId }, known)),
     ]);
   }
 
-  async function manifest(): Promise<VaultManifestEntry[]> {
+  async function manifest(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<VaultManifestEntry[]> {
     const courseIds = (await listEntries(coursesDir(root)))
       .filter((e) => e.isDirectory() && courseIdSchema.safeParse(e.name).success)
       .map((e) => e.name);
     const found = await Promise.all([
-      entry(todayFile(root), "today"),
-      entry(progressFile(root), "progress"),
-      entry(profileFile(root), "profile"),
-      entry(planFile(root), "plan"),
-      sessionEntries(),
-      ...courseIds.map(courseEntries),
+      entry(todayFile(root), "today", {}, known),
+      entry(progressFile(root), "progress", {}, known),
+      entry(profileFile(root), "profile", {}, known),
+      entry(planFile(root), "plan", {}, known),
+      sessionEntries(known),
+      ...courseIds.map((courseId) => courseEntries(courseId, known)),
     ]);
     return found
       .flat()

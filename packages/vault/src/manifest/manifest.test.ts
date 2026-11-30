@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { KnownManifestEntry } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createFileVault } from "../create-file-vault.ts";
 import { createManifestReader } from "./manifest.ts";
@@ -71,5 +72,50 @@ describe("manifest", () => {
   it("devolve lista vazia para uma pasta vazia", async () => {
     const root = await roots.make();
     expect(await createManifestReader(root).manifest()).toEqual([]);
+  });
+
+  describe("com entradas conhecidas", () => {
+    const realSha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+    // Arquivo com mtime de 1 hora atrás; `known` aponta um sha falso para provar se houve leitura.
+    async function setup(overrides: (info: { mtimeMs: number; size: number }) => Partial<KnownManifestEntry>) {
+      const root = await roots.make();
+      await writeFile(join(root, "perfil.md"), "conteudo");
+      const old = new Date(Date.now() - 3_600_000);
+      await utimes(join(root, "perfil.md"), old, old);
+      const info = await stat(join(root, "perfil.md"));
+      const known = new Map([["perfil.md", { sha256: "falso", mtimeMs: info.mtimeMs, size: info.size, hashedAtMs: Date.now(), ...overrides(info) }]]);
+      return { root, known };
+    }
+
+    it("reusa o hash quando tamanho e mtime não mudaram e o arquivo estava quieto", async () => {
+      const { root, known } = await setup(() => ({}));
+      expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe("falso");
+    });
+
+    it("recalcula quando o arquivo foi hasheado dentro da janela de 2 s do mtime", async () => {
+      const { root, known } = await setup((info) => ({ hashedAtMs: info.mtimeMs + 1000 }));
+      expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
+    });
+
+    it("recalcula quando o tamanho é diferente", async () => {
+      const { root, known } = await setup((info) => ({ size: info.size + 1 }));
+      expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
+    });
+
+    it("recalcula quando o mtime mudou", async () => {
+      const { root, known } = await setup((info) => ({ mtimeMs: info.mtimeMs - 5000 }));
+      expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
+    });
+
+    it("recalcula quando o mtime está no futuro", async () => {
+      const root = await roots.make();
+      await writeFile(join(root, "perfil.md"), "conteudo");
+      const future = new Date(Date.now() + 3_600_000);
+      await utimes(join(root, "perfil.md"), future, future);
+      const info = await stat(join(root, "perfil.md"));
+      const known = new Map([["perfil.md", { sha256: "falso", mtimeMs: info.mtimeMs, size: info.size, hashedAtMs: info.mtimeMs + 10_000 }]]);
+      expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
+    });
   });
 });
