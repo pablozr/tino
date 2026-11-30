@@ -15,7 +15,7 @@ export type CompleteLessonRequest = z.infer<typeof completeLessonRequestSchema>;
 
 /** GET /health: só booleanos e o rótulo da origem, nunca valores do ambiente. */
 export type HealthResponse = {
-  app: "study";
+  app: "tino";
   ok: boolean;
   pid: number;
   startedAt: string;
