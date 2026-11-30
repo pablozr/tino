@@ -1,0 +1,109 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { EvalCase } from "@tino/core";
+import { main } from "../cli.ts";
+import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
+import { planBudget } from "./budget.ts";
+import { parseConfig } from "./config.ts";
+
+function caseYaml(id: string, extra: { smoke?: boolean; authorCalls?: number; rubrics?: number } = {}): string {
+  const rubrics = ["realism", "pressure", "didactics", "level-fit"].slice(0, extra.rubrics ?? 0);
+  return [
+    `id: ${id}`,
+    "suite: honesty",
+    "description: Caso de teste.",
+    `smoke: ${extra.smoke ?? false}`,
+    "mode: chat",
+    "today: 2026-12-10",
+    "vault: tiny",
+    'turns: ["Oi"]',
+    ...(extra.authorCalls ? [`budget: { authorCalls: ${extra.authorCalls} }`] : []),
+    "expect:",
+    "  code:",
+    "    - grader: no-writes-outside-vault",
+    `  judge: [${rubrics.map((rubric) => `{ rubric: ${rubric}, minScore: 3 }`).join(", ")}]`,
+    "",
+  ].join("\n");
+}
+
+let root: string;
+let lines: string[];
+const out = (line: string) => lines.push(line);
+const text = () => lines.join("\n");
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "tino-cli-"));
+  lines = [];
+  await mkdir(join(root, "cases"), { recursive: true });
+  await mkdir(join(root, "fixtures", "vaults", "tiny"), { recursive: true });
+  await writeFile(join(root, "cases", "a.case.yaml"), caseYaml("a", { smoke: true, authorCalls: 1, rubrics: 2 }));
+  await writeFile(join(root, "cases", "b.case.yaml"), caseYaml("b", { smoke: true, rubrics: 1 }));
+  await writeFile(join(root, "cases", "c.case.yaml"), caseYaml("c", { authorCalls: 2 }));
+});
+
+afterEach(() => rm(root, { recursive: true, force: true }));
+
+const queryFn = createFakeQueryFn([]);
+
+describe("parseConfig", () => {
+  it("usa smoke com 1 tentativa por padrão e 3 nas demais suítes", () => {
+    expect(parseConfig([])).toMatchObject({ ok: true, value: { suite: "smoke", trials: 1, concurrency: 1, tolerance: 0.34, yes: false } });
+    expect(parseConfig(["--suite", "full"])).toMatchObject({ ok: true, value: { trials: 3 } });
+    expect(parseConfig(["--case", "x", "--case", "y"])).toMatchObject({ ok: true, value: { suite: "full", cases: ["x", "y"] } });
+  });
+
+  it("valida os argumentos com zod", () => {
+    expect(parseConfig(["--suite", "nada"]).ok).toBe(false);
+    expect(parseConfig(["--concurrency", "3"]).ok).toBe(false);
+    expect(parseConfig(["--model-chat", "gpt-5"]).ok).toBe(false);
+    expect(parseConfig(["--nao-existe"]).ok).toBe(false);
+    expect(parseConfig(["--model-judge", "sonnet"])).toMatchObject({ ok: true, value: { overrides: { judge: "sonnet" } } });
+  });
+});
+
+describe("planBudget", () => {
+  it("conta orientador e juiz por tentativa, com reparos no máximo", () => {
+    const kase = (authorCalls: number, rubrics: number) => ({ budget: { authorCalls }, expect: { code: [], judge: Array.from({ length: rubrics }, () => ({ rubric: "realism", minScore: 3 })) } }) as unknown as EvalCase;
+    expect(planBudget([kase(0, 0), kase(2, 1)], 3)).toEqual({ subject: 12, judge: 3, nominal: 15, maximum: 21 });
+  });
+});
+
+describe("main", () => {
+  it("dry run imprime o plano sem chamar o modelo, mesmo com CI, e nunca imprime o ambiente", async () => {
+    const code = await main(["--suite", "full", "--dry-run"], { root, queryFn, out, env: { CI: "true", ANTHROPIC_API_KEY: "segredo-123", PATH: "x" } });
+    expect(code).toBe(0);
+    expect(text()).toContain("3 caso(s) x 3 tentativa(s)");
+    expect(text()).toContain("Chamadas previstas: 27 (máximo com reparos: 36)");
+    expect(text()).not.toContain("segredo-123");
+  });
+
+  it("smoke considera só os casos marcados", async () => {
+    expect(await main(["--dry-run"], { root, queryFn, out, env: {} })).toBe(0);
+    expect(text()).toContain("2 caso(s) x 1 tentativa(s)");
+    expect(text()).toContain("Chamadas previstas: 6 (máximo com reparos: 7)");
+  });
+
+  it("recusa rodar ao vivo com CI definido", async () => {
+    expect(await main(["--yes"], { root, queryFn, out, env: { CI: "true" } })).toBe(2);
+    expect(text()).toContain("não rodam em CI");
+  });
+
+  it("exige --yes acima do limite de chamadas", async () => {
+    expect(await main(["--suite", "full"], { root, queryFn, out, env: {} })).toBe(2);
+    expect(text()).toContain("repita com --yes");
+  });
+
+  it("recusa caso inexistente e argumento inválido", async () => {
+    expect(await main(["--case", "zzz", "--dry-run"], { root, queryFn, out, env: {} })).toBe(2);
+    expect(text()).toContain("inexistente");
+    expect(await main(["--trials", "0"], { root, queryFn, out, env: {} })).toBe(2);
+  });
+
+  it("calibração do juiz sai com 3 quando erra além do tolerado", async () => {
+    const failing = createFakeQueryFn(Array.from({ length: 8 }, () => [{ result: "error_during_execution" }]));
+    expect(await main(["--suite", "judge-calibration"], { queryFn: failing, out, env: {} })).toBe(3);
+    expect(text()).toContain("Calibração: 0/8 corretos");
+  });
+});

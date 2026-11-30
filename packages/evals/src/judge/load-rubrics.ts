@@ -6,7 +6,7 @@ import type { JudgeRubric } from "@tino/core";
 
 const JUDGE_DIR = join(import.meta.dirname, "..", "..", "judge");
 
-function versionOf(text: string): string {
+export function versionOf(text: string): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 12);
 }
 
