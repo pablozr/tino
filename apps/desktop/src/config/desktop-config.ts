@@ -28,5 +28,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
     hidden: appArgs.includes("--hidden"),
   });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
+  // Com a página do Vite, o servidor precisa liberar a origem dele.
+  if (parsed.data.webUrl !== null) serverArgs.push("--dev-origins");
   return { ok: true as const, value: { ...parsed.data, serverArgs } };
 }

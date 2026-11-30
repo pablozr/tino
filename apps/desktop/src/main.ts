@@ -44,7 +44,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     handleAppProtocol(paths.webDist, settings.port);
     supervisor.start();
 
-    const win = createMainWindow({ url: settings.webUrl ?? APP_URL, isQuitting: () => quitting });
+    const win = createMainWindow({ url: withPort(settings.webUrl ?? APP_URL, settings.port), isQuitting: () => quitting });
     if (!settings.hidden) win.once("ready-to-show", () => win.show());
     if (!settings.webUrl && !existsSync(join(paths.webDist, "index.html"))) {
       void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent("<h1>Tino</h1><p>Rode <code>npm run build -w @tino/web</code> e abra de novo.</p>")}`);
@@ -64,4 +64,11 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
   });
 
   app.on("window-all-closed", () => {});
+}
+
+/** O web lê a porta do servidor de `?port=`; a navegação usa hash, então o parâmetro persiste. */
+function withPort(pageUrl: string, port: number): string {
+  const url = new URL(pageUrl);
+  url.searchParams.set("port", String(port));
+  return url.toString();
 }

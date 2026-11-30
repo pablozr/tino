@@ -29,6 +29,9 @@ describe("loadDesktopConfig", () => {
   it("aceita TINO_WEB_URL só para http local", () => {
     const ok = loadDesktopConfig(argv(), { TINO_WEB_URL: "http://localhost:5173" });
     expect(ok.ok && ok.value.webUrl).toBe("http://localhost:5173");
+    expect(ok.ok && ok.value.serverArgs).toEqual(["--dev-origins"]);
+    const withTutor = loadDesktopConfig(argv("--tutor", "fake"), { TINO_WEB_URL: "http://localhost:5173" });
+    expect(withTutor.ok && withTutor.value.serverArgs).toEqual(["--tutor", "fake", "--dev-origins"]);
     expect(loadDesktopConfig(argv(), { TINO_WEB_URL: "https://example.com" }).ok).toBe(false);
     expect(loadDesktopConfig(argv(), { TINO_WEB_URL: "http://evil.test:5173" }).ok).toBe(false);
   });
