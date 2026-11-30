@@ -1,7 +1,13 @@
-import type { z } from "zod";
+import { z } from "zod";
+import { serverConfigSchema } from "@tino/core/api/server-config.schema.ts";
 
+const portSchema = z.coerce.number().pipe(serverConfigSchema.shape.port);
+
+/** Porta passada pela casca (`?port=`), senão a padrão no `app:` e no Vite, senão a própria origem. */
 export function apiBase() {
-  return location.port === "47821" ? "" : "http://127.0.0.1:47821";
+  const port = portSchema.safeParse(new URLSearchParams(location.search).get("port"));
+  if (port.success) return `http://127.0.0.1:${port.data}`;
+  return location.protocol === "app:" || location.port === "5173" ? "http://127.0.0.1:47821" : "";
 }
 
 function checkOk(response: Response): void {
