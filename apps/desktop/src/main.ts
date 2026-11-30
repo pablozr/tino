@@ -28,7 +28,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const tray = createTray({
       icon: paths.trayIcon,
       onOpen: showWindow,
-      onRetry: () => supervisor.retry(),
+      onRetry: () => supervisor.start(),
       onQuit: () => app.quit(),
     });
     const supervisor = createServerSupervisor({

@@ -106,5 +106,5 @@ export function createServerSupervisor(deps: {
     setState("stopped");
   }
 
-  return { start, stop, retry: start };
+  return { start, stop };
 }

@@ -111,7 +111,7 @@ describe("createServerSupervisor", () => {
     t.supervisor.start();
     t.exit(1);
     await waitFor(() => t.states.includes("crashed"));
-    t.supervisor.retry();
+    t.supervisor.start();
     expect(t.fork).toHaveBeenCalledTimes(2);
   });
 
