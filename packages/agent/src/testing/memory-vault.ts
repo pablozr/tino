@@ -1,0 +1,71 @@
+import { createHash } from "node:crypto";
+import { emptyProgress, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse } from "@tino/core";
+import type { ConversationEntry, Course, Lesson, Plan, Profile, Progress, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+
+/** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
+export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
+  const courses = new Map((seed.courses ?? []).map((c) => [c.id, c]));
+  const lessons = new Map((seed.lessons ?? []).map((l) => [`${l.courseId}/${l.lesson.id}`, l.lesson]));
+  let profile: Profile | null = seed.profile ?? null;
+  let plan: Plan | null = seed.plan ?? null;
+  let today: TodaySession | null = seed.today ?? null;
+  let progress: Progress = emptyProgress();
+  const writes: string[] = [];
+
+  const vault: VaultPort = {
+    readToday: async () => today,
+    writeToday: async (s) => void (today = s),
+    archiveToday: async () => void (today = null),
+    listSessions: async () => [],
+    async listCourses() {
+      const summaries = [...courses.values()].map((c) =>
+        summarizeCourse(c, [...lessons].filter(([key]) => key.startsWith(`${c.id}/`)).map(([, l]) => l)),
+      );
+      return { courses: summaries, issues: [] };
+    },
+    async readCourse(id) {
+      const course = courses.get(id);
+      return course ? { ok: true, value: course } : { ok: false, error: { message: `Curso "${id}" não existe.` } };
+    },
+    async readLesson(ref) {
+      const lesson = lessons.get(`${ref.courseId}/${ref.lessonId}`);
+      return lesson ? { ok: true, value: lesson } : { ok: false, error: { message: `Aula ${ref.courseId}/${ref.lessonId} não existe.` } };
+    },
+    async writeCourse(c) {
+      courses.set(c.id, c);
+      writes.push(`cursos/${c.id}/COURSE.md`);
+    },
+    async writeLesson(courseId, l) {
+      lessons.set(`${courseId}/${l.id}`, l);
+      writes.push(`cursos/${courseId}/${l.id}.md`);
+    },
+    readProgress: async () => progress,
+    writeProgress: async (p) => void (progress = p),
+    readProfile: async () => profile,
+    async writeProfile(p) {
+      profile = p;
+      writes.push("perfil.md");
+    },
+    readPlan: async () => plan,
+    async writePlan(p) {
+      plan = p;
+      writes.push("plano.md");
+    },
+    readConversation: async (): Promise<ConversationEntry[]> => [],
+    appendConversation: async () => {},
+    async manifest(): Promise<VaultManifestEntry[]> {
+      const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+      const files = [
+        ...[...courses.values()].map((c) => ({ path: `cursos/${c.id}/COURSE.md`, kind: "course" as const, courseId: c.id, lessonId: null, text: formatCourseMarkdown(c) })),
+        ...[...lessons].map(([key, l]) => ({ path: `cursos/${key}.md`, kind: "lesson" as const, courseId: key.split("/")[0] ?? null, lessonId: l.id, text: formatLessonMarkdown(l) })),
+      ];
+      return files
+        .map(({ text, ...rest }) => ({ ...rest, date: null, mtimeMs: 0, size: text.length, sha256: sha(text) }))
+        .sort((a, b) => (a.path < b.path ? -1 : 1));
+    },
+    lessonFilePath: (ref) => `cursos/${ref.courseId}/${ref.lessonId}.md`,
+    issues: () => [],
+    watch: () => () => {},
+  };
+  return { vault, writes };
+}

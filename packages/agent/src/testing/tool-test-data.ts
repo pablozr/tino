@@ -1,0 +1,69 @@
+import type { Course, Lesson, RunRecord, TutorEvent } from "@tino/core";
+import { DEFAULT_LIMITS } from "../config/limits.ts";
+import { DEFAULT_MODELS } from "../config/models.config.ts";
+import { defaultQueryFn } from "../run/query-fn.ts";
+import type { QueryFn } from "../run/query-fn.ts";
+import type { ToolContext } from "../tools/tool-context.ts";
+import { createMemoryIndex } from "./memory-index.ts";
+import { createMemoryVault } from "./memory-vault.ts";
+
+export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
+  return {
+    id: "01-filas",
+    title: "Filas e idempotência",
+    summary: "por que reprocessar não pode cobrar duas vezes",
+    objective: "Escolher uma estratégia de entrega segura para consumidores de fila.",
+    minutes: 15,
+    exercise: {
+      kind: "decidir",
+      prompt: "Um serviço recebe a mesma mensagem duas vezes. O que você coloca no consumidor?",
+      options: ["Nada, a fila garante entrega única", "Uma chave de idempotência", "Um lock global"],
+      rubric: { expectedOption: 2, criteria: ["Cita reentrega"], explanation: "A fila garante pelo menos uma entrega." },
+    },
+    check: { question: "O que torna um consumidor idempotente?", answer: "Aplicar duas vezes deixa o mesmo estado." },
+    explanation: "Texto da explicação.\n\n### Entrega ao menos uma vez\n\nDetalhe.",
+    example: "Um exemplo com `código`.",
+    ...overrides,
+  };
+}
+
+export function sampleCourse(overrides: Partial<Course> = {}): Course {
+  return {
+    id: "backend",
+    title: "Backend em produção",
+    goal: "Projetar serviços confiáveis",
+    createdAt: "2026-11-01",
+    description: "Curso de teste.",
+    outline: [
+      { id: "01-filas", title: "Filas" },
+      { id: "02-cache", title: "Cache" },
+      { id: "03-retries", title: "Retries" },
+    ],
+    ...overrides,
+  };
+}
+
+export function createTestContext(opts: { seed?: Parameters<typeof createMemoryVault>[0]; queryFn?: QueryFn; index?: Parameters<typeof createMemoryIndex>[0] } = {}) {
+  const { vault, writes } = createMemoryVault(opts.seed);
+  const events: TutorEvent[] = [];
+  const calls: Parameters<ToolContext["onCall"]>[0][] = [];
+  const runs: RunRecord[] = [];
+  const ctx: ToolContext = {
+    vault,
+    index: createMemoryIndex(opts.index),
+    limits: structuredClone(DEFAULT_LIMITS),
+    models: DEFAULT_MODELS,
+    env: {},
+    cwd: ".",
+    now: () => new Date("2026-11-30T12:00:00-03:00"),
+    queryFn: opts.queryFn ?? defaultQueryFn,
+    counters: new Map(),
+    emit: (e) => void events.push(e),
+    onCall: (c) => void calls.push(c),
+    onRun: (r) => void runs.push(r),
+    signal: new AbortController().signal,
+    parentRunId: null,
+    proposed: { draft: null },
+  };
+  return { ctx, writes, events, calls, runs };
+}
