@@ -1,0 +1,9 @@
+.kbd {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}

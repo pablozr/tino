@@ -1,0 +1,17 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--h-row);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.compact {
+  min-height: var(--h-row-sm);
+}
+
+.row:hover,
+.selected {
+  background: var(--hover);
+}
