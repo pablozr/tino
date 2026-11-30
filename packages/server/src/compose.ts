@@ -17,9 +17,12 @@ import { healthRoutes } from "./routes/health.routes.ts";
 import { lessonRoutes } from "./routes/lesson.routes.ts";
 import { overviewRoutes } from "./routes/overview.routes.ts";
 import { progressRoutes } from "./routes/progress.routes.ts";
+import { reviewRoutes } from "./routes/review.routes.ts";
 import { todayRoutes } from "./routes/today.routes.ts";
+import { createSerialQueue } from "./queue/serial-queue.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
+import { createGradePending } from "./usecases/grade-pending.ts";
 
 /** Liga vault, índice, orientador e rotas; `start` escuta só em 127.0.0.1 e `stop` desliga tudo na ordem inversa. */
 export function compose(config: ServerConfig, log: (message: string) => void): { start(): Promise<void>; stop(): Promise<void> } {
@@ -37,6 +40,12 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       ? createFakeGrader()
       : createClaudeGrader({ cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
   const ensureToday = createEnsureToday({ vault, tutor, now, log });
+  // Escritas de revisão, avaliações e sessão do dia fazem ler-modificar-gravar; em série para uma não pisar na outra.
+  const serialize = createSerialQueue();
+  const gradePending = createGradePending({ vault, grader, now, serialize });
+  const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
+  // Com o orientador real, abrir o dia também tenta corrigir o que ficou pendente (texto sem agente, falhas antigas).
+  const openDay = () => ensureToday.ensure().then(() => (config.tutor === "fake" ? undefined : gradePending()));
   const sse = createSseHub();
 
   const app = createApp({
@@ -48,8 +57,9 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       healthRoutes({ tutor, index, models: config.models, startedAt }),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now }),
-      lessonRoutes({ vault, grader, now }),
-      progressRoutes({ vault, now }),
+      lessonRoutes({ vault, grader, now, serialize }),
+      progressRoutes({ vault, now, serialize }),
+      reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
       boardRoutes({ vault, now }),
       conversationRoutes({ vault, now }),
       chatRoutes({ vault, tutor, now, log }),
@@ -58,7 +68,6 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   });
   const server = createServer(app);
 
-  const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
   let unwatch = () => {};
   let dayWatch = { stop: () => {} };
 
@@ -66,7 +75,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
     async start() {
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
-      ensureToday.ensure().catch(logError);
+      openDay().catch(logError);
 
       unwatch = vault.watch((topics) => {
         // A conversa não é indexada: um turno do chat não deve forçar um sync.
@@ -74,7 +83,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
         sse.broadcast({ type: "change", topics });
         if (topics.includes("profile")) ensureToday.ensure().catch(logError);
       });
-      dayWatch = startDayWatch({ now, ensure: ensureToday.ensure, log });
+      dayWatch = startDayWatch({ now, ensure: openDay, log });
 
       await new Promise<void>((resolve, reject) => {
         server.once("error", reject);

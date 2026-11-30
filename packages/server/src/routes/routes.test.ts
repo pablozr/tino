@@ -1,4 +1,5 @@
 import {
+  answerCardResponseSchema,
   boardResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
@@ -17,7 +18,9 @@ import { createScriptedGrader } from "../testing/scripted-grader.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
+import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "../usecases/ensure-today.ts";
+import { createGradePending } from "../usecases/grade-pending.ts";
 import { boardRoutes } from "./board.routes.ts";
 import { chatRoutes } from "./chat.routes.ts";
 import { conversationRoutes } from "./conversation.routes.ts";
@@ -26,6 +29,7 @@ import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
+import { reviewRoutes } from "./review.routes.ts";
 import { todayRoutes } from "./today.routes.ts";
 
 const vaults = createTempVaults();
@@ -52,6 +56,9 @@ async function boot(): Promise<number> {
   ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {} }).ensure);
   const ensureToday = { ensure };
   const sse = createSseHub();
+  const grader = createScriptedGrader({ verdict: "atendido" });
+  const serialize = createSerialQueue();
+  const gradePending = createGradePending({ vault, grader, now, serialize });
   running = await startTestServer((port) =>
     createApp({
       port,
@@ -62,8 +69,9 @@ async function boot(): Promise<number> {
         healthRoutes({ tutor, index, models, startedAt: "t0" }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now }),
-        lessonRoutes({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now }),
-        progressRoutes({ vault, now }),
+        lessonRoutes({ vault, grader, now, serialize }),
+        progressRoutes({ vault, now, serialize }),
+        reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         conversationRoutes({ vault, now }),
         chatRoutes({ vault, tutor, now, log: () => {} }),
@@ -135,6 +143,20 @@ describe("rotas", () => {
     expect(body.assessment).toMatchObject({ status: "corrigida", score: 100, option: { correct: true } });
     const invalid = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: "{}" });
     expect(invalid.status).toBe(400);
+  });
+
+  it("POST /api/reviews/answer grava a resposta do cartão, é idempotente e recusa corpo inválido ou cartão fora da sessão", async () => {
+    const port = await boot();
+    const body = '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000}';
+    const send1 = () => send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body });
+    expect((await send1()).status).toBe(409);
+
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const first = answerCardResponseSchema.parse((await send1()).json);
+    expect(first.assessment).toMatchObject({ status: "pendente", item: { target: "card", cardId: "check" } });
+    expect(first.rubric.criteria).toEqual(["É Primeira."]);
+    expect(answerCardResponseSchema.parse((await send1()).json).assessment.id).toBe(first.assessment.id);
+    expect((await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: "{}" })).status).toBe(400);
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {

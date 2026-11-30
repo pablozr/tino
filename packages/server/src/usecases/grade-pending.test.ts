@@ -1,0 +1,100 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { GraderPort } from "@tino/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { createSerialQueue } from "../queue/serial-queue.ts";
+import { createScriptedGrader } from "../testing/scripted-grader.ts";
+import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
+import { createTempVaults } from "../testing/temp-vault.ts";
+import { answerCard } from "./answer-card.ts";
+import { createEnsureToday } from "./ensure-today.ts";
+import { createGradePending } from "./grade-pending.ts";
+import { submitExercise } from "./submit-exercise.ts";
+
+const vaults = createTempVaults();
+afterEach(() => vaults.cleanup());
+const now = () => new Date(2026, 10, 30, 12, 0, 0);
+const ref = { courseId: "exemplo", lessonId: "01-primeira" };
+
+const cards = [1, 2, 3]
+  .map((n) => `  - id: txt-${n}\n    kind: texto\n    prompt: Explique ${n}.\n    rubric:\n      criteria:\n        - Cita ${n}`)
+  .join("\n");
+
+/** A aula 01 com três cartões de texto, a revisão do dia montada e os três já respondidos (avaliações pendentes). */
+async function setup() {
+  const { vault, root } = await vaults.make();
+  const file = join(root, "cursos", "exemplo", "01-primeira.md");
+  await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `cards:\n${cards}\ncheck:`));
+  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {} }).ensure();
+  const deps = { vault, now, gradePending: async () => {}, log: () => {} };
+  for (const n of [1, 2, 3]) await answerCard(deps, { ...ref, cardId: `txt-${n}`, text: `resposta ${n}`, elapsedMs: 1000 });
+  return vault;
+}
+
+describe("gradePending", () => {
+  it("corrige o lote, aplica o rating com o tempo gravado e devolve os cartões à fila", async () => {
+    const vault = await setup();
+    const grader = createScriptedGrader({ verdict: "atendido" });
+    await createGradePending({ vault, grader, now, serialize: createSerialQueue() })();
+
+    expect(grader.calls).toHaveLength(1);
+    expect(grader.calls[0]).toHaveLength(3);
+    const assessments = await vault.listAssessments();
+    expect(assessments.every((a) => a.status === "corrigida" && a.score === 100 && a.gradedBy?.by === "grader")).toBe(true);
+    const state = await vault.readReviewState();
+    for (const n of [1, 2, 3]) {
+      const card = state.cards[`exemplo/01-primeira#txt-${n}`];
+      expect(card?.pendingAssessmentId).toBeNull();
+      expect(card?.log).toMatchObject([{ rating: 4 }]);
+    }
+  });
+
+  it("um item inválido continua pendente e os outros são corrigidos", async () => {
+    const vault = await setup();
+    const scripted = createScriptedGrader({ verdict: "parcial" });
+    const grader: GraderPort = {
+      async grade(input) {
+        const out = await scripted.grade(input);
+        if (!out.ok) return out;
+        const [first, ...rest] = out.value.results;
+        return { ok: true, value: { ...out.value, results: [{ id: first!.id, status: "invalid", problems: ["evidência inventada"] }, ...rest] } };
+      },
+    };
+    await createGradePending({ vault, grader, now, serialize: createSerialQueue() })();
+
+    const assessments = await vault.listAssessments();
+    expect(assessments.map((a) => a.status)).toEqual(["pendente", "corrigida", "corrigida"]);
+    const state = await vault.readReviewState();
+    expect(state.cards["exemplo/01-primeira#txt-1"]).toMatchObject({ pendingAssessmentId: assessments[0]?.id, log: [] });
+    expect(state.cards["exemplo/01-primeira#txt-2"]?.log).toMatchObject([{ rating: 2 }]);
+  });
+
+  it("sem corretor (auth) nada muda", async () => {
+    const vault = await setup();
+    const before = { assessments: await vault.listAssessments(), state: await vault.readReviewState() };
+    await createGradePending({ vault, grader: createScriptedGrader({ error: "auth" }), now, serialize: createSerialQueue() })();
+    expect(await vault.listAssessments()).toEqual(before.assessments);
+    expect(await vault.readReviewState()).toEqual(before.state);
+  });
+
+  it("não chama o corretor sem pendências e chamadas simultâneas viram uma só", async () => {
+    const vault = await setup();
+    const grader = createScriptedGrader({ verdict: "atendido" });
+    const gradePending = createGradePending({ vault, grader, now, serialize: createSerialQueue() });
+    await Promise.all([gradePending(), gradePending()]);
+    await gradePending();
+    expect(grader.calls).toHaveLength(1);
+  });
+
+  it("exercício pendente é corrigido e semeia os cartões da aula com a nota", async () => {
+    const { vault } = await vaults.make();
+    const explicar = { courseId: "exemplo", lessonId: "02-segunda" };
+    await submitExercise({ vault, grader: createScriptedGrader({ error: "auth" }), now }, explicar, { text: "algo", elapsedMs: 5 });
+    expect((await vault.readReviewState()).cards).toEqual({});
+
+    await createGradePending({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize: createSerialQueue() })();
+
+    expect((await vault.listAssessments())[0]).toMatchObject({ status: "corrigida", score: 0 });
+    expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]?.log).toMatchObject([{ rating: 1 }]);
+  });
+});

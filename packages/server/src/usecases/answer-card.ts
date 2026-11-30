@@ -1,0 +1,82 @@
+import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lessonCards, lessonRefKey, ratingFor, setItemStatus } from "@tino/core";
+import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
+import { HttpError } from "../http/http-error.ts";
+
+/**
+ * Responde um cartão de revisão da sessão de hoje. Seleção e resposta vazia são corrigidas pelo core e já reagendam o cartão;
+ * texto fica pendente, fora da fila, até o lote do corretor. Idempotente: reenviar devolve a avaliação gravada.
+ * Quando não sobra cartão por responder, dispara o lote em segundo plano sem bloquear a resposta.
+ */
+export async function answerCard(
+  deps: { vault: VaultPort; now: () => Date; gradePending: () => Promise<void>; log: (message: string) => void },
+  body: AnswerCardRequest,
+): Promise<AnswerCardResponse> {
+  const { vault, now } = deps;
+  const ref = { courseId: body.courseId, lessonId: body.lessonId };
+  const found = await vault.readLesson(ref);
+  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  const card = lessonCards(found.value).find((c) => c.id === body.cardId);
+
+  const session = await vault.readToday();
+  const item = session?.items.find((i): i is ReviewItem => i.kind === "review" && i.lessonRef.courseId === ref.courseId && i.lessonRef.lessonId === ref.lessonId);
+  const sessionCard = item?.cards.find((c) => c.id === body.cardId);
+  if (session === null || item === undefined || sessionCard === undefined || card === undefined) {
+    throw new HttpError(409, "conflict", "Este cartão não está na revisão de hoje.");
+  }
+
+  if (sessionCard.status === "answered") {
+    const today = await vault.listAssessments({ from: session.date, to: session.date });
+    const existing = today.findLast((a) => a.item.target === "card" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId && a.item.cardId === card.id);
+    if (existing === undefined) throw new HttpError(409, "conflict", "O cartão já foi respondido, mas a avaliação não foi encontrada.");
+    return { assessment: existing, rubric: card.rubric };
+  }
+
+  const state = await vault.readReviewState();
+  const key = `${lessonRefKey(ref)}#${card.id}`;
+  const reviewCard = state.cards[key];
+  if (reviewCard === undefined) throw new HttpError(409, "conflict", "O cartão ainda não entrou no estado da revisão.");
+
+  if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
+    throw new HttpError(400, "invalid_input", "Opção fora do intervalo do cartão.");
+  }
+  const answer = card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() };
+  const at = now();
+  const answeredAt = at.toISOString();
+  const target = { target: "card" as const, ...ref, cardId: card.id };
+  const optionCheck = answer.option !== undefined && card.rubric.expectedOption !== undefined ? checkOption(answer.option, card.rubric.expectedOption) : null;
+  const base: Assessment = {
+    id: assessmentId(target, answeredAt),
+    item: target,
+    answer,
+    answeredAt,
+    elapsedMs: body.elapsedMs,
+    status: "pendente",
+    score: null,
+    option: optionCheck,
+    criteria: [],
+    gradedBy: null,
+    gradedAt: null,
+  };
+
+  let assessment = base;
+  let nextCard: ReviewCard = { ...reviewCard, pendingAssessmentId: base.id };
+  if (card.kind === "selecao" || isBlankAnswer(answer)) {
+    const score = combineScore(optionCheck?.correct ?? null, null);
+    assessment = { ...base, status: "corrigida", score, gradedBy: { by: "core" }, gradedAt: answeredAt };
+    nextCard = applyRating(reviewCard, ratingFor({ score, kind: card.kind, elapsedMs: body.elapsedMs }), at, base.id);
+  }
+  await vault.saveAssessment(assessment);
+  await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
+
+  const cards = item.cards.map((c) => (c.id === card.id ? { ...c, status: "answered" as const } : c));
+  let updated: TodaySession = { ...session, items: session.items.map((i) => (i.id === item.id ? { ...item, cards } : i)) };
+  if (cards.every((c) => c.status === "answered")) {
+    const done = setItemStatus(updated, item.id, "done");
+    if (done.ok) updated = done.value;
+  }
+  await vault.writeToday(updated);
+
+  const unanswered = updated.items.some((i) => i.kind === "review" && i.cards.some((c) => c.status === "pending"));
+  if (!unanswered) deps.gradePending().catch((err: unknown) => deps.log(`gradePending falhou: ${err instanceof Error ? err.message : String(err)}`));
+  return { assessment, rubric: card.rubric };
+}

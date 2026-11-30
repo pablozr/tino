@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 
 const PORT = 47899;
@@ -49,6 +49,17 @@ try {
   const submitted = submitExerciseResponseSchema.safeParse(submit.json);
   check(submitted.success, "o envio do exercício não devolveu a avaliação e a régua");
   check(submitted.data?.assessment.status === "corrigida", "a avaliação não ficou corrigida pelo corretor de teste");
+
+  const review = items[0];
+  const card = review?.kind === "review" ? review.cards[0] : undefined;
+  if (review?.kind !== "review" || card === undefined) throw new Error("smoke falhou: a revisão não trouxe cartões");
+  const answerBody = JSON.stringify({ ...review.lessonRef, cardId: card.id, ...(card.kind === "selecao" ? { option: 1 } : { text: "minha resposta" }), elapsedMs: 1000 });
+  const answered = await send(PORT, { method: "POST", path: "/api/reviews/answer", headers: json, body: answerBody });
+  const answer = answerCardResponseSchema.safeParse(answered.json);
+  check(answer.success, "a resposta do cartão não devolveu a avaliação e a régua");
+  check(card.kind === "selecao" ? answer.data?.assessment.status === "corrigida" : answer.data?.assessment.status === "pendente", "o status da avaliação do cartão não bate com o tipo do cartão");
+  const resent = answerCardResponseSchema.parse((await send(PORT, { method: "POST", path: "/api/reviews/answer", headers: json, body: answerBody })).json);
+  check(resent.assessment.id === answer.data?.assessment.id, "reenviar o cartão não devolveu a mesma avaliação");
 
   const chat = await send(PORT, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi"}' });
   const events = chat.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
