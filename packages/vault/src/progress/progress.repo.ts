@@ -1,12 +1,12 @@
 import { emptyProgress, progressSchema } from "@tino/core";
 import type { Progress } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
-import type { createIssueBook } from "../fs/issue-book.ts";
+import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
 import { readText } from "../fs/read-files.ts";
 import { progressFile, relativeToRoot } from "../fs/paths.ts";
 
-export function createProgressRepo(root: string, book: ReturnType<typeof createIssueBook>) {
+export function createProgressRepo(root: string, book: IssueBook) {
   const file = progressFile(root);
   const rel = relativeToRoot(root, file);
 

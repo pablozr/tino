@@ -2,12 +2,12 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { conversationEntrySchema } from "@tino/core";
 import type { ConversationEntry } from "@tino/core";
-import type { createIssueBook } from "../fs/issue-book.ts";
+import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
 import { readText } from "../fs/read-files.ts";
 import { conversationFile, relativeToRoot } from "../fs/paths.ts";
 
-export function createConversationRepo(root: string, book: ReturnType<typeof createIssueBook>) {
+export function createConversationRepo(root: string, book: IssueBook) {
   // Gravações serializadas: a ordem das chamadas é a ordem das linhas no arquivo.
   let queue: Promise<unknown> = Promise.resolve();
 

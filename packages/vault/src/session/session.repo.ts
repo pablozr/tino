@@ -3,14 +3,14 @@ import { dirname } from "node:path";
 import { todaySessionSchema } from "@tino/core";
 import type { TodaySession } from "@tino/core";
 import { renameWithRetry, writeFileAtomic } from "../fs/atomic-write.ts";
-import type { createIssueBook } from "../fs/issue-book.ts";
+import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
 
 const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
 
-export function createSessionRepo(root: string, book: ReturnType<typeof createIssueBook>) {
+export function createSessionRepo(root: string, book: IssueBook) {
   const today = todayFile(root);
   const todayRel = relativeToRoot(root, today);
 

@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSchema, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
-import type { createIssueBook } from "../fs/issue-book.ts";
+import type { IssueBook } from "../fs/issue-book.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
 
@@ -12,7 +12,7 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
 }
 
-export function createCourseRepo(root: string, book: ReturnType<typeof createIssueBook>) {
+export function createCourseRepo(root: string, book: IssueBook) {
   async function readCourse(id: string): Promise<Result<Course>> {
     if (!courseIdSchema.safeParse(id).success) {
       return { ok: false, error: { path: `cursos/${id}`, message: `id de curso inválido: "${id}".` } };

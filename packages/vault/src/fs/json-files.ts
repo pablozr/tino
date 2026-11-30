@@ -2,7 +2,7 @@ import { basename, dirname, join } from "node:path";
 import { issueFromZod } from "@tino/core";
 import type { Result } from "@tino/core";
 import { renameWithRetry } from "./atomic-write.ts";
-import type { createIssueBook } from "./issue-book.ts";
+import type { IssueBook } from "./issue-book.ts";
 import { relativeToRoot } from "./paths.ts";
 
 type Schema<T> = { safeParse(value: unknown): { success: true; data: T } | { success: false; error: Parameters<typeof issueFromZod>[0] } };
@@ -26,7 +26,7 @@ export function serializeJson<T>(schema: Schema<T>, value: unknown, label: strin
 }
 
 /** Renomeia o arquivo inválido para <nome>.invalid-<ts>.json, sem apagar nada, e registra a issue. */
-export async function quarantine(root: string, book: ReturnType<typeof createIssueBook>, file: string, reason: string): Promise<void> {
+export async function quarantine(root: string, book: IssueBook, file: string, reason: string): Promise<void> {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const target = join(dirname(file), `${basename(file, ".json")}.invalid-${stamp}.json`);
   await renameWithRetry(file, target);
