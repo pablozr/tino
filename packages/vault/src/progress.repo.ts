@@ -1,5 +1,5 @@
-import { emptyProgress, progressSchema } from "@study/core";
-import type { Progress } from "@study/core";
+import { emptyProgress, progressSchema } from "@tino/core";
+import type { Progress } from "@tino/core";
 import { writeFileAtomic } from "./atomic-write.ts";
 import type { createIssueBook } from "./issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "./json-files.ts";

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { todaySessionSchema } from "@study/core";
-import type { TodaySession } from "@study/core";
+import { todaySessionSchema } from "@tino/core";
+import type { TodaySession } from "@tino/core";
 import { renameWithRetry, writeFileAtomic } from "./atomic-write.ts";
 import type { createIssueBook } from "./issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "./json-files.ts";

@@ -1,4 +1,4 @@
-import type { VaultIssue } from "@study/core";
+import type { VaultIssue } from "@tino/core";
 
 /** Problemas conhecidos do vault, um por caminho (relativo à raiz); some quando o arquivo volta a ser válido. */
 export function createIssueBook() {

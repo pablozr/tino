@@ -1,6 +1,6 @@
 {
-  "name": "@study/web",
+  "name": "@tino/web",
   "private": true,
   "scripts": {},
-  "devDependencies": { "@study/core": "*" }
+  "devDependencies": { "@tino/core": "*" }
 }

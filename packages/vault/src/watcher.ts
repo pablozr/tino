@@ -1,5 +1,5 @@
 import { mkdirSync, watch } from "node:fs";
-import type { VaultTopic } from "@study/core";
+import type { VaultTopic } from "@tino/core";
 import { topicForPath } from "./paths.ts";
 
 const BURST_MS = 200;

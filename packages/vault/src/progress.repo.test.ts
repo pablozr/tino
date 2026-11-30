@@ -1,7 +1,7 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { emptyProgress } from "@study/core";
+import { emptyProgress } from "@tino/core";
 import { createIssueBook } from "./issue-book.ts";
 import { createProgressRepo } from "./progress.repo.ts";
 import { createTempRoots } from "./vault.test-data.ts";

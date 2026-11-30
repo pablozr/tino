@@ -1,5 +1,5 @@
-import { formatPlanMarkdown, formatProfileMarkdown, parsePlanMarkdown, parseProfileMarkdown } from "@study/core";
-import type { Plan, Profile, Result } from "@study/core";
+import { formatPlanMarkdown, formatProfileMarkdown, parsePlanMarkdown, parseProfileMarkdown } from "@tino/core";
+import type { Plan, Profile, Result } from "@tino/core";
 import { writeFileAtomic } from "./atomic-write.ts";
 import type { createIssueBook } from "./issue-book.ts";
 import { readText } from "./markdown-files.ts";

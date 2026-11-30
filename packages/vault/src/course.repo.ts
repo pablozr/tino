@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
-import { formatCourseMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@study/core";
-import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@study/core";
+import { formatCourseMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
+import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "./atomic-write.ts";
 import type { createIssueBook } from "./issue-book.ts";
 import { listEntries, readText } from "./markdown-files.ts";

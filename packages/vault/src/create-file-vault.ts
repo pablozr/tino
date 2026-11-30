@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { LessonRef, VaultPort } from "@study/core";
+import type { LessonRef, VaultPort } from "@tino/core";
 import { createConversationRepo } from "./conversation.repo.ts";
 import { createCourseRepo } from "./course.repo.ts";
 import { createIssueBook } from "./issue-book.ts";

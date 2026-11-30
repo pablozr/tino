@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { VaultTopic } from "@study/core";
+import type { VaultTopic } from "@tino/core";
 import { createFileVault } from "./create-file-vault.ts";
 import { createWatcher } from "./watcher.ts";
 import { createTempRoots, sampleCourse, sampleSession } from "./vault.test-data.ts";

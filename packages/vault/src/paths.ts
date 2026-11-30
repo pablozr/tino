@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { courseIdSchema, isoDateSchema, lessonIdSchema } from "@study/core";
-import type { VaultTopic } from "@study/core";
+import { courseIdSchema, isoDateSchema, lessonIdSchema } from "@tino/core";
+import type { VaultTopic } from "@tino/core";
 
 const TEMP_MARK = ".tmp-";
 

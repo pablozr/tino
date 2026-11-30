@@ -1,7 +1,7 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { conversationEntrySchema } from "@study/core";
-import type { ConversationEntry } from "@study/core";
+import { conversationEntrySchema } from "@tino/core";
+import type { ConversationEntry } from "@tino/core";
 import type { createIssueBook } from "./issue-book.ts";
 import { parseJsonText, serializeJson } from "./json-files.ts";
 import { readText } from "./markdown-files.ts";

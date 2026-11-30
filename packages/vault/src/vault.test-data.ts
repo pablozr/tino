@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Course, Lesson, TodaySession } from "@study/core";
+import type { Course, Lesson, TodaySession } from "@tino/core";
 
 /** Pastas temporárias do sistema, apagadas por `cleanup()` (chamar no afterEach). */
 export function createTempRoots() {

@@ -1,6 +1,6 @@
 import { basename, dirname, join } from "node:path";
-import { issueFromZod } from "@study/core";
-import type { Result } from "@study/core";
+import { issueFromZod } from "@tino/core";
+import type { Result } from "@tino/core";
 import { renameWithRetry } from "./atomic-write.ts";
 import type { createIssueBook } from "./issue-book.ts";
 import { relativeToRoot } from "./paths.ts";

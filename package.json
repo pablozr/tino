@@ -1,5 +1,5 @@
 {
-  "name": "study",
+  "name": "tino",
   "private": true,
   "type": "module",
   "workspaces": ["packages/*", "apps/*"],
