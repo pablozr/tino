@@ -10,7 +10,7 @@ export function useServerEvents() {
 
   useEffect(() => {
     const source = new EventSource(`${apiBase()}/api/events`);
-    let startedAt: string | null = null;
+    let connectedBefore = false;
     source.onopen = () => setConnected(true);
     source.onerror = () => setConnected(false);
     source.onmessage = (message) => {
@@ -18,8 +18,9 @@ export function useServerEvents() {
       if (!parsed.success) return;
       const event = parsed.data;
       if (event.type === "hello") {
-        if (startedAt !== null && startedAt !== event.serverStartedAt) void queryClient.invalidateQueries();
-        startedAt = event.serverStartedAt;
+        // Todo hello depois do primeiro é uma reconexão: eventos podem ter se perdido no intervalo.
+        if (connectedBefore) void queryClient.invalidateQueries();
+        connectedBefore = true;
         return;
       }
       for (const queryKey of keysForTopics(event.topics)) void queryClient.invalidateQueries({ queryKey });
