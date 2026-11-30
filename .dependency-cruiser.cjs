@@ -54,7 +54,7 @@ module.exports = {
       name: "web-core-so-esquemas",
       severity: "error",
       from: { path: "^apps/web/" },
-      to: { path: "^packages/core/", pathNot: "\.schema\.ts$", dependencyTypesNot: ["type-only"] },
+      to: { path: "^packages/core/", pathNot: "\\.schema\\.ts$", dependencyTypesNot: ["type-only"] },
     },
     {
       name: "desktop-sem-dominio",
@@ -71,7 +71,7 @@ module.exports = {
     {
       name: "ninguem-importa-evals",
       severity: "error",
-      from: { path: "^(packages/(core|vault|agent|server)|apps)/" },
+      from: { path: "^(packages/(core|vault|agent|server|index)|apps)/" },
       to: { path: "^packages/evals/" },
     },
     { name: "sem-spike", severity: "error", from: {}, to: { path: "^spike/" } },
