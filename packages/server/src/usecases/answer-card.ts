@@ -1,6 +1,7 @@
 import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lessonCards, lessonRefKey, ratingFor, setItemStatus } from "@tino/core";
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
+import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 /**
  * Responde um cartão de revisão da sessão de hoje. Seleção e resposta vazia são corrigidas pelo core e já reagendam o cartão;
@@ -67,6 +68,7 @@ export async function answerCard(
   }
   await vault.saveAssessment(assessment);
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
+  if (assessment.status === "corrigida") await refreshProfileAssessments(vault);
 
   const cards = item.cards.map((c) => (c.id === card.id ? { ...c, status: "answered" as const } : c));
   let updated: TodaySession = { ...session, items: session.items.map((i) => (i.id === item.id ? { ...item, cards } : i)) };

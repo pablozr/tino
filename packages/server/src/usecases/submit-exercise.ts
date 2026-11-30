@@ -1,6 +1,7 @@
 import { assessmentId, checkOption, combineScore, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
+import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 /**
  * Grava a avaliação do exercício e devolve a régua. Idempotente: reenviar devolve a avaliação já gravada.
@@ -77,6 +78,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, assessment.score, now());
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
+    await refreshProfileAssessments(vault);
   }
   return { assessment, rubric };
 }

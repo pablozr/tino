@@ -1,5 +1,6 @@
 import { applyRating, combineScore, lessonCards, lessonRefKey, ratingFor, revealRubric, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GradeItem, GraderPort, Lesson, VaultPort } from "@tino/core";
+import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 const BATCH_SIZE = 20;
 
@@ -76,7 +77,10 @@ export function createGradePending(deps: {
         }
         changed = true;
       }
-      if (changed) await vault.writeReviewState(state);
+      if (changed) {
+        await vault.writeReviewState(state);
+        await refreshProfileAssessments(vault);
+      }
     });
   }
 
