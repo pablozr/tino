@@ -2,9 +2,11 @@ import type { z } from "zod";
 import type { Board } from "../board/board.types.ts";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
+import type { IndexStatus } from "../index/index.types.ts";
 import type { PublicLesson, Rubric } from "../lesson/lesson.types.ts";
 import type { VaultIssue, VaultTopic } from "../ports/vault.port.ts";
 import type { TodaySession } from "../session/session.types.ts";
+import type { ModelConfig } from "../tutor/models.types.ts";
 import type { TutorEvent, TutorStatus } from "../tutor/tutor.types.ts";
 import type { chatRequestSchema, completeLessonRequestSchema, itemStatusRequestSchema, revealRequestSchema } from "./api.schema.ts";
 
@@ -21,6 +23,17 @@ export type HealthResponse = {
   startedAt: string;
   env: { apiKeyWasSet: boolean; authTokenWasSet: boolean };
   tutor: { lastApiKeySource: string | null };
+  index: IndexStatus;
+  models: ModelConfig;
+};
+
+/** Corpo de toda resposta de erro da API. */
+export type ApiErrorBody = {
+  error: {
+    code: "invalid_input" | "not_found" | "conflict" | "forbidden" | "unsupported_media_type" | "payload_too_large" | "internal";
+    message: string;
+    issues?: { path: string; message: string }[];
+  };
 };
 
 /** GET /api/overview */

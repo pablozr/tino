@@ -7,6 +7,7 @@ export type { TutorErrorKind };
 export type TutorEvent =
   | { type: "text"; text: string }
   | { type: "action"; action: AgentAction }
+  | { type: "status"; text: string }
   | { type: "error"; kind: TutorErrorKind; message: string };
 
 export type TutorContext = {
