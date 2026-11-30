@@ -53,7 +53,7 @@ async function boot(): Promise<number> {
   const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }] });
   ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {} }).ensure);
   const ensureToday = { ensure };
-  const sse = createSseHub({ startedAt: "t0" });
+  const sse = createSseHub();
   running = await startTestServer((port) =>
     createApp({
       port,

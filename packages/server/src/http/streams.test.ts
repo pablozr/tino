@@ -56,7 +56,7 @@ describe("NDJSON", () => {
 
 describe("SSE", () => {
   it("manda hello ao conectar, o broadcast depois e encerra no closeAll", async () => {
-    const hub = createSseHub({ startedAt: "t0" });
+    const hub = createSseHub();
     const router = express.Router();
     router.get("/api/events", hub.handler);
     running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [router], webDist: null, log: () => {} }));
@@ -65,14 +65,14 @@ describe("SSE", () => {
     expect(res.headers["content-type"]).toContain("text/event-stream");
     hub.broadcast({ type: "change", topics: ["today"] });
     await waitFor(() => chunks.join("").includes('"change"'));
-    expect(chunks.join("")).toContain('data: {"type":"hello","serverStartedAt":"t0"}\n\n');
+    expect(chunks.join("")).toContain('data: {"type":"hello"}\n\n');
     const ended = new Promise<void>((resolve) => res.on("end", resolve));
     hub.closeAll();
     await ended;
   });
 
   it("manda o ping no intervalo configurado", async () => {
-    const hub = createSseHub({ startedAt: "t0", pingMs: 30 });
+    const hub = createSseHub({ pingMs: 30 });
     const router = express.Router();
     router.get("/api/events", hub.handler);
     running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [router], webDist: null, log: () => {} }));

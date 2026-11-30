@@ -32,7 +32,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       ? createFakeTutor({ vault })
       : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
   const ensureToday = createEnsureToday({ vault, tutor, now, log });
-  const sse = createSseHub({ startedAt });
+  const sse = createSseHub();
 
   const app = createApp({
     port: config.port,

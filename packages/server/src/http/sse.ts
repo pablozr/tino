@@ -4,7 +4,7 @@ import type { RequestHandler, Response } from "express";
 const PING_MS = 25_000;
 
 /** Clientes de GET /api/events; `hello` ao conectar, `: ping` a cada 25 s para manter a conexão. */
-export function createSseHub(options: { startedAt: string; pingMs?: number }): {
+export function createSseHub(options: { pingMs?: number } = {}): {
   handler: RequestHandler;
   broadcast(ev: ServerEvent): void;
   closeAll(): void;
@@ -23,7 +23,7 @@ export function createSseHub(options: { startedAt: string; pingMs?: number }): {
       res.flushHeaders();
       clients.add(res);
       req.on("close", () => clients.delete(res));
-      res.write(frame({ type: "hello", serverStartedAt: options.startedAt }));
+      res.write(frame({ type: "hello" }));
     },
     broadcast: (ev) => {
       for (const res of clients) res.write(frame(ev));

@@ -89,6 +89,6 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
 
 /** Eventos de GET /api/events (SSE). */
 export const serverEventSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("hello"), serverStartedAt: z.string() }),
+  z.object({ type: z.literal("hello") }),
   z.object({ type: z.literal("change"), topics: z.array(vaultTopicSchema) }),
 ]);
