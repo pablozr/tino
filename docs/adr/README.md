@@ -12,5 +12,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0006](0006-corretor-isolado.md) | Corretor isolado do chat | Aceito |
 | [0007](0007-arquivos-puros-por-assunto.md) | Arquivos puros, agrupados por assunto | Aceito |
 | [0012](0012-indice-sqlite-derivado.md) | Índice SQLite derivado e reconstruível | Aceito |
+| [0013](0013-modelo-por-tarefa.md) | Modelo por tarefa, num arquivo só | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).
