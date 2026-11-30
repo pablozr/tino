@@ -1,6 +1,6 @@
 # 0004 — Arquivos como fonte da verdade, acessados só pelo `vault`
 
-- **Status:** Aceito
+- **Status:** Aceito (o item "não há banco de dados" foi revisto pelo [0012](0012-indice-sqlite-derivado.md))
 - **Data:** 2026-11-30
 - **Decidido por:** Pablo aprovou a proposta; o nome `vault` foi pedido por ele em troca de `store`
 

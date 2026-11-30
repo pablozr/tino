@@ -7,9 +7,10 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0001](0001-casca-electron.md) | Casca do app em Electron | Aceito |
 | [0002](0002-servidor-em-processo-separado.md) | Servidor local em processo separado da casca | Aceito |
 | [0003](0003-agente-pela-assinatura.md) | Agente via Agent SDK autenticado pela assinatura | Aceito |
-| [0004](0004-vault-arquivos-como-fonte-da-verdade.md) | Arquivos como fonte da verdade, acessados só pelo `vault` | Aceito |
+| [0004](0004-vault-arquivos-como-fonte-da-verdade.md) | Arquivos como fonte da verdade, acessados só pelo `vault` | Aceito (o item "não há banco de dados" foi revisto pelo [0012](0012-indice-sqlite-derivado.md)) |
 | [0005](0005-camadas-e-portas-no-core.md) | Monorepo em camadas com portas no `core` | Aceito |
 | [0006](0006-corretor-isolado.md) | Corretor isolado do chat | Aceito |
 | [0007](0007-arquivos-puros-por-assunto.md) | Arquivos puros, agrupados por assunto | Aceito |
+| [0012](0012-indice-sqlite-derivado.md) | Índice SQLite derivado e reconstruível | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).
