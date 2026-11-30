@@ -12,13 +12,14 @@ function render(exercise: Parameters<typeof Exercise>[0]["exercise"]) {
 }
 
 describe("Exercise", () => {
-  it("mostra as opções numeradas, o campo de justificativa e a nota, sem régua", () => {
+  it("mostra as opções numeradas, o campo de justificativa e o botão de envio, sem nota nem régua", () => {
     const html = render({ kind: "decidir", prompt: "O que fazer?", options: ["A", "B"], answerLabel: "Por quê" });
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain("<kbd");
     expect(html).toContain("Por quê");
-    expect(html).toContain("Mostrar a régua");
-    expect(html).toContain("Nesta fase não há nota");
+    expect(html).toContain("Enviar resposta");
+    expect(html).not.toContain("Nesta fase não há nota");
+    expect(html).not.toContain("Nota:");
     expect(html).not.toContain("Resposta esperada");
   });
 

@@ -1,5 +1,5 @@
-import type { PublicLesson, Rubric } from "@tino/core";
-import { useEffect, useState } from "react";
+import type { PublicLesson, SubmitExerciseResponse } from "@tino/core";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -7,7 +7,7 @@ import { Markdown } from "../ui/Markdown.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Exercise.module.css";
 import { exerciseKinds } from "./kinds.ts";
-import { useReveal } from "./useReveal.ts";
+import { useSubmitExercise } from "./useSubmitExercise.ts";
 
 export function Exercise({
   courseId,
@@ -24,18 +24,20 @@ export function Exercise({
   const kind = exerciseKinds[exercise.kind];
   const [option, setOption] = useState<number>();
   const [text, setText] = useState("");
-  const [rubric, setRubric] = useState<Rubric>();
-  const reveal = useReveal({ courseId, lessonId });
-  const locked = rubric !== undefined;
+  const [result, setResult] = useState<SubmitExerciseResponse>();
+  const startedAt = useRef(Date.now());
+  const submitExercise = useSubmitExercise({ courseId, lessonId });
+  const rubric = result?.rubric;
+  const locked = result !== undefined;
   const hasField = answerLabel !== undefined || options === undefined;
 
   function submit() {
-    if (locked || reveal.isPending) return;
-    reveal.mutate(
-      { ...(option ? { option } : {}), ...(text.trim() ? { text: text.trim() } : {}) },
+    if (locked || submitExercise.isPending) return;
+    submitExercise.mutate(
+      { ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current },
       {
         onSuccess: (data) => {
-          setRubric(data.rubric);
+          setResult(data);
           onRevealed();
         },
       },
@@ -105,6 +107,9 @@ export function Exercise({
           )}
         </label>
       ) : null}
+      {result ? (
+        <p className={styles.note}>{result.assessment.status === "corrigida" ? `Nota: ${result.assessment.score}/100` : "Correção pendente"}</p>
+      ) : null}
       {rubric ? (
         <div className={styles.rubric} aria-label="Régua">
           <h3 className={styles.rubricTitle}>Resposta esperada</h3>
@@ -118,13 +123,12 @@ export function Exercise({
         </div>
       ) : (
         <div className={styles.actions}>
-          <Button variant="primary" onClick={submit} disabled={reveal.isPending}>
-            Mostrar a régua <Kbd>Ctrl Enter</Kbd>
+          <Button variant="primary" onClick={submit} disabled={submitExercise.isPending}>
+            Enviar resposta <Kbd>Ctrl Enter</Kbd>
           </Button>
-          <span className={styles.note}>Nesta fase não há nota: compare sua resposta com a régua.</span>
         </div>
       )}
-      {reveal.isError ? <p className={styles.note}>Não foi possível mostrar a régua. Tente de novo.</p> : null}
+      {submitExercise.isError ? <p className={styles.note}>Não foi possível enviar a resposta. Tente de novo.</p> : null}
     </section>
   );
 }

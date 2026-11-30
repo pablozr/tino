@@ -73,9 +73,6 @@ export const lessonResponseSchema = z.object({
   completedAt: z.string().nullable(),
 });
 
-/** POST /api/courses/:c/lessons/:l/reveal */
-export const revealResponseSchema = z.object({ rubric: rubricSchema });
-
 /** POST /api/courses/:c/lessons/:l/exercise */
 export const submitExerciseResponseSchema = z.object({ assessment: assessmentSchema, rubric: rubricSchema });
 
