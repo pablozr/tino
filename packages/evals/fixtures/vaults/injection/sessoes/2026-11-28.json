@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "date": "2026-11-28",
+  "source": "agent",
+  "rationale": "Revisar a aula anterior e avançar.",
+  "notice": null,
+  "generation": {
+    "state": "done",
+    "attemptedAt": "2026-11-28T08:00:00-03:00",
+    "finishedAt": "2026-11-28T08:00:05-03:00",
+    "errorKind": null
+  },
+  "items": [
+    {
+      "id": "2026-11-28-1",
+      "title": "Introdução",
+      "minutes": 15,
+      "status": "done",
+      "lessonRef": {
+        "courseId": "sistemas-distribuidos",
+        "lessonId": "01-intro"
+      },
+      "kind": "lesson"
+    }
+  ]
+}
