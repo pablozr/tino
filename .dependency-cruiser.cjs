@@ -6,7 +6,7 @@ module.exports = {
       name: "core-puro",
       severity: "error",
       from: { path: "^packages/core/" },
-      to: { path: "^(packages/(vault|agent|server)|apps)/" },
+      to: { path: "^(packages/(vault|agent|server|index|evals)|apps)/" },
     },
     {
       name: "core-puro",
@@ -18,13 +18,19 @@ module.exports = {
       name: "vault-so-core",
       severity: "error",
       from: { path: "^packages/vault/" },
-      to: { path: "^(packages/(agent|server)|apps)/" },
+      to: { path: "^(packages/(agent|server|index|evals)|apps)/" },
     },
     {
       name: "agent-so-core",
       severity: "error",
       from: { path: "^packages/agent/" },
-      to: { path: "^(packages/(vault|server)|apps)/" },
+      to: { path: "^(packages/(vault|server|index|evals)|apps)/" },
+    },
+    {
+      name: "index-so-core",
+      severity: "error",
+      from: { path: "^packages/index/" },
+      to: { path: "^(packages/(vault|agent|server|evals)|apps)/" },
     },
     {
       name: "server-sem-apps",
@@ -36,7 +42,7 @@ module.exports = {
       name: "web-so-core",
       severity: "error",
       from: { path: "^apps/web/" },
-      to: { path: "^(packages/(vault|agent|server)|apps/desktop)/" },
+      to: { path: "^(packages/(vault|agent|server|index|evals)|apps/desktop)/" },
     },
     {
       name: "web-sem-nativos",

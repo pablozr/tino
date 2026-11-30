@@ -13,3 +13,6 @@ Thumbs.db
 
 # pasta de dados local (nunca versionar o estudo de ninguém)
 dados/
+
+# banco do índice em desenvolvimento
+.cache/
