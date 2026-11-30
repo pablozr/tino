@@ -1,7 +1,7 @@
-import { profileFrontmatterSchema, profileSchema, toLocalDate } from "@tino/core";
+import { issuesFromZod, profileFrontmatterSchema, profileSchema, toLocalDate } from "@tino/core";
 import { z } from "zod";
 import { defineTool } from "./tool-spec.ts";
-import { toolError, toolOk, zodIssues } from "./tool-result.ts";
+import { toolError, toolOk } from "./tool-result.ts";
 
 export const writeProfileTool = defineTool({
   name: "write_profile",
@@ -10,7 +10,7 @@ export const writeProfileTool = defineTool({
   readOnly: false,
   async run({ body, repos }, ctx) {
     const parsed = profileSchema.safeParse({ updatedAt: toLocalDate(ctx.now()), body, ...(repos ? { repos } : {}) });
-    if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", zodIssues(parsed.error));
+    if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", issuesFromZod(parsed.error));
     const existed = (await ctx.vault.readProfile()) !== null;
     await ctx.vault.writeProfile(parsed.data);
     ctx.index.markDirty();

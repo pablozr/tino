@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { issuesFromZod } from "@tino/core";
 import type { AbortSignalLike, ModelName, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { buildStructuredOptions } from "../config/agent-options.ts";
 import { classifyError } from "../errors/classify-error.ts";
@@ -6,7 +7,6 @@ import { consumeTurn } from "../run/consume-query.ts";
 import type { QueryFn } from "../run/query-fn.ts";
 import { createRunRecorder } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
-import { zodIssues } from "../tools/tool-result.ts";
 
 type Prompt = { name: string; text: string; version: string };
 
@@ -51,7 +51,7 @@ export async function runStructuredQuery<T>(input: {
     }
     const parsed = input.schema.safeParse(result.structured_output);
     if (!parsed.success) {
-      return fail("invalid", zodIssues(parsed.error).map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`)).join("\n"));
+      return fail("invalid", issuesFromZod(parsed.error).map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`)).join("\n"));
     }
     input.onRun(recorder.finish({ outcome: "ok", errorKind: null }));
     return { ok: true, value: parsed.data };

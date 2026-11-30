@@ -1,7 +1,7 @@
-import { planFrontmatterSchema, planSchema, toLocalDate } from "@tino/core";
+import { issuesFromZod, planFrontmatterSchema, planSchema, toLocalDate } from "@tino/core";
 import { z } from "zod";
 import { defineTool } from "./tool-spec.ts";
-import { toolError, toolOk, zodIssues } from "./tool-result.ts";
+import { toolError, toolOk } from "./tool-result.ts";
 
 export const writePlanTool = defineTool({
   name: "write_plan",
@@ -11,7 +11,7 @@ export const writePlanTool = defineTool({
   async run(input, ctx) {
     const existing = await ctx.vault.readPlan();
     const parsed = planSchema.safeParse({ ...input, startedOn: existing?.startedOn ?? toLocalDate(ctx.now()) });
-    if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", zodIssues(parsed.error));
+    if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", issuesFromZod(parsed.error));
     const { currentCourse } = parsed.data;
     if (currentCourse !== undefined) {
       const course = await ctx.vault.readCourse(currentCourse);

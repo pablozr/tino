@@ -1,9 +1,10 @@
+import { issuesFromZod } from "@tino/core";
 import { z } from "zod";
 import type { ToolContext } from "./tool-context.ts";
-import { toolError, zodIssues } from "./tool-result.ts";
+import { toolError } from "./tool-result.ts";
 import type { ToolOutcome } from "./tool-result.ts";
 
-export type ToolSpec = {
+type ToolSpec = {
   name: string;
   description: string;
   shape: z.ZodRawShape;
@@ -33,7 +34,7 @@ export function defineTool<S extends z.ZodRawShape>(def: {
       const used = (ctx.counters.get(def.name) ?? 0) + 1;
       ctx.counters.set(def.name, used);
       if (!parsed.success) {
-        outcome = toolError("invalid_input", "Corrija os campos abaixo e chame a ferramenta de novo.", zodIssues(parsed.error));
+        outcome = toolError("invalid_input", "Corrija os campos abaixo e chame a ferramenta de novo.", issuesFromZod(parsed.error));
       } else if (max !== undefined && used > max) {
         outcome = toolError("limit_exceeded", `Limite de ${max} chamada(s) de ${def.name} por mensagem. Responda ao aluno com o que já foi feito.`);
       } else {

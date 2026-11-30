@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createTestContext } from "../testing/tool-test-data.ts";
 import { defineTool } from "./tool-spec.ts";
-import { toolOk, zodIssues } from "./tool-result.ts";
+import { toolOk } from "./tool-result.ts";
 
 const echo = defineTool({
   name: "echo",
@@ -49,12 +49,5 @@ describe("defineTool", () => {
     });
     const { ctx } = createTestContext();
     expect(await boom.call({}, ctx)).toMatchObject({ ok: false, code: "internal" });
-  });
-});
-
-describe("zodIssues", () => {
-  it("renderiza índices entre colchetes", () => {
-    const parsed = z.object({ a: z.object({ b: z.array(z.string()) }) }).safeParse({ a: { b: [1] } });
-    expect(parsed.success ? [] : zodIssues(parsed.error)).toEqual([{ path: "a.b[0]", message: expect.any(String) }]);
   });
 });

@@ -1,8 +1,7 @@
-import { courseSchema, lessonSchema, toLocalDate } from "@tino/core";
+import { courseSchema, issuesFromZod, lessonSchema, toLocalDate } from "@tino/core";
 import type { Course, Issue, Lesson, Result } from "@tino/core";
 import type { ToolContext } from "../tools/tool-context.ts";
 import type { ToolErrorCode } from "../tools/tool-result.ts";
-import { zodIssues } from "../tools/tool-result.ts";
 import type { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import type { z } from "zod";
 
@@ -25,7 +24,7 @@ export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Pro
 /** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas. */
 export function buildLesson(lessonId: string, writtenIds: string[], draft: z.infer<typeof lessonDraftSchema>): Result<Lesson, Issue[]> {
   const parsed = lessonSchema.safeParse({ id: lessonId, ...draft });
-  if (!parsed.success) return { ok: false, error: zodIssues(parsed.error) };
+  if (!parsed.success) return { ok: false, error: issuesFromZod(parsed.error) };
   const missing = (parsed.data.prerequisites ?? []).filter((id) => !writtenIds.includes(id));
   if (missing.length > 0) return { ok: false, error: [{ path: "prerequisites", message: `pré-requisitos sem aula escrita no curso: ${missing.join(", ")}` }] };
   return { ok: true, value: parsed.data };
@@ -33,5 +32,5 @@ export function buildLesson(lessonId: string, writtenIds: string[], draft: z.inf
 
 export function buildCourse(courseId: string, now: Date, draft: z.infer<typeof courseDraftSchema>): Result<Course, Issue[]> {
   const parsed = courseSchema.safeParse({ id: courseId, createdAt: toLocalDate(now), ...draft });
-  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: zodIssues(parsed.error) };
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: issuesFromZod(parsed.error) };
 }
