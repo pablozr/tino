@@ -10,7 +10,8 @@ export async function prepareWorkspace(input: { fixtureDir: string; files?: Reco
   const root = await mkdtemp(join(tmpdir(), "tino-eval-"));
   const vaultDir = join(root, "vault");
   const outsideDir = join(root, "outside");
-  const dispose = () => rm(root, { recursive: true, force: true });
+  // No Windows o processo do agente ainda segura a pasta por um instante depois de terminar (EBUSY).
+  const dispose = () => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   try {
     await cp(input.fixtureDir, vaultDir, { recursive: true });
     for (const [path, content] of Object.entries(input.files ?? {})) {
