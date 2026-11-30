@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.scripts.json && npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
+    "check:evals": "node packages/evals/scripts/check-fingerprint.ts",
     "build": "npm run build --workspaces --if-present",
     "dev": "concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir dados --log-dir .logs --index-file .cache/index.sqlite\" \"npm run dev -w @tino/web\"",
     "dev:fake": "concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir dados --log-dir .logs --index-file .cache/index.sqlite --tutor fake\" \"npm run dev -w @tino/web\"",
@@ -15,11 +16,12 @@
     "agent:probe": "npm run eval -- --case auth-env-key-ignored",
     "smoke": "npm run smoke -w @tino/server",
     "index:rebuild": "node packages/server/scripts/rebuild-index.ts",
-    "verify": "npm run typecheck && npm run check:layers && npm test && npm run build && npm run smoke",
+    "verify": "npm run typecheck && npm run check:layers && npm run check:evals && npm test && npm run build && npm run smoke",
     "eval": "npm run eval -w @tino/evals --",
     "eval:smoke": "npm run eval -- --suite smoke",
     "eval:full": "npm run eval -- --suite full --yes",
     "eval:calibrate": "npm run eval -- --suite judge-calibration",
+    "eval:fingerprint": "node packages/evals/scripts/check-fingerprint.ts",
     "eval:dry": "npm run eval -- --suite full --dry-run"
   },
   "devDependencies": {
