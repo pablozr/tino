@@ -1,0 +1,73 @@
+import { useState } from "react";
+import { TopBar } from "../layout/TopBar.tsx";
+import { BoardLane } from "./BoardLane.tsx";
+import styles from "./BoardScreen.module.css";
+import { useBoard } from "./useBoard.ts";
+
+const storageKey = "tino.board.grouped";
+const headers = ["saved", "todo", "week", "done"] as const;
+const labels = { saved: "Guardado", todo: "A fazer", week: "Esta semana", done: "Feito" };
+
+function readGrouped(): boolean {
+  try {
+    return localStorage.getItem(storageKey) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+export function BoardScreen() {
+  const { data, isError } = useBoard();
+  const [grouped, setGrouped] = useState(readGrouped);
+
+  function choose(value: boolean) {
+    setGrouped(value);
+    try {
+      localStorage.setItem(storageKey, String(value));
+    } catch {
+      // sem armazenamento, a escolha vale só nesta aba
+    }
+  }
+
+  if (!data) {
+    return (
+      <>
+        <TopBar title="Quadro" />
+        <p className={styles.message}>{isError ? "Não foi possível abrir o quadro." : "Abrindo o quadro…"}</p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <TopBar title="Quadro">
+        <span className={styles.pending}>
+          {data.pending} {data.pending === 1 ? "pendente" : "pendentes"} · mantido pelo orientador
+        </span>
+        <div className={styles.segmented} role="group" aria-label="Agrupar">
+          <button type="button" aria-pressed={grouped} className={styles.option} onClick={() => choose(true)}>
+            Assunto
+          </button>
+          <button type="button" aria-pressed={!grouped} className={styles.option} onClick={() => choose(false)}>
+            Sem faixas
+          </button>
+        </div>
+      </TopBar>
+      <div className={styles.board}>
+        <div className={styles.heads}>
+          {headers.map((key) => (
+            <span key={key} className={styles.head}>
+              {labels[key]}
+              <span className={styles.count}>{data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, 0)}</span>
+            </span>
+          ))}
+        </div>
+        {grouped ? (
+          data.lanes.map((lane) => <BoardLane key={lane.courseId} lanes={[lane]} titled />)
+        ) : (
+          <BoardLane lanes={data.lanes} titled={false} />
+        )}
+      </div>
+    </>
+  );
+}

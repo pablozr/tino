@@ -1,0 +1,42 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { BoardLane } from "./BoardLane.tsx";
+
+const card = { id: "a", kind: "lesson" as const, title: "Outbox", minutes: 12, lessonRef: { courseId: "sd", lessonId: "03b" }, scheduledFor: null, completedAt: null };
+const lane = {
+  courseId: "sd",
+  title: "Sistemas distribuídos",
+  done: 2,
+  total: 5,
+  idleDays: 4,
+  columns: {
+    saved: [],
+    todo: [card],
+    week: [],
+    done: [],
+  },
+};
+const planned = { ...card, id: "b", kind: "planned" as const, title: "Saga", minutes: null, lessonRef: null };
+
+describe("BoardLane", () => {
+  it("mostra progresso, tempo parado e abre a aula escrita", () => {
+    const html = renderToStaticMarkup(<BoardLane lanes={[lane]} titled />);
+    expect(html).toContain("2 de 5 aulas · parado há 4 dias");
+    expect(html).toContain('href="#/aula/sd/03b"');
+  });
+
+  it("leva o card planejado ao orientador com o rascunho da aula", () => {
+    const html = renderToStaticMarkup(<BoardLane lanes={[{ ...lane, columns: { ...lane.columns, todo: [planned] } }]} titled />);
+    expect(html).toContain("ainda não escrita");
+    expect(html).toContain("#/orientador?draft=");
+    expect(html).toContain("Saga");
+  });
+
+  it("sem faixas junta os cursos e esconde o cabeçalho", () => {
+    const other = { ...lane, courseId: "db", title: "Bancos", columns: { ...lane.columns, todo: [{ ...card, id: "c", title: "Índices" }] } };
+    const html = renderToStaticMarkup(<BoardLane lanes={[lane, other]} titled={false} />);
+    expect(html).not.toContain("<h2");
+    expect(html).toContain("Outbox");
+    expect(html).toContain("Índices");
+  });
+});
