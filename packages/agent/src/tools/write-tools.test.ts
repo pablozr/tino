@@ -1,3 +1,4 @@
+import { renderAssessmentsSection } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { proposeSessionTool } from "./propose-session.tool.ts";
@@ -13,6 +14,27 @@ describe("write_profile", () => {
     await writeProfileTool.call({ body: "Dev backend sênior.", repos: ["tino"] }, ctx);
     expect(writes).toEqual(["perfil.md", "perfil.md"]);
     expect(events.map((e) => e.type === "action" && e.action.verb)).toEqual(["created", "changed"]);
+  });
+
+  it("preserva a seção Avaliações do perfil atual, mesmo que o modelo a apague ou reescreva", async () => {
+    const section = renderAssessmentsSection([{ concept: "locks", average: 40, count: 1 }]);
+    const profile = { updatedAt: "2026-11-29", body: `Dev backend.\n\n${section}` };
+    const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9 }]);
+
+    const erased = createTestContext({ seed: { profile } });
+    await writeProfileTool.call({ body: "Dev backend sênior." }, erased.ctx);
+    expect((await erased.ctx.vault.readProfile())?.body).toBe(`Dev backend sênior.\n\n${section}`);
+
+    const rewritten = createTestContext({ seed: { profile } });
+    await writeProfileTool.call({ body: `Dev backend sênior.\n\n${forged}\n\n## Estudo\nNoites.` }, rewritten.ctx);
+    expect((await rewritten.ctx.vault.readProfile())?.body).toBe(`Dev backend sênior.\n\n## Estudo\nNoites.\n\n${section}`);
+  });
+
+  it("não inventa a seção Avaliações num perfil que não tem", async () => {
+    const { ctx } = createTestContext();
+    const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9 }]);
+    await writeProfileTool.call({ body: `Dev backend.\n\n${forged}` }, ctx);
+    expect((await ctx.vault.readProfile())?.body).toBe("Dev backend.");
   });
 
   it("recusa corpo vazio sem gravar", async () => {
