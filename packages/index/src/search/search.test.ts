@@ -23,10 +23,10 @@ beforeEach(async () => {
 afterEach(() => db.close());
 
 describe("searchDocuments", () => {
-  it("acha sem acento e traz um trecho marcado", () => {
+  it("acha sem acento", () => {
     const hits = searchDocuments(db, { text: "idempotencia", courseId: "sistemas" });
     expect(hits[0]).toMatchObject({ kind: "lesson", courseId: "sistemas", lessonId: "03-filas", title: "Filas e idempotência" });
-    });
+  });
 
   it("marca o trecho achado no corpo", () => {
     expect(searchDocuments(db, { text: "reprocessar" })[0]?.snippet).toContain("«reprocessar»");

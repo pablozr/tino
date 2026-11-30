@@ -1,0 +1,155 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { IndexPort } from "@tino/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createSqliteIndex } from "./create-sqlite-index.ts";
+import { createFakeSource } from "./testing/fake-source.ts";
+import { sampleCourse, sampleLesson, sampleSession } from "./testing/sample-data.ts";
+
+let dir: string;
+let file: string;
+let vault: ReturnType<typeof createFakeSource>;
+let manifestCalls: number;
+let clock: Date;
+let index: IndexPort;
+
+function create(overrides: { file?: string; maxAgeMs?: number } = {}): IndexPort {
+  const source = { ...vault.source, manifest: () => (manifestCalls++, vault.source.manifest()) };
+  index = createSqliteIndex({ file, vaultRoot: "vault", source, now: () => clock, ...overrides });
+  return index;
+}
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "tino-index-"));
+  file = join(dir, "index.sqlite");
+  manifestCalls = 0;
+  clock = new Date("2026-11-30T12:00:00.000Z");
+  vault = createFakeSource();
+  vault.putCourse(sampleCourse());
+  vault.putLesson("sistemas", sampleLesson({ concepts: ["filas"] }));
+  vault.putSession(sampleSession("2026-11-29"));
+});
+
+afterEach(async () => {
+  index.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+/** Todas as linhas das tabelas derivadas, sem o que varia entre uma sincronização e outra. */
+function dump(): Record<string, string[]> {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const names = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'search\\_%' ESCAPE '\\' AND name <> 'meta' ORDER BY name")
+      .all()
+      .map((row) => String(row["name"]));
+    return Object.fromEntries(
+      names.map((name) => {
+        const rows = db.prepare(`SELECT * FROM ${name}`).all().map((row) => {
+          const { indexed_at: _indexedAt, ...rest } = row;
+          return JSON.stringify(rest);
+        });
+        return [name, rows.sort()];
+      }),
+    );
+  } finally {
+    db.close();
+  }
+}
+
+describe("createSqliteIndex", () => {
+  it("fica vazio, sincroniza na primeira consulta e passa a pronto", async () => {
+    create();
+    expect(index.status()).toMatchObject({ state: "empty", documents: 0, error: null });
+    const hits = await index.search({ text: "idempotencia", kinds: ["lesson"] });
+    expect(hits).toHaveLength(1);
+    expect(index.status()).toMatchObject({ state: "ready", documents: 3, lastSyncAt: "2026-11-30T12:00:00.000Z" });
+  });
+
+  it("a reconstrução dá o mesmo conteúdo que a sincronização incremental", async () => {
+    create();
+    await index.sync();
+    vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", title: "Outbox", concepts: ["outbox", "filas"], prerequisites: ["03-filas"] }));
+    await index.sync();
+    vault.putLesson("sistemas", sampleLesson({ title: "Filas, revisado" }));
+    vault.putToday(sampleSession("2026-11-30"));
+    vault.putProgress({ version: 1, lessons: { "sistemas/03-filas": { completedAt: "2026-11-30T10:00:00-03:00" } } });
+    await index.sync();
+    vault.remove("sessoes/2026-11-29.json");
+    vault.putRaw("cursos/sistemas/04-outbox.md", "quebrada");
+    await index.sync();
+    vault.putCourse(sampleCourse({ title: "Sistemas, 2ª edição" }));
+    await index.sync();
+
+    const incremental = dump();
+    await index.rebuild();
+    expect(dump()).toEqual(incremental);
+    expect(incremental["lessons"]).toHaveLength(1);
+    expect(incremental["sessions"]).toHaveLength(1);
+  });
+
+  it("markDirty faz a próxima consulta enxergar a mudança", async () => {
+    create();
+    await index.search({ text: "filas" });
+    vault.putLesson("sistemas", sampleLesson({ id: "05-sagas", title: "Sagas coreografadas" }));
+    expect(await index.search({ text: "coreografadas" })).toHaveLength(0);
+    index.markDirty();
+    expect(await index.search({ text: "coreografadas" })).toHaveLength(1);
+  });
+
+  it("maxAgeMs vencido força a sincronização", async () => {
+    create({ maxAgeMs: 60_000 });
+    await index.search({ text: "filas" });
+    const calls = manifestCalls;
+    clock = new Date(clock.getTime() + 30_000);
+    await index.search({ text: "filas" });
+    expect(manifestCalls).toBe(calls);
+    clock = new Date(clock.getTime() + 31_000);
+    await index.search({ text: "filas" });
+    expect(manifestCalls).toBe(calls + 1);
+  });
+
+  it("uma chamada durante a sincronização faz rodar de novo", async () => {
+    create();
+    const first = index.sync();
+    vault.putLesson("sistemas", sampleLesson({ id: "05-sagas", title: "Sagas" }));
+    const second = index.sync();
+    await Promise.all([first, second]);
+    expect(manifestCalls).toBe(2);
+    expect(index.status().documents).toBe(4);
+  });
+
+  it("recusa consulta inválida", async () => {
+    create();
+    await expect(index.search({ text: "   " })).rejects.toThrow();
+  });
+
+  it("devolve o grafo de conceitos", async () => {
+    create();
+    expect((await index.conceptGraph({ courseId: "sistemas" })).concepts).toEqual([{ id: "filas", lessons: [{ courseId: "sistemas", lessonId: "03-filas" }] }]);
+  });
+
+  it("fica degradado com o arquivo impossível, e o histórico ainda responde", async () => {
+    vault.putToday(sampleSession("2026-11-30"));
+    create({ file: dir });
+    expect(index.status()).toMatchObject({ state: "degraded", documents: 0 });
+    expect(index.status().error).toEqual(expect.any(String));
+
+    const { sessions } = await index.history({ since: "2026-11-30" });
+    expect(sessions.map((s) => s.date)).toEqual(["2026-11-30"]);
+    expect((await index.history({ since: null })).sessions.map((s) => s.date)).toEqual(["2026-11-29", "2026-11-30"]);
+    await expect(index.search({ text: "filas" })).rejects.toThrow("index degraded");
+    await expect(index.conceptGraph({})).rejects.toThrow("index degraded");
+  });
+
+  it("fica degradado quando a reconciliação lança erro", async () => {
+    const logs: string[] = [];
+    const broken = { ...vault.source, manifest: () => Promise.reject(new Error("vault fora do ar")) };
+    index = createSqliteIndex({ file, vaultRoot: "vault", source: broken, now: () => clock, log: (message) => logs.push(message) });
+    await index.sync();
+    expect(index.status()).toMatchObject({ state: "degraded", error: "vault fora do ar" });
+    expect(logs).toEqual(["índice degradado: vault fora do ar"]);
+  });
+});

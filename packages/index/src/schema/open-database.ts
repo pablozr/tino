@@ -37,14 +37,17 @@ function reuse(file: string, vaultRoot: string): DatabaseSync | null {
   }
 }
 
+/** Apaga o banco e seus arquivos auxiliares do WAL. */
+export function deleteIndexFiles(file: string): void {
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(file + suffix, { force: true });
+}
+
 /** Abre o índice; recria o banco (apagando o arquivo) quando ele não serve mais. */
 export function openIndexDatabase(file: string, vaultRoot: string): DatabaseSync {
   const existing = reuse(file, vaultRoot);
   if (existing) return existing;
 
-  if (file !== MEMORY) {
-    for (const suffix of ["", "-wal", "-shm"]) rmSync(file + suffix, { force: true });
-  }
+  if (file !== MEMORY) deleteIndexFiles(file);
   const db = connect(file);
   try {
     db.exec("BEGIN");

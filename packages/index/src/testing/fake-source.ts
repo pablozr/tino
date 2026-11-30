@@ -17,7 +17,6 @@ function kindOf(path: string): { kind: VaultDocumentKind; courseId: string | nul
 /** Vault em memória: guarda o texto de cada arquivo e o lê com os mesmos parsers do core. */
 export function createFakeSource() {
   const files = new Map<string, string>();
-  let clock = 0;
 
   const text = (path: string) => files.get(path) ?? null;
   const json = (path: string) => {
@@ -32,7 +31,7 @@ export function createFakeSource() {
         .map(([path, content]) => ({
           path,
           ...kindOf(path),
-          mtimeMs: ++clock,
+          mtimeMs: 0,
           size: content.length,
           sha256: createHash("sha256").update(content).digest("hex"),
         }));
