@@ -19,7 +19,7 @@ if (!config.ok) {
 }
 
 function run(settings: { port: number; webUrl: string | null; hidden: boolean; serverArgs: string[] }): void {
-  const paths = resolveShellPaths(__dirname);
+  const paths = resolveShellPaths(__dirname, app.isPackaged ? process.resourcesPath : null);
   let quitting = false;
 
   registerAppScheme();
