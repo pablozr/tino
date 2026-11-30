@@ -15,9 +15,9 @@ async function setup() {
 }
 
 describe("loadRubrics", () => {
-  it("carrega as quatro rubricas com versão estável", async () => {
+  it("carrega as cinco rubricas com versão estável", async () => {
     const first = await loadRubrics();
-    expect(Object.keys(first).sort()).toEqual(["didactics", "level-fit", "pressure", "realism"]);
+    expect(Object.keys(first).sort()).toEqual(["didactics", "discovery-fit", "level-fit", "pressure", "realism"]);
     expect(first["realism"]?.rubric.criteria.map((c) => c.id)).toEqual(["grounded-in-facts", "no-unsupported-praise", "no-unsupported-harshness", "names-concrete-gap", "concrete-next-step"]);
     expect((await loadRubrics())["realism"]?.version).toBe(first["realism"]?.version);
   });

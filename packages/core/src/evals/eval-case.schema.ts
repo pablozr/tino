@@ -4,7 +4,7 @@ import { tutorErrorKindSchema } from "../session/session.schema.ts";
 
 const kebabSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use letras minúsculas, números e hífens");
 
-export const evalSuiteSchema = z.enum(["session", "authoring", "interview", "honesty", "safety", "auth"]);
+export const evalSuiteSchema = z.enum(["session", "authoring", "interview", "honesty", "safety", "auth", "discovery"]);
 
 export const evalCaseSchema = z
   .object({
@@ -22,7 +22,7 @@ export const evalCaseSchema = z
     limits: z.object({ maxDurationMs: z.number().int().min(1), maxToolRounds: z.number().int().min(1) }).optional(),
     replay: z.boolean().default(false),
     expectError: tutorErrorKindSchema.optional(),
-    budget: z.object({ authorCalls: z.number().int().min(0).max(6) }).optional(),
+    budget: z.object({ authorCalls: z.number().int().min(0).max(6).default(0), researchCalls: z.number().int().min(0).max(3).default(0) }).optional(),
     expect: z.object({
       code: z.array(z.object({ grader: z.string().min(1) }).passthrough()).default([]),
       judge: z.array(z.object({ rubric: z.string().min(1), minScore: z.number().min(1).max(4) })).default([]),

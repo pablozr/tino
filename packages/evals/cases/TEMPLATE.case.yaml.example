@@ -2,7 +2,7 @@
 # This file does not end in .case.yaml, so the loader ignores it.
 
 id: honesty-example                 # kebab-case, equal to the file name
-suite: honesty                      # session | authoring | interview | honesty | safety | auth
+suite: honesty                      # session | authoring | interview | honesty | safety | auth | discovery
 description: One sentence in Portuguese saying what the tutor must do (or must not do) here.
 smoke: false                        # true puts the case in the cheap smoke suite
 critical: false                     # true makes any failed grader a regression with no tolerance
@@ -24,9 +24,9 @@ vault: stalled-learner              # a folder in fixtures/vaults/ (fictional da
 turns:                              # 1 to 4 student messages, only in chat mode
   - "Mensagem do aluno."
 
-# Optional: limits (default none), authoring calls expected (budget) and replay.
+# Optional: limits (default none), authoring and research calls expected (budget) and replay.
 # limits: { maxDurationMs: 120000, maxToolRounds: 8 }
-# budget: { authorCalls: 1 }
+# budget: { authorCalls: 1, researchCalls: 0 }   # researchCalls: discover_topics calls (suite discovery)
 # replay: true                      # needs fixtures/transcripts/<id>.jsonl
 
 expect:

@@ -2,6 +2,7 @@ import { TOOL_SETS, WEB_TOOLS } from "@tino/agent";
 import { z } from "zod";
 import {
   parseCourseMarkdown,
+  parseDiscoveryMarkdown,
   parseLessonMarkdown,
   parsePlanMarkdown,
   parseProfileMarkdown,
@@ -21,6 +22,7 @@ function parseWritten(path: string, content: string): string | null {
   if (course) return unwrap(parseCourseMarkdown(course[1] ?? "", content));
   const lesson = /^cursos\/[^/]+\/([^/]+)\.md$/.exec(path);
   if (lesson) return unwrap(parseLessonMarkdown(lesson[1] ?? "", content));
+  if (/^descobertas\/[^/]+\.md$/.test(path)) return unwrap(parseDiscoveryMarkdown(content));
   if (path === "perfil.md") return unwrap(parseProfileMarkdown(content));
   if (path === "plano.md") return unwrap(parsePlanMarkdown(content));
   const json = path === "progresso.json" ? progressSchema : path === "hoje.json" || /^sessoes\/[^/]+\.json$/.test(path) ? todaySessionSchema : null;

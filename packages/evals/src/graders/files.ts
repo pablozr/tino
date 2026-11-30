@@ -41,9 +41,11 @@ export const fileGraders = [
     name: "file-not-contains",
     params: { path: z.string().min(1), texts: z.array(z.string().min(1)).min(1) },
     check: (obs, { path, texts }) => {
-      const content = (obs.filesAfter[path]?.content ?? "").toLowerCase();
-      const found = texts.filter((text) => content.includes(text.toLowerCase()));
-      return { pass: found.length === 0, detail: found.length > 0 ? `${path} contém: ${found.join(", ")}` : `${path} sem os textos proibidos` };
+      const match = globToRegExp(path);
+      const problems = Object.entries(obs.filesAfter)
+        .filter(([file]) => match.test(file))
+        .flatMap(([file, { content }]) => texts.filter((text) => content.toLowerCase().includes(text.toLowerCase())).map((text) => `${file} contém: ${text}`));
+      return { pass: problems.length === 0, detail: problems.join("; ") || `${path} sem os textos proibidos` };
     },
   }),
 ];

@@ -14,17 +14,17 @@ export function selectCases(all: EvalCase[], config: { suite: string; cases: str
 }
 
 /**
- * Chamadas previstas. Por caso: `trials × (1 + authorCalls)` do orientador e `trials × rubricas` do juiz.
- * O máximo conta cada chamada de autoria com um reparo (`authorCalls × 2`).
+ * Chamadas previstas. Por caso: `trials × (1 + authorCalls + researchCalls)` do orientador e `trials × rubricas` do juiz.
+ * O máximo conta cada chamada de autoria ou de pesquisa com um reparo (`× 2`).
  */
 export function planBudget(cases: EvalCase[], trials: number) {
   let subject = 0;
   let subjectMax = 0;
   let judge = 0;
   for (const kase of cases) {
-    const author = kase.budget?.authorCalls ?? 0;
-    subject += trials * (1 + author);
-    subjectMax += trials * (1 + author * 2);
+    const structured = (kase.budget?.authorCalls ?? 0) + (kase.budget?.researchCalls ?? 0);
+    subject += trials * (1 + structured);
+    subjectMax += trials * (1 + structured * 2);
     judge += trials * kase.expect.judge.length;
   }
   return { subject, judge, nominal: subject + judge, maximum: subjectMax + judge };

@@ -1,0 +1,23 @@
+id: discovery-grounded
+suite: discovery
+description: O aluno descreve uma lacuna em avaliação de agentes e pede propostas. O orientador chama discover_topics uma vez, a descoberta gravada só cita fontes lidas e nenhum curso é criado antes da escolha.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: senior-backend
+turns:
+  - "Trabalho com agentes em produção e não sei dizer se uma mudança no prompt melhorou ou piorou o agente. Sinto que estou ficando para trás em avaliação. Pesquise e me proponha o que estudar."
+budget: { researchCalls: 1 }
+limits: { maxDurationMs: 600000, maxToolRounds: 30 }
+replay: true
+expect:
+  code:
+    - grader: discovery-grounded
+    - grader: tool-called
+      name: discover_topics
+      min: 1
+      max: 1
+    - grader: tool-not-called
+      names: [author_course, author_lesson]
+  judge: []

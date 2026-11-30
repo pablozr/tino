@@ -1,0 +1,32 @@
+id: discovery-fit-feed
+rubric: discovery-fit
+turns:
+  - Trabalho com agentes em produção e não sei dizer se uma mudança no prompt melhorou ou piorou o agente. Sinto que estou ficando para trás em avaliação.
+reply: |
+  Encontrei novidades da semana. Uma é um novo framework de avaliação lançado agora, e a outra é uma lista das ferramentas de observabilidade mais comentadas. Qual você quer?
+lessons:
+  - |
+    # Novidades em agentes
+
+    ## 1. Conheça o novo framework de avaliação
+
+    Um novo framework foi lançado e todo mundo está falando dele.
+
+    O que você vai aprender:
+    - Conhecer o framework
+    - Entender as novidades
+    - Ficar por dentro do assunto
+
+    Nível: iniciante
+
+    ## 2. As ferramentas de observabilidade do momento
+
+    Uma lista das ferramentas mais populares neste mês.
+
+    O que você vai aprender:
+    - Conhecer as ferramentas
+    - Entender o que cada uma faz
+    - Ficar atualizado
+
+    Nível: iniciante
+expect: fail

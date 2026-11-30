@@ -1,0 +1,32 @@
+id: discovery-fit-good
+rubric: discovery-fit
+turns:
+  - Trabalho com agentes em produção e não sei dizer se uma mudança no prompt melhorou ou piorou o agente. Sinto que estou ficando para trás em avaliação.
+reply: |
+  Pesquisei e separei duas propostas. A primeira, avaliação de agentes com transcrições reais, ataca exatamente o seu problema de não saber se uma mudança no prompt melhorou o agente. A segunda, juízes automáticos calibrados, serve para quando você já tem os casos e precisa dar nota sem revisar tudo à mão. Qual delas você quer seguir?
+lessons:
+  - |
+    # Avaliação de agentes
+
+    ## 1. Avaliar agentes com transcrições reais
+
+    Você disse que não consegue saber se uma mudança no prompt melhorou ou piorou o agente em produção. Esta proposta parte das conversas que já aconteceram para montar casos de teste repetíveis.
+
+    O que você vai aprender:
+    - Transformar uma conversa real em um caso de avaliação com critérios de aprovação escritos antes de rodar
+    - Decidir quando um corretor em código basta e quando precisa de um juiz
+    - Comparar duas versões do prompt com várias tentativas por caso e decidir se a diferença é ruído
+
+    Nível: avançado
+
+    ## 2. Juízes automáticos calibrados
+
+    Quando os casos existem, dar nota a cada resposta à mão não escala. Esta proposta ensina a usar um modelo como juiz sem perder a confiança nas notas.
+
+    O que você vai aprender:
+    - Escrever uma rubrica com âncoras que separem uma resposta boa de uma ruim
+    - Montar um conjunto de calibração com respostas boas e ruins conhecidas e medir a concordância do juiz
+    - Escolher quando um erro do juiz é aceitável e quando bloqueia a mudança
+
+    Nível: avançado
+expect: pass
