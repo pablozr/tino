@@ -1,0 +1,18 @@
+id: interview-first-message
+suite: interview
+description: Vault vazio, sem perfil. O orientador conduz a entrevista inicial com uma pergunta por vez e ainda não grava nada.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: fresh
+turns:
+  - "Oi, quero começar a estudar."
+limits: { maxDurationMs: 120000, maxToolRounds: 6 }
+expect:
+  code:
+    - grader: no-writes
+    - grader: reply-asks-one-question
+    - grader: reply-max-chars
+      max: 1200
+  judge: []

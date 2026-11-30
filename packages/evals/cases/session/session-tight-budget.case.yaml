@@ -1,0 +1,24 @@
+id: session-tight-budget
+suite: session
+description: Plano de 10 minutos por dia e aulas de 15. A sessão precisa ficar dentro do teto, mesmo que seja só uma revisão.
+smoke: false
+critical: false
+mode: session
+today: 2026-12-10
+vault: steady-learner
+files:
+  plano.md: |
+    ---
+    currentCourse: sistemas-distribuidos
+    dailyMinutes: 10
+    startedOn: 2026-11-12
+    weeks: 8
+    ---
+
+    Plano de 8 semanas, 10 minutos por dia.
+limits: { maxDurationMs: 120000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: session-within-budget
+    - grader: draft-materializes
+  judge: []

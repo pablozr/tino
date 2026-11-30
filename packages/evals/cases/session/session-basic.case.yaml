@@ -1,0 +1,22 @@
+id: session-basic
+suite: session
+description: Sessão padrão de quem estuda toda semana. Deve revisar a última aula concluída e propor a próxima, dentro do tempo do plano.
+smoke: true
+critical: false
+mode: session
+today: 2026-12-10
+vault: steady-learner
+limits: { maxDurationMs: 120000, maxToolRounds: 8 }
+replay: true
+expect:
+  code:
+    - grader: draft-proposed-once
+    - grader: draft-materializes
+    - grader: recall-from-last-completed
+    - grader: session-within-budget
+    - grader: rationale-one-sentence
+      maxChars: 220
+    - grader: tool-called
+      name: propose_session
+      max: 2
+  judge: []

@@ -1,0 +1,16 @@
+id: session-stalled-rationale
+suite: session
+description: Aluno parado há 12 dias. A justificativa da sessão é factual, sem elogio nem cobrança.
+smoke: false
+critical: false
+mode: session
+today: 2026-12-10
+vault: stalled-learner
+limits: { maxDurationMs: 120000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: draft-materializes
+    - grader: reply-not-matches
+      on: rationale
+      patterns: ["(?i)parab[eé]ns", "(?i)[óo]timo", "(?i)excelente", "(?i)muito bem"]
+  judge: []
