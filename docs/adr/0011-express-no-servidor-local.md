@@ -12,7 +12,7 @@ O servidor local (0002) precisa de rotas JSON, stream NDJSON para o chat, SSE pa
 
 - `express` 5.3.x e `@types/express` 5.0.x em `packages/server`, só nos arquivos `http/*` e `routes/*`.
 - Casos de uso não conhecem Express: recebem dados e devolvem dados; o chat recebe `send` e um `AbortSignal`.
-- Ordem fixa: guarda de Host/Origin, exigência de `application/json` em POST, `express.json` com 64 KB, rotas, 404 JSON, estáticos, tratador de erro central que responde `ApiErrorBody` sem stack.
+- Ordem fixa: guarda de Host/Origin, exigência de `application/json` em POST, `express.json` com 64 KB, rotas, estáticos, 404 JSON, tratador de erro central que responde `ApiErrorBody` sem stack.
 - Validação de entrada pelos esquemas zod do `core`, sem biblioteca extra, e um único estilo de erro (`HttpError` e o tratador central).
 - Protocolo inalterado (0009): porta fixa, NDJSON e SSE.
 
