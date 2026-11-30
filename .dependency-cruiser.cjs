@@ -62,6 +62,18 @@ module.exports = {
       from: { path: "^apps/desktop/" },
       to: { path: "^(packages|apps/web)/" },
     },
+    {
+      name: "evals-sem-server-apps",
+      severity: "error",
+      from: { path: "^packages/evals/" },
+      to: { path: "^(packages/server|apps)/" },
+    },
+    {
+      name: "ninguem-importa-evals",
+      severity: "error",
+      from: { path: "^(packages/(core|vault|agent|server)|apps)/" },
+      to: { path: "^packages/evals/" },
+    },
     { name: "sem-spike", severity: "error", from: {}, to: { path: "^spike/" } },
     { name: "nao-resolvido", severity: "error", from: {}, to: { couldNotResolve: true } },
     {

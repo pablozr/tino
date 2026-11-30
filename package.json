@@ -9,7 +9,12 @@
     "test": "npm run test --workspaces --if-present",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
     "build": "npm run build --workspaces --if-present",
-    "verify": "npm run typecheck && npm run check:layers && npm test && npm run build"
+    "verify": "npm run typecheck && npm run check:layers && npm test && npm run build",
+    "eval": "npm run eval -w @tino/evals --",
+    "eval:smoke": "npm run eval -- --suite smoke",
+    "eval:full": "npm run eval -- --suite full --yes",
+    "eval:calibrate": "npm run eval -- --suite judge-calibration",
+    "eval:dry": "npm run eval -- --suite full --dry-run"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

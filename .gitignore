@@ -16,3 +16,6 @@ dados/
 
 # banco do índice em desenvolvimento
 .cache/
+# execuções de avaliação do agente
+packages/evals/reports/
+.logs/
