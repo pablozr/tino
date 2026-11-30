@@ -10,9 +10,13 @@ export function createMainWindow(deps: { url: string; isQuitting: () => boolean 
     minHeight: 600,
     backgroundColor: "#08090A",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
   });
   win.removeMenu();
+
+  // A página não precisa de câmera, microfone, localização nem notificações: tudo negado.
+  win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  win.webContents.session.setPermissionCheckHandler(() => false);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isOpenableExternally(url)) void shell.openExternal(url);
