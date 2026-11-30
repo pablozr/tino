@@ -1,0 +1,105 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mapSdkMessage } from "../stream/map-sdk-message.ts";
+import { assistantText, assistantToolUse, initMessage, resultMessage } from "../testing/sdk-messages.ts";
+import { consumeTurn } from "./consume-query.ts";
+import { createRunRecorder, newCumulative } from "./run-recorder.ts";
+import { startDeadline } from "./with-deadline.ts";
+
+const recorderOpts = { kind: "chat-turn", model: "sonnet", promptVersions: { tutor: "abc" }, now: () => new Date("2026-11-30T12:00:00Z") } as const;
+
+async function* feed<T>(items: T[]) {
+  for (const item of items) yield item;
+}
+
+describe("mapSdkMessage", () => {
+  it("emite texto do assistente e ignora ferramentas e resultado", () => {
+    expect(mapSdkMessage(assistantText("Olá!"))).toEqual([{ type: "text", text: "Olá!" }]);
+    expect(mapSdkMessage(assistantText("  "))).toEqual([]);
+    expect(mapSdkMessage(assistantToolUse("read_study_state", {}))).toEqual([]);
+    expect(mapSdkMessage(resultMessage())).toEqual([]);
+  });
+});
+
+describe("createRunRecorder", () => {
+  it("monta um RunRecord válido com custo, uso, rodadas e negações", () => {
+    const recorder = createRunRecorder(recorderOpts);
+    for (const m of [initMessage("none"), assistantToolUse("read_lesson", {}), resultMessage({ cost: 0.5, usage: { inputTokens: 100, outputTokens: 20 }, denied: ["Bash"], numTurns: 2 })]) recorder.onMessage(m);
+    recorder.onToolCall({ name: "read_lesson", ok: true, errorCode: null, durationMs: 3 });
+    const record = recorder.finish({ outcome: "ok", errorKind: null });
+    expect(record).toMatchObject({
+      kind: "chat-turn",
+      apiKeySource: "none",
+      numTurns: 2,
+      toolRounds: 1,
+      deniedTools: ["Bash"],
+      costUsdEstimate: 0.5,
+      usage: { inputTokens: 100, outputTokens: 20 },
+      resultSubtype: "success",
+    });
+    expect(record.toolCalls).toHaveLength(1);
+  });
+
+  it("grava só a diferença quando a query é acumulada entre turnos", () => {
+    const cumulative = newCumulative();
+    const first = createRunRecorder({ ...recorderOpts, cumulative });
+    first.onMessage(resultMessage({ cost: 0.1, usage: { inputTokens: 100 } }));
+    const second = createRunRecorder({ ...recorderOpts, cumulative });
+    second.onMessage(resultMessage({ cost: 0.25, usage: { inputTokens: 160 } }));
+    const record = second.finish({ outcome: "ok", errorKind: null });
+    expect(record.costUsdEstimate).toBeCloseTo(0.15);
+    expect(record.usage.inputTokens).toBe(60);
+  });
+
+  it("registra erro e aborto", () => {
+    const record = createRunRecorder(recorderOpts).finish({ outcome: "error", errorKind: "timeout" });
+    expect(record).toMatchObject({ outcome: "error", errorKind: "timeout", costUsdEstimate: null });
+  });
+});
+
+describe("consumeTurn", () => {
+  it("para no result e guarda o erro do assistente", async () => {
+    const iter = feed([initMessage(), assistantText("falhou", "rate_limit"), resultMessage({ subtype: "error_during_execution" }), assistantText("próximo turno")])[Symbol.asyncIterator]();
+    const out = await consumeTurn(iter, { recorder: createRunRecorder(recorderOpts), maxToolRounds: null, onLimit: () => {} });
+    expect(out).toMatchObject({ assistantError: "rate_limit", limited: false, result: { subtype: "error_during_execution" } });
+    expect((await iter.next()).value).toMatchObject({ type: "assistant" });
+  });
+
+  it("chama onLimit uma vez quando passa do máximo de rodadas", async () => {
+    const onLimit = vi.fn();
+    const iter = feed([assistantToolUse("a", {}, "1"), assistantToolUse("a", {}, "2"), assistantToolUse("a", {}, "3"), resultMessage()])[Symbol.asyncIterator]();
+    const out = await consumeTurn(iter, { recorder: createRunRecorder(recorderOpts), maxToolRounds: 1, onLimit });
+    expect(out.limited).toBe(true);
+    expect(onLimit).toHaveBeenCalledTimes(1);
+  });
+
+  it("devolve result nulo se o fluxo acabar antes", async () => {
+    const out = await consumeTurn(feed([assistantText("x")])[Symbol.asyncIterator](), { recorder: createRunRecorder(recorderOpts), maxToolRounds: null, onLimit: () => {} });
+    expect(out.result).toBeNull();
+  });
+});
+
+describe("startDeadline", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("para por prazo e marca timedOut", () => {
+    vi.useFakeTimers();
+    const stop = vi.fn();
+    const deadline = startDeadline({ ms: 1000, signal: new AbortController().signal, stop });
+    vi.advanceTimersByTime(1000);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(deadline.timedOut()).toBe(true);
+  });
+
+  it("para por aborto sem marcar timedOut, e clear cancela o prazo", () => {
+    vi.useFakeTimers();
+    const stop = vi.fn();
+    const controller = new AbortController();
+    const deadline = startDeadline({ ms: 1000, signal: controller.signal, stop });
+    controller.abort();
+    expect(stop).toHaveBeenCalledOnce();
+    deadline.clear();
+    vi.advanceTimersByTime(5000);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(deadline.timedOut()).toBe(false);
+  });
+});
