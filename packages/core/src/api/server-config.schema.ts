@@ -11,5 +11,6 @@ export const serverConfigSchema = z.object({
   logDir: z.string().min(1),
   indexFile: z.string().min(1),
   rebuildIndex: z.boolean(),
+  devOrigins: z.boolean(),
   models: modelConfigSchema,
 });

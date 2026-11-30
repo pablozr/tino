@@ -10,7 +10,7 @@ const bodySchema = z.object({ status: z.enum(["done", "skipped"]) });
 const logs: string[] = [];
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
 
-async function boot(): Promise<number> {
+async function boot(devOrigins = false): Promise<number> {
   const router = express.Router();
   router.get("/health", (_req, res) => res.json({ ok: true }));
   router.post("/api/echo", (req, res) => res.json(parseInput(bodySchema, req.body)));
@@ -20,7 +20,7 @@ async function boot(): Promise<number> {
   router.get("/api/nope", () => {
     throw new HttpError(409, "conflict", "Já existe.");
   });
-  running = await startTestServer((port) => createApp({ port, routers: [router], webDist: null, log: (m) => logs.push(m) }));
+  running = await startTestServer((port) => createApp({ port, devOrigins, routers: [router], webDist: null, log: (m) => logs.push(m) }));
   return running.port;
 }
 
@@ -55,9 +55,18 @@ describe("createApp", () => {
     expect(good.headers.vary).toBe("origin");
   });
 
+  it("aceita a origem do Vite só com devOrigins", async () => {
+    const dev = await send(await boot(true), { path: "/health", headers: { origin: "http://localhost:5173" } });
+    expect(dev.status).toBe(200);
+    expect(dev.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+    await running?.close();
+    const prod = await send(await boot(false), { path: "/health", headers: { origin: "http://127.0.0.1:5173" } });
+    expect(prod.status).toBe(403);
+  });
+
   it("responde OPTIONS com 204", async () => {
     const port = await boot();
-    const res = await send(port, { method: "OPTIONS", path: "/api/echo", headers: { origin: "http://localhost:5173" } });
+    const res = await send(port, { method: "OPTIONS", path: "/api/echo", headers: { origin: "app://tino" } });
     expect(res.status).toBe(204);
     expect(res.headers["access-control-allow-methods"]).toBe("GET, POST");
   });

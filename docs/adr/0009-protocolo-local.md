@@ -15,7 +15,7 @@ A tela (Electron ou navegador em desenvolvimento) fala com o servidor local (000
 - O chat (`POST /api/chat`) responde NDJSON: um evento por linha, sempre terminado por `done` ou `error`. Fechar a conexão cancela o turno.
 - GETs não têm efeito colateral; preparar o dia é `POST /api/today/ensure`, chamado pelo web ao abrir e ao voltar a ficar visível, e pelo servidor ao iniciar.
 - Avisos de mudança do vault por SSE (`GET /api/events`): `hello` ao conectar, `change` com os assuntos alterados, `: ping` a cada 25 s.
-- Toda requisição passa pela guarda: `Host` precisa ser `127.0.0.1:<porta>` ou `localhost:<porta>`, e `Origin`, quando presente, precisa estar na lista (`app://tino`, o servidor de desenvolvimento do Vite e o próprio servidor). Fora disso, 403.
+- Toda requisição passa pela guarda: `Host` precisa ser `127.0.0.1:<porta>` ou `localhost:<porta>`, e `Origin`, quando presente, precisa estar na lista (`app://tino`, o próprio servidor, e as origens do Vite só com `--dev-origins`, usado por `npm run dev`/`dev:fake`). Fora disso, 403.
 - Erros têm um formato só, `{ error: { code, message, issues? } }`, sem stack. Entrada e resposta são validadas pelos esquemas zod do `core`.
 - Sem WebSocket e sem autenticação por token: o canal é local e as duas guardas acima cobrem o ataque que existe, uma página externa falando com a porta local.
 

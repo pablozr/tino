@@ -36,6 +36,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
 
   const app = createApp({
     port: config.port,
+    devOrigins: config.devOrigins,
     webDist: config.webDist,
     log,
     routers: [

@@ -14,7 +14,7 @@ function load(argv: string[], env: Record<string, string> = {}) {
 describe("loadConfig", () => {
   it("usa os padrões sem flags nem ambiente", () => {
     const config = load([]);
-    expect(config).toMatchObject({ port: 47821, tutor: "claude", parent: "none", webDist: null, rebuildIndex: false });
+    expect(config).toMatchObject({ port: 47821, tutor: "claude", parent: "none", webDist: null, rebuildIndex: false, devOrigins: false });
     expect(config.dataDir).toBe(join(homedir(), "Documents", "Tino"));
     expect(config.logDir).toBe(join(resolve("/local"), "Tino", "logs"));
     expect(config.indexFile).toContain(join("Tino", "index", "vault-"));
@@ -29,7 +29,7 @@ describe("loadConfig", () => {
   });
 
   it("resolve caminhos relativos e liga as demais flags", () => {
-    const config = load(["--web-dist", "apps/web/dist", "--index-file", ".cache/i.sqlite", "--log-dir", ".logs", "--tutor", "fake", "--parent", "stdin", "--rebuild-index"]);
+    const config = load(["--web-dist", "apps/web/dist", "--index-file", ".cache/i.sqlite", "--log-dir", ".logs", "--tutor", "fake", "--parent", "stdin", "--rebuild-index", "--dev-origins"]);
     expect(config).toMatchObject({
       webDist: resolve(cwd, "apps/web/dist"),
       indexFile: resolve(cwd, ".cache/i.sqlite"),
@@ -37,6 +37,7 @@ describe("loadConfig", () => {
       tutor: "fake",
       parent: "stdin",
       rebuildIndex: true,
+      devOrigins: true,
     });
   });
 

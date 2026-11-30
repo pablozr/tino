@@ -41,7 +41,7 @@ describe("NDJSON", () => {
       stream.send({ type: "text", text: "a" });
       stream.send({ type: "text", text: "b" });
     });
-    running = await startTestServer((port) => createApp({ port, routers: [router], webDist: null, log: () => {} }));
+    running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [router], webDist: null, log: () => {} }));
     const { req, res, chunks } = await openStream(running.port, "/api/stream");
     await waitFor(() => chunks.join("").split("\n").length >= 3);
     expect(res.headers["content-type"]).toContain("application/x-ndjson");
@@ -59,7 +59,7 @@ describe("SSE", () => {
     const hub = createSseHub({ startedAt: "t0" });
     const router = express.Router();
     router.get("/api/events", hub.handler);
-    running = await startTestServer((port) => createApp({ port, routers: [router], webDist: null, log: () => {} }));
+    running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [router], webDist: null, log: () => {} }));
     const { res, chunks } = await openStream(running.port, "/api/events");
     await waitFor(() => chunks.join("").includes("hello"));
     expect(res.headers["content-type"]).toContain("text/event-stream");
@@ -75,7 +75,7 @@ describe("SSE", () => {
     const hub = createSseHub({ startedAt: "t0", pingMs: 30 });
     const router = express.Router();
     router.get("/api/events", hub.handler);
-    running = await startTestServer((port) => createApp({ port, routers: [router], webDist: null, log: () => {} }));
+    running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [router], webDist: null, log: () => {} }));
     const { req, chunks } = await openStream(running.port, "/api/events");
     await waitFor(() => chunks.join("").includes(": ping"));
     req.destroy();

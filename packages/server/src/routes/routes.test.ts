@@ -57,6 +57,7 @@ async function boot(): Promise<number> {
   running = await startTestServer((port) =>
     createApp({
       port,
+      devOrigins: false,
       webDist: null,
       log: () => {},
       routers: [
