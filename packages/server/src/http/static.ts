@@ -1,6 +1,8 @@
 import express from "express";
 
-const CSP = "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; style-src 'self'; font-src 'self'";
+// Sem `https:` em img-src: uma imagem externa num texto escrito pelo modelo seria um canal de saída de dados.
+const CSP =
+  "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 /** Serve a interface compilada, sem arquivos ocultos. */
 export function serveWeb(dir: string): express.Router {
