@@ -31,7 +31,7 @@ const tables = (db: DatabaseSync) =>
 describe("openIndexDatabase", () => {
   it("cria o esquema, a versão e o vault_root", () => {
     const db = openDb(join(dir, "nova", "index.sqlite"));
-    expect(tables(db)).toEqual(expect.arrayContaining(["documents", "lessons", "search", "concept_edges"]));
+    expect(tables(db)).toEqual(expect.arrayContaining(["documents", "lessons", "search", "completions"]));
     expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: SCHEMA_VERSION });
     expect(db.prepare("SELECT value FROM meta WHERE key = 'vault_root'").get()).toEqual({ value: "C:/vault" });
   });
@@ -46,19 +46,19 @@ describe("openIndexDatabase", () => {
   it("mantém o banco quando versão e vault_root conferem", () => {
     const file = join(dir, "index.sqlite");
     const first = openDb(file);
-    first.prepare("INSERT INTO concepts (id) VALUES ('c1')").run();
+    first.prepare("INSERT INTO completions (course_id, lesson_id, completed_at) VALUES ('c', 'l', '2026-01-01')").run();
     first.close();
-    expect(openDb(file).prepare("SELECT id FROM concepts").all()).toHaveLength(1);
+    expect(openDb(file).prepare("SELECT course_id FROM completions").all()).toHaveLength(1);
   });
 
   it("recria quando user_version é diferente", () => {
     const file = join(dir, "index.sqlite");
     const first = openDb(file);
-    first.prepare("INSERT INTO concepts (id) VALUES ('c1')").run();
+    first.prepare("INSERT INTO completions (course_id, lesson_id, completed_at) VALUES ('c', 'l', '2026-01-01')").run();
     first.exec("PRAGMA user_version = 99");
     first.close();
     const db = openDb(file);
-    expect(db.prepare("SELECT id FROM concepts").all()).toHaveLength(0);
+    expect(db.prepare("SELECT course_id FROM completions").all()).toHaveLength(0);
     expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: SCHEMA_VERSION });
   });
 
@@ -71,10 +71,10 @@ describe("openIndexDatabase", () => {
   it("recria quando o vault_root é outro", () => {
     const file = join(dir, "index.sqlite");
     const first = openDb(file, "C:/vault-a");
-    first.prepare("INSERT INTO concepts (id) VALUES ('c1')").run();
+    first.prepare("INSERT INTO completions (course_id, lesson_id, completed_at) VALUES ('c', 'l', '2026-01-01')").run();
     first.close();
     const db = openDb(file, "C:/vault-b");
-    expect(db.prepare("SELECT id FROM concepts").all()).toHaveLength(0);
+    expect(db.prepare("SELECT course_id FROM completions").all()).toHaveLength(0);
     expect(db.prepare("SELECT value FROM meta WHERE key = 'vault_root'").get()).toEqual({ value: "C:/vault-b" });
   });
 

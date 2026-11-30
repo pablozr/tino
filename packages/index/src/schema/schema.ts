@@ -1,5 +1,5 @@
 /** Sem migrações: ao subir este número, o banco é apagado e recriado. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA_SQL = `
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -31,17 +31,6 @@ CREATE TABLE lesson_prerequisites (
   course_id TEXT NOT NULL, lesson_id TEXT NOT NULL, requires_lesson_id TEXT NOT NULL,
   PRIMARY KEY (course_id, lesson_id, requires_lesson_id),
   FOREIGN KEY (course_id, lesson_id) REFERENCES lessons(course_id, lesson_id) ON DELETE CASCADE
-);
-CREATE TABLE concepts (id TEXT PRIMARY KEY);
-CREATE TABLE lesson_concepts (
-  course_id TEXT NOT NULL, lesson_id TEXT NOT NULL, concept_id TEXT NOT NULL,
-  PRIMARY KEY (course_id, lesson_id, concept_id),
-  FOREIGN KEY (course_id, lesson_id) REFERENCES lessons(course_id, lesson_id) ON DELETE CASCADE
-);
-CREATE TABLE concept_edges (
-  from_concept TEXT NOT NULL, to_concept TEXT NOT NULL,
-  source TEXT NOT NULL CHECK (source IN ('lesson-prerequisite')),
-  PRIMARY KEY (from_concept, to_concept, source)
 );
 CREATE TABLE completions (
   course_id TEXT NOT NULL, lesson_id TEXT NOT NULL, completed_at TEXT NOT NULL,

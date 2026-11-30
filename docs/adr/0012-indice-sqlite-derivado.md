@@ -16,7 +16,7 @@ O agente precisa achar aulas sem varrer a pasta, as telas precisam de estatísti
 - Atualização: o observador do vault marca sujo; cada consulta reconcilia se sujo ou com mais de 60 s; compara hashes e aplica numa transação.
 - Sem migrações: `SCHEMA_VERSION` diferente, arquivo corrompido ou outro vault fazem o banco ser apagado e reconstruído.
 - Modo degradado: sem banco, o histórico vem direto do vault e a busca avisa o agente.
-- Agora: referências de arquivos com hash, busca de texto completo em aulas e cursos, histórico de sessões, conclusões, conceitos das aulas e arestas derivadas dos pré-requisitos.
+- Agora: referências de arquivos com hash, busca de texto completo em aulas e cursos, histórico de sessões, conclusões e pré-requisitos das aulas. O grafo de conceitos (conceitos das aulas e arestas derivadas dos pré-requisitos) volta com o item correspondente do roadmap (`docs/roadmap.md`).
 
 ## Consequências
 

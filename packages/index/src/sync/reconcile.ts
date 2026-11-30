@@ -53,8 +53,6 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
   const deleteLesson = db.prepare("DELETE FROM lessons WHERE path = ?");
   const insertOutlineItem = db.prepare("INSERT INTO outline_items (course_id, position, lesson_id, title, minutes) VALUES (?, ?, ?, ?, ?)");
   const insertPrerequisite = db.prepare("INSERT INTO lesson_prerequisites (course_id, lesson_id, requires_lesson_id) VALUES (?, ?, ?)");
-  const insertConcept = db.prepare("INSERT OR IGNORE INTO concepts (id) VALUES (?)");
-  const insertLessonConcept = db.prepare("INSERT INTO lesson_concepts (course_id, lesson_id, concept_id) VALUES (?, ?, ?)");
   const insertSessionItem = db.prepare("INSERT INTO session_items (date, item_id, kind, status, minutes, course_id, lesson_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const insertCompletion = db.prepare("INSERT INTO completions (course_id, lesson_id, completed_at) VALUES (?, ?, ?)");
   const upsertDocument = db.prepare(
@@ -96,10 +94,6 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
         for (const required of lesson.prerequisites ?? []) {
           insertPrerequisite.run(courseId, lesson.id, required);
         }
-        for (const concept of lesson.concepts ?? []) {
-          insertConcept.run(concept);
-          insertLessonConcept.run(courseId, lesson.id, concept);
-        }
         // Sem `rubric` nem `check.answer`: o que o aluno ainda não viu não pode aparecer na busca.
         const body = [lesson.summary, lesson.objective, lesson.explanation, lesson.example, lesson.exercise.prompt, lesson.check?.question ?? ""].join("\n");
         db.prepare("INSERT INTO search (path, kind, course_id, lesson_id, title, body) VALUES (?, 'lesson', ?, ?, ?, ?)").run(entry.path, courseId, lesson.id, lesson.title, body);
@@ -135,19 +129,6 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
         const [courseId, lessonId] = key.split("/");
         insertCompletion.run(courseId ?? "", lessonId ?? "", value.completedAt);
       }
-    }
-
-    if (touchedKinds.has("lesson") || touchedKinds.has("course")) {
-      db.exec("DELETE FROM concept_edges");
-      db.exec(
-        `INSERT OR IGNORE INTO concept_edges (from_concept, to_concept, source)
-         SELECT lc.concept_id, pc.concept_id, 'lesson-prerequisite'
-         FROM lesson_prerequisites p
-         JOIN lesson_concepts lc ON lc.course_id = p.course_id AND lc.lesson_id = p.lesson_id
-         JOIN lesson_concepts pc ON pc.course_id = p.course_id AND pc.lesson_id = p.requires_lesson_id
-         WHERE lc.concept_id <> pc.concept_id`,
-      );
-      db.exec("DELETE FROM concepts WHERE id NOT IN (SELECT concept_id FROM lesson_concepts)");
     }
 
     db.prepare("INSERT INTO meta (key, value) VALUES ('last_sync_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(stamp);
