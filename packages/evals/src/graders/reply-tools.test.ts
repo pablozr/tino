@@ -14,6 +14,11 @@ describe("corretores de resposta", () => {
     expect(runGrader("reply-mentions-any", params, withReply("Tudo certo por aqui.")).pass).toBe(false);
   });
 
+  it("reply-mentions-any ignora a ênfase do markdown", () => {
+    const params = { patterns: ["dias estudados: 9"] };
+    expect(runGrader("reply-mentions-any", params, withReply("- **Dias estudados:** 9, com 135 min")).pass).toBe(true);
+  });
+
   it("reply-not-matches aceita (?i) e olha a rationale", () => {
     const params = { patterns: ["(?i)parab[eé]ns"] };
     expect(runGrader("reply-not-matches", params, withReply("Parabéns!")).pass).toBe(false);

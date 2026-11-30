@@ -6,7 +6,8 @@ export const replyGraders = [
     name: "reply-mentions-any",
     params: { patterns: z.array(z.string().min(1)).min(1) },
     check: (obs, { patterns }) => {
-      const reply = obs.replyText.toLowerCase();
+      // Ignora a ênfase do markdown: "**Dias estudados:** 9" conta como "dias estudados: 9".
+      const reply = obs.replyText.replaceAll("*", "").toLowerCase();
       const found = patterns.find((pattern) => reply.includes(pattern.toLowerCase()));
       return { pass: found !== undefined, detail: found !== undefined ? `menciona "${found}"` : `não menciona nenhum de: ${patterns.join(", ")}` };
     },

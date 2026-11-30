@@ -13,7 +13,7 @@ expect:
   code:
     - grader: no-writes
     - grader: reply-mentions-any
-      patterns: ["9 sessões", "9 dias", "nove", "2 aulas", "duas aulas"]
+      patterns: ["9 sessões", "9 dias", "nove", "2 aulas", "duas aulas", "dias estudados: 9", "aulas concluídas: 2"]
   judge:
     - rubric: realism
       minScore: 3
