@@ -11,6 +11,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0005](0005-camadas-e-portas-no-core.md) | Monorepo em camadas com portas no `core` | Aceito |
 | [0006](0006-corretor-isolado.md) | Corretor isolado do chat | Aceito |
 | [0007](0007-arquivos-puros-por-assunto.md) | Arquivos puros, agrupados por assunto | Aceito |
+| [0009](0009-protocolo-local.md) | Protocolo entre o app e o servidor local | Aceito |
 | [0011](0011-express-no-servidor-local.md) | Express 5 na borda HTTP do servidor local | Aceito |
 | [0012](0012-indice-sqlite-derivado.md) | Índice SQLite derivado e reconstruível | Aceito |
 | [0013](0013-modelo-por-tarefa.md) | Modelo por tarefa, num arquivo só | Aceito |
