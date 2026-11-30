@@ -48,6 +48,40 @@ export const checkSchema = z.object({
   answer: z.string().min(1),
 });
 
+export const cardSchema = z
+  .object({
+    id: z
+      .string()
+      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "id do cartão deve usar letras minúsculas, números e hífens")
+      .max(32)
+      .refine((id) => id !== "check", 'o id "check" é reservado ao cartão derivado do check'),
+    kind: z.enum(["selecao", "texto"]),
+    prompt: z.string().min(1),
+    options: z.array(z.string().min(1)).min(2).max(6).optional(),
+    rubric: rubricSchema,
+  })
+  .superRefine((card, ctx) => {
+    if (card.kind === "texto") {
+      if (card.options) ctx.addIssue({ code: "custom", path: ["options"], message: "cartões de texto não aceitam options" });
+      if (card.rubric.expectedOption !== undefined) {
+        ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: "cartões de texto não aceitam expectedOption" });
+      }
+      return;
+    }
+    const expected = card.rubric.expectedOption;
+    if (!card.options) {
+      ctx.addIssue({ code: "custom", path: ["options"], message: "cartões de seleção exigem options" });
+    } else if (expected === undefined || expected > card.options.length) {
+      ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: `expectedOption deve estar entre 1 e ${card.options.length}` });
+    }
+  });
+
+export const cardsSchema = z
+  .array(cardSchema)
+  .min(3)
+  .max(5)
+  .refine((cards) => new Set(cards.map((c) => c.id)).size === cards.length, "ids de cartão repetidos");
+
 export const lessonFrontmatterSchema = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
@@ -62,6 +96,7 @@ export const lessonFrontmatterSchema = z.object({
     .optional(),
   exercise: exerciseSchema,
   check: checkSchema.optional(),
+  cards: cardsSchema.optional(),
 });
 
 export const lessonSchema = lessonFrontmatterSchema.extend({
@@ -70,7 +105,7 @@ export const lessonSchema = lessonFrontmatterSchema.extend({
   example: z.string().min(1),
 });
 
-export const publicLessonSchema = lessonSchema.omit({ exercise: true }).extend({ exercise: publicExerciseSchema });
+export const publicLessonSchema = lessonSchema.omit({ exercise: true, cards: true }).extend({ exercise: publicExerciseSchema });
 
 export const lessonRefSchema = z.object({ courseId: courseIdSchema, lessonId: lessonIdSchema });
 

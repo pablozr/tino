@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { formatLessonMarkdown, parseLessonMarkdown } from "./lesson.format.ts";
-import { sampleLesson } from "./lesson.test-data.ts";
+import { sampleCards, sampleLesson } from "./lesson.test-data.ts";
 
 describe("formato da aula", () => {
   it("faz ida e volta sem perder nada", () => {
     const lesson = sampleLesson();
     const parsed = parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson));
     expect(parsed).toEqual({ ok: true, value: lesson });
+  });
+
+  it("faz ida e volta com cartões", () => {
+    const lesson = sampleLesson({ cards: sampleCards() });
+    expect(parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson))).toEqual({ ok: true, value: lesson });
   });
 
   it("faz ida e volta sem check nem prerequisites", () => {

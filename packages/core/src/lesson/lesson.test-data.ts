@@ -1,4 +1,18 @@
-import type { Lesson } from "./lesson.types.ts";
+import type { Card, Lesson } from "./lesson.types.ts";
+
+export function sampleCards(): Card[] {
+  return [
+    {
+      id: "entrega",
+      kind: "selecao",
+      prompt: "Qual garantia a fila oferece?",
+      options: ["Exatamente uma entrega", "Pelo menos uma entrega", "No máximo uma entrega"],
+      rubric: { expectedOption: 2, criteria: ["Escolhe pelo menos uma entrega"] },
+    },
+    { id: "chave", kind: "texto", prompt: "Cartão de texto: para que serve a chave de idempotência?", rubric: { criteria: ["Evita efeito duplicado"] } },
+    { id: "estado", kind: "texto", prompt: "O que muda no estado ao reprocessar?", rubric: { criteria: ["Nada muda"] } },
+  ];
+}
 
 export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
   return {
