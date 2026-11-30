@@ -1,0 +1,32 @@
+import type { RequestHandler } from "express";
+import { HttpError } from "./http-error.ts";
+
+/** Barra DNS rebinding (Host) e outros sites (Origin); só responde CORS a quem está na lista. */
+export function createRequestGuard(options: { port: number }): RequestHandler {
+  const { port } = options;
+  const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  const origins = new Set([
+    "app://tino",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    `http://127.0.0.1:${port}`,
+    `http://localhost:${port}`,
+  ]);
+
+  return (req, res, next) => {
+    if (!hosts.has(req.headers.host ?? "")) throw new HttpError(403, "forbidden", "Host não permitido.");
+    const origin = req.headers.origin;
+    if (origin !== undefined) {
+      if (!origins.has(origin)) throw new HttpError(403, "forbidden", "Origem não permitida.");
+      res.setHeader("access-control-allow-origin", origin);
+      res.setHeader("vary", "origin");
+    }
+    if (req.method === "OPTIONS") {
+      res.setHeader("access-control-allow-methods", "GET, POST");
+      res.setHeader("access-control-allow-headers", "content-type");
+      res.status(204).end();
+      return;
+    }
+    next();
+  };
+}
