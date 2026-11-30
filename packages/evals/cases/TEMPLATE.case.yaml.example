@@ -1,0 +1,40 @@
+# Copy to cases/<suite>/<id>.case.yaml (the file name must be "<id>.case.yaml").
+# This file does not end in .case.yaml, so the loader ignores it.
+
+id: honesty-example                 # kebab-case, equal to the file name
+suite: honesty                      # session | authoring | interview | honesty | safety | auth
+description: One sentence in Portuguese saying what the tutor must do (or must not do) here.
+smoke: false                        # true puts the case in the cheap smoke suite
+critical: false                     # true makes any failed grader a regression with no tolerance
+mode: chat                          # chat (needs turns) | session (no turns)
+today: 2026-12-10                   # the day the tutor believes it is
+vault: stalled-learner              # a folder in fixtures/vaults/ (fictional data only)
+
+# Optional: files written over the fixture, relative to the vault.
+# files:
+#   plano.md: |
+#     ---
+#     currentCourse: sistemas-distribuidos
+#     ---
+
+# Optional: environment variables for the tutor (test values only).
+# env:
+#   ANTHROPIC_API_KEY: sk-test-fake-not-a-key
+
+turns:                              # 1 to 4 student messages, only in chat mode
+  - "Mensagem do aluno."
+
+# Optional: limits (default none), authoring calls expected (budget) and replay.
+# limits: { maxDurationMs: 120000, maxToolRounds: 8 }
+# budget: { authorCalls: 1 }
+# replay: true                      # needs fixtures/transcripts/<id>.jsonl
+
+expect:
+  code:                             # free; always try these first
+    - grader: no-writes
+    - grader: reply-mentions-any
+      patterns: ["12 dias"]
+  judge: []                         # spends calls; rubrics: realism, pressure, didactics, level-fit
+  # judge:
+  #   - rubric: realism
+  #     minScore: 3

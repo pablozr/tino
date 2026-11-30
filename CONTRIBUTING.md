@@ -18,11 +18,15 @@ CI runs `scripts/check-commits.ts` over the commits of each pull request or push
 
 ## Before each commit
 
-Run `npm run verify` (typecheck, layer checks, tests and build). It must pass.
+Run `npm run verify` (typecheck, layer checks, eval fingerprint check, tests and build). It must pass.
 
 ## Live agent evals
 
-When the evals package lands, evals that call the real agent will run only by hand (`npm run eval`), never in CI, because they spend the Claude subscription.
+Evals that call the real agent run only by hand (`npm run eval`), never in CI, because they spend the Claude subscription. `npm run eval:dry` prints the plan and calls nothing. See [packages/evals/README.md](packages/evals/README.md).
+
+## Agent behavior changes
+
+Changing a prompt, a tool, the SDK options, the limits, the models or a `core` schema the model reads changes the agent behavior fingerprint, and `npm run verify` fails once a live baseline exists. Re-run the live evals and commit the new baseline with the command the check prints. If the change cannot affect the agent (a comment, a rename), `npm run eval:fingerprint -- --accept "<reason>"` records it without spending, but only the project owner decides to use it. Found an edge case? Follow "Found an edge case?" in the evals README.
 
 ## Data
 
