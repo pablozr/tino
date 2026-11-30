@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { postJson } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
@@ -13,6 +15,15 @@ export function App() {
   const route = useRoute();
   const { connected } = useServerEvents();
   const overview = useOverview().data;
+
+  useEffect(() => {
+    const ensure = () => {
+      if (document.visibilityState === "visible") postJson("/api/today/ensure", {}).catch(() => {});
+    };
+    ensure();
+    document.addEventListener("visibilitychange", ensure);
+    return () => document.removeEventListener("visibilitychange", ensure);
+  }, []);
 
   return (
     <div className={styles.app}>
