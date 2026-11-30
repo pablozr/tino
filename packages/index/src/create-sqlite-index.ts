@@ -2,7 +2,6 @@ import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { summarizeSession } from "@tino/core";
 import type { IndexPort, IndexSource, IndexStatus, IndexSyncReport, SessionDaySummary } from "@tino/core";
-import { readConceptGraph } from "./graph/concept-graph.ts";
 import { readHistory } from "./history/history.ts";
 import { deleteIndexFiles, openIndexDatabase } from "./schema/open-database.ts";
 import { searchDocuments } from "./search/search.ts";
@@ -127,12 +126,6 @@ export function createSqliteIndex(options: {
       await ensureFresh();
       if (db === null || degradedReason !== null) throw new Error(`index degraded: ${degradedReason}`);
       return searchDocuments(db, input);
-    },
-
-    async conceptGraph({ courseId }) {
-      await ensureFresh();
-      if (db === null || degradedReason !== null) throw new Error(`index degraded: ${degradedReason}`);
-      return readConceptGraph(db, courseId);
     },
 
     status(): IndexStatus {

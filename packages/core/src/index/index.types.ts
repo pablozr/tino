@@ -1,6 +1,5 @@
 import type { z } from "zod";
 import type { VaultPort } from "../ports/vault.port.ts";
-import type { LessonRef } from "../lesson/lesson.types.ts";
 import type { indexStatusSchema, searchQuerySchema } from "./index.schema.ts";
 
 export type SearchQuery = z.input<typeof searchQuerySchema>;
@@ -24,12 +23,6 @@ export type IndexSyncReport = {
 };
 
 export type IndexStatus = z.infer<typeof indexStatusSchema>;
-
-/** Em cada aresta, `from` exige `to`. */
-export type ConceptGraph = {
-  concepts: { id: string; lessons: LessonRef[] }[];
-  edges: { from: string; to: string; source: "lesson-prerequisite" }[];
-};
 
 /** O que o índice precisa do vault: o manifesto com hashes e os leitores de cada tipo de documento. */
 export type IndexSource = Pick<VaultPort, "manifest" | "readCourse" | "readLesson" | "listSessions" | "readToday" | "readProgress">;

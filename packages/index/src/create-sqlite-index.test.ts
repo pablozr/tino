@@ -126,11 +126,6 @@ describe("createSqliteIndex", () => {
     await expect(index.search({ text: "   " })).rejects.toThrow();
   });
 
-  it("devolve o grafo de conceitos", async () => {
-    create();
-    expect((await index.conceptGraph({ courseId: "sistemas" })).concepts).toEqual([{ id: "filas", lessons: [{ courseId: "sistemas", lessonId: "03-filas" }] }]);
-  });
-
   it("fica degradado com o arquivo impossível, e o histórico ainda responde", async () => {
     vault.putToday(sampleSession("2026-11-30"));
     create({ file: dir });
@@ -141,7 +136,6 @@ describe("createSqliteIndex", () => {
     expect(sessions.map((s) => s.date)).toEqual(["2026-11-30"]);
     expect((await index.history({ since: null })).sessions.map((s) => s.date)).toEqual(["2026-11-29", "2026-11-30"]);
     await expect(index.search({ text: "filas" })).rejects.toThrow("index degraded");
-    await expect(index.conceptGraph({})).rejects.toThrow("index degraded");
   });
 
   it("fica degradado quando a reconciliação lança erro", async () => {

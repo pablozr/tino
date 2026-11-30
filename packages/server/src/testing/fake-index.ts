@@ -11,7 +11,6 @@ export function createFakeIndex(sessions: SessionDaySummary[] = []): IndexPort {
     markDirty: () => {},
     history: async () => ({ sessions }),
     search: unused,
-    conceptGraph: unused,
     status: () => ({ state: "ready", documents: 0, lastSyncAt: null, error: null }),
     close: () => {},
   };

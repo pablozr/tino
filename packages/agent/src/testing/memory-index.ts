@@ -12,7 +12,6 @@ export function createMemoryIndex(opts: { hits?: SearchHit[]; history?: StudyHis
       if (opts.degraded) throw new Error("índice degradado");
       return opts.hits ?? [];
     },
-    conceptGraph: async () => ({ concepts: [], edges: [] }),
     status: () => ({ state: opts.degraded ? "degraded" : "ready", documents: 0, lastSyncAt: null, error: null }),
     close: () => {},
   };
