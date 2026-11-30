@@ -27,7 +27,8 @@ describe("createClaudeTutor", () => {
     for await (const event of tutor.chat({ message: "crie a aula de cache", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) events.push(event);
     expect(events.map((e) => e.type)).toEqual(["status", "action", "text"]);
     expect(memory.writes).toEqual(["cursos/backend/02-cache.md"]);
-    expect(fake.calls.map((c) => c.options.model)).toEqual(["sonnet", "opus"]);
+    expect(fake.calls.map((c) => c.options.model)).toEqual(["claude-sonnet-5-5", "opus"]);
+    expect(fake.calls.map((c) => c.options.effort)).toEqual(["medium", undefined]);
     const chat = runs.find((r) => r.kind === "chat-turn");
     const author = runs.find((r) => r.kind === "author");
     expect(author?.parentRunId).toBe(chat?.runId);

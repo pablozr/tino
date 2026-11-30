@@ -1,13 +1,17 @@
+import type { EffortLevel } from "@anthropic-ai/claude-agent-sdk";
 import { issueFromZod, modelConfigSchema } from "@tino/core";
 import type { ModelConfig, ModelName, ModelRole, Result } from "@tino/core";
 
 export const DEFAULT_MODELS = {
   session: "haiku",
-  chat: "sonnet",
+  chat: "claude-sonnet-5-5",
   author: "opus",
   grader: "sonnet",
   judge: "opus",
 } satisfies ModelConfig;
+
+/** Esforço da conversa ao vivo (chat e entrevista inicial). */
+export const CHAT_EFFORT = "medium" satisfies EffortLevel;
 
 const MODEL_ENV = {
   session: "TINO_MODEL_SESSION",

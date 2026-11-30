@@ -18,7 +18,7 @@ describe("loadConfig", () => {
     expect(config.dataDir).toBe(join(homedir(), "Documents", "Tino"));
     expect(config.logDir).toBe(join(resolve("/local"), "Tino", "logs"));
     expect(config.indexFile).toContain(join("Tino", "index", "vault-"));
-    expect(config.models.chat).toBe("sonnet");
+    expect(config.models.chat).toBe("claude-sonnet-5-5");
   });
 
   it("o ambiente vale sobre o padrão e a flag vale sobre o ambiente", () => {

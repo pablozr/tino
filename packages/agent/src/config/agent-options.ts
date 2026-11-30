@@ -1,4 +1,4 @@
-import type { McpServerConfig, Options } from "@anthropic-ai/claude-agent-sdk";
+import type { EffortLevel, McpServerConfig, Options } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelName } from "@tino/core";
 import { modelOption } from "./models.config.ts";
 
@@ -16,6 +16,7 @@ export function buildToolOptions(input: {
   toolNames: string[];
   maxTurns: number;
   maxBudgetUsd?: number;
+  effort?: EffortLevel;
 }): Options {
   return {
     ...ISOLATED,
@@ -27,6 +28,7 @@ export function buildToolOptions(input: {
     allowedTools: input.toolNames.map((name) => `mcp__${TOOL_SERVER_NAME}__${name}`),
     maxTurns: input.maxTurns,
     ...(input.maxBudgetUsd !== undefined ? { maxBudgetUsd: input.maxBudgetUsd } : {}),
+    ...(input.effort !== undefined ? { effort: input.effort } : {}),
   };
 }
 
