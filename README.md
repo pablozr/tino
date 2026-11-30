@@ -117,6 +117,7 @@ The architecture decision records are written in Portuguese.
 | [0011](docs/adr/0011-express-no-servidor-local.md) | Express 5 at the HTTP edge of the local server |
 | [0012](docs/adr/0012-indice-sqlite-derivado.md) | A derived, rebuildable SQLite index |
 | [0013](docs/adr/0013-modelo-por-tarefa.md) | One model per task, configured in a single file |
+| [0014](docs/adr/0014-chat-em-sonnet-5-5-medium.md) | The chat runs on Sonnet 5.5 with medium effort |
 
 The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-29-orientador-de-estudos-design.md).
 

@@ -15,6 +15,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0010](0010-avaliacao-do-orientador.md) | Avaliação do orientador: corretores, juiz, replay e impressão digital | Aceito |
 | [0011](0011-express-no-servidor-local.md) | Express 5 na borda HTTP do servidor local | Aceito |
 | [0012](0012-indice-sqlite-derivado.md) | Índice SQLite derivado e reconstruível | Aceito |
-| [0013](0013-modelo-por-tarefa.md) | Modelo por tarefa, num arquivo só | Aceito |
+| [0013](0013-modelo-por-tarefa.md) | Modelo por tarefa, num arquivo só | Aceito (o modelo do chat foi alterado pelo [0014](0014-chat-em-sonnet-5-5-medium.md)) |
+| [0014](0014-chat-em-sonnet-5-5-medium.md) | Chat em Sonnet 5.5 com esforço medium | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).

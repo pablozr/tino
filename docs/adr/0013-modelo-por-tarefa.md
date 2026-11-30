@@ -1,6 +1,6 @@
 # 0013 — Modelo por tarefa, num arquivo só
 
-- **Status:** Aceito
+- **Status:** Aceito (o modelo do chat foi alterado pelo [0014](0014-chat-em-sonnet-5-5-medium.md))
 - **Data:** 2026-11-30
 - **Decidido por:** Pablo definiu a hipótese inicial; os evals confirmam ou derrubam
 
