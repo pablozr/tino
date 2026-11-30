@@ -1,10 +1,15 @@
 {
   "name": "@tino/desktop",
+  "version": "0.1.0",
+  "description": "Tino, orientador de estudos local",
+  "author": "Pablo",
   "private": true,
   "productName": "Tino",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:server": "vite build --config vite.server.config.mts",
+    "dist": "npm run build -w @tino/web && npm run build && npm run build:server && electron-builder --win --config electron-builder.yml",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
@@ -12,6 +17,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "electron": "45.5.0"
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0"
   }
 }

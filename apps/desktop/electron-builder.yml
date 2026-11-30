@@ -1,0 +1,28 @@
+appId: dev.tino.app
+productName: Tino
+asar: true
+# Usa o Electron já instalado no workspace em vez de baixar outro.
+electronDist: ../../node_modules/electron/dist
+directories:
+  output: out/installer
+files:
+  - dist/**
+  - assets/**
+  - package.json
+# Fora do asar: o utilityProcess precisa de arquivo real e o claude.exe não roda de dentro de um asar.
+extraResources:
+  - from: out/server
+    to: server
+  - from: ../web/dist
+    to: web
+  - from: ../../node_modules/@anthropic-ai/claude-agent-sdk-win32-x64
+    to: server/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64
+win:
+  target:
+    - target: nsis
+      arch: x64
+  # Sem certificado: o instalador não é assinado (ver ADR 0015). Também evita baixar as ferramentas de assinatura.
+  signAndEditExecutable: false
+nsis:
+  oneClick: true
+  perMachine: false
