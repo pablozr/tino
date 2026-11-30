@@ -31,7 +31,7 @@ export function TodayScreen() {
   function open(item: SessionItem) {
     if (item.kind === "lesson") {
       location.hash = routeHref({ screen: "lesson", ...item.lessonRef, from: "today" });
-    } else {
+    } else if (item.kind === "recall") {
       setRecallId(item.id);
     }
   }

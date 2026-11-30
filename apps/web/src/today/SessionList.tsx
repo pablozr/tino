@@ -32,7 +32,7 @@ export function SessionList({
           <Icon name={item.status === "done" ? "check" : item.id === currentId ? "circleProgress" : "circle"} />
           <span className={styles.title}>{item.title}</span>
           <span className={styles.subtitle}>{item.subtitle}</span>
-          <Icon name={item.kind === "recall" ? "recall" : "book"} className={styles.kind} />
+          <Icon name={item.kind === "lesson" ? "book" : "recall"} className={styles.kind} />
           <span className={styles.minutes}>{formatMinutes(item.minutes)}</span>
         </ListRow>
       ))}

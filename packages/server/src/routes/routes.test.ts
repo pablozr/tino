@@ -41,10 +41,7 @@ const now = () => new Date(2026, 10, 30, 12, 0, 0);
 const json = { "content-type": "application/json" };
 const draft: SessionDraft = {
   rationale: "Revisar e avançar.",
-  items: [
-    { kind: "recall", lessonRef: { courseId: "exemplo", lessonId: "01-primeira" }, question: "O que é Primeira?", answer: "É Primeira." },
-    { kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } },
-  ],
+  items: [{ kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }],
 };
 const models = { session: "haiku", chat: "sonnet", research: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
 
@@ -108,7 +105,7 @@ describe("rotas", () => {
     expect(ensure).toHaveBeenCalledTimes(1);
     const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
     expect(body.session).toMatchObject({ source: "agent", generation: { state: "done" } });
-    expect(body.session?.items.map((i) => i.id)).toEqual(["recall-1", "lesson-1"]);
+    expect(body.session?.items.map((i) => i.id)).toEqual(["review-exemplo-01-primeira", "lesson-1"]);
   });
 
   it("POST /api/today/items/:id/status valida o corpo e grava", async () => {

@@ -1,8 +1,10 @@
-import { buildFallbackSession, canReplaceSession, materializeDraft, pickNextLesson, pickRecallSource, toLocalDate } from "@tino/core";
-import type { TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
+import { buildFallbackSession, canReplaceSession, dueCards, lessonCards, materializeDraft, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
+import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
 
 const STALE_RUNNING_MS = 5 * 60 * 1000;
 const DEFAULT_DAILY_MINUTES = 25;
+const MAX_REVIEW_CARDS = 10;
+const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
 
 const NOTICES: Record<TutorErrorKind, string> = {
   limit: "O orientador não respondeu (limite do plano). Sessão montada pelo app.",
@@ -26,12 +28,49 @@ export function createEnsureToday(deps: { vault: VaultPort; tutor: TutorPort; no
     };
   }
 
+  /** Um item por aula com cartões vencidos; aulas concluídas antes dos cartões entram pelo cartão derivado do check. */
+  async function buildReviews(): Promise<ReviewItem[]> {
+    const at = now();
+    const progress = await vault.readProgress();
+    let state = await vault.readReviewState();
+    const seededBefore = Object.keys(state.cards).length;
+    for (const key of Object.keys(progress.lessons)) {
+      if (Object.keys(state.cards).some((cardKey) => cardKey.startsWith(`${key}#`))) continue;
+      const [courseId = "", lessonId = ""] = key.split("/");
+      const lesson = await vault.readLesson({ courseId, lessonId });
+      if (lesson.ok) state = seedCards(state, lesson.value, courseId, null, at);
+    }
+    if (Object.keys(state.cards).length !== seededBefore) await vault.writeReviewState(state);
+
+    const byLesson = new Map<string, string[]>();
+    for (const key of dueCards(state, at, MAX_REVIEW_CARDS)) {
+      const [lessonKey = "", cardId = ""] = key.split("#");
+      byLesson.set(lessonKey, [...(byLesson.get(lessonKey) ?? []), cardId]);
+    }
+
+    const reviews: ReviewItem[] = [];
+    for (const [lessonKey, cardIds] of byLesson) {
+      const [courseId = "", lessonId = ""] = lessonKey.split("/");
+      const lesson = await vault.readLesson({ courseId, lessonId });
+      if (!lesson.ok) continue;
+      const cards = lessonCards(lesson.value).filter((card) => cardIds.includes(card.id));
+      if (cards.length === 0) continue;
+      reviews.push({
+        id: `review-${courseId}-${lessonId}`,
+        kind: "review",
+        title: `Revisão: ${lesson.value.title}`,
+        minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0),
+        status: "pending",
+        lessonRef: { courseId, lessonId },
+        cards: cards.map((card) => ({ id: card.id, kind: card.kind, prompt: card.prompt, ...(card.options ? { options: card.options } : {}), status: "pending" as const })),
+      });
+    }
+    return reviews;
+  }
+
   async function buildFallback(date: string): Promise<TodaySession> {
-    const [{ courses }, progress, plan] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readPlan()]);
-    const recallRef = pickRecallSource(progress);
-    const recallLesson = recallRef ? await vault.readLesson(recallRef) : null;
-    const recall = recallRef && recallLesson?.ok && recallLesson.value.check ? { ref: recallRef, title: recallLesson.value.title, check: recallLesson.value.check } : null;
-    return buildFallbackSession({ date, nextLesson: pickNextLesson(courses, progress, plan?.currentCourse), recall, reason: null });
+    const [{ courses }, progress, plan, reviews] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readPlan(), buildReviews()]);
+    return buildFallbackSession({ date, nextLesson: pickNextLesson(courses, progress, plan?.currentCourse), reviews, reason: null });
   }
 
   async function generate(session: TodaySession, date: string): Promise<void> {
@@ -52,8 +91,8 @@ export function createEnsureToday(deps: { vault: VaultPort; tutor: TutorPort; no
     }
 
     const { courses } = await vault.listCourses();
-    const draft = materializeDraft(result.value, courses, date, dailyMinutes);
     const current = (await vault.readToday()) ?? running;
+    const draft = materializeDraft(result.value, courses, date, dailyMinutes, current.items.filter((item) => item.kind === "review"));
     if (!draft.ok) {
       log(`rascunho da sessão inválido: ${draft.error.message}`);
       await vault.writeToday(failed(current, "invalid"));

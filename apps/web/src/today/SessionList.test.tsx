@@ -5,7 +5,16 @@ import { SessionList } from "./SessionList.tsx";
 
 const ref = { courseId: "sd", lessonId: "02-filas" };
 const items: SessionItem[] = [
-  { id: "a", kind: "recall", title: "Revisão", subtitle: "4 cartões vencem hoje", minutes: 5, status: "done", lessonRef: ref, question: "q", answer: "r" },
+  {
+    id: "a",
+    kind: "review",
+    title: "Revisão",
+    subtitle: "4 cartões vencem hoje",
+    minutes: 5,
+    status: "done",
+    lessonRef: ref,
+    cards: [{ id: "check", kind: "texto", prompt: "q", status: "pending" }],
+  },
   { id: "b", kind: "lesson", title: "Filas e idempotência", subtitle: "Aula 03", minutes: 15, status: "pending", lessonRef: ref },
   { id: "c", kind: "lesson", title: "Decidir", minutes: 5, status: "pending", lessonRef: ref },
 ];

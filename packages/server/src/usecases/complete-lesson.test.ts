@@ -18,7 +18,7 @@ describe("completeLesson", () => {
     expect((await vault.readProgress()).lessons["exemplo/02-segunda"]).toBeDefined();
     const items = (await vault.readToday())!.items;
     expect(items.find((i) => i.kind === "lesson")?.status).toBe("done");
-    expect(items.find((i) => i.kind === "recall")?.status).toBe("pending");
+    expect(items.find((i) => i.kind === "review")?.status).toBe("pending");
   });
 
   it("é idempotente e funciona sem sessão do dia", async () => {

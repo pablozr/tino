@@ -1,5 +1,6 @@
-import { rm } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { markLessonDone } from "@tino/core";
 import type { SessionDraft } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
@@ -12,11 +13,10 @@ afterEach(() => vaults.cleanup());
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
 const goodDraft: SessionDraft = {
   rationale: "Revisar e avançar.",
-  items: [
-    { kind: "recall", lessonRef: { courseId: "exemplo", lessonId: "01-primeira" }, question: "O que é Primeira?", answer: "É Primeira." },
-    { kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } },
-  ],
+  items: [{ kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }],
 };
+
+const fiveCards = Array.from({ length: 5 }, (_, n) => `  - id: c${n + 1}\n    kind: texto\n    prompt: Pergunta ${n + 1}?\n    rubric:\n      criteria:\n        - Responde`).join("\n");
 
 describe("createEnsureToday", () => {
   it("sem perfil grava a sessão de reserva como skipped e não chama o orientador", async () => {
@@ -28,7 +28,7 @@ describe("createEnsureToday", () => {
     const session = await vault.readToday();
     expect(session?.source).toBe("fallback");
     expect(session?.generation.state).toBe("skipped");
-    expect(session?.items.map((i) => i.id)).toEqual(["recall-1", "lesson-1"]);
+    expect(session?.items.map((i) => i.id)).toEqual(["review-exemplo-01-primeira", "lesson-1"]);
     expect(tutor.sessionCalls).toBe(0);
   });
 
@@ -131,5 +131,56 @@ describe("createEnsureToday", () => {
 
     expect((await vault.readToday())?.date).toBe("2026-11-30");
     expect((await vault.listSessions("2026-11-29")).map((s) => s.date)).toContain("2026-11-29");
+  });
+
+  it("semeia os cartões das aulas concluídas e monta um item de revisão por aula", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {} }).ensure();
+
+    expect(Object.keys((await vault.readReviewState()).cards)).toEqual(["exemplo/01-primeira#check"]);
+    const [review] = (await vault.readToday())!.items;
+    expect(review).toMatchObject({
+      id: "review-exemplo-01-primeira",
+      kind: "review",
+      title: "Revisão: Primeira",
+      minutes: 2,
+      status: "pending",
+      cards: [{ id: "check", kind: "texto", prompt: "O que é Primeira?", status: "pending" }],
+    });
+  });
+
+  it("limita a revisão a 10 cartões por dia", async () => {
+    const { vault, root } = await vaults.make();
+    const first = await readFile(join(root, "cursos", "exemplo", "01-primeira.md"), "utf-8");
+    const withCards = first.replace("check:", `cards:\n${fiveCards}\ncheck:`);
+    for (const id of ["01-primeira", "02-segunda", "03-terceira"]) await writeFile(join(root, "cursos", "exemplo", `${id}.md`), withCards);
+    let progress = await vault.readProgress();
+    for (const lessonId of ["02-segunda", "03-terceira"]) progress = markLessonDone(progress, { courseId: "exemplo", lessonId }, "2026-11-03T20:00:00.000Z");
+    await vault.writeProgress(progress);
+
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {} }).ensure();
+
+    expect(Object.keys((await vault.readReviewState()).cards)).toHaveLength(15);
+    const reviews = (await vault.readToday())!.items.filter((i) => i.kind === "review");
+    expect(reviews.reduce((sum, i) => sum + (i.kind === "review" ? i.cards.length : 0), 0)).toBe(10);
+    expect(reviews.every((i) => i.minutes === (i.kind === "review" ? i.cards.length * 2 : 0))).toBe(true);
+  });
+
+  it("aula concluída sem check e sem cartões fica fora da revisão", async () => {
+    const { vault, root } = await vaults.make();
+    const first = await readFile(join(root, "cursos", "exemplo", "01-primeira.md"), "utf-8");
+    await writeFile(join(root, "cursos", "exemplo", "01-primeira.md"), first.replace(/check:\n {2}question:.*\n {2}answer:.*\n/, ""));
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {} }).ensure();
+
+    expect((await vault.readReviewState()).cards).toEqual({});
+    expect((await vault.readToday())!.items.map((i) => i.kind)).toEqual(["lesson"]);
+  });
+
+  it("a revisão fica na frente e fora do limite de minutos quando o agente gera a sessão", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: goodDraft }), now, log: () => {} }).ensure();
+    const session = (await vault.readToday())!;
+    expect(session.source).toBe("agent");
+    expect(session.items.map((i) => i.kind)).toEqual(["review", "lesson"]);
   });
 });

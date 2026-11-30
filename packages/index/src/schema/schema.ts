@@ -1,11 +1,11 @@
 /** Sem migrações: ao subir este número, o banco é apagado e recriado. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const SCHEMA_SQL = `
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE documents (
   path TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('course','lesson','today','session','progress','profile','plan','discovery')),
+  kind TEXT NOT NULL CHECK (kind IN ('course','lesson','today','session','progress','profile','plan','discovery','assessment','review')),
   course_id TEXT, lesson_id TEXT, date TEXT, title TEXT,
   sha256 TEXT NOT NULL, mtime_ms INTEGER NOT NULL, size INTEGER NOT NULL,
   valid INTEGER NOT NULL CHECK (valid IN (0,1)), issue TEXT, indexed_at TEXT NOT NULL

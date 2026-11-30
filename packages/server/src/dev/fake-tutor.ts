@@ -1,5 +1,5 @@
-import { pickNextLesson, pickRecallSource } from "@tino/core";
-import type { SessionDraft, TutorPort, VaultPort } from "@tino/core";
+import { pickNextLesson } from "@tino/core";
+import type { TutorPort, VaultPort } from "@tino/core";
 
 /** Orientador de mentira para desenvolver e testar sem gastar a assinatura. */
 export function createFakeTutor(deps: { vault: VaultPort }): TutorPort {
@@ -15,14 +15,7 @@ export function createFakeTutor(deps: { vault: VaultPort }): TutorPort {
       const next = pickNextLesson(courses, progress, plan?.currentCourse);
       if (!next) return { ok: false, error: { kind: "invalid", message: "Nenhuma aula pendente." } };
 
-      const items: SessionDraft["items"] = [];
-      const recallRef = pickRecallSource(progress);
-      const recall = recallRef ? await vault.readLesson(recallRef) : null;
-      if (recallRef && recall?.ok && recall.value.check) {
-        items.push({ kind: "recall", lessonRef: recallRef, question: recall.value.check.question, answer: recall.value.check.answer });
-      }
-      items.push({ kind: "lesson", lessonRef: next.ref });
-      return { ok: true, value: { rationale: "Sessão de teste: revisão e próxima aula.", items } };
+      return { ok: true, value: { rationale: "Sessão de teste: próxima aula.", items: [{ kind: "lesson", lessonRef: next.ref }] } };
     },
     status: () => ({ apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null }),
     close: async () => {},

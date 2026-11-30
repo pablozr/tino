@@ -16,15 +16,12 @@ describe("createFakeTutor", () => {
     expect(events.filter((e) => e.type === "text").map((e) => e.text).join("")).toBe("Modo de teste.");
   });
 
-  it("monta a sessão com a revisão da última aula e a próxima aula pendente", async () => {
+  it("monta a sessão só com a próxima aula pendente", async () => {
     const { vault } = await vaults.make();
     const result = await createFakeTutor({ vault }).generateSession({ date: "2026-11-30", dailyMinutes: 25, signal: new AbortController().signal });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.items.map((i) => [i.kind, i.lessonRef.lessonId])).toEqual([
-      ["recall", "01-primeira"],
-      ["lesson", "02-segunda"],
-    ]);
+    expect(result.value.items.map((i) => [i.kind, i.lessonRef.lessonId])).toEqual([["lesson", "02-segunda"]]);
   });
 });
