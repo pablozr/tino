@@ -46,29 +46,42 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
     if (doc.entry.kind === "today" && today === null) doc.issue = "hoje.json inválido ou ausente";
   }
 
+  // Preparadas uma vez: os laços abaixo só executam.
+  const deleteDocument = db.prepare("DELETE FROM documents WHERE path = ?");
+  const deleteSearch = db.prepare("DELETE FROM search WHERE path = ?");
+  const deleteCourse = db.prepare("DELETE FROM courses WHERE path = ?");
+  const deleteLesson = db.prepare("DELETE FROM lessons WHERE path = ?");
+  const insertOutlineItem = db.prepare("INSERT INTO outline_items (course_id, position, lesson_id, title, minutes) VALUES (?, ?, ?, ?, ?)");
+  const insertPrerequisite = db.prepare("INSERT INTO lesson_prerequisites (course_id, lesson_id, requires_lesson_id) VALUES (?, ?, ?)");
+  const insertConcept = db.prepare("INSERT OR IGNORE INTO concepts (id) VALUES (?)");
+  const insertLessonConcept = db.prepare("INSERT INTO lesson_concepts (course_id, lesson_id, concept_id) VALUES (?, ?, ?)");
+  const insertSessionItem = db.prepare("INSERT INTO session_items (date, item_id, kind, status, minutes, course_id, lesson_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const insertCompletion = db.prepare("INSERT INTO completions (course_id, lesson_id, completed_at) VALUES (?, ?, ?)");
+  const upsertDocument = db.prepare(
+    `INSERT INTO documents (path, kind, course_id, lesson_id, date, title, sha256, mtime_ms, size, valid, issue, indexed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(path) DO UPDATE SET kind = excluded.kind, course_id = excluded.course_id, lesson_id = excluded.lesson_id,
+       date = excluded.date, title = excluded.title, sha256 = excluded.sha256, mtime_ms = excluded.mtime_ms,
+       size = excluded.size, valid = excluded.valid, issue = excluded.issue, indexed_at = excluded.indexed_at`,
+  );
+
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const row of removed) {
-      db.prepare("DELETE FROM documents WHERE path = ?").run(row.path);
-      db.prepare("DELETE FROM search WHERE path = ?").run(row.path);
+      deleteDocument.run(row.path);
+      deleteSearch.run(row.path);
     }
 
     for (const { entry, title, issue, course, lesson } of loaded) {
-      db.prepare(
-        `INSERT INTO documents (path, kind, course_id, lesson_id, date, title, sha256, mtime_ms, size, valid, issue, indexed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(path) DO UPDATE SET kind = excluded.kind, course_id = excluded.course_id, lesson_id = excluded.lesson_id,
-           date = excluded.date, title = excluded.title, sha256 = excluded.sha256, mtime_ms = excluded.mtime_ms,
-           size = excluded.size, valid = excluded.valid, issue = excluded.issue, indexed_at = excluded.indexed_at`,
-      ).run(entry.path, entry.kind, entry.courseId, entry.lessonId, entry.date, title, entry.sha256, entry.mtimeMs, entry.size, issue === null ? 1 : 0, issue, stamp);
-      db.prepare("DELETE FROM courses WHERE path = ?").run(entry.path);
-      db.prepare("DELETE FROM lessons WHERE path = ?").run(entry.path);
-      db.prepare("DELETE FROM search WHERE path = ?").run(entry.path);
+      upsertDocument.run(entry.path, entry.kind, entry.courseId, entry.lessonId, entry.date, title, entry.sha256, entry.mtimeMs, entry.size, issue === null ? 1 : 0, issue, stamp);
+      deleteCourse.run(entry.path);
+      deleteLesson.run(entry.path);
+      deleteSearch.run(entry.path);
 
       if (course) {
         db.prepare("INSERT INTO courses (id, path, title, goal, created_at) VALUES (?, ?, ?, ?, ?)").run(course.id, entry.path, course.title, course.goal, course.createdAt);
         course.outline.forEach((item, position) => {
-          db.prepare("INSERT INTO outline_items (course_id, position, lesson_id, title, minutes) VALUES (?, ?, ?, ?, ?)").run(course.id, position, item.id, item.title, item.minutes ?? null);
+          insertOutlineItem.run(course.id, position, item.id, item.title, item.minutes ?? null);
         });
         const body = [course.goal, course.description, ...course.outline.map((item) => item.title)].join("\n");
         db.prepare("INSERT INTO search (path, kind, course_id, lesson_id, title, body) VALUES (?, 'course', ?, NULL, ?, ?)").run(entry.path, course.id, course.title, body);
@@ -81,11 +94,11 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(courseId, lesson.id, entry.path, lesson.title, lesson.summary, lesson.objective, lesson.minutes, lesson.exercise.kind, lesson.check ? 1 : 0);
         for (const required of lesson.prerequisites ?? []) {
-          db.prepare("INSERT INTO lesson_prerequisites (course_id, lesson_id, requires_lesson_id) VALUES (?, ?, ?)").run(courseId, lesson.id, required);
+          insertPrerequisite.run(courseId, lesson.id, required);
         }
         for (const concept of lesson.concepts ?? []) {
-          db.prepare("INSERT OR IGNORE INTO concepts (id) VALUES (?)").run(concept);
-          db.prepare("INSERT INTO lesson_concepts (course_id, lesson_id, concept_id) VALUES (?, ?, ?)").run(courseId, lesson.id, concept);
+          insertConcept.run(concept);
+          insertLessonConcept.run(courseId, lesson.id, concept);
         }
         // Sem `rubric` nem `check.answer`: o que o aluno ainda não viu não pode aparecer na busca.
         const body = [lesson.summary, lesson.objective, lesson.explanation, lesson.example, lesson.exercise.prompt, lesson.check?.question ?? ""].join("\n");
@@ -109,7 +122,7 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(session.date, path, session.source, session.generation.state, summary.itemsTotal, summary.itemsDone, summary.minutesPlanned, summary.minutesDone);
         for (const item of session.items) {
-          db.prepare("INSERT INTO session_items (date, item_id, kind, status, minutes, course_id, lesson_id) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+          insertSessionItem.run(
             session.date, item.id, item.kind, item.status, item.minutes, item.lessonRef.courseId, item.lessonRef.lessonId,
           );
         }
@@ -120,7 +133,7 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       db.exec("DELETE FROM completions");
       for (const [key, value] of Object.entries(progress.lessons)) {
         const [courseId, lessonId] = key.split("/");
-        db.prepare("INSERT INTO completions (course_id, lesson_id, completed_at) VALUES (?, ?, ?)").run(courseId ?? "", lessonId ?? "", value.completedAt);
+        insertCompletion.run(courseId ?? "", lessonId ?? "", value.completedAt);
       }
     }
 
