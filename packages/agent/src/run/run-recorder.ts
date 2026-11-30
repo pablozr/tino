@@ -42,7 +42,7 @@ export function createRunRecorder(opts: {
       if (message.type !== "result") return;
       numTurns = message.num_turns;
       resultSubtype = message.subtype;
-      denyAll(message.permission_denials.map((d) => d.tool_name));
+      for (const denial of message.permission_denials) if (!deniedTools.includes(denial.tool_name)) deniedTools.push(denial.tool_name);
       costUsd = Math.max(0, message.total_cost_usd - cumulative.costUsd);
       cumulative.costUsd = message.total_cost_usd;
       for (const key of USAGE_KEYS) {
@@ -74,8 +74,4 @@ export function createRunRecorder(opts: {
       });
     },
   };
-
-  function denyAll(names: string[]) {
-    for (const name of names) if (!deniedTools.includes(name)) deniedTools.push(name);
-  }
 }

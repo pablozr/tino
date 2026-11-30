@@ -4,11 +4,6 @@ import { modelOption } from "./models.config.ts";
 
 const TOOL_SERVER_NAME = "tino";
 
-/** Nome com que o SDK enxerga uma ferramenta do servidor in-process. */
-export function sdkToolName(name: string): string {
-  return `mcp__${TOOL_SERVER_NAME}__${name}`;
-}
-
 // Sem ferramentas nativas, sem settings do usuário, sem sessão salva, e o que não está liberado é negado.
 const ISOLATED = { tools: [], settingSources: [], persistSession: false, permissionMode: "dontAsk" } satisfies Options;
 
@@ -28,7 +23,8 @@ export function buildToolOptions(input: {
     env: input.env,
     cwd: input.cwd,
     mcpServers: { [TOOL_SERVER_NAME]: input.toolServer },
-    allowedTools: input.toolNames.map(sdkToolName),
+    // Nome com que o SDK enxerga uma ferramenta do servidor in-process.
+    allowedTools: input.toolNames.map((name) => `mcp__${TOOL_SERVER_NAME}__${name}`),
     maxTurns: input.maxTurns,
     ...(input.maxBudgetUsd !== undefined ? { maxBudgetUsd: input.maxBudgetUsd } : {}),
   };
