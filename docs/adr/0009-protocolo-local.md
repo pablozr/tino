@@ -13,6 +13,7 @@ A tela (Electron ou navegador em desenvolvimento) fala com o servidor local (000
 - Porta fixa 47821 em `127.0.0.1`, nunca em `0.0.0.0`; muda por `--port` ou `TINO_PORT`.
 - JSON sobre HTTP para leituras e ações. POST exige `application/json` (415 caso contrário) e corpo de até 64 KB.
 - O chat (`POST /api/chat`) responde NDJSON: um evento por linha, sempre terminado por `done` ou `error`. Fechar a conexão cancela o turno.
+- GETs não têm efeito colateral; preparar o dia é `POST /api/today/ensure`, chamado pelo web ao abrir e ao voltar a ficar visível, e pelo servidor ao iniciar.
 - Avisos de mudança do vault por SSE (`GET /api/events`): `hello` ao conectar, `change` com os assuntos alterados, `: ping` a cada 25 s.
 - Toda requisição passa pela guarda: `Host` precisa ser `127.0.0.1:<porta>` ou `localhost:<porta>`, e `Origin`, quando presente, precisa estar na lista (`app://tino`, o servidor de desenvolvimento do Vite e o próprio servidor). Fora disso, 403.
 - Erros têm um formato só, `{ error: { code, message, issues? } }`, sem stack. Entrada e resposta são validadas pelos esquemas zod do `core`.
