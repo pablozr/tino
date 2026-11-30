@@ -13,7 +13,7 @@ function check(condition: boolean, message: string): void {
 }
 
 const tmp = await mkdtemp(join(tmpdir(), "tino-smoke-"));
-await cp(join(import.meta.dirname, "fixtures", "dados"), join(tmp, "dados"), { recursive: true });
+await cp(join(import.meta.dirname, "fixtures", "vault"), join(tmp, "dados"), { recursive: true });
 const child = spawn(
   process.execPath,
   [join(import.meta.dirname, "..", "src", "main.ts"), "--data-dir", join(tmp, "dados"), "--port", String(PORT), "--tutor", "fake", "--parent", "stdin", "--index-file", join(tmp, "index.sqlite")],

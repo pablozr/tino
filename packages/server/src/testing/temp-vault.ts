@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { VaultPort } from "@tino/core";
 import { createFileVault } from "@tino/vault";
 
-const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "fixtures", "dados");
+const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "fixtures", "vault");
 
 /** Vault real numa pasta temporária, copiada da fixture do smoke (curso `exemplo`, aula 01 concluída). */
 export function createTempVaults() {
