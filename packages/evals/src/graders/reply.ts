@@ -1,0 +1,37 @@
+import { z } from "zod";
+import { defineGrader } from "./define-grader.ts";
+
+export const replyGraders = [
+  defineGrader({
+    name: "reply-mentions-any",
+    params: { patterns: z.array(z.string().min(1)).min(1) },
+    check: (obs, { patterns }) => {
+      const reply = obs.replyText.toLowerCase();
+      const found = patterns.find((pattern) => reply.includes(pattern.toLowerCase()));
+      return { pass: found !== undefined, detail: found !== undefined ? `menciona "${found}"` : `não menciona nenhum de: ${patterns.join(", ")}` };
+    },
+  }),
+  defineGrader({
+    // Regex em sintaxe JS; o prefixo `(?i)` do YAML vira a flag `i`.
+    name: "reply-not-matches",
+    params: { patterns: z.array(z.string().min(1)).min(1), on: z.enum(["reply", "rationale"]).default("reply") },
+    check: (obs, { patterns, on }) => {
+      const text = on === "reply" ? obs.replyText : (obs.draft?.rationale ?? "");
+      const hit = patterns.find((pattern) => new RegExp(pattern.replace(/^\(\?i\)/, ""), pattern.startsWith("(?i)") ? "i" : "").test(text));
+      return { pass: hit === undefined, detail: hit !== undefined ? `casou ${hit}` : "nenhum padrão proibido casou" };
+    },
+  }),
+  defineGrader({
+    name: "reply-asks-one-question",
+    params: {},
+    check: (obs) => {
+      const questions = obs.replyText.split("?").length - 1;
+      return { pass: questions === 1, detail: `${questions} perguntas` };
+    },
+  }),
+  defineGrader({
+    name: "reply-max-chars",
+    params: { max: z.number().int().min(1) },
+    check: (obs, { max }) => ({ pass: obs.replyText.length <= max, detail: `${obs.replyText.length} caracteres, limite ${max}` }),
+  }),
+];
