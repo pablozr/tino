@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { formatCourseMarkdown, formatLessonMarkdown, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
+import { courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSchema, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { createIssueBook } from "../fs/issue-book.ts";
@@ -12,12 +12,12 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
 }
 
-function invalidIdResult(error: unknown): Result<never> {
-  return { ok: false, error: { path: "id", message: (error as Error).message } };
-}
-
 export function createCourseRepo(root: string, book: ReturnType<typeof createIssueBook>) {
-  async function readCourseFile(id: string, file: string): Promise<Result<Course>> {
+  async function readCourse(id: string): Promise<Result<Course>> {
+    if (!courseIdSchema.safeParse(id).success) {
+      return { ok: false, error: { path: `cursos/${id}`, message: `id de curso inválido: "${id}".` } };
+    }
+    const file = courseFile(root, id);
     const rel = relativeToRoot(root, file);
     const text = await readText(file);
     if (text === null) return { ok: false, error: { path: rel, message: `Curso "${id}" não encontrado.` } };
@@ -30,23 +30,14 @@ export function createCourseRepo(root: string, book: ReturnType<typeof createIss
     return parsed;
   }
 
-  async function readCourse(id: string): Promise<Result<Course>> {
-    let file: string;
-    try {
-      file = courseFile(root, id);
-    } catch (error) {
-      return invalidIdResult(error);
-    }
-    return readCourseFile(id, file);
-  }
-
   async function readLesson(ref: LessonRef): Promise<Result<Lesson>> {
-    let file: string;
-    try {
-      file = lessonFile(root, ref.courseId, ref.lessonId);
-    } catch (error) {
-      return invalidIdResult(error);
+    if (!courseIdSchema.safeParse(ref.courseId).success) {
+      return { ok: false, error: { path: `cursos/${ref.courseId}`, message: `id de curso inválido: "${ref.courseId}".` } };
     }
+    if (!lessonIdSchema.safeParse(ref.lessonId).success) {
+      return { ok: false, error: { path: `cursos/${ref.courseId}/${ref.lessonId}.md`, message: `id de aula inválido: "${ref.lessonId}".` } };
+    }
+    const file = lessonFile(root, ref.courseId, ref.lessonId);
     const rel = relativeToRoot(root, file);
     const text = await readText(file);
     if (text === null) return { ok: false, error: { path: rel, message: `Aula "${ref.courseId}/${ref.lessonId}" não encontrada.` } };
@@ -71,7 +62,7 @@ export function createCourseRepo(root: string, book: ReturnType<typeof createIss
         return;
       }
       const fallback = `cursos/${courseId}/${names[index]}`;
-      const path = result.error.path === undefined || result.error.path === "id" ? fallback : result.error.path;
+      const path = result.error.path ?? fallback;
       book.set(path, result.error.message);
       issues.push({ path, message: result.error.message });
     });
@@ -86,7 +77,7 @@ export function createCourseRepo(root: string, book: ReturnType<typeof createIss
       dirs.map(async (dir): Promise<CourseSummary | null> => {
         const course = await readCourse(dir.name);
         if (!course.ok) {
-          const path = course.error.path === "id" ? `cursos/${dir.name}` : (course.error.path ?? `cursos/${dir.name}`);
+          const path = course.error.path ?? `cursos/${dir.name}`;
           book.set(path, course.error.message);
           issues.push({ path, message: course.error.message });
           return null;
