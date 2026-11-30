@@ -18,6 +18,8 @@ export const BEHAVIOR_INPUTS = [
   { dir: "packages/agent/src/discovery", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
   { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ },
   { dir: "packages/agent/src/config", pattern: /^(?:agent-options|limits|models\.config)\.ts$/ },
+  { dir: "packages/agent/src/grading", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  core("assessment", "assessment.schema.ts"),
   core("discovery", "discovery.schema.ts"),
   core("lesson", "lesson.schema.ts"),
   core("course", "course.schema.ts"),

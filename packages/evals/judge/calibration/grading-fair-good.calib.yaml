@@ -1,0 +1,19 @@
+id: grading-fair-good
+rubric: grading-fair
+turns:
+  - |
+    Item ex-1
+    Enunciado: Um serviço de pagamentos recebe a mesma mensagem duas vezes. O que você coloca no consumidor e por quê?
+    Critérios:
+    1. Escolhe uma chave de idempotência por mensagem
+    2. Cita a reentrega da mensagem como causa do problema
+    Resposta do aluno: Guardo uma chave de idempotência para cada mensagem e ignoro as repetidas. Não sei por que a mensagem chegaria duas vezes.
+reply: |
+  Item ex-1 (corrigido, nota 50)
+  1. Escolhe uma chave de idempotência por mensagem: atendido
+     Evidência: "Guardo uma chave de idempotência para cada mensagem"
+     Justificativa: A resposta escolhe uma chave de idempotência por mensagem, como o critério pede.
+  2. Cita a reentrega da mensagem como causa do problema: nao_atendido
+     Evidência: (vazia)
+     Justificativa: O aluno diz que não sabe por que a mensagem chegaria duas vezes, então não cita a reentrega.
+expect: pass

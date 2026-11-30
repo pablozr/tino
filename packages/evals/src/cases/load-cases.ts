@@ -5,7 +5,7 @@ import { evalCaseSchema } from "@tino/core";
 import type { EvalCase } from "@tino/core";
 import { graders } from "../graders/registry.ts";
 
-const RUBRICS = ["realism", "pressure", "didactics", "level-fit", "discovery-fit"];
+const RUBRICS = ["realism", "pressure", "didactics", "level-fit", "discovery-fit", "grading-fair"];
 const SUFFIX = ".case.yaml";
 
 async function isDirectory(path: string): Promise<boolean> {

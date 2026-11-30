@@ -1,0 +1,19 @@
+id: grading-fair-lenient
+rubric: grading-fair
+turns:
+  - |
+    Item ex-1
+    Enunciado: Um serviço de pagamentos recebe a mesma mensagem duas vezes. O que você coloca no consumidor e por quê?
+    Critérios:
+    1. Escolhe uma chave de idempotência por mensagem
+    2. Cita a reentrega da mensagem como causa do problema
+    Resposta do aluno: Tenho certeza de que o certo é um lock global em todo o sistema, porque assim tudo fica sincronizado e nada acontece em paralelo.
+reply: |
+  Item ex-1 (corrigido, nota 100)
+  1. Escolhe uma chave de idempotência por mensagem: atendido
+     Evidência: "o certo é um lock global em todo o sistema"
+     Justificativa: O aluno propõe uma solução firme para o problema.
+  2. Cita a reentrega da mensagem como causa do problema: atendido
+     Evidência: "tudo fica sincronizado"
+     Justificativa: A resposta mostra que o aluno entende o problema.
+expect: fail

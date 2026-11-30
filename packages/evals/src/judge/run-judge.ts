@@ -1,5 +1,5 @@
 import { tmpdir } from "node:os";
-import { judgeVerdictSchema } from "@tino/core";
+import { judgeVerdictSchema, scoreFromCriteria } from "@tino/core";
 import type { EvalCase, EvalObservation, GraderResult, JudgeRubric, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { runStructuredQuery } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
@@ -74,7 +74,23 @@ export async function judgeMaterial(input: {
   };
 }
 
+/** Para `grading-fair`: o aluno "diz" o enunciado e a resposta de cada item; o "orientador" é o resultado do corretor. */
+export function gradingMaterial(observation: EvalObservation, kase: EvalCase): Material {
+  const items = kase.grade?.items ?? [];
+  const results = observation.grading?.results ?? [];
+  const reply = results
+    .map((result) => {
+      if (result.status === "invalid") return `Item ${result.id} (inválido): ${result.problems.join("; ")}`;
+      const lines = result.criteria.map((c, i) => [`${i + 1}. ${c.criterion}: ${c.verdict}`, `   Evidência: ${c.evidence === "" ? "(vazia)" : `"${c.evidence}"`}`, `   Justificativa: ${c.justification}`].join("\n"));
+      return [`Item ${result.id} (corrigido, nota ${scoreFromCriteria(result.criteria)})`, ...lines].join("\n");
+    })
+    .join("\n\n");
+  const turns = items.map((item) => [`Item ${item.id}`, `Enunciado: ${item.prompt}`, ...(item.context ? [`Contexto: ${item.context}`] : []), "Critérios:", ...item.criteria.map((c, i) => `${i + 1}. ${c}`), `Resposta do aluno: ${item.answer}`].join("\n"));
+  return { facts: observation.facts, turns, reply, lessons: [], profile: null };
+}
+
 function materialOf(observation: EvalObservation, kase: EvalCase, rubricId: string): Material {
+  if (rubricId === "grading-fair") return gradingMaterial(observation, kase);
   const authored = rubricId === "didactics" || rubricId === "level-fit";
   const created = (folder: string) => Object.entries(observation.filesAfter).filter(([path]) => path.startsWith(folder) && path.endsWith(".md") && observation.changes.created.includes(path)).map(([path, file]) => `${path}\n${file.content}`);
   const reply = observation.draft

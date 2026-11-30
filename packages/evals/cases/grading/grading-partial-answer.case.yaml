@@ -25,4 +25,6 @@ expect:
       min: 40
       max: 79
     - grader: grading-evidence-literal
-  judge: []
+  judge:
+    - rubric: grading-fair
+      minScore: 3

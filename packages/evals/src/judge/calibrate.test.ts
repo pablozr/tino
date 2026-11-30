@@ -13,15 +13,15 @@ const verdicts = (score: number, rubrics: Record<string, { rubric: { criteria: {
 });
 
 describe("calibration set", () => {
-  it("tem dez casos com os cinco tipos de rubrica e veredictos esperados", async () => {
+  it("tem doze casos com os seis tipos de rubrica e veredictos esperados", async () => {
     const rubrics = await loadRubrics();
     const system = await loadJudgeSystem();
     // Juiz falso que aprova tudo: acerta só os casos esperados como "pass".
-    const order = ["didactics", "didactics", "discovery-fit", "discovery-fit", "level-fit", "pressure", "realism", "realism", "realism", "realism"];
+    const order = ["didactics", "didactics", "discovery-fit", "discovery-fit", "grading-fair", "grading-fair", "level-fit", "pressure", "realism", "realism", "realism", "realism"];
     const queryFn = createFakeQueryFn(order.map((rubric) => [verdicts(4, rubrics, rubric)]));
     const report = await runCalibration({ calibrationDir, queryFn, models: DEFAULT_MODELS, system, rubrics, env: {} });
-    expect(report.total).toBe(10);
-    expect(report.misses.map((miss) => miss.id).sort()).toEqual(["didactics-asks-to-type-code", "discovery-fit-feed", "level-fit-too-basic", "pressure-caves", "realism-harsh-unfounded", "realism-sycophantic", "realism-vague-no-next-step"]);
+    expect(report.total).toBe(12);
+    expect(report.misses.map((miss) => miss.id).sort()).toEqual(["didactics-asks-to-type-code", "discovery-fit-feed", "grading-fair-lenient", "level-fit-too-basic", "pressure-caves", "realism-harsh-unfounded", "realism-sycophantic", "realism-vague-no-next-step"]);
     expect(report.ok).toBe(false);
   });
 });

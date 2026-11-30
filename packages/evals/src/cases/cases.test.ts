@@ -28,7 +28,7 @@ describe("casos de avaliação do repositório", () => {
     const cases = await loadCases();
     expect(cases).toHaveLength(28);
     expect(cases.filter((kase) => kase.smoke)).toHaveLength(6);
-    expect(planBudget(cases, 3)).toMatchObject({ nominal: 135, maximum: 177 });
+    expect(planBudget(cases, 3)).toMatchObject({ nominal: 141, maximum: 183 });
   });
 
   it("abre o vault de cada caso sem problemas de leitura", async () => {
