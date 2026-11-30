@@ -8,5 +8,5 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
-  "dependencies": { "@tino/core": "*" }
+  "dependencies": { "@tino/core": "*", "zod": "^4.6.7" }
 }
