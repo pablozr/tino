@@ -16,7 +16,7 @@ export function markLessonDone(p: Progress, ref: LessonRef, at: string): Progres
 }
 
 export function courseProgress(summary: CourseSummary, p: Progress): { done: number; total: number } {
-  const done = summary.lessons.filter((l) => p.lessons[`${summary.id}/${l.id}`] !== undefined).length;
+  const done = summary.lessons.filter((l) => p.lessons[lessonRefKey({ courseId: summary.id, lessonId: l.id })] !== undefined).length;
   return { done, total: summary.total };
 }
 
@@ -26,6 +26,17 @@ export function sessionDays(days: { date: string; itemsDone: number }[], today: 
   return lastNDates(today, n).map((date) => studied.has(date));
 }
 
+/** Maior sequência de dias seguidos sem estudo. */
+export function longestGap(days: boolean[]): number {
+  let longest = 0;
+  let run = 0;
+  for (const studied of days) {
+    run = studied ? 0 : run + 1;
+    longest = Math.max(longest, run);
+  }
+  return longest;
+}
+
 export function streakNote(days: boolean[]): string | null {
   if (!days.includes(true)) return null;
   const before = days.slice(0, -1);
@@ -33,12 +44,7 @@ export function streakNote(days: boolean[]): string | null {
   while (trailing < before.length && before[before.length - 1 - trailing] === false) trailing++;
   if (trailing >= 3 && days[days.length - 1] === false) return `Você está há ${trailing} dias sem sessão.`;
 
-  let longest = 0;
-  let run = 0;
-  for (const studied of before) {
-    run = studied ? 0 : run + 1;
-    longest = Math.max(longest, run);
-  }
+  const longest = longestGap(before);
   return longest >= 3 ? `Você faltou ${longest} dias seguidos nos últimos 14 dias.` : null;
 }
 

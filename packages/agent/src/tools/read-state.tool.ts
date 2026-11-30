@@ -1,4 +1,4 @@
-import { addDays, buildProgressFacts, toLocalDate } from "@tino/core";
+import { addDays, buildProgressFacts, lessonRefKey, toLocalDate } from "@tino/core";
 import type { ToolContext } from "./tool-context.ts";
 import { defineTool } from "./tool-spec.ts";
 import { toolOk } from "./tool-result.ts";
@@ -32,7 +32,7 @@ export const readStateTool = defineTool({
     if (courses.length === 0) lines.push("- nenhum curso ainda");
     for (const c of courses) {
       lines.push(`- ${c.id} "${c.title}" (cursos/${c.id}/COURSE.md) — meta: ${c.goal}`);
-      for (const l of c.lessons) lines.push(`  - ${l.id} "${l.title}" (cursos/${c.id}/${l.id}.md) ${progress.lessons[`${c.id}/${l.id}`] ? "[concluída]" : "[pendente]"}`);
+      for (const l of c.lessons) lines.push(`  - ${l.id} "${l.title}" (cursos/${c.id}/${l.id}.md) ${progress.lessons[lessonRefKey({ courseId: c.id, lessonId: l.id })] ? "[concluída]" : "[pendente]"}`);
       for (const p of c.planned) lines.push(`  - ${p.id} "${p.title}" [planejada, ainda não escrita]`);
     }
     lines.push("", "Progresso:");

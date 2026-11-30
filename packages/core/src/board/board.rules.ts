@@ -1,4 +1,5 @@
 import type { CourseSummary } from "../course/course.types.ts";
+import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import { courseIdleDays, courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { SessionItem, TodaySession } from "../session/session.types.ts";
@@ -9,7 +10,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
 
   for (const lesson of course.lessons) {
     const ref = { courseId: course.id, lessonId: lesson.id };
-    const completedAt = progress.lessons[`${course.id}/${lesson.id}`]?.completedAt ?? null;
+    const completedAt = progress.lessons[lessonRefKey(ref)]?.completedAt ?? null;
     const card: BoardCard = {
       id: `lesson:${course.id}/${lesson.id}`,
       kind: "lesson",

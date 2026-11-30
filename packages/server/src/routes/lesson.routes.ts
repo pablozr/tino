@@ -1,4 +1,4 @@
-import { lessonRefSchema, revealRequestSchema, revealRubric, toPublicLesson } from "@tino/core";
+import { lessonRefKey, lessonRefSchema, revealRequestSchema, revealRubric, toPublicLesson } from "@tino/core";
 import type { LessonResponse, RevealResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
@@ -18,7 +18,7 @@ export function lessonRoutes(deps: { vault: VaultPort }): Router {
       lesson: toPublicLesson(lesson.value),
       fileName: `${ref.lessonId}.md`,
       filePath: vault.lessonFilePath(ref),
-      completedAt: progress.lessons[`${ref.courseId}/${ref.lessonId}`]?.completedAt ?? null,
+      completedAt: progress.lessons[lessonRefKey(ref)]?.completedAt ?? null,
     };
     res.json(body);
   });

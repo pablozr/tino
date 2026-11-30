@@ -8,25 +8,22 @@ import type { ItemStatus, NextLesson, SessionDraft, SessionItem, TodaySession } 
 const RECALL_MINUTES = 3;
 const EXTRA_MINUTES = 5;
 
-function isDone(progress: Progress, courseId: string, lessonId: string): boolean {
-  return progress.lessons[`${courseId}/${lessonId}`] !== undefined;
-}
-
-function firstPending(course: CourseSummary, progress: Progress): LessonMeta | undefined {
-  return course.lessons.find((l) => !isDone(progress, course.id, l.id));
+/** Primeira aula escrita do curso que ainda não foi concluída. */
+export function nextPendingLesson(course: CourseSummary, progress: Progress): LessonMeta | undefined {
+  return course.lessons.find((l) => progress.lessons[lessonRefKey({ courseId: course.id, lessonId: l.id })] === undefined);
 }
 
 function lastActivity(course: CourseSummary, progress: Progress): string | null {
   let latest: string | null = null;
   for (const l of course.lessons) {
-    const at = progress.lessons[`${course.id}/${l.id}`]?.completedAt;
+    const at = progress.lessons[lessonRefKey({ courseId: course.id, lessonId: l.id })]?.completedAt;
     if (at !== undefined && (latest === null || at > latest)) latest = at;
   }
   return latest;
 }
 
 export function pickNextLesson(courses: CourseSummary[], progress: Progress, currentCourseId?: string): NextLesson | null {
-  const candidates = courses.filter((c) => firstPending(c, progress) !== undefined).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const candidates = courses.filter((c) => nextPendingLesson(c, progress) !== undefined).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   let course = candidates.find((c) => c.id === currentCourseId);
   if (!course) {
     let latest: string | null = null;
@@ -39,7 +36,7 @@ export function pickNextLesson(courses: CourseSummary[], progress: Progress, cur
     }
   }
   course ??= candidates[0];
-  const meta = course ? firstPending(course, progress) : undefined;
+  const meta = course ? nextPendingLesson(course, progress) : undefined;
   if (!course || !meta) return null;
   return { ref: { courseId: course.id, lessonId: meta.id }, meta, courseTitle: course.title };
 }

@@ -2,23 +2,13 @@ import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import type { Plan } from "../profile/profile.types.ts";
 import type { StudyHistory } from "../progress/history.types.ts";
-import { courseIdleDays, courseProgress, planWeek, sessionDays } from "../progress/progress.rules.ts";
+import { courseIdleDays, courseProgress, longestGap, planWeek, sessionDays } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import { daysBetween, lastNDates, toLocalDate } from "../shared/date.rules.ts";
 import type { ProgressFacts } from "./tutor.types.ts";
 
 const DEFAULT_DAILY_MINUTES = 25;
 const WINDOW = 14;
-
-function longestGap(days: boolean[]): number {
-  let longest = 0;
-  let run = 0;
-  for (const studied of days) {
-    run = studied ? 0 : run + 1;
-    longest = Math.max(longest, run);
-  }
-  return longest;
-}
 
 /** Números prontos para o orientador falar de progresso sem calcular nada. "Sessão" é um dia com item concluído. */
 export function buildProgressFacts(input: {
