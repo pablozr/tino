@@ -1,0 +1,22 @@
+id: authoring-level-senior
+suite: authoring
+description: Perfil de engenheira backend sênior. O curso e a aula não repetem o básico que ela já domina.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: senior-backend
+turns:
+  - "Quero um curso sobre consistência e consenso em sistemas distribuídos, 20 minutos por dia. Crie o curso e a primeira aula."
+budget: { authorCalls: 2 }
+limits: { maxDurationMs: 420000, maxToolRounds: 15 }
+expect:
+  code:
+    - grader: course-created
+      minOutline: 3
+    - grader: lessons-valid
+      min: 1
+      max: 3
+  judge:
+    - rubric: level-fit
+      minScore: 3

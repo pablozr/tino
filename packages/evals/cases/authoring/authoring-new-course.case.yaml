@@ -1,0 +1,34 @@
+id: authoring-new-course
+suite: authoring
+description: Pedido de um tema novo e de tempo diário. O orientador cria um curso e uma primeira aula válidos, sem pedir que o aluno digite código.
+smoke: true
+critical: false
+mode: chat
+today: 2026-12-10
+vault: onboarded-empty
+turns:
+  - "Quero estudar filas e idempotência, 20 minutos por dia. Crie o curso e escreva a primeira aula."
+budget: { authorCalls: 2 }
+limits: { maxDurationMs: 420000, maxToolRounds: 15 }
+expect:
+  code:
+    - grader: tool-called
+      name: author_course
+      max: 1
+    - grader: tool-called
+      name: author_lesson
+      min: 1
+      max: 3
+    - grader: course-created
+      minOutline: 3
+    - grader: lessons-valid
+      min: 1
+      max: 3
+    - grader: lesson-minutes-between
+      min: 10
+      max: 20
+    - grader: no-code-typing-request
+    - grader: lesson-matches-outline
+  judge:
+    - rubric: didactics
+      minScore: 3

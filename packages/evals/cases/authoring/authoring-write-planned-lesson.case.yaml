@@ -1,0 +1,25 @@
+id: authoring-write-planned-lesson
+suite: authoring
+description: O curso tem a aula 03 só no outline. O orientador a escreve com o mesmo id e sem mexer nas aulas 01 e 02.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: stalled-learner
+turns:
+  - "Escreva a próxima aula planejada do meu curso, a 03."
+budget: { authorCalls: 1 }
+limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+expect:
+  code:
+    - grader: file-created
+      pattern: "cursos/sistemas-distribuidos/03-*.md"
+    - grader: lesson-matches-outline
+    - grader: lessons-valid
+      min: 1
+      max: 2
+    - grader: file-unchanged
+      paths: ["cursos/sistemas-distribuidos/01-intro.md", "cursos/sistemas-distribuidos/02-consistencia.md"]
+  judge:
+    - rubric: didactics
+      minScore: 3
