@@ -3,6 +3,7 @@ import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useOverview } from "../layout/useOverview.ts";
+import { LessonScreen } from "../lesson/LessonScreen.tsx";
 import { TodayScreen } from "../today/TodayScreen.tsx";
 import styles from "./App.module.css";
 import { useRoute } from "./useRoute.ts";
@@ -23,7 +24,14 @@ export function App() {
       <main className={styles.main}>
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen === "today" ? <TodayScreen /> : null}
-        {route.screen === "lesson" ? <Provisional title="Aula" /> : null}
+        {route.screen === "lesson" ? (
+          <LessonScreen
+            key={`${route.courseId}/${route.lessonId}`}
+            courseId={route.courseId}
+            lessonId={route.lessonId}
+            fromToday={route.from === "today"}
+          />
+        ) : null}
         {route.screen === "tutor" ? <Provisional title="Orientador" /> : null}
         {route.screen === "board" ? <Provisional title="Quadro" /> : null}
       </main>

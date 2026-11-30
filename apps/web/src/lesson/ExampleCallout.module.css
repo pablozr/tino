@@ -1,0 +1,21 @@
+.callout {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  scroll-margin-top: 72px;
+}
+
+.icon {
+  margin-top: 3px;
+  color: var(--text-secondary);
+}
+
+.text {
+  min-width: 0;
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.6;
+}

@@ -14,13 +14,21 @@ export async function getJson<S extends z.ZodType>(path: string, schema: S): Pro
   return schema.parse(await response.json());
 }
 
+async function post(path: string, body: unknown): Promise<Response> {
+  const response = await fetch(`${apiBase()}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  checkOk(response);
+  return response;
+}
+
 /** Para POSTs que respondem 204, sem corpo. */
 export async function postJson(path: string, body: unknown): Promise<void> {
-  checkOk(
-    await fetch(`${apiBase()}${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  );
+  await post(path, body);
+}
+
+export async function postForJson<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.output<S>> {
+  return schema.parse(await (await post(path, body)).json());
 }

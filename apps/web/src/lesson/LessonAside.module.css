@@ -1,0 +1,57 @@
+.aside {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 100vh;
+  padding: 48px 16px 24px;
+  border-left: 1px solid var(--border);
+}
+
+.heading {
+  padding: 0 8px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.item,
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--h-nav);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  text-decoration: none;
+}
+
+.item {
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--hover);
+}
+
+.item[aria-current="location"] {
+  background: var(--active);
+  color: var(--text);
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex-grow: 1;
+  min-height: 24px;
+}

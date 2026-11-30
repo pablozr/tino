@@ -13,6 +13,7 @@ export const icons = {
   send: `<path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7"/>`,
   check: `<circle cx="8" cy="8" r="6" style="fill:var(--progress-mid);stroke:none"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" style="stroke:var(--text)"/>`,
   circle: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--icon-tertiary)"/>`,
+  circleDot: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--accent)"/><circle cx="8" cy="8" r="2.5" style="fill:var(--accent);stroke:none"/>`,
   circleProgress: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--accent)"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" style="fill:var(--accent);stroke:none"/>`,
   link: `<path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/>`,
 };

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiBase, getJson, postJson } from "./client.ts";
+import { apiBase, getJson, postForJson, postJson } from "./client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -43,6 +43,14 @@ describe("getJson e postJson", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ courseId: "a", lessonId: "01-b" }),
     });
+  });
+
+  it("valida o corpo da resposta de um POST", async () => {
+    vi.stubGlobal("location", { port: "47821" });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true }))));
+    expect(await postForJson("/api/x", { a: 1 }, schema)).toEqual({ ok: true });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: 1 }))));
+    await expect(postForJson("/api/x", { a: 1 }, schema)).rejects.toThrow();
   });
 
   it("falha com o status quando a resposta não é ok", async () => {

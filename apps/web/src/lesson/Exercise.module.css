@@ -1,0 +1,150 @@
+.exercise {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+  scroll-margin-top: 72px;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.prompt {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.context {
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--h-row);
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-body);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover:not(:disabled),
+.option[aria-checked="true"] {
+  background: var(--hover);
+}
+
+.option[aria-checked="true"] {
+  color: var(--text);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.expected {
+  color: var(--accent-text);
+}
+
+.optionLabel {
+  flex-grow: 1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  color: var(--text-secondary);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.input {
+  height: 36px;
+}
+
+.textarea {
+  padding: 8px 10px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.input:read-only,
+.textarea:read-only {
+  color: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.rubric {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.rubricTitle {
+  margin: 0;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rubricOption {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.criteria {
+  margin: 0;
+  padding-left: 1.2em;
+}
