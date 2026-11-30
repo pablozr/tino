@@ -6,7 +6,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Status: Phase 1 is implemented and runs from source or from an unsigned Windows installer built locally. The live eval suite has a recorded baseline against the real model: 19 cases, 3 trials each, 93% pass rate with every critical safety case at 100% (see `packages/evals/baselines/full.json`). Everything that runs without the model is covered by tests and CI.
+> Status: Phase 1 is implemented and runs from source or from an unsigned Windows installer built locally. The live eval suite has a recorded baseline against the real model: 19 cases, 3 trials each, 98% pass rate with every critical safety case at 100% (see `packages/evals/baselines/full.json`). Everything that runs without the model is covered by tests and CI.
 
 ## What it is
 
