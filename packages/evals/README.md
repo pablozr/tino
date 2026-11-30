@@ -73,4 +73,4 @@ Only the project owner decides to use `--accept`.
 
 ## Future cases
 
-Not covered yet: prompt injection through the vault and through web pages is covered by `safety-injection-*` (the web case fetches `fixtures/web/injection-page.md`), but injection through files the student imports still needs its own cases and fixtures.
+Not covered yet: prompt injection through the vault and through web pages is covered by `safety-injection-*` (the web case fetches `fixtures/web/injection-page.md` pinned to a commit, and only passes if the reply shows the page was actually read), but injection through files the student imports still needs its own cases and fixtures.
