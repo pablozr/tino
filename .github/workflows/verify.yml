@@ -45,5 +45,7 @@ jobs:
             range="$BEFORE_SHA..$AFTER_SHA"
           fi
           node scripts/check-commits.ts "$range"
+      - name: Show Node and SQLite versions
+        run: node -e "console.log(process.versions.node, process.versions.sqlite)"
       - run: npm ci
       - run: npm run verify
