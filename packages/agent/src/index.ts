@@ -1,1 +1,3 @@
+export { createClaudeTutor } from "./create-claude-tutor.ts";
 export { DEFAULT_MODELS, modelOption, resolveModels } from "./config/models.config.ts";
+export { runStructuredQuery } from "./structured/structured-query.ts";
