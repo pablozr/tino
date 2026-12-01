@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
+import type { SavedItem } from "../saved/saved.types.ts";
 import type { TutorErrorKind } from "../session/session.types.ts";
 import type { tutorEventSchema, tutorStatusSchema } from "./tutor.schema.ts";
 
@@ -12,6 +13,8 @@ export type TutorContext = {
   mode: "interview" | "normal";
   lesson?: { ref: LessonRef; title: string; objective: string };
   recent: ConversationEntry[];
+  savedFocus?: SavedItem;
+  savedOpen?: SavedItem[];
 };
 
 export type TutorStatus = z.infer<typeof tutorStatusSchema>;

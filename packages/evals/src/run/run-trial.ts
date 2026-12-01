@@ -66,7 +66,7 @@ export async function runTrial(input: {
     } else {
       const recent: ConversationEntry[] = [];
       for (const message of kase.turns ?? []) {
-        const context = buildTutorContext({ profileExists: (await vault.readProfile()) !== null, recent });
+        const context = buildTutorContext({ profileExists: (await vault.readProfile()) !== null, recent, saved: await vault.listSaved() });
         const texts: string[] = [];
         recent.push({ at: now().toISOString(), role: "user", text: message });
         for await (const event of tutor.chat({ message, context, signal: controller.signal })) {

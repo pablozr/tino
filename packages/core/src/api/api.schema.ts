@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { savedIdSchema } from "../saved/saved.schema.ts";
 import { itemStatusSchema } from "../session/session.schema.ts";
 
 export const chatRequestSchema = z.object({
   message: z.string().min(1).max(8000),
-  context: z.object({ lessonRef: lessonRefSchema.optional() }).optional(),
+  context: z.object({ lessonRef: lessonRefSchema.optional(), savedId: savedIdSchema.optional() }).optional(),
 });
 
 /** POST /api/saved: um link ou um assunto solto. */

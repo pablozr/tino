@@ -95,7 +95,7 @@ export function createLiveConversation(deps: AgentDeps) {
     current.ctx.signal = input.signal;
     current.ctx.parentRunId = recorder.runId;
 
-    const prefix = renderTutorContext(input.context, { withRecent: isNew });
+    const prefix = renderTutorContext(input.context, { withRecent: isNew, today: toLocalDate(deps.now()) });
     current.prompts.push({ type: "user", message: { role: "user", content: prefix ? `${prefix}\n\n${input.message}` : input.message }, parent_tool_use_id: null });
 
     const deadline = startDeadline({ ms: deps.limits.chat.turnTimeoutMs, signal: input.signal, stop: () => void current.query.interrupt() });

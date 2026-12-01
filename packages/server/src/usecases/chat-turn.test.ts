@@ -65,6 +65,22 @@ describe("runChatTurn", () => {
     expect(seen).toMatchObject({ mode: "interview", lesson: { title: "Segunda" }, recent: [] });
   });
 
+  it("leva o guardado em foco e os abertos ao contexto", async () => {
+    const { vault } = await vaults.make();
+    const draft = { kind: "note" as const, url: null, title: "Monads", savedAt: now().toISOString(), courseId: null, status: "open" as const, resolvedAt: null, ref: null };
+    const focus = await vault.addSaved(draft);
+    const other = await vault.addSaved({ ...draft, title: "Lenses" });
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi", context: { savedId: focus.id } }, signal: new AbortController().signal, send: () => {}, now });
+    expect(seen).toMatchObject({ savedFocus: { id: focus.id }, savedOpen: [{ id: other.id }] });
+  });
+
   it("registra o erro do orientador na entrada e no stream", async () => {
     const { vault } = await vaults.make();
     const error: TutorEvent = { type: "error", kind: "limit", message: "limite" };

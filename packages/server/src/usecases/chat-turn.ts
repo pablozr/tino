@@ -16,13 +16,15 @@ export async function runChatTurn(deps: {
   const { vault, tutor, req, signal, send, now } = deps;
   const date = toLocalDate(now());
 
-  const [profile, recent] = await Promise.all([vault.readProfile(), vault.readConversation(date)]);
+  const [profile, recent, saved] = await Promise.all([vault.readProfile(), vault.readConversation(date), vault.listSaved()]);
   const lessonRef = req.context?.lessonRef;
   const lesson = lessonRef ? await vault.readLesson(lessonRef) : null;
   const context = buildTutorContext({
     profileExists: profile !== null,
     ...(lessonRef && lesson?.ok ? { lesson: { ref: lessonRef, title: lesson.value.title, objective: lesson.value.objective } } : {}),
     recent,
+    saved,
+    ...(req.context?.savedId ? { savedId: req.context.savedId } : {}),
   });
 
   await vault.appendConversation(date, { at: now().toISOString(), role: "user", text: req.message });
