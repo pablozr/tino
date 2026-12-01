@@ -5,6 +5,7 @@ import { conversationEntrySchema } from "../conversation/conversation.schema.ts"
 import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
 import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
+import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema } from "../shared/id.schema.ts";
 import { todaySessionSchema } from "../session/session.schema.ts";
@@ -84,6 +85,9 @@ export const reviewAssessmentsResponseSchema = z.object({ assessments: z.array(a
 
 /** GET /api/board */
 export const boardResponseSchema = boardSchema;
+
+/** POST /api/saved */
+export const savedResponseSchema = z.object({ item: savedItemSchema });
 
 /** GET /api/conversation */
 export const conversationResponseSchema = z.object({ entries: z.array(conversationEntrySchema) });

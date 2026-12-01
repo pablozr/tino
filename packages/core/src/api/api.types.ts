@@ -10,18 +10,20 @@ import type {
   overviewCourseSchema,
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
+  savedResponseSchema,
   serverEventSchema,
   submitExerciseResponseSchema,
   todayAndamentoSchema,
   todayResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { answerCardRequestSchema, chatRequestSchema, itemStatusRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import type { answerCardRequestSchema, chatRequestSchema, itemStatusRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type SubmitExerciseRequest = z.infer<typeof submitExerciseRequestSchema>;
 export type AnswerCardRequest = z.infer<typeof answerCardRequestSchema>;
 export type ItemStatusRequest = z.infer<typeof itemStatusRequestSchema>;
+export type SaveRequest = z.infer<typeof saveRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
@@ -33,6 +35,7 @@ export type LessonResponse = z.infer<typeof lessonResponseSchema>;
 export type SubmitExerciseResponse = z.infer<typeof submitExerciseResponseSchema>;
 export type AnswerCardResponse = z.infer<typeof answerCardResponseSchema>;
 export type ReviewAssessmentsResponse = z.infer<typeof reviewAssessmentsResponseSchema>;
+export type SavedResponse = z.infer<typeof savedResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;

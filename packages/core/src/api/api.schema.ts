@@ -7,6 +7,9 @@ export const chatRequestSchema = z.object({
   context: z.object({ lessonRef: lessonRefSchema.optional() }).optional(),
 });
 
+/** POST /api/saved: um link ou um assunto solto. */
+export const saveRequestSchema = z.object({ text: z.string().trim().min(1).max(2000) });
+
 export const submitExerciseRequestSchema = z.object({
   option: z.number().int().min(1).optional(),
   text: z.string().max(8000).default(""),

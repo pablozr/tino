@@ -1,6 +1,6 @@
 import type { DiscoveryEntry } from "./discovery.types.ts";
 
-export function slugify(text: string): string {
+export function slugify(text: string, fallback = "descoberta"): string {
   const slug = text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -9,7 +9,7 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60)
     .replace(/-+$/g, "");
-  return slug === "" ? "descoberta" : slug;
+  return slug === "" ? fallback : slug;
 }
 
 export function discoveryFileName(entry: Pick<DiscoveryEntry, "date" | "topic">): string {
