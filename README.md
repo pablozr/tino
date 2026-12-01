@@ -155,7 +155,7 @@ User data (courses, progress, conversations) is never versioned. The default dat
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline recorded |
-| 2. Memory | Separate grader, spaced review (both implemented, no screens yet), topic discovery (the tutor researches a gap and proposes courses), saved interests inbox (both implemented, live eval baseline pending) | In progress |
+| 2. Memory | Separate grader with the exercise result screen, spaced review with its screen, topic discovery (the tutor researches a gap and proposes courses), saved interests inbox, studies as chats (the app opens on the general conversation; each course is a study with its own chat) | Implemented; live eval baseline pending |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
 | 5. Polish | Command palette, performance | Planned |
