@@ -2,6 +2,7 @@ type Route =
   | { screen: "today" }
   | { screen: "board" }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
+  | { screen: "review"; courseId: string; lessonId: string }
   | { screen: "tutor"; ask?: string; lesson?: string; draft?: string };
 
 export function parseRoute(hash: string): Route {
@@ -11,6 +12,7 @@ export function parseRoute(hash: string): Route {
   if (screen === "aula" && courseId && lessonId) {
     return { screen: "lesson", courseId, lessonId, ...(params.get("from") === "today" ? { from: "today" as const } : {}) };
   }
+  if (screen === "revisao" && courseId && lessonId) return { screen: "review", courseId, lessonId };
   if (screen === "orientador") {
     const ask = params.get("ask");
     const lesson = params.get("lesson");
@@ -29,6 +31,8 @@ export function routeHref(route: Route): string {
       return "#/quadro";
     case "lesson":
       return `#/aula/${route.courseId}/${route.lessonId}${route.from ? `?from=${route.from}` : ""}`;
+    case "review":
+      return `#/revisao/${route.courseId}/${route.lessonId}`;
     case "tutor": {
       const params = new URLSearchParams();
       if (route.ask) params.set("ask", route.ask);

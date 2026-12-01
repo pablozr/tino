@@ -33,6 +33,8 @@ export function TodayScreen() {
       location.hash = routeHref({ screen: "lesson", ...item.lessonRef, from: "today" });
     } else if (item.kind === "recall") {
       setRecallId(item.id);
+    } else if (item.kind === "review") {
+      location.hash = routeHref({ screen: "review", ...item.lessonRef });
     }
   }
 

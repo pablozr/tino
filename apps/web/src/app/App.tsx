@@ -5,6 +5,7 @@ import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
+import { ReviewScreen } from "../review/ReviewScreen.tsx";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
 import { TutorScreen } from "../tutor/TutorScreen.tsx";
 import { TodayScreen } from "../today/TodayScreen.tsx";
@@ -38,6 +39,9 @@ export function App() {
             lessonId={route.lessonId}
             fromToday={route.from === "today"}
           />
+        ) : null}
+        {route.screen === "review" ? (
+          <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
         ) : null}
         {route.screen === "tutor" ? <TutorScreen key={route.lesson ?? ""} ask={route.ask} lesson={route.lesson} draft={route.draft} /> : null}
         {route.screen === "board" ? <BoardScreen /> : null}

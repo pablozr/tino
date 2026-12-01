@@ -7,6 +7,7 @@ export const queryKeys = {
   lesson: ["lesson"],
   board: ["board"],
   conversation: ["conversation"],
+  reviewAssessments: ["reviewAssessments"],
 };
 
 // Chaves a invalidar quando o vault avisa que um assunto mudou. `lesson` é prefixo das chaves por aula.
@@ -19,8 +20,8 @@ export const topicKeys: Record<VaultTopic, string[][]> = {
   plan: [queryKeys.today],
   conversation: [queryKeys.conversation],
   discoveries: [],
-  assessments: [queryKeys.today, queryKeys.lesson],
-  reviews: [queryKeys.today],
+  assessments: [queryKeys.today, queryKeys.lesson, queryKeys.reviewAssessments],
+  reviews: [queryKeys.today, queryKeys.reviewAssessments],
 };
 
 export function keysForTopics(topics: readonly VaultTopic[]): QueryKey[] {

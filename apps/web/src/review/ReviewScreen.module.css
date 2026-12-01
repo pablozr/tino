@@ -1,0 +1,92 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--h-topbar);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--icon-tertiary);
+}
+
+.crumb a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.title {
+  color: var(--text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.segs {
+  display: flex;
+  gap: 3px;
+}
+
+.segs span {
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.segs .wait {
+  background: var(--progress-mid);
+}
+
+.segs .ok {
+  background: var(--ok);
+}
+
+.segs .partial {
+  background: var(--partial);
+}
+
+.segs .miss {
+  background: var(--miss);
+}
+
+.segs .now {
+  background: var(--accent);
+}
+
+.body {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.missing {
+  margin: 24px;
+  color: var(--text-secondary);
+}
