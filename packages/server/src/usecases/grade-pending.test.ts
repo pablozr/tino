@@ -89,7 +89,7 @@ describe("gradePending", () => {
   it("exercício pendente é corrigido e semeia os cartões da aula com a nota", async () => {
     const { vault } = await vaults.make();
     const explicar = { courseId: "exemplo", lessonId: "02-segunda" };
-    await submitExercise({ vault, grader: createScriptedGrader({ error: "auth" }), now }, explicar, { text: "algo", elapsedMs: 5 });
+    await submitExercise({ vault, grader: createScriptedGrader({ error: "auth" }), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5 });
     expect((await vault.readReviewState()).cards).toEqual({});
 
     await createGradePending({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize: createSerialQueue() })();

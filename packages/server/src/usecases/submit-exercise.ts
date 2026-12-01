@@ -1,79 +1,94 @@
-import { assessmentId, checkOption, combineScore, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards } from "@tino/core";
+import { assessmentId, checkOption, combineScore, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 /**
  * Grava a avaliação do exercício e devolve a régua. Idempotente: reenviar devolve a avaliação já gravada.
- * A opção é conferida pelo core; só o texto vai ao corretor, e sem correção a avaliação fica pendente.
+ * A opção é conferida pelo core; só o texto vai ao corretor. Três fases: grava na fila, corrige fora dela e aplica o resultado na fila
+ * relendo a avaliação (só se ainda estiver pendente). Sem correção a avaliação fica pendente; a resposta traz a avaliação relida.
+ * Não chamar de dentro da fila: trava.
  */
 export async function submitExercise(
-  deps: { vault: VaultPort; grader: GraderPort; now: () => Date },
+  deps: { vault: VaultPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T> },
   ref: LessonRef,
   body: SubmitExerciseRequest,
 ): Promise<SubmitExerciseResponse> {
-  const { vault, grader, now } = deps;
+  const { vault, grader, now, serialize } = deps;
   const found = await vault.readLesson(ref);
   if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
   const lesson = found.value;
   const rubric = revealRubric(lesson);
 
-  const item = { target: "exercise" as const, ...ref };
-  const existing = (await vault.listAssessments()).find((a) => a.item.target === "exercise" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId);
-  if (existing) return { assessment: existing, rubric };
+  const first = await serialize(async (): Promise<{ assessment: Assessment; created: boolean }> => {
+    const item = { target: "exercise" as const, ...ref };
+    const existing = (await vault.listAssessments()).find((a) => a.item.target === "exercise" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId);
+    if (existing) return { assessment: existing, created: false };
 
-  const options = lesson.exercise.options;
-  if (body.option !== undefined && (options === undefined || body.option > options.length)) {
-    throw new HttpError(400, "invalid_input", "Opção fora do intervalo do exercício.");
-  }
+    const options = lesson.exercise.options;
+    if (body.option !== undefined && (options === undefined || body.option > options.length)) {
+      throw new HttpError(400, "invalid_input", "Opção fora do intervalo do exercício.");
+    }
 
-  const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim() };
-  const answeredAt = now().toISOString();
-  const optionCheck = body.option !== undefined && rubric.expectedOption !== undefined ? checkOption(body.option, rubric.expectedOption) : null;
-  const base: Assessment = {
-    id: assessmentId(item, answeredAt),
-    item,
-    answer,
-    answeredAt,
-    elapsedMs: body.elapsedMs,
-    status: "pendente",
-    score: null,
-    option: optionCheck,
-    criteria: [],
-    gradedBy: null,
-    gradedAt: null,
-  };
+    const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim() };
+    const answeredAt = now().toISOString();
+    const optionCheck = body.option !== undefined && rubric.expectedOption !== undefined ? checkOption(body.option, rubric.expectedOption) : null;
+    const base: Assessment = {
+      id: assessmentId(item, answeredAt),
+      item,
+      answer,
+      answeredAt,
+      elapsedMs: body.elapsedMs,
+      status: "pendente",
+      score: null,
+      option: optionCheck,
+      criteria: [],
+      gradedBy: null,
+      gradedAt: null,
+    };
 
-  let assessment: Assessment;
-  if (answer.text === "") {
+    if (answer.text !== "") {
+      await vault.saveAssessment(base);
+      return { assessment: base, created: true };
+    }
     // Sem texto não há o que o corretor avaliar: a parte de texto vale 0 quando o exercício a pede.
     const wantsText = lesson.exercise.answerLabel !== undefined || options === undefined;
     const score = isBlankAnswer(answer) ? 0 : combineScore(optionCheck?.correct ?? null, wantsText ? 0 : null);
-    assessment = { ...base, status: "corrigida", score, gradedBy: { by: "core" }, gradedAt: answeredAt };
-    await vault.saveAssessment(assessment);
-  } else {
-    await vault.saveAssessment(base);
-    assessment = base;
-    const graded = await grader.grade({ items: [exerciseGradeItem(lesson, base)] });
-    const result = graded.ok ? graded.value.results.find((r) => r.id === base.id) : undefined;
-    if (graded.ok && result?.status === "graded") {
-      assessment = {
-        ...base,
-        status: "corrigida",
-        score: combineScore(optionCheck?.correct ?? null, scoreFromCriteria(result.criteria)),
-        criteria: result.criteria,
-        gradedBy: { by: "grader", model: graded.value.model, runId: graded.value.runId },
-        gradedAt: now().toISOString(),
-      };
-      await vault.saveAssessment(assessment);
-    }
-  }
-
-  if (assessment.score !== null) {
+    const corrected: Assessment = { ...base, status: "corrigida", score, gradedBy: { by: "core" }, gradedAt: answeredAt };
+    await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();
-    const seeded = seedCards(state, lesson, ref.courseId, assessment.score, now());
+    const seeded = seedCards(state, lesson, ref.courseId, score, now());
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
     await refreshProfileAssessments(vault);
-  }
+    return { assessment: corrected, created: true };
+  });
+  if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
+
+  const pending = first.assessment;
+  const graded = await grader.grade({ items: [exerciseGradeItem(lesson, pending)] });
+  const match = graded.ok ? graded.value.results.find((r) => r.id === pending.id) : undefined;
+  const result = match?.status === "graded" ? match : undefined;
+
+  const assessment = await serialize(async (): Promise<Assessment> => {
+    const day = toLocalDate(new Date(pending.answeredAt));
+    const current = (await vault.listAssessments({ from: day, to: day })).find((a) => a.id === pending.id) ?? pending;
+    if (!graded.ok || result === undefined || current.status !== "pendente") return current;
+
+    const at = now();
+    const corrected: Assessment = {
+      ...current,
+      status: "corrigida",
+      score: combineScore(current.option?.correct ?? null, scoreFromCriteria(result.criteria)),
+      criteria: result.criteria,
+      gradedBy: { by: "grader", model: graded.value.model, runId: graded.value.runId },
+      gradedAt: at.toISOString(),
+    };
+    await vault.saveAssessment(corrected);
+    const state = await vault.readReviewState();
+    const seeded = seedCards(state, lesson, ref.courseId, corrected.score, at);
+    if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
+    await refreshProfileAssessments(vault);
+    return corrected;
+  });
   return { assessment, rubric };
 }

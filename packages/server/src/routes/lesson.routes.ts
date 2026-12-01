@@ -28,7 +28,7 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
   router.post("/api/courses/:course/lessons/:lesson/exercise", async (req, res) => {
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson });
     const body = parseInput(submitExerciseRequestSchema, req.body ?? {});
-    res.json(await deps.serialize(() => submitExercise(deps, ref, body)));
+    res.json(await submitExercise(deps, ref, body));
   });
 
   return router;
