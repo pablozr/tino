@@ -15,9 +15,13 @@ export function markLessonDone(p: Progress, ref: LessonRef, at: string): Progres
   return { ...p, lessons: { ...p.lessons, [key]: { completedAt: at } } };
 }
 
+/** Ids das aulas escritas do curso já concluídas, na ordem do outline. */
+export function completedLessonIds(summary: CourseSummary, p: Progress): string[] {
+  return summary.lessons.map((l) => l.id).filter((lessonId) => p.lessons[lessonRefKey({ courseId: summary.id, lessonId })] !== undefined);
+}
+
 export function courseProgress(summary: CourseSummary, p: Progress): { done: number; total: number } {
-  const done = summary.lessons.filter((l) => p.lessons[lessonRefKey({ courseId: summary.id, lessonId: l.id })] !== undefined).length;
-  return { done, total: summary.total };
+  return { done: completedLessonIds(summary, p).length, total: summary.total };
 }
 
 /** Uma entrada por dia, da mais antiga para hoje: verdadeiro se algum item ficou `done` naquele dia. */

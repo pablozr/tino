@@ -1,4 +1,4 @@
-import { buildBoard, lessonRefKey, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
+import { buildBoard, completedLessonIds, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 
@@ -11,7 +11,7 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
       profileExists: profile !== null,
       courses: courses.map((course) => {
         const next = nextPendingLesson(course, progress);
-        const completed = course.lessons.map((l) => l.id).filter((lessonId) => progress.lessons[lessonRefKey({ courseId: course.id, lessonId })] !== undefined);
+        const completed = completedLessonIds(course, progress);
         return { ...course, done: completed.length, completed, next: next ? { id: next.id, title: next.title } : null };
       }),
       todayRemaining: today ? remainingItems(today) : 0,

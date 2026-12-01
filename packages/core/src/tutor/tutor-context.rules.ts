@@ -1,6 +1,6 @@
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
-import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import { completedLessonIds } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { SavedItem } from "../saved/saved.types.ts";
 import type { TutorContext } from "./tutor.types.ts";
@@ -23,6 +23,7 @@ export function buildTutorContext(input: {
     .filter((item) => item !== savedFocus)
     .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
     .slice(0, MAX_SAVED_OPEN);
+  const completed = new Set(study ? completedLessonIds(study.course, study.progress) : []);
   return {
     mode: profileExists ? "normal" : "interview",
     ...(lesson ? { lesson } : {}),
@@ -35,11 +36,7 @@ export function buildTutorContext(input: {
             courseId: study.course.id,
             title: study.course.title,
             goal: study.course.goal,
-            lessons: study.course.lessons.map((l) => ({
-              id: l.id,
-              title: l.title,
-              done: study.progress.lessons[lessonRefKey({ courseId: study.course.id, lessonId: l.id })] !== undefined,
-            })),
+            lessons: study.course.lessons.map((l) => ({ id: l.id, title: l.title, done: completed.has(l.id) })),
             planned: study.course.planned.map((o) => ({ id: o.id, title: o.title })),
           },
         }

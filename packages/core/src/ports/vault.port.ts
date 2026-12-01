@@ -73,7 +73,6 @@ export interface VaultPort {
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
   /** Chat contínuo do estudo, em conversas/cursos/<courseId>.jsonl. */
   readCourseConversation(courseId: string): Promise<ConversationEntry[]>;
-  /** Chat contínuo do estudo, em conversas/cursos/<courseId>.jsonl. */
   appendCourseConversation(courseId: string, e: ConversationEntry): Promise<void>;
   /**
    * Arquivos conhecidos do vault, ordenados por caminho, com o sha256 do conteúdo.
