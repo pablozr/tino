@@ -15,6 +15,10 @@ export const icons = {
   circle: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--icon-tertiary)"/>`,
   circleDot: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--accent)"/><circle cx="8" cy="8" r="2.5" style="fill:var(--accent);stroke:none"/>`,
   circleProgress: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--accent)"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" style="fill:var(--accent);stroke:none"/>`,
+  ok: `<circle cx="8" cy="8" r="6" style="fill:var(--ok);stroke:none"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" style="stroke:var(--bg)"/>`,
+  partial: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--partial)"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" style="fill:var(--partial);stroke:none"/>`,
+  miss: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--miss)"/><path d="M6 6l4 4M10 6l-4 4" style="stroke:var(--miss)"/>`,
+  pending: `<circle cx="8" cy="8" r="6" style="stroke:var(--border)"/><circle cx="8" cy="8" r="6" stroke-dasharray="9 29" style="stroke:var(--text-secondary)"/>`,
   stop: `<rect x="4.5" y="4.5" width="7" height="7" rx="1.5" style="fill:currentColor;stroke:none"/>`,
   link:`<path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/>`,
 };

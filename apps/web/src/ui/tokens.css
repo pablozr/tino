@@ -15,6 +15,12 @@
   --accent-text: #a5acf0;
   --progress-mid: #3a3d45;
   --segment-active: #1e2024;
+  --ok: #4cb782;
+  --ok-bg: rgba(76, 183, 130, 0.12);
+  --partial: #e2b340;
+  --partial-bg: rgba(226, 179, 64, 0.12);
+  --miss: #e5534b;
+  --miss-bg: rgba(229, 83, 75, 0.12);
 
   --radius-sm: 4px;
   --radius: 6px;
