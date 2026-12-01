@@ -79,6 +79,9 @@ export const submitExerciseResponseSchema = z.object({ assessment: assessmentSch
 /** POST /api/reviews/answer: mesma forma do envio do exercício, com a régua do cartão. */
 export const answerCardResponseSchema = submitExerciseResponseSchema;
 
+/** GET /api/reviews/assessments?courseId&lessonId: a última avaliação de cada cartão da revisão de hoje dessa aula. */
+export const reviewAssessmentsResponseSchema = z.object({ assessments: z.array(assessmentSchema) });
+
 /** GET /api/board */
 export const boardResponseSchema = boardSchema;
 

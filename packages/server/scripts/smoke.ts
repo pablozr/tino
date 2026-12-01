@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 
 const PORT = 47899;
@@ -60,6 +60,8 @@ try {
   check(card.kind === "selecao" ? answer.data?.assessment.status === "corrigida" : answer.data?.assessment.status === "pendente", "o status da avaliação do cartão não bate com o tipo do cartão");
   const resent = answerCardResponseSchema.parse((await send(PORT, { method: "POST", path: "/api/reviews/answer", headers: json, body: answerBody })).json);
   check(resent.assessment.id === answer.data?.assessment.id, "reenviar o cartão não devolveu a mesma avaliação");
+  const reviewList = await send(PORT, { path: `/api/reviews/assessments?courseId=${review.lessonRef.courseId}&lessonId=${review.lessonRef.lessonId}` });
+  check(reviewAssessmentsResponseSchema.parse(reviewList.json).assessments.some((a) => a.id === answer.data?.assessment.id), "o GET das avaliações da revisão não trouxe a avaliação do cartão");
 
   const chat = await send(PORT, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi"}' });
   const events = chat.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));

@@ -9,6 +9,7 @@ import type {
   lessonResponseSchema,
   overviewCourseSchema,
   overviewResponseSchema,
+  reviewAssessmentsResponseSchema,
   serverEventSchema,
   submitExerciseResponseSchema,
   todayAndamentoSchema,
@@ -31,6 +32,7 @@ export type TodayResponse = z.infer<typeof todayResponseSchema>;
 export type LessonResponse = z.infer<typeof lessonResponseSchema>;
 export type SubmitExerciseResponse = z.infer<typeof submitExerciseResponseSchema>;
 export type AnswerCardResponse = z.infer<typeof answerCardResponseSchema>;
+export type ReviewAssessmentsResponse = z.infer<typeof reviewAssessmentsResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;

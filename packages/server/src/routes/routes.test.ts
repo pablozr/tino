@@ -6,6 +6,7 @@ import {
   healthResponseSchema,
   lessonResponseSchema,
   overviewResponseSchema,
+  reviewAssessmentsResponseSchema,
   submitExerciseResponseSchema,
   todayResponseSchema,
 } from "@tino/core";
@@ -161,6 +162,26 @@ describe("rotas", () => {
     expect(first.rubric.criteria).toEqual(["É Primeira."]);
     expect(answerCardResponseSchema.parse((await send1()).json).assessment.id).toBe(first.assessment.id);
     expect((await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: "{}" })).status).toBe(400);
+  });
+
+  it("GET /api/reviews/assessments devolve as avaliações dos cartões de hoje e acompanha o lote", async () => {
+    const port = await boot();
+    const url = "/api/reviews/assessments?courseId=exemplo&lessonId=01-primeira";
+    expect((await send(port, { path: url })).status).toBe(404);
+    expect((await send(port, { path: "/api/reviews/assessments" })).status).toBe(400);
+
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const answered = answerCardResponseSchema.parse(
+      (await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000}' })).json,
+    );
+    const pending = reviewAssessmentsResponseSchema.parse((await send(port, { path: url })).json);
+    expect(pending.assessments).toHaveLength(1);
+    expect(pending.assessments[0]).toMatchObject({ id: answered.assessment.id, status: "pendente", item: { cardId: "check" } });
+
+    await gradePending();
+    const graded = reviewAssessmentsResponseSchema.parse((await send(port, { path: url })).json);
+    expect(graded.assessments[0]?.status).toBe("corrigida");
+    expect(graded.assessments[0]?.criteria.length).toBeGreaterThan(0);
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {
