@@ -1,4 +1,4 @@
-import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
+import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -27,7 +27,7 @@ export async function answerCard(
 
   if (sessionCard.status === "answered") {
     const today = await vault.listAssessments({ from: session.date, to: session.date });
-    const existing = today.findLast((a) => a.item.target === "card" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId && a.item.cardId === card.id);
+    const existing = lastCardAssessment(today, ref, card.id);
     if (existing === undefined) throw new HttpError(409, "conflict", "O cartão já foi respondido, mas a avaliação não foi encontrada.");
     return { assessment: existing, rubric: card.rubric };
   }

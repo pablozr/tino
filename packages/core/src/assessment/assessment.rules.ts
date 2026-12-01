@@ -1,5 +1,5 @@
 import { lessonRefKey, revealRubric } from "../lesson/lesson.rules.ts";
-import type { Lesson } from "../lesson/lesson.types.ts";
+import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import { VERDICT_WEIGHT } from "./assessment.schema.ts";
 import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck } from "./assessment.types.ts";
@@ -7,6 +7,11 @@ import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem,
 export function assessmentId(item: AssessmentItemRef, answeredAt: string): string {
   const cardId = item.target === "card" ? item.cardId : "exercise";
   return `${lessonRefKey(item)}#${cardId}@${answeredAt}`;
+}
+
+/** A avaliação mais recente de um cartão numa lista (a de um dia), ou `undefined` se ele não foi respondido. */
+export function lastCardAssessment(assessments: Assessment[], ref: LessonRef, cardId: string): Assessment | undefined {
+  return assessments.findLast((a) => a.item.target === "card" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId && a.item.cardId === cardId);
 }
 
 export function isBlankAnswer(answer: Answer): boolean {

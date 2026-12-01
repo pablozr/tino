@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessmentId, checkOption, combineScore, isBlankAnswer, normalizeSpaces, scoreFromCriteria, validateGradedItem } from "./assessment.rules.ts";
+import { assessmentId, checkOption, combineScore, isBlankAnswer, lastCardAssessment, normalizeSpaces, scoreFromCriteria, validateGradedItem } from "./assessment.rules.ts";
 import { assessmentSchema, criterionResultSchema } from "./assessment.schema.ts";
 import type { CriterionResult, CriterionVerdict, GradeItem } from "./assessment.types.ts";
 
@@ -32,6 +32,30 @@ describe("nota por critérios", () => {
     expect(combineScore(true, null)).toBe(100);
     expect(combineScore(false, null)).toBe(0);
     expect(combineScore(null, 45)).toBe(45);
+  });
+});
+
+describe("última avaliação do cartão", () => {
+  const ref = { courseId: "c", lessonId: "01-a" };
+  const card = (cardId: string, id: string) => assessmentSchema.parse({
+    id,
+    item: { target: "card", ...ref, cardId },
+    answer: { text: "" },
+    answeredAt: "2026-11-30T10:00:00.000Z",
+    elapsedMs: 1000,
+    status: "corrigida",
+    score: 0,
+    option: null,
+    criteria: [],
+    gradedBy: { by: "core" },
+    gradedAt: "2026-11-30T10:00:00.000Z",
+  });
+
+  it("pega a mais recente do cartão e ignora outros cartões", () => {
+    const list = [card("a", "1"), card("b", "2"), card("a", "3")];
+    expect(lastCardAssessment(list, ref, "a")?.id).toBe("3");
+    expect(lastCardAssessment(list, { ...ref, lessonId: "02-b" }, "a")).toBeUndefined();
+    expect(lastCardAssessment(list, ref, "z")).toBeUndefined();
   });
 });
 
