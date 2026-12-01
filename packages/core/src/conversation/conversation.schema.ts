@@ -18,10 +18,26 @@ export const agentActionSchema = z.object({
   link: appLinkSchema.optional(),
 });
 
+export const stepKindSchema = z.enum(["read", "search", "write", "web", "other"]);
+
+export const activityStepSchema = z.object({
+  kind: stepKindSchema,
+  label: z.string().min(1),
+  detail: z.string().optional(),
+  ok: z.boolean(),
+  ms: z.number().int().nonnegative(),
+});
+
+export const turnActivitySchema = z.object({
+  ms: z.number().int().nonnegative(),
+  steps: z.array(activityStepSchema),
+});
+
 export const conversationEntrySchema = z.object({
   at: isoDateTimeSchema,
   role: z.enum(["user", "assistant"]),
   text: z.string(),
   actions: z.array(agentActionSchema).optional(),
   error: z.object({ kind: tutorErrorKindSchema, message: z.string() }).optional(),
+  activity: turnActivitySchema.optional(),
 });
