@@ -15,7 +15,7 @@ export function BoardLane({ lanes, titled }: { lanes: Lane[]; titled: boolean })
         <header className={styles.header}>
           <h2 className={styles.title}>{lane.title}</h2>
           <span className={styles.meta}>
-            {lane.done} de {lane.total} aulas{idle ? ` · ${idle}` : ""}
+            {[`${lane.done} de ${lane.total} aulas`, lane.accuracy === null ? null : `acerto ${lane.accuracy}%`, idle].filter(Boolean).join(" · ")}
           </span>
         </header>
       ) : null}

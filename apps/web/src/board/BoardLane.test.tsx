@@ -26,6 +26,14 @@ describe("BoardLane", () => {
     expect(html).toContain('href="#/aula/sd/03b"');
   });
 
+  it("inclui o acerto da faixa na linha de progresso", () => {
+    const stopped = renderToStaticMarkup(<BoardLane lanes={[{ ...lane, accuracy: 61 }]} titled />);
+    expect(stopped).toContain("2 de 5 aulas · acerto 61% · parado há 4 dias");
+    const active = renderToStaticMarkup(<BoardLane lanes={[{ ...lane, accuracy: 61, idleDays: 1 }]} titled />);
+    expect(active).toContain("2 de 5 aulas · acerto 61%");
+    expect(active).not.toContain("parado");
+  });
+
   it("leva o card planejado ao orientador com o rascunho da aula", () => {
     const html = renderToStaticMarkup(<BoardLane lanes={[{ ...lane, columns: { ...lane.columns, todo: [planned] } }]} titled />);
     expect(html).toContain("ainda não escrita");

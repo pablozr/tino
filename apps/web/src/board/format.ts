@@ -10,6 +10,9 @@ function shortDate(iso: string): string {
 
 export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "done"): string | null {
   if (card.kind === "planned") return "ainda não escrita";
+  if (column === "done" && card.result) {
+    return `acertou ${card.result.right} de ${card.result.total}${card.result.backToReview ? " · voltou para revisão" : ""}`;
+  }
   if (column === "done") return card.completedAt ? `concluída ${shortDate(card.completedAt)}` : "concluída";
   const minutes = card.minutes === null ? null : `${card.minutes} min`;
   if (column === "week") return minutes ? `hoje · ${minutes}` : "hoje";
