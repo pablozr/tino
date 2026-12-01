@@ -1,9 +1,8 @@
 import { lessonRefKey, revealRubric } from "../lesson/lesson.rules.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import type { Result } from "../shared/result.types.ts";
+import { VERDICT_WEIGHT } from "./assessment.schema.ts";
 import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck } from "./assessment.types.ts";
-
-const VERDICT_WEIGHT = { atendido: 1, parcial: 0.5, nao_atendido: 0 } as const;
 
 export function assessmentId(item: AssessmentItemRef, answeredAt: string): string {
   const cardId = item.target === "card" ? item.cardId : "exercise";

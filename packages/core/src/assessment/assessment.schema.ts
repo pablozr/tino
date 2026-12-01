@@ -4,6 +4,8 @@ import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 
 export const criterionVerdictSchema = z.enum(["atendido", "parcial", "nao_atendido"]);
 
+export const VERDICT_WEIGHT = { atendido: 1, parcial: 0.5, nao_atendido: 0 } as const;
+
 export const criterionResultSchema = z
   .object({
     criterion: z.string().min(1),
