@@ -18,7 +18,7 @@ export const topicKeys: Record<VaultTopic, string[][]> = {
   progress: [queryKeys.overview, queryKeys.today, queryKeys.lesson, queryKeys.board],
   profile: [queryKeys.overview, queryKeys.today, queryKeys.board],
   plan: [queryKeys.today],
-  conversation: [queryKeys.conversation],
+  conversation: [queryKeys.conversation, queryKeys.overview],
   discoveries: [],
   assessments: [queryKeys.today, queryKeys.lesson, queryKeys.reviewAssessments],
   reviews: [queryKeys.today, queryKeys.reviewAssessments],

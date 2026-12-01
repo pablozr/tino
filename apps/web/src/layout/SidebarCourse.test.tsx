@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { OverviewCourse } from "@tino/core";
-import { SidebarCourse } from "./SidebarCourse.tsx";
+import { ArchiveMenu, SidebarCourse } from "./SidebarCourse.tsx";
 
 const lesson = (id: string) => ({ id, title: id, summary: "s", minutes: 10, hasCheck: false, written: true as const });
 const course: OverviewCourse = {
@@ -18,16 +18,52 @@ const course: OverviewCourse = {
   lastActivityAt: null,
 };
 
+const now = new Date("2026-12-01T12:00:00Z");
+const onArchive = () => {};
+const render = (value: OverviewCourse, props: { current?: boolean; lessonId?: string } = {}) =>
+  renderToStaticMarkup(<SidebarCourse course={value} current={props.current ?? false} lessonId={props.lessonId} now={now} onArchive={onArchive} />);
+
 describe("SidebarCourse", () => {
-  it("mostra concluídas de total e abre o estudo", () => {
-    const html = renderToStaticMarkup(<SidebarCourse course={course} current={false} />);
-    expect(html).toContain("1/5");
+  it("abre o estudo e descreve o progresso no anel", () => {
+    const html = render(course);
     expect(html).toContain('href="#/estudo/sd"');
+    expect(html).toContain('aria-label="1 de 5 aulas"');
+    expect(html).toContain("var(--accent-text)");
     expect(html).not.toContain("aria-current");
   });
 
-  it("marca o estudo aberto", () => {
-    const html = renderToStaticMarkup(<SidebarCourse course={course} current />);
+  it("pinta o anel de ok quando todas as aulas estão concluídas", () => {
+    const html = render({ ...course, done: 5 });
+    expect(html).toContain("var(--ok)");
+    expect(html).not.toContain("var(--accent-text)");
+  });
+
+  it("mostra o tempo relativo só com atividade", () => {
+    expect(render(course)).not.toContain("min<");
+    expect(render({ ...course, lastActivityAt: "2026-12-01T11:55:00Z" })).toContain(">5 min<");
+  });
+
+  it("marca o estudo aberto e mostra a aula atual e a próxima", () => {
+    const html = render(course, { current: true });
     expect(html).toContain('aria-current="page"');
+    expect(html).toContain("02-filas");
+    expect(html).toContain('href="#/estudo/sd?lesson=02-filas"');
+  });
+
+  it("não mostra sub-linhas fora do estudo aberto", () => {
+    expect(render(course)).not.toContain("?lesson=");
+  });
+
+  it("anuncia o menu de opções fechado", () => {
+    const html = render(course);
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('role="menu"');
+  });
+
+  it("rotula o item do menu conforme o estado", () => {
+    const menu = (archived: boolean) => renderToStaticMarkup(<ArchiveMenu archived={archived} onChoose={onArchive} onClose={onArchive} />);
+    expect(menu(false)).toContain("Arquivar");
+    expect(menu(true)).toContain("Desarquivar");
   });
 });

@@ -1,20 +1,123 @@
+import { useEffect, useRef, useState } from "react";
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Sidebar.module.css";
+import { relativeTime } from "./studies.ts";
 
-export function SidebarCourse({ course, current }: { course: OverviewCourse; current: boolean }) {
+const RING_RADIUS = 5.5;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+function Ring({ done, total }: { done: number; total: number }) {
+  const complete = total > 0 && done === total;
+  const fraction = total > 0 ? done / total : 0;
   return (
-    <a
-      href={routeHref({ screen: "study", courseId: course.id })}
-      aria-current={current ? "page" : undefined}
-      className={`${styles.item} ${styles.course}`}
-    >
-      <Icon name="book" className={styles.courseIcon} />
-      <span className={styles.courseTitle}>{course.title}</span>
-      <span className={styles.count}>
-        {course.done}/{course.total}
-      </span>
-    </a>
+    <svg className={styles.ring} viewBox="0 0 14 14" role="img" aria-label={`${done} de ${total} aulas`}>
+      <circle cx="7" cy="7" r={RING_RADIUS} stroke="var(--border-strong)" />
+      <circle
+        cx="7"
+        cy="7"
+        r={RING_RADIUS}
+        stroke={complete ? "var(--ok)" : "var(--accent-text)"}
+        strokeDasharray={`${RING_LENGTH * fraction} ${RING_LENGTH}`}
+        strokeLinecap="round"
+        transform="rotate(-90 7 7)"
+      />
+    </svg>
+  );
+}
+
+export function ArchiveMenu({ archived, onChoose, onClose }: { archived: boolean; onChoose: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLUListElement>(null);
+  useHotkey(["Escape"], onClose, true);
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !ref.current?.contains(event.target)) onClose();
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [onClose]);
+  return (
+    <ul ref={ref} role="menu" className={styles.menu}>
+      <li role="none">
+        <button type="button" role="menuitem" onClick={onChoose}>
+          <Icon name="archive" />
+          {archived ? "Desarquivar" : "Arquivar"}
+        </button>
+      </li>
+    </ul>
+  );
+}
+
+/** `lessonId`: a aula aberta no momento, quando há uma; sem ela vale a próxima pendente. */
+export function SidebarCourse({
+  course,
+  current,
+  lessonId,
+  now,
+  onArchive,
+}: {
+  course: OverviewCourse;
+  current: boolean;
+  lessonId?: string;
+  now: Date;
+  onArchive: (archived: boolean) => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+
+  const nowLesson = course.lessons.find((lesson) => lesson.id === (lessonId ?? course.next?.id));
+  const afterIndex = nowLesson ? course.lessons.indexOf(nowLesson) + 1 : 0;
+  const nextLesson = course.lessons.slice(afterIndex).find((lesson) => !course.completed.includes(lesson.id));
+  const subLessons = [
+    ...(nowLesson ? [{ lesson: nowLesson, on: true }] : []),
+    ...(nextLesson ? [{ lesson: nextLesson, on: false }] : []),
+  ];
+
+  return (
+    <>
+      <div className={styles.study}>
+        <a
+          href={routeHref({ screen: "study", courseId: course.id })}
+          aria-current={current ? "page" : undefined}
+          className={styles.studyLink}
+        >
+          <Ring done={course.done} total={course.total} />
+          <span className={styles.courseTitle}>{course.title}</span>
+          {course.lastActivityAt ? <span className={styles.when}>{relativeTime(course.lastActivityAt, now)}</span> : null}
+        </a>
+        <button
+          type="button"
+          className={styles.more}
+          aria-label={`Opções de ${course.title}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <Icon name="more" />
+        </button>
+        {menuOpen ? (
+          <ArchiveMenu
+            archived={course.archived}
+            onClose={closeMenu}
+            onChoose={() => {
+              closeMenu();
+              onArchive(!course.archived);
+            }}
+          />
+        ) : null}
+      </div>
+      {current && subLessons.length > 0 ? (
+        <div className={styles.sub}>
+          {subLessons.map(({ lesson, on }) => (
+            <a key={lesson.id} href={routeHref({ screen: "study", courseId: course.id, lesson: lesson.id })}>
+              <span className={on ? `${styles.dot} ${styles.dotOn}` : styles.dot} />
+              {lesson.title}
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }
