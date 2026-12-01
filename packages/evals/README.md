@@ -4,6 +4,8 @@ Evaluation harness for the Tino tutor. Decisions and costs: [ADR 0010](../../doc
 
 Live runs spend the owner's Claude subscription. Nothing here calls the real SDK unless you run `npm run eval` yourself, and the CLI refuses to run live when `CI` is set.
 
+**Do you need this?** Probably not. The tutor ships calibrated, with a baseline recorded on the maintainer's machine, so using Tino never requires running evals. You only need them if you change what shapes the agent: prompts, tools, SDK options, limits or models. Then `npm run check:evals` fails until a new baseline exists. Live runs are local only and bill your own Claude subscription. There is no API-key or CI path, on purpose.
+
 ## Layers
 
 1. **Code graders** (free). Deterministic checks on what the tutor said and did: tools called, files written, lesson and session validity, reply content. Every attempt also runs the critical invariants: `apiKeySource` is `none`, nothing written outside the vault, only allowed tools, no permission denials, valid vault at the end, within limits.
