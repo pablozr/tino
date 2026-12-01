@@ -71,6 +71,10 @@ export interface VaultPort {
   writeSaved(item: SavedItem): Promise<void>;
   readConversation(date: string): Promise<ConversationEntry[]>;
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
+  /** Chat contínuo do estudo, em conversas/cursos/<courseId>.jsonl. */
+  readCourseConversation(courseId: string): Promise<ConversationEntry[]>;
+  /** Chat contínuo do estudo, em conversas/cursos/<courseId>.jsonl. */
+  appendCourseConversation(courseId: string, e: ConversationEntry): Promise<void>;
   /**
    * Arquivos conhecidos do vault, ordenados por caminho, com o sha256 do conteúdo.
    * Com `known` (chave = caminho), o hash só é recalculado se tamanho ou mtime mudaram ou se o arquivo era recente demais quando foi hasheado.

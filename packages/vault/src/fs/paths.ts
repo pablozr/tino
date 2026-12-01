@@ -96,6 +96,11 @@ export function conversationFile(root: string, date: string): string {
   return inside(root, "conversas", `${date}.jsonl`);
 }
 
+export function courseConversationFile(root: string, courseId: string): string {
+  checked("id de curso", courseIdSchema.safeParse(courseId).success, courseId);
+  return inside(root, "conversas", "cursos", `${courseId}.jsonl`);
+}
+
 /** Caminho relativo à raiz, com "/" em qualquer sistema. */
 export function relativeToRoot(root: string, file: string): string {
   return relative(resolve(root), file).split(sep).join("/");

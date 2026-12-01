@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { conversationFile, courseDir, discoveryFile, lessonFile, savedFile, sessionFile, todayFile, topicForPath } from "./paths.ts";
+import { conversationFile, courseConversationFile, courseDir, discoveryFile, lessonFile, savedFile, sessionFile, todayFile, topicForPath } from "./paths.ts";
 
 const root = resolve("pasta-de-dados");
 
@@ -10,6 +10,7 @@ describe("paths", () => {
     expect(sessionFile(root, "2026-11-30")).toBe(join(root, "sessoes", "2026-11-30.json"));
     expect(lessonFile(root, "sistemas-distribuidos", "03b-outbox")).toBe(join(root, "cursos", "sistemas-distribuidos", "03b-outbox.md"));
     expect(conversationFile(root, "2026-11-30")).toBe(join(root, "conversas", "2026-11-30.jsonl"));
+    expect(courseConversationFile(root, "exemplo")).toBe(join(root, "conversas", "cursos", "exemplo.jsonl"));
     expect(savedFile(root, "2026-11-30-monads")).toBe(join(root, "entrada", "2026-11-30-monads.json"));
   });
 
@@ -22,6 +23,7 @@ describe("paths", () => {
     expect(() => lessonFile(root, "curso", "03-a/../../x")).toThrow();
     expect(() => sessionFile(root, "../../2026-11-30")).toThrow();
     expect(() => conversationFile(root, "2026-11-30/../../x")).toThrow();
+    expect(() => courseConversationFile(root, "../x")).toThrow();
     expect(() => discoveryFile(root, "2026-11-30-../../x")).toThrow();
     expect(() => savedFile(root, "2026-11-30-../../x")).toThrow();
   });
@@ -34,6 +36,7 @@ describe("paths", () => {
     expect(topicForPath("perfil.md")).toBe("profile");
     expect(topicForPath("plano.md")).toBe("plan");
     expect(topicForPath("conversas/2026-11-30.jsonl")).toBe("conversation");
+    expect(topicForPath("conversas/cursos/exemplo.jsonl")).toBe("conversation");
     expect(topicForPath("descobertas/2026-11-30-x.md")).toBe("discoveries");
     expect(topicForPath("avaliacoes/2026-11-30.json")).toBe("assessments");
     expect(topicForPath("revisao.json")).toBe("reviews");

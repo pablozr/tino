@@ -46,6 +46,24 @@ describe("conversation.repo", () => {
     expect(book.list()[0]?.message).toContain("Linha 2");
   });
 
+  it("grava o chat do estudo em conversas/cursos, separado do dia", async () => {
+    const root = await roots.make();
+    const repo = createConversationRepo(root, createIssueBook());
+    expect(await repo.readCourseConversation("alfa")).toEqual([]);
+    await repo.appendCourseConversation("alfa", entry("um"));
+    await repo.appendCourseConversation("alfa", entry("dois", "assistant"));
+
+    expect((await repo.readCourseConversation("alfa")).map((e) => e.text)).toEqual(["um", "dois"]);
+    expect((await readFile(join(root, "conversas", "cursos", "alfa.jsonl"), "utf8")).trimEnd().split("\n")).toHaveLength(2);
+    expect(await repo.readConversation("2026-11-30")).toEqual([]);
+  });
+
+  it("recusa id de curso inválido ao ler e ao gravar", async () => {
+    const repo = createConversationRepo(await roots.make(), createIssueBook());
+    await expect(repo.readCourseConversation("../x")).rejects.toThrow();
+    await expect(repo.appendCourseConversation("../x", entry("a"))).rejects.toThrow();
+  });
+
   it("recusa data inválida e entrada inválida", async () => {
     const repo = createConversationRepo(await roots.make(), createIssueBook());
     await expect(repo.appendConversation("../x", entry("a"))).rejects.toThrow();

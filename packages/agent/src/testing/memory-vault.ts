@@ -93,6 +93,8 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     },
     readConversation: async (): Promise<ConversationEntry[]> => [],
     appendConversation: async () => {},
+    readCourseConversation: async (): Promise<ConversationEntry[]> => [],
+    appendCourseConversation: async () => {},
     async manifest(): Promise<VaultManifestEntry[]> {
       const sha = (text: string) => createHash("sha256").update(text).digest("hex");
       const files = [

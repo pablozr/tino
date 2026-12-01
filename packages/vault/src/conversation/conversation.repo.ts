@@ -5,14 +5,13 @@ import type { ConversationEntry } from "@tino/core";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
 import { readText } from "../fs/read-files.ts";
-import { conversationFile, relativeToRoot } from "../fs/paths.ts";
+import { conversationFile, courseConversationFile, relativeToRoot } from "../fs/paths.ts";
 
 export function createConversationRepo(root: string, book: IssueBook) {
   // Gravações serializadas: a ordem das chamadas é a ordem das linhas no arquivo.
   let queue: Promise<unknown> = Promise.resolve();
 
-  async function readConversation(date: string): Promise<ConversationEntry[]> {
-    const file = conversationFile(root, date);
+  async function readEntries(file: string): Promise<ConversationEntry[]> {
     const rel = relativeToRoot(root, file);
     const text = await readText(file);
     if (text === null) return [];
@@ -29,8 +28,7 @@ export function createConversationRepo(root: string, book: IssueBook) {
     return entries;
   }
 
-  async function appendConversation(date: string, entry: ConversationEntry): Promise<void> {
-    const file = conversationFile(root, date);
+  async function appendEntry(file: string, entry: ConversationEntry): Promise<void> {
     const line = `${serializeJson(conversationEntrySchema, entry, "entrada da conversa")}\n`;
     const run = queue.then(async () => {
       await mkdir(dirname(file), { recursive: true });
@@ -40,5 +38,10 @@ export function createConversationRepo(root: string, book: IssueBook) {
     await run;
   }
 
-  return { readConversation, appendConversation };
+  return {
+    readConversation: async (date: string) => readEntries(conversationFile(root, date)),
+    appendConversation: async (date: string, entry: ConversationEntry) => appendEntry(conversationFile(root, date), entry),
+    readCourseConversation: async (courseId: string) => readEntries(courseConversationFile(root, courseId)),
+    appendCourseConversation: async (courseId: string, entry: ConversationEntry) => appendEntry(courseConversationFile(root, courseId), entry),
+  };
 }
