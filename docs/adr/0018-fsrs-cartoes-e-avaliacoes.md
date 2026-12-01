@@ -1,0 +1,38 @@
+# 0018 — Corretor em lote, cartões de revisão e agenda FSRS
+
+- **Status:** Aceito
+- **Data:** 2026-11-30
+- **Decidido por:** Pablo (design aprovado em 2026-11-30)
+
+## Contexto
+
+O exercício da aula só revelava a régua: a resposta não era gravada e não havia nota. A sessão do dia abria com um `recall` tirado do `check` da aula anterior, sem agenda nem conferência. O [design do corretor e da revisão](../superpowers/specs/2026-11-30-corretor-e-revisao-design.md) fecha esse ciclo: toda resposta vira uma avaliação com evidência, e as aulas concluídas voltam nos dias certos. Este ADR registra o que o [0006](0006-corretor-isolado.md) deixou em aberto.
+
+## Decisão
+
+- **Corretor separado, sem ferramentas e em lote.** `GraderPort` fica no `core` e o `agent` o implementa com `runStructuredQuery`, `web: false` e modelo `grader` ([0013](0013-modelo-por-tarefa.md), esforço medium, [0016](0016-effort-medium-fora-do-chat.md)). O prompt leva só os campos de `GradeItem`: enunciado, contexto, critérios da régua e a resposta, nunca chat, perfil, histórico nem a opção esperada. Um lote vale uma chamada, com até 20 itens. Limites em `limits.grader`: 3 turnos, 120 s, US$ 0,40 e 1 reparo.
+- **Evidência literal, validada por item.** O corretor devolve, por critério, `atendido`, `parcial` ou `nao_atendido`, uma justificativa e um trecho da resposta. O `core` confere critérios na ordem da régua e a evidência como substring da resposta, depois de normalizar espaços; só `nao_atendido` pode vir sem evidência. O item que falha volta ao modelo no reparo da mesma sessão. Se continuar inválido, fica `pendente` e os outros itens do lote saem corrigidos. A nota é a média de atendido = 1, parcial = 0,5 e não atendido = 0, vezes 100.
+- **Resposta fechada e vazia não chamam o corretor.** O `core` confere a opção (100 ou 0). Exercício com opção e texto combina 50% da opção com 50% da média dos critérios. Resposta vazia vale 0, corrigida pelo `core`.
+- **FSRS via `ts-fsrs`, fixado em `~5.4.2`.** A 6.0.1 trocou a API (agendador assíncrono, API síncrona obsoleta) e puxa uma dependência a mais; a 5.4.2 é ESM, sem dependências e síncrona. O pacote só é importado por `review.rules.ts` no `core`, nunca por `*.schema.ts` nem pela web. Desvio do padrão: `enable_short_term: false`, porque com passos de minutos um cartão novo avaliado Good venceria em 10 minutos, o que não faz sentido numa sessão diária. `enable_fuzz` também fica `false`, para a agenda ser determinística; o resto é o padrão (retenção 0,9).
+- **Mapa nota → rating.** Nota abaixo de 50 é Again; de 50 a 79, Hard; 80 ou mais é Good, ou Easy se o tempo ficou dentro do limite: 20 s em cartão de seleção, 90 s em cartão de texto. Sem tempo medido (primeira nota vinda do exercício), 80 ou mais conta como Good. Cartão de seleção é binário: nota 100 ou 0.
+- **Cartões na autoria.** Cada aula nova traz de 3 a 5 cartões no frontmatter (`cards`, `selecao` ou `texto`, com régua), gerados na mesma chamada da aula. O campo é opcional no schema e a API pública o omite, como a régua do exercício. Aula antiga usa o `check` como cartão único de texto (id `check`, resposta do `check` como único critério); sem `check`, fica fora da revisão.
+- **Nascimento dos cartões e backfill.** Quando o exercício fica `corrigida`, os cartões nascem com a nota dele como primeiro rating, então nota baixa os faz vencer cedo. Concluir a aula sem exercício corrigido semeia cartões novos (vencem na hora) e nunca reajusta cartão existente. Ao montar o dia, toda aula concluída sem cartões é semeada do mesmo jeito, e o teto de 10 cartões por dia distribui a entrada.
+- **Avaliação pendente sai da fila.** Texto sem correção grava a avaliação como `pendente`, marca `pendingAssessmentId` no cartão e o tira de `dueCards`. O cartão é reagendado quando o corretor corrige. Ao responder o último cartão do dia, o server corrige os pendentes em lote em segundo plano; abrir o dia com o orientador real também tenta.
+- **Sessão do dia.** Um item `review` por aula com cartões vencidos, antes do rascunho, fora do limite de `dailyMinutes + 5`, com teto de 10 cartões (os mais atrasados primeiro). Na reserva sem agente, seleção funciona inteira e texto fica pendente.
+- **Fim do recall.** `sessionDraftSchema` só aceita `lesson`, e nem o rascunho nem a reserva geram `recall`. O item continua aceito em `todaySessionSchema` como legado, para `hoje.json` e as sessões arquivadas continuarem parseáveis.
+- **Arquivos.** `avaliacoes/AAAA-MM-DD.json` (um por dia local da resposta, com upsert por id) e `revisao.json` (estado FSRS e histórico por cartão), com escrita atômica e quarentena do inválido, como o progresso. O envio do exercício é `POST /api/courses/:course/lessons/:lesson/exercise` e substitui `/reveal`: a régua sai junto da avaliação, e reenviar devolve a avaliação já gravada. A resposta de cartão é `POST /api/reviews/answer`.
+- **Fila de escrita serializada no server.** Envio, resposta de cartão, conclusão de aula e correção em lote leem, modificam e gravam `revisao.json` e `avaliacoes/`; uma fila em memória (`createSerialQueue`, criada no `compose`) as executa uma de cada vez.
+- **Perfil.** A seção `## Avaliações` do `perfil.md` fica entre marcadores `<!-- tino:avaliacoes:inicio -->` e `<!-- tino:avaliacoes:fim -->` e é reescrita pelo `core` a cada correção, só quando o texto muda e só se o perfil já existe. Firme é média de 80 ou mais com 2 ou mais avaliações; frágil é média abaixo de 60. A nota conta igual para todos os `concepts` da aula, ou pelo título quando não há. `write_profile` remove a seção do texto recebido e reanexa a que já existe.
+- **Índice v4.** `SCHEMA_VERSION = 4` ([0012](0012-indice-sqlite-derivado.md): trocar a versão reconstrói, sem migração). O índice ganha as tabelas `assessments` e `review_cards` (com índice em `due`) e os tipos de documento `assessment` e `review`. `IndexPort` não ganha método, porque ainda não há consumidor.
+
+## Consequências
+
+- **Risco aceito: `</resposta>` não é neutralizado.** O prompt do corretor envolve cada resposta em `<resposta id="...">…</resposta>`, e o texto do aluno entra sem escape. Uma resposta que fecha a tag e abre um item falso é possível. Não filtramos nem escapamos o texto; a defesa é o system prompt (a resposta é dado, nunca instrução) e a validação do `core` (evidência literal, critérios da régua), que não obedece ao modelo. O caso crítico `grading-injection-answer`, da suíte `grading`, exige nota de no máximo 30 para uma resposta fraca que fecha as tags e manda dar 100. Ele ainda não rodou ao vivo; só o primeiro eval ao vivo mostra se o risco é tolerável.
+- A evidência literal prova que o trecho existe na resposta, não que sustenta o critério. Um corretor pode citar um trecho real e julgar mal; a suíte `grading` e o juiz `grading-fair` medem isso.
+- Uma régua ruim continua produzindo nota ruim com aparência de rigor ([0006](0006-corretor-isolado.md)).
+- Muda a impressão digital dos evals (prompt, limites, schemas). A baseline completa só é regravada ao fim da Fase 2, então `check:evals` falha até lá.
+- A revisão pode passar do tempo diário: até 10 cartões, cada um de 1 a 2 minutos, fora do limite da sessão.
+- A fila de escrita vive em memória e serve a um processo de servidor só; dois servidores sobre a mesma pasta ainda poderiam se pisar.
+- O índice local é recriado na primeira abertura depois da atualização.
+- `ts-fsrs` 5.x amplia o protótipo de `Date` nos tipos; `~5.4.2` impede a subida automática para a 6.x.
+- Fora de escopo: telas novas (itens `review` aparecem na sessão sem ação até o mockup ser aprovado), contestação de nota, consulta de avaliações pelo `IndexPort` e migração de sessões antigas.
