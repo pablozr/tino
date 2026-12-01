@@ -70,6 +70,7 @@ export async function runTrial(input: {
         const texts: string[] = [];
         recent.push({ at: now().toISOString(), role: "user", text: message });
         for await (const event of tutor.chat({ message, context, signal: controller.signal })) {
+          if (event.type === "text_delta" || event.type === "thinking") continue;
           events.push(event);
           if (event.type === "text") texts.push(event.text);
           if (event.type === "error") error = { kind: event.kind, message: event.message };
