@@ -38,7 +38,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   const tutor =
     config.tutor === "fake"
       ? createFakeTutor({ vault })
-      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, onRun: (record) => void runLog.write(record) });
+      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, fetchTitle: (url) => fetchPageTitle(url), onRun: (record) => void runLog.write(record) });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()

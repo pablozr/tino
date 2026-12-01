@@ -21,5 +21,6 @@ export const icons = {
   clock: `<circle cx="8" cy="8" r="5.5" style="stroke:var(--text-secondary)"/><path d="M8 5v3.2l2 1.3" style="stroke:var(--text-secondary)"/>`,
   pending: `<circle cx="8" cy="8" r="6" style="stroke:var(--border)"/><circle cx="8" cy="8" r="6" stroke-dasharray="9 29" style="stroke:var(--text-secondary)"/>`,
   stop: `<rect x="4.5" y="4.5" width="7" height="7" rx="1.5" style="fill:currentColor;stroke:none"/>`,
+  plus:`<path d="M8 3.5v9M3.5 8h9"/>`,
   link:`<path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/>`,
 };

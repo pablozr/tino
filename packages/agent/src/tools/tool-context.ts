@@ -13,6 +13,8 @@ export type ToolContext = {
   queryFn: QueryFn;
   /** Fila de escrita do app: ler-modificar-gravar de arquivos que o app também grava passa por ela. Não é reentrante. */
   serialize: <T>(task: () => Promise<T>) => Promise<T>;
+  /** Título da página de um link, ou null; nunca lança. Chamar fora de `serialize`. */
+  fetchTitle: (url: string) => Promise<string | null>;
   /** Chamadas por ferramenta no turno atual, para `limits.chat.perMessage`. */
   counters: Map<string, number>;
   /** Trocados a cada turno pelo chat. */
@@ -26,6 +28,6 @@ export type ToolContext = {
 };
 
 /** O que o conversador e o gerador de sessão recebem da composição; o resto do contexto é por turno. */
-export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "queryFn" | "serialize" | "onRun"> & {
+export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "queryFn" | "serialize" | "fetchTitle" | "onRun"> & {
   onApiKeySource: (source: string) => void;
 };

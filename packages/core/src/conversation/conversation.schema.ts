@@ -10,8 +10,8 @@ export const appLinkSchema = z.discriminatedUnion("screen", [
 ]);
 
 export const agentActionSchema = z.object({
-  verb: z.enum(["created", "changed"]),
-  target: z.enum(["course", "lesson", "session", "profile", "plan"]),
+  verb: z.enum(["created", "changed", "saved", "resolved", "discarded"]),
+  target: z.enum(["course", "lesson", "session", "profile", "plan", "saved"]),
   label: z.string().min(1),
   detail: z.string().optional(),
   link: appLinkSchema.optional(),

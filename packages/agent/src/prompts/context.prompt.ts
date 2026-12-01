@@ -7,6 +7,8 @@ function savedAge(item: SavedItem, today: string): string {
   return days === 1 ? "ontem" : `há ${days} dias`;
 }
 
+const savedKind = (item: SavedItem) => (item.url ? `link ${new URL(item.url).hostname.replace(/^www./, "")}` : "nota");
+
 const savedCourse = (item: SavedItem) => (item.courseId ? `curso ${item.courseId}` : "sem curso");
 
 /** Parte dinâmica da mensagem do aluno: aula e guardado em foco e, na abertura da conversa, o que foi dito antes e os guardados abertos. */
@@ -23,7 +25,7 @@ export function renderTutorContext(context: TutorContext, opts: { withRecent: bo
     );
   }
   if (opts.withRecent && context.savedOpen && context.savedOpen.length > 0) {
-    lines.push("Guardados abertos:", ...context.savedOpen.map((item) => `- ${JSON.stringify(item.title)} (id ${item.id}; ${savedCourse(item)})`));
+    lines.push("Guardados abertos:", ...context.savedOpen.map((item) => `- ${JSON.stringify(item.title)} (id ${item.id}; ${savedKind(item)}; ${savedAge(item, opts.today)}; ${savedCourse(item)})`));
   }
   if (opts.withRecent && context.recent.length > 0) {
     lines.push("Conversa recente:", ...context.recent.map((e) => `- ${e.role === "user" ? "aluno" : "tutor"}: ${e.text}`));

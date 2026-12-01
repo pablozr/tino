@@ -85,7 +85,7 @@ describe("renderTutorContext", () => {
     const context = { mode: "normal" as const, recent: [], savedOpen: [{ ...item, courseId: "rust" }] };
     expect(renderTutorContext(context, { withRecent: true, today: "2026-11-30" })).toBe(
       `Guardados abertos:
-- "Ownership \\"em\\" Rust" (id 2026-11-28-ownership; curso rust)`,
+- "Ownership \\"em\\" Rust" (id 2026-11-28-ownership; link example.com; há 2 dias; curso rust)`,
     );
     expect(renderTutorContext(context, { withRecent: false, today: "2026-11-30" })).toBe("");
   });
