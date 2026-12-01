@@ -23,6 +23,7 @@ export const BEHAVIOR_INPUTS = [
   core("discovery", "discovery.schema.ts"),
   core("lesson", "lesson.schema.ts"),
   core("course", "course.schema.ts"),
+  core("saved", "saved.schema.ts"),
   core("session", "session.schema.ts"),
   core("session", "session.rules.ts"),
   core("profile", "profile.schema.ts"),
