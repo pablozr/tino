@@ -18,7 +18,7 @@ export function newSavedItem({ text, pageTitle, now }: { text: string; pageTitle
   const collapsed = text.trim().replace(/\s+/g, " ");
   const hostAndPath = url?.match(/^https?:\/\/(?:www\.)?([^/?#]+)([^?#]*)/);
   const title = url
-    ? (pageTitle ?? `${hostAndPath?.[1] ?? url}${(hostAndPath?.[2] ?? "").replace(/\/$/, "")}`)
+    ? (pageTitle?.slice(0, 300) ?? `${hostAndPath?.[1] ?? url}${(hostAndPath?.[2] ?? "").replace(/\/$/, "")}`)
     : collapsed.length > 300
       ? `${collapsed.slice(0, 299)}…`
       : collapsed;

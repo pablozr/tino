@@ -35,10 +35,11 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
   const serialize = createSerialQueue();
+  const fetchTitle = (url: string) => fetchPageTitle(url);
   const tutor =
     config.tutor === "fake"
       ? createFakeTutor({ vault })
-      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, fetchTitle: (url) => fetchPageTitle(url), onRun: (record) => void runLog.write(record) });
+      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()
@@ -63,7 +64,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       progressRoutes({ vault, now, serialize }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
       boardRoutes({ vault, now }),
-      savedRoutes({ vault, now, serialize, fetchTitle: (url) => fetchPageTitle(url) }),
+      savedRoutes({ vault, now, serialize, fetchTitle }),
       conversationRoutes({ vault, now }),
       chatRoutes({ vault, tutor, now, log }),
       eventsRoutes({ sse }),
