@@ -23,10 +23,11 @@ export function savedRoutes(deps: {
   router.post("/api/saved/:id/discard", async (req, res) => {
     const id = parseInput(savedIdSchema, req.params.id);
     await serialize(async () => {
-      const item = (await vault.listSaved()).find((candidate) => candidate.id === id);
-      if (item === undefined) throw new HttpError(404, "not_found", "Guardado não encontrado.");
+      const item = await vault.readSaved(id);
+      if (item === null) throw new HttpError(404, "not_found", "Guardado não encontrado.");
+      if (item.status !== "open") throw new HttpError(409, "conflict", "O guardado já foi resolvido.");
       const next = applySavedUpdate(item, { status: "discarded" }, now());
-      if (!next.ok) throw new HttpError(409, "conflict", next.error[0]?.message ?? "O guardado já foi resolvido.");
+      if (!next.ok) throw new Error(`Descarte de guardado aberto falhou: ${next.error[0]?.message ?? "sem detalhe"}`);
       await vault.writeSaved(next.value);
     });
     res.status(204).end();
