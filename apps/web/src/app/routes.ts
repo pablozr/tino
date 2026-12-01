@@ -1,10 +1,13 @@
+import { lessonIdSchema } from "@tino/core/lesson/lesson.schema.ts";
 import { savedIdSchema } from "@tino/core/saved/saved.schema.ts";
+import { courseIdSchema } from "@tino/core/shared/id.schema.ts";
 
 type Route =
   | { screen: "today" }
   | { screen: "board" }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   | { screen: "review"; courseId: string; lessonId: string }
+  | { screen: "study"; courseId: string; lesson?: string }
   | { screen: "tutor"; ask?: string; lesson?: string; draft?: string; saved?: string };
 
 export function parseRoute(hash: string): Route {
@@ -15,6 +18,13 @@ export function parseRoute(hash: string): Route {
     return { screen: "lesson", courseId, lessonId, ...(params.get("from") === "today" ? { from: "today" as const } : {}) };
   }
   if (screen === "revisao" && courseId && lessonId) return { screen: "review", courseId, lessonId };
+  if (screen === "estudo") {
+    const study = courseIdSchema.safeParse(courseId);
+    if (study.success) {
+      const lesson = lessonIdSchema.safeParse(params.get("lesson"));
+      return { screen: "study", courseId: study.data, ...(lesson.success ? { lesson: lesson.data } : {}) };
+    }
+  }
   if (screen === "orientador") {
     const ask = params.get("ask");
     const lesson = params.get("lesson");
@@ -42,6 +52,8 @@ export function routeHref(route: Route): string {
       return `#/aula/${route.courseId}/${route.lessonId}${route.from ? `?from=${route.from}` : ""}`;
     case "review":
       return `#/revisao/${route.courseId}/${route.lessonId}`;
+    case "study":
+      return `#/estudo/${route.courseId}${route.lesson ? `?lesson=${route.lesson}` : ""}`;
     case "tutor": {
       const params = new URLSearchParams();
       if (route.ask) params.set("ask", route.ask);

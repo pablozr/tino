@@ -1,0 +1,55 @@
+.aside {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 40px 24px;
+  border-left: 1px solid var(--border);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.label {
+  color: var(--text-secondary);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lesson,
+.planned {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.lesson:hover {
+  color: var(--accent);
+}
+
+.planned {
+  color: var(--text-secondary);
+}
+
+.tag {
+  margin-left: auto;
+  font-size: 12px;
+}

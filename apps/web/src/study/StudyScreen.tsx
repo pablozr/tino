@@ -1,0 +1,64 @@
+import { useEffect, useRef } from "react";
+import { useOverview } from "../layout/useOverview.ts";
+import { TopBar } from "../layout/TopBar.tsx";
+import { Composer } from "../tutor/Composer.tsx";
+import { ContextChips } from "../tutor/ContextChips.tsx";
+import { MessageList } from "../tutor/MessageList.tsx";
+import { useChat } from "../tutor/useChat.ts";
+import { useConversation } from "../tutor/useConversation.ts";
+import { StudyAside } from "./StudyAside.tsx";
+import styles from "./StudyScreen.module.css";
+
+const opening = "Este é o chat do estudo. Pergunte sobre as aulas ou peça a próxima.";
+
+export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: string | undefined }) {
+  const overview = useOverview();
+  const conversation = useConversation(courseId);
+  const { turn, send, stop } = useChat();
+  const end = useRef<HTMLDivElement>(null);
+  const course = overview.data?.courses.find((c) => c.id === courseId);
+  const entries = conversation.data?.entries;
+  const context = { courseId, ...(lesson ? { lessonRef: { courseId, lessonId: lesson } } : {}) };
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [entries?.length, turn?.text, turn?.status]);
+
+  if (overview.data && !course) {
+    return (
+      <>
+        <TopBar title={courseId} />
+        <p className={styles.message}>Estudo não encontrado.</p>
+      </>
+    );
+  }
+
+  if (!entries || !course) {
+    return (
+      <>
+        <TopBar title={course?.title ?? courseId} />
+        <p className={styles.message}>{conversation.isError ? "Não foi possível abrir a conversa." : "Abrindo o estudo…"}</p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <TopBar title={course.title}>
+        <ContextChips lessonTitle={lesson ? course.lessons.find((l) => l.id === lesson)?.title : undefined} />
+      </TopBar>
+      <div className={styles.body}>
+        <div className={styles.chat}>
+          <div className={styles.thread}>
+            <MessageList entries={entries} turn={turn} opening={entries.length === 0 && !turn ? opening : null} />
+            <div ref={end} />
+          </div>
+          <div className={styles.composer}>
+            <Composer initialDraft="" running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
+          </div>
+        </div>
+        <StudyAside course={course} />
+      </div>
+    </>
+  );
+}

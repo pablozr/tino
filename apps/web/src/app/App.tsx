@@ -7,6 +7,7 @@ import { useOverview } from "../layout/useOverview.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
+import { StudyScreen } from "../study/StudyScreen.tsx";
 import { TutorScreen } from "../tutor/TutorScreen.tsx";
 import { TodayScreen } from "../today/TodayScreen.tsx";
 import styles from "./App.module.css";
@@ -50,6 +51,9 @@ export function App() {
             draft={route.draft}
             saved={route.saved}
           /> : null}
+        {route.screen === "study" ? (
+          <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
+        ) : null}
         {route.screen === "board" ? <BoardScreen /> : null}
       </main>
     </div>

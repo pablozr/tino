@@ -1,0 +1,34 @@
+import type { OverviewCourse } from "@tino/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { StudyAside } from "./StudyAside.tsx";
+
+const lesson = (id: string, title: string) => ({ id, title, summary: "s", minutes: 10, hasCheck: false, written: true as const });
+
+const course: OverviewCourse = {
+  id: "sd",
+  title: "Sistemas distribuídos",
+  goal: "Entender.",
+  lessons: [lesson("01-intro", "Intro"), lesson("02-filas", "Filas")],
+  planned: [{ id: "03-cache", title: "Cache" }],
+  total: 3,
+  done: 1,
+  completed: ["01-intro"],
+  next: { id: "02-filas", title: "Filas" },
+};
+
+describe("StudyAside", () => {
+  it("mostra o andamento e liga as aulas escritas", () => {
+    const html = renderToStaticMarkup(<StudyAside course={course} />);
+    expect(html).toContain("1 de 3");
+    expect(html).toContain('href="#/aula/sd/01-intro"');
+    expect(html).toContain('href="#/aula/sd/02-filas"');
+  });
+
+  it("deixa a aula planejada sem link e marcada", () => {
+    const html = renderToStaticMarkup(<StudyAside course={course} />);
+    expect(html).toContain("Cache");
+    expect(html).toContain("planejada");
+    expect(html).not.toContain("03-cache");
+  });
+});

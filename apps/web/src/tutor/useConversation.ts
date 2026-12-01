@@ -3,6 +3,10 @@ import { conversationResponseSchema } from "@tino/core/api/response.schema.ts";
 import { getJson } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
 
-export function useConversation() {
-  return useQuery({ queryKey: queryKeys.conversation, queryFn: () => getJson("/api/conversation", conversationResponseSchema) });
+/** Sem `courseId`, a conversa geral do dia; com ele, o chat contínuo do estudo. */
+export function useConversation(courseId?: string) {
+  return useQuery({
+    queryKey: courseId ? [...queryKeys.conversation, courseId] : queryKeys.conversation,
+    queryFn: () => getJson(courseId ? `/api/courses/${courseId}/conversation` : "/api/conversation", conversationResponseSchema),
+  });
 }

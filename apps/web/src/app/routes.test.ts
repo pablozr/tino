@@ -45,6 +45,15 @@ describe("parseRoute", () => {
     );
   });
 
+  it("lê o estudo e a aula em foco, e ignora o que é inválido", () => {
+    expect(parseRoute("#/estudo/sd")).toEqual({ screen: "study", courseId: "sd" });
+    expect(parseRoute("#/estudo/sd?lesson=02-filas")).toEqual({ screen: "study", courseId: "sd", lesson: "02-filas" });
+    expect(parseRoute("#/estudo/sd?lesson=../x")).toEqual({ screen: "study", courseId: "sd" });
+    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "today" });
+    expect(routeHref({ screen: "study", courseId: "sd" })).toBe("#/estudo/sd");
+    expect(routeHref({ screen: "study", courseId: "sd", lesson: "02-filas" })).toBe("#/estudo/sd?lesson=02-filas");
+  });
+
   it("lê o quadro", () => {
     expect(parseRoute("#/quadro")).toEqual({ screen: "board" });
   });
@@ -60,7 +69,7 @@ describe("routeHref", () => {
   });
 
   it("volta ao mesmo destino ao ler o que escreveu", () => {
-    for (const hash of ["#/hoje", "#/quadro", "#/aula/sd/02-filas?from=today", "#/orientador?lesson=sd%2F02-filas"]) {
+    for (const hash of ["#/hoje", "#/quadro", "#/aula/sd/02-filas?from=today", "#/orientador?lesson=sd%2F02-filas", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
       expect(routeHref(parseRoute(hash))).toBe(hash);
     }
   });
