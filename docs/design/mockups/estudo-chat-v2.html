@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tino — Estudo como chat (v2)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#08090a;--sidebar:#0c0d0e;--surface:#0f1011;--surface-2:#131417;--hover:#131416;--active:#18191d;
+  --border:#1c1d21;--border-strong:#26282d;--text:#f7f8f8;--body:#d0d2d6;--muted:#8a8f98;--faint:#62666d;
+  --accent:#5e6ad2;--accent-text:#a5acf0;--accent-bg:rgba(94,106,210,.14);--ok:#4cb782;--warn:#e2b340;
+  --r-sm:4px;--r:6px;--r-lg:10px;--r-xl:14px;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+*{scrollbar-width:thin;scrollbar-color:#26282d transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#26282d;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#34363d;border:3px solid transparent;background-clip:padding-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.55 Inter,system-ui,sans-serif;font-feature-settings:'cv01','ss03';-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+/* ===== switcher (só do mockup) ===== */
+.switcher{position:fixed;z-index:50;right:284px;top:8px;display:flex;gap:4px;padding:4px;border:1px solid var(--border-strong);border-radius:999px;background:rgba(15,16,17,.9);backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+.switcher button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer;font-size:12px}
+.switcher button[aria-pressed=true]{background:var(--active);color:var(--text)}
+.switcher .sep{width:1px;background:var(--border-strong);margin:4px 2px}
+
+/* ===== layout ===== */
+.app{display:grid;grid-template-columns:248px 1fr 268px;height:100vh}
+.side{display:flex;flex-direction:column;min-height:0;background:var(--sidebar);border-right:1px solid var(--border)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.aside{border-left:1px solid var(--border);padding:16px;overflow:auto}
+
+/* Direção B: camadas flutuantes */
+body.b{background:#050506}
+body.b .app{gap:8px;padding:8px}
+body.b .side{background:transparent;border:0}
+body.b .main{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow);overflow:hidden}
+body.b .aside{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow)}
+body.b .topbar{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent)}
+
+/* ===== sidebar ===== */
+.brand{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 12px 0 16px}
+.brand b{display:flex;align-items:center;gap:8px;font-weight:600}
+.iconbtn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--r);background:transparent;color:var(--muted);cursor:pointer}
+.iconbtn:hover{background:var(--active);color:var(--text)}
+.newchat{margin:0 12px 8px;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--surface-2);color:var(--body);cursor:pointer}
+.newchat:hover{border-color:#34363d;color:var(--text)}
+.newchat kbd{margin-left:auto}
+kbd{font:inherit;font-size:10.5px;padding:0 5px;border-radius:var(--r-sm);border:1px solid var(--border-strong);color:var(--muted);line-height:17px}
+.scroll{flex:1;overflow:auto;padding:0 8px 8px}
+.nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:var(--r);color:var(--muted);font-weight:500;cursor:pointer}
+.nav:hover{background:var(--hover);color:var(--body)}
+.nav[aria-current]{background:var(--active);color:var(--text)}
+.nav .count{margin-left:auto;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.sechead{display:flex;align-items:center;justify-content:space-between;padding:16px 8px 4px;color:var(--faint);font-size:11.5px;font-weight:500;letter-spacing:.02em}
+.sechead .iconbtn{width:22px;height:22px}
+.study{position:relative;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;min-height:30px;padding:0 8px;border-radius:var(--r);color:var(--body);cursor:pointer}
+.study:hover{background:var(--hover)}
+.study:hover .when{display:none}
+.study:hover .more{display:inline-flex}
+.study[aria-current]{background:var(--active);color:var(--text)}
+.study .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.study .when{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.study .more{display:none;width:20px;height:20px}
+.ring{width:14px;height:14px}
+.ring circle{fill:none;stroke-width:2}
+.live{width:6px;height:6px;border-radius:50%;background:var(--accent-text);box-shadow:0 0 0 0 rgba(165,172,240,.6);animation:ping 1.6s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(165,172,240,.55)}80%,100%{box-shadow:0 0 0 6px rgba(165,172,240,0)}}
+.sub{margin:2px 0 4px 26px;border-left:1px solid var(--border);padding-left:8px}
+.sub a{display:flex;align-items:center;gap:6px;height:24px;padding:0 6px;border-radius:var(--r-sm);color:var(--muted);font-size:12px}
+.sub a:hover{background:var(--hover);color:var(--body)}
+.sub .dot{width:5px;height:5px;border-radius:50%;background:var(--faint)}
+.sub .dot.on{background:var(--accent-text)}
+.showmore{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:var(--r);color:var(--faint);font-size:12px;cursor:pointer}
+.showmore:hover{color:var(--body);background:var(--hover)}
+.archived summary{list-style:none;display:flex;align-items:center;gap:6px;padding:16px 8px 4px;color:var(--faint);font-size:11.5px;font-weight:500;cursor:pointer}
+.archived summary::-webkit-details-marker{display:none}
+.archived summary .chev{transition:transform .15s}
+.archived[open] summary .chev{transform:rotate(90deg)}
+.archived .study{color:var(--muted)}
+.foot{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
+body.b .foot{border-top:0}
+.avatar{width:24px;height:24px;border-radius:50%;background:var(--active);border:1px solid var(--border-strong);color:var(--body);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.foot .streak{margin-left:auto;font-size:11.5px;color:var(--muted)}
+
+/* menu de contexto do estudo */
+.menu{position:absolute;z-index:20;right:6px;top:30px;width:190px;padding:4px;border:1px solid var(--border-strong);border-radius:var(--r-lg);background:#121316;box-shadow:0 12px 32px rgba(0,0,0,.5);display:none}
+.menu.open{display:block}
+.menu button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--body);cursor:pointer;text-align:left}
+.menu button:hover{background:var(--active)}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+
+/* ===== topbar ===== */
+.topbar{display:flex;align-items:center;gap:12px;height:48px;padding:0 20px;border-bottom:1px solid var(--border);flex:none}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.crumb b{color:var(--text);font-weight:500}
+.bar{width:120px;height:4px;border-radius:2px;background:var(--border-strong);overflow:hidden}
+.bar i{display:block;height:100%;width:40%;background:var(--accent)}
+.topbar .right{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+
+/* ===== thread ===== */
+.thread{flex:1;overflow:auto;padding:28px 24px 12px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.daysep{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:11.5px}
+.daysep::before,.daysep::after{content:"";flex:1;height:1px;background:var(--border)}
+.user{align-self:flex-end;max-width:78%;padding:9px 13px;border-radius:14px 14px 4px 14px;background:var(--surface-2);border:1px solid var(--border);color:var(--text)}
+.turn{display:flex;flex-direction:column;gap:10px}
+.who{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.who .logo{width:18px;height:18px;border-radius:5px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+
+/* atividade: pensamento + ferramentas */
+.activity{border:1px solid var(--border);border-radius:var(--r-lg);background:rgba(255,255,255,.012);overflow:hidden}
+.activity summary{list-style:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;color:var(--muted);cursor:pointer;user-select:none}
+.activity summary::-webkit-details-marker{display:none}
+.activity summary:hover{color:var(--body)}
+.activity .chev{margin-left:auto;transition:transform .15s}
+.activity[open] .chev{transform:rotate(90deg)}
+.shimmer{background:linear-gradient(90deg,var(--muted) 0%,var(--text) 45%,var(--muted) 90%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.8s linear infinite}
+@keyframes shim{from{background-position:120% 0}to{background-position:-80% 0}}
+.steps{padding:4px 12px 12px;display:flex;flex-direction:column;gap:2px}
+.step{display:grid;grid-template-columns:18px 1fr auto;align-items:start;gap:8px;padding:4px 0;color:var(--body);animation:in .25s ease both}
+.step .ic{height:20px;display:flex;align-items:center;justify-content:center;color:var(--faint)}
+.step small{display:block;color:var(--muted);font-size:12px}
+.step .ms{color:var(--faint);font-size:11px;font-variant-numeric:tabular-nums;padding-top:2px}
+.think{color:var(--muted);font-style:italic;border-left:2px solid var(--border-strong);padding:2px 0 2px 10px;margin:2px 0 4px 26px}
+.spin{width:12px;height:12px;border:1.5px solid var(--border-strong);border-top-color:var(--accent-text);border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* resposta */
+.answer{color:var(--body);font-size:13.5px;line-height:1.65}
+.answer p{margin:0 0 10px}
+.answer strong{color:var(--text);font-weight:600}
+.answer code{font-family:'JetBrains Mono',monospace;font-size:12px;padding:1px 5px;border-radius:4px;background:var(--surface-2);border:1px solid var(--border);color:var(--text)}
+.caret{display:inline-block;width:7px;height:15px;margin-left:1px;vertical-align:-3px;border-radius:1px;background:var(--accent-text);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fadein{animation:in .3s ease both}
+
+/* blocos ricos */
+.card{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);overflow:hidden;margin:4px 0 12px}
+body.b .card{background:var(--surface-2)}
+.cardhead{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--border);color:var(--muted);font-size:12px}
+.cardhead .acts{margin-left:auto;display:flex;gap:2px}
+.cardhead .iconbtn{width:24px;height:24px}
+.diagram{padding:16px 12px;display:flex;justify-content:center}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500;font-size:12px}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:0 7px;height:20px;border-radius:999px;font-size:11.5px}
+.pill.ok{background:rgba(76,183,130,.12);color:#7fd1a8}
+.pill.warn{background:rgba(226,179,64,.12);color:#ecc76a}
+.callout{display:flex;gap:10px;padding:10px 12px;border-radius:var(--r-lg);background:var(--accent-bg);border:1px solid rgba(94,106,210,.25);color:var(--body);margin:4px 0 12px}
+.callout b{color:var(--accent-text)}
+.action{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+body.b .action{background:var(--surface-2)}
+.action .ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(76,183,130,.12);color:var(--ok)}
+.action small{display:block;color:var(--muted);font-size:12px}
+.action .go{margin-left:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r);border:1px solid var(--border-strong);background:transparent;color:var(--body);cursor:pointer}
+.btn:hover{background:var(--active);color:var(--text)}
+.btn.primary{border:0;background:var(--accent);color:#fff}
+.followups{display:flex;flex-wrap:wrap;gap:6px}
+.followups button{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--muted);cursor:pointer}
+.followups button:hover{color:var(--text);border-color:#34363d}
+.meta{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:11.5px}
+.meta .iconbtn{width:22px;height:22px}
+
+/* composer */
+.composerwrap{padding:8px 24px 20px;flex:none}
+.composer{max-width:720px;margin:0 auto;border:1px solid var(--border-strong);border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow);transition:border-color .15s}
+body.b .composer{background:var(--surface-2)}
+.composer:focus-within{border-color:#3a3e7a}
+.composer textarea{display:block;width:100%;min-height:52px;resize:none;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:13.5px;padding:12px 14px 4px}
+.composer textarea::placeholder{color:var(--faint)}
+.ctools{display:flex;align-items:center;gap:6px;padding:6px 8px 8px 10px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:999px;background:var(--active);color:var(--muted);font-size:11.5px}
+.chip b{color:var(--body);font-weight:500}
+.chip .x{opacity:.5;cursor:pointer}
+.send{margin-left:auto;width:30px;height:30px;border:0;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.send.stop{background:var(--text);color:var(--bg)}
+.hint{max-width:720px;margin:6px auto 0;color:var(--faint);font-size:11px;display:flex;gap:12px;justify-content:center}
+
+/* aside */
+.ah{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:var(--muted);font-size:12px}
+.ah b{color:var(--text);font-weight:500}
+.lessons{display:flex;flex-direction:column;gap:1px}
+.lesson{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:var(--r);color:var(--body);cursor:pointer}
+.lesson:hover{background:var(--hover)}
+.lesson.cur{background:var(--accent-bg);color:var(--text)}
+.lesson.todo{color:var(--muted)}
+.lesson small{color:var(--faint);font-size:11px}
+.next{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:rgba(255,255,255,.015)}
+.next small{color:var(--muted)}
+.next p{margin:4px 0 10px;color:var(--text);font-weight:500}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.stat{padding:10px;border:1px solid var(--border);border-radius:var(--r-lg)}
+.stat b{display:block;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<div class="switcher" role="group" aria-label="Opções do mockup">
+  <button data-dir="a" aria-pressed="true">A · Plano refinado</button>
+  <button data-dir="b" aria-pressed="false">B · Painéis flutuantes</button>
+  <span class="sep"></span>
+  <button id="replay" style="display:inline-flex;align-items:center;gap:6px"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>Simular resposta</button>
+</div>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <nav class="side" aria-label="Principal">
+    <div class="brand">
+      <b><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="4" fill="#5e6ad2"/><path d="M5 10.5c.6.6 1.7 1 3 1 1.7 0 3-.8 3-2s-1.3-1.6-3-1.9S5 6.9 5 5.9 6.3 4.5 8 4.5c1.2 0 2.2.3 2.8.9" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>Tino</b>
+      <button class="iconbtn" aria-label="Buscar"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4"/><path d="M10 10l3 3"/></svg></button>
+    </div>
+    <button class="newchat"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>Novo estudo<kbd>Ctrl N</kbd></button>
+
+    <div class="scroll">
+      <a class="nav"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11A1.5 1.5 0 0 1 3 9.5z"/></svg>Conversa</a>
+      <a class="nav"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"/></svg>Hoje<span class="count">2</span></a>
+      <a class="nav"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3" width="4" height="10" rx="1"/><rect x="9.5" y="3" width="4" height="6.5" rx="1"/></svg>Quadro<span class="count">3</span></a>
+
+      <div class="sechead">ESTUDOS
+        <button class="iconbtn" aria-label="Ordenar"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 5h10M5 8h6M7 11h2"/></svg></button>
+      </div>
+
+      <div id="studies"></div>
+
+      <div class="showmore" id="showmore"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h.01M8 8h.01M12 8h.01"/></svg><span>Mais 4 estudos</span></div>
+
+      <details class="archived">
+        <summary><svg class="chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4l4 4-4 4"/></svg>ARQUIVADOS · 5</summary>
+        <div id="archived"></div>
+      </details>
+    </div>
+
+    <div class="foot">
+      <div class="avatar">P</div>
+      <span style="color:var(--body)">Pablo</span>
+      <button class="iconbtn" aria-label="Configurações" style="margin-left:auto"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M3.6 12.4l1.2-1.2M11.2 4.8l1.2-1.2"/></svg></button>
+    </div>
+  </nav>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">Estudos <span style="color:var(--faint)">/</span> <b>Sistemas distribuídos</b></div>
+      <div class="bar" title="2 de 5 aulas"><i></i></div><span style="color:var(--muted);font-size:12px">2 de 5</span>
+      <div class="right">
+        <button class="btn"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2zM8 4.2v9"/></svg>Abrir aula atual</button>
+        <button class="iconbtn" aria-label="Mais"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12" cy="8" r="1.2"/></svg></button>
+      </div>
+    </header>
+
+    <div class="thread" id="thread">
+      <div class="col" id="col">
+        <div class="daysep">ontem</div>
+        <div class="user">Terminei a aula de consistência. O que muda quando a fila entrega a mesma mensagem duas vezes?</div>
+        <div class="turn">
+          <div class="who"><span class="logo"><svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M5 10.5c.6.6 1.7 1 3 1 1.7 0 3-.8 3-2s-1.3-1.6-3-1.9S5 6.9 5 5.9 6.3 4.5 8 4.5c1.2 0 2.2.3 2.8.9" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span>Tino</div>
+          <details class="activity">
+            <summary><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2v2M8 12v2M2 8h2M12 8h2M4 4l1.4 1.4M10.6 10.6 12 12M4 12l1.4-1.4M10.6 5.4 12 4"/></svg>Pensou por 4 s · leu 2 arquivos<svg class="chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4l4 4-4 4"/></svg></summary>
+            <div class="steps">
+              <div class="step"><span class="ic" style="color:var(--ok)"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span>Leu o estado do estudo<small>2 de 5 aulas · sequência de 6 dias</small></span><span class="ms">0,2 s</span></div>
+              <div class="step"><span class="ic" style="color:var(--ok)"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span>Leu a aula <span class="mono" style="font-size:11.5px">cursos/sistemas-distribuidos/03-filas.md</span></span><span class="ms">0,1 s</span></div>
+            </div>
+          </details>
+          <div class="answer"><p>Com entrega <strong>pelo menos uma vez</strong>, o consumidor precisa aguentar repetição. É o assunto da aula 3, <code>03-filas.md</code>, que já está liberada.</p></div>
+          <div class="meta">ontem, 21:14
+            <button class="iconbtn" aria-label="Copiar"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg></button>
+          </div>
+        </div>
+
+        <div class="daysep">hoje</div>
+        <div class="user" id="q">Me explica idempotência com um desenho e diz se já dá pra ir pra replicação.</div>
+        <div class="turn" id="live"></div>
+      </div>
+    </div>
+
+    <div class="composerwrap">
+      <div class="composer">
+        <textarea rows="1" placeholder="Pergunte sobre as aulas ou peça a próxima"></textarea>
+        <div class="ctools">
+          <span class="chip"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2z"/></svg>Estudo <b>Sistemas distribuídos</b></span>
+          <span class="chip">Aula <b>03 · Filas</b><span class="x">×</span></span>
+          <button class="iconbtn" aria-label="Anexar link"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.7.7M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.7-.7"/></svg></button>
+          <button class="send" id="send" aria-label="Enviar"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+        </div>
+      </div>
+      <div class="hint"><span><kbd>Enter</kbd> envia</span><span><kbd>Shift Enter</kbd> nova linha</span><span><kbd>Esc</kbd> para</span></div>
+    </div>
+  </main>
+
+  <!-- ================= ASIDE ================= -->
+  <aside class="aside">
+    <div class="ah"><span>Aulas</span><b>2 de 5</b></div>
+    <div class="lessons">
+      <div class="lesson"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#4cb782"/><path d="M5 8.2l2 2 4-4.2" stroke="#08090a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>Introdução<small>12 min</small></div>
+      <div class="lesson"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#4cb782"/><path d="M5 8.2l2 2 4-4.2" stroke="#08090a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>Consistência<small>18 min</small></div>
+      <div class="lesson cur"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="#a5acf0" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="#a5acf0"/></svg>Filas e idempotência<small>15 min</small></div>
+      <div class="lesson todo"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="#3a3d45" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>Replicação<small>planejada</small></div>
+      <div class="lesson todo"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="#3a3d45" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>Consenso<small>planejada</small></div>
+    </div>
+    <div class="next">
+      <small>Próximo passo</small>
+      <p>Responder o exercício da aula 3</p>
+      <button class="btn primary">Continuar aula</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ---------- sidebar com muitos estudos ---------- */
+const studies=[
+  {t:"Sistemas distribuídos",p:.4,w:"agora",cur:1,live:1,subs:[["Filas e idempotência",1],["Replicação",0]]},
+  {t:"Arquitetura de software",p:.15,w:"2 h"},
+  {t:"Postgres por dentro",p:.66,w:"ontem"},
+  {t:"Redes para backend",p:.3,w:"3 d"},
+  {t:"Observabilidade",p:0,w:"1 sem"},
+  {t:"TypeScript avançado",p:.8,w:"2 sem"},
+];
+const hidden=[{t:"Kubernetes básico",p:.2,w:"3 sem"},{t:"Segurança web",p:.5,w:"1 mês"},{t:"Algoritmos de grafos",p:.1,w:"1 mês"},{t:"Design de APIs",p:.9,w:"2 meses"}];
+const archived=[{t:"Git do jeito certo",p:1,w:"concluído"},{t:"SQL fundamentos",p:1,w:"concluído"},{t:"Docker",p:1,w:"concluído"},{t:"Rust: ownership",p:.35,w:"pausado"},{t:"Go concorrência",p:.2,w:"pausado"}];
+const ring=p=>{const c=2*Math.PI*5.5,col=p>=1?"#4cb782":"#a5acf0";return `<svg class="ring" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" stroke="#26282d"/><circle cx="7" cy="7" r="5.5" stroke="${col}" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 7 7)" stroke-linecap="round"/></svg>`};
+const row=(s,i)=>`<div class="study" ${s.cur?'aria-current="page"':''} data-i="${i}">${ring(s.p)}<span class="t">${s.t}</span>${s.live?'<span class="when" title="Tino respondendo"><span class="live" style="display:inline-block"></span></span>':`<span class="when">${s.w}</span>`}<button class="iconbtn more" aria-label="Opções"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12" cy="8" r="1.2"/></svg></button>
+<div class="menu"><button><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3 13 5.5 6 12.5H3.5V10z"/></svg>Renomear</button><button><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5"/></svg>Fixar no topo</button><button><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="3" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6M6.5 9h3"/></svg>Arquivar</button><hr><button style="color:#e5534b"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5a1 1 0 0 0 1 1h3.8a1 1 0 0 0 1-1l.6-8.5"/></svg>Excluir estudo…</button></div></div>
+${s.subs?`<div class="sub">${s.subs.map(([n,on])=>`<a><span class="dot ${on?'on':''}"></span>${n}</a>`).join("")}</div>`:""}`;
+document.getElementById("studies").innerHTML=studies.map(row).join("");
+document.getElementById("archived").innerHTML=archived.map(row).join("");
+document.getElementById("showmore").onclick=e=>{document.getElementById("studies").insertAdjacentHTML("beforeend",hidden.map(row).join(""));e.currentTarget.remove()};
+document.addEventListener("click",e=>{const m=e.target.closest(".more");document.querySelectorAll(".menu.open").forEach(x=>x.classList.remove("open"));if(m){e.stopPropagation();m.nextElementSibling.classList.add("open")}});
+
+/* ---------- direções ---------- */
+document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{document.body.className=b.dataset.dir==="b"?"b":"";document.querySelectorAll("[data-dir]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+
+/* ---------- streaming simulado ---------- */
+const live=document.getElementById("live"),thread=document.getElementById("thread"),send=document.getElementById("send");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let run=0;
+const down=()=>thread.scrollTop=thread.scrollHeight;
+const DIAGRAM=`<div class="card fadein"><div class="cardhead"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>Diagrama · entrega repetida<div class="acts"><button class="iconbtn" aria-label="Ampliar"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg></button><button class="iconbtn" aria-label="Copiar"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg></button></div></div>
+<div class="diagram"><svg width="600" height="170" viewBox="0 0 600 170" font-family="Inter, system-ui, sans-serif" font-size="12">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#62666d"/></marker></defs>
+<rect x="10" y="55" width="110" height="52" rx="10" fill="#16171a" stroke="#26282d"/><text x="65" y="78" fill="#f7f8f8" text-anchor="middle" font-weight="500">Produtor</text><text x="65" y="95" fill="#8a8f98" text-anchor="middle" font-size="11">pedido-123</text>
+<rect x="190" y="55" width="130" height="52" rx="10" fill="rgba(94,106,210,.14)" stroke="#5e6ad2"/><text x="255" y="78" fill="#a5acf0" text-anchor="middle" font-weight="500">Fila</text><text x="255" y="95" fill="#8a8f98" text-anchor="middle" font-size="11">entrega ≥ 1 vez</text>
+<rect x="400" y="20" width="180" height="52" rx="10" fill="#16171a" stroke="#26282d"/><text x="490" y="43" fill="#f7f8f8" text-anchor="middle" font-weight="500">Consumidor</text><text x="490" y="60" fill="#8a8f98" text-anchor="middle" font-size="11">1ª entrega → cobra</text>
+<rect x="400" y="98" width="180" height="52" rx="10" fill="rgba(76,183,130,.08)" stroke="#2f6e50"/><text x="490" y="121" fill="#7fd1a8" text-anchor="middle" font-weight="500">Chave já vista</text><text x="490" y="138" fill="#8a8f98" text-anchor="middle" font-size="11">2ª entrega → ignora</text>
+<path d="M120 81H186" stroke="#62666d" stroke-width="1.5" marker-end="url(#ar)"/><path d="M320 72C360 72 360 46 396 46" stroke="#62666d" stroke-width="1.5" fill="none" marker-end="url(#ar)"/><path d="M320 90C360 90 360 124 396 124" stroke="#62666d" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="356" y="160" fill="#62666d" text-anchor="middle" font-size="10.5">reentrega</text></svg></div></div>`;
+const TABLE=`<div class="card fadein"><table><thead><tr><th>Pré-requisito para Replicação</th><th>Situação</th></tr></thead><tbody>
+<tr><td>Consistência eventual vs. forte</td><td><span class="pill ok"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>aula 2 concluída</span></td></tr>
+<tr><td>Idempotência no consumidor</td><td><span class="pill warn"><span style="width:5px;height:5px;border-radius:50%;background:currentColor"></span>exercício da aula 3 pendente</span></td></tr></tbody></table></div>`;
+const ACTION=`<div class="action fadein"><span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2z"/></svg></span><div>Revisão agendada<small>Filas e idempotência · amanhã</small></div><button class="btn go">Ver no Hoje</button></div>`;
+
+async function play(){
+  const id=++run;const alive=()=>id===run;
+  send.classList.add("stop");send.innerHTML='<svg width="11" height="11" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>';
+  live.innerHTML=`<div class="who"><span class="logo"><svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M5 10.5c.6.6 1.7 1 3 1 1.7 0 3-.8 3-2s-1.3-1.6-3-1.9S5 6.9 5 5.9 6.3 4.5 8 4.5c1.2 0 2.2.3 2.8.9" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span>Tino</div>
+  <details class="activity" open><summary><span class="spin"></span><span class="shimmer" id="sumtxt">Pensando…</span><span id="clock" style="color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums">0 s</span><svg class="chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4l4 4-4 4"/></svg></summary><div class="steps" id="steps"></div></details>
+  <div class="answer" id="ans"></div>`;
+  const steps=document.getElementById("steps"),sum=document.getElementById("sumtxt"),clock=document.getElementById("clock");
+  const t0=Date.now();const tick=setInterval(()=>{if(alive())clock.textContent=Math.floor((Date.now()-t0)/1000)+" s"},250);
+  down();
+  const add=html=>{steps.insertAdjacentHTML("beforeend",html);down();return steps.lastElementChild};
+  const tool=async(label,detail,ms)=>{if(!alive())return;sum.textContent=label+"…";const el=add(`<div class="step"><span class="ic"><span class="spin"></span></span><span>${label}<small>${detail}</small></span><span class="ms"></span></div>`);await sleep(ms);if(!alive())return;el.querySelector(".ic").innerHTML='<span style="color:#4cb782;display:flex"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>';el.querySelector(".ms").textContent=(ms/1000).toFixed(1).replace(".",",")+" s"};
+  const think=async txt=>{if(!alive())return;sum.textContent="Pensando…";const el=add(`<div class="think"></div>`);for(const w of txt.split(" ")){if(!alive())return;el.textContent+=(el.textContent?" ":"")+w;await sleep(28)}};
+  await sleep(300);
+  await think("O aluno quer um desenho de idempotência e saber se já pode avançar. Preciso ver o progresso real antes de responder.");
+  await tool("Lendo o estado do estudo","read_study_state",700);
+  await tool("Lendo a aula","cursos/sistemas-distribuidos/03-filas.md",600);
+  await think("Aula 3 tem exercício sem resposta. Replicação depende disso. Vou desenhar o fluxo e mostrar o que falta.");
+  await sleep(250);if(!alive())return;
+  clearInterval(tick);
+  const secs=Math.max(1,Math.round((Date.now()-t0)/1000));
+  const act=live.querySelector(".activity");act.open=false;
+  act.querySelector("summary").innerHTML=`<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2v2M8 12v2M2 8h2M12 8h2M4 4l1.4 1.4M10.6 10.6 12 12M4 12l1.4-1.4M10.6 5.4 12 4"/></svg>Pensou por ${secs} s · leu 2 arquivos<svg class="chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4l4 4-4 4"/></svg>`;
+  const ans=document.getElementById("ans");
+  const stream=async html=>{ // escreve token a token um parágrafo
+    const p=document.createElement("p");ans.appendChild(p);const caret=document.createElement("span");caret.className="caret";
+    const tokens=html.match(/<[^>]+>[^<]*<\/[^>]+>|[^\s<]+\s*|\s+/g);
+    for(const tk of tokens){if(!alive())return;p.insertAdjacentHTML("beforeend",tk);p.appendChild(caret);down();await sleep(18+Math.random()*30)}
+    caret.remove();
+  };
+  await stream("Idempotência é poder processar a <strong>mesma mensagem duas vezes</strong> com o mesmo efeito de uma. Como a fila entrega <strong>pelo menos uma vez</strong>, o consumidor guarda uma chave por operação e ignora o que já viu:");
+  if(!alive())return;ans.insertAdjacentHTML("beforeend",DIAGRAM);down();await sleep(500);
+  await stream("Na prática, a chave <code>pedido-123-cobranca</code> é gravada <strong>na mesma transação</strong> da cobrança. Se o consumidor cair no meio, nada fica pela metade.");
+  if(!alive())return;ans.insertAdjacentHTML("beforeend",`<div class="callout fadein"><span style="color:var(--accent-text);padding-top:2px"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/></svg></span><span><b>Ponto-chave:</b> idempotência não evita a reentrega; ela torna a reentrega inofensiva.</span></div>`);down();await sleep(400);
+  await stream("Sobre ir para <strong>Replicação</strong>: quase. Falta uma coisa:");
+  if(!alive())return;ans.insertAdjacentHTML("beforeend",TABLE);down();await sleep(400);
+  await stream("Responda o exercício da aula 3 (leva uns 5 min) e a próxima aula fica liberada.");
+  if(!alive())return;
+  live.insertAdjacentHTML("beforeend",ACTION+`<div class="followups fadein"><button>Abrir o exercício</button><button>Mais um exemplo com Kafka</button><button>Pular para Replicação mesmo assim</button></div><div class="meta fadein">agora<button class="iconbtn" aria-label="Copiar"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg></button><button class="iconbtn" aria-label="Refazer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></svg></button></div>`);
+  down();
+  send.classList.remove("stop");send.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg>';
+}
+document.getElementById("replay").onclick=play;
+send.onclick=()=>{if(send.classList.contains("stop")){run++;send.classList.remove("stop");send.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg>'}else play()};
+play();
+</script>
+</body>
+</html>
