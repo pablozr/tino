@@ -74,10 +74,13 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error }]);
 
   await ctx.vault.writeLesson(courseId, drafted.value);
-  if (!course.value.outline.some((o) => o.id === lessonId)) {
+  // Relê o curso dentro da fila: a escrita da aula leva minutos e outra escrita pode ter mudado o outline.
+  await ctx.serialize(async () => {
+    const latest = await ctx.vault.readCourse(courseId);
+    if (!latest.ok || latest.value.outline.some((o) => o.id === lessonId)) return;
     const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
-    await ctx.vault.writeCourse({ ...course.value, outline: [...course.value.outline, item] });
-  }
+    await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
+  });
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
   return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}`);
