@@ -1,13 +1,23 @@
+import { lookup as dnsLookup } from "node:dns";
 import { lookup } from "node:dns/promises";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
+import type { LookupFunction } from "node:net";
+import { Readable } from "node:stream";
+
+interface RequestInit {
+  signal: AbortSignal;
+  headers: Record<string, string>;
+}
 
 interface FetchTitleDeps {
-  fetch: typeof globalThis.fetch;
+  fetch: (url: URL, init: RequestInit) => Promise<Response>;
   lookup: (host: string) => Promise<{ address: string }[]>;
   timeoutMs: number;
 }
 
-const defaultDeps: FetchTitleDeps = { fetch: globalThis.fetch, lookup: (host) => lookup(host, { all: true }), timeoutMs: 3000 };
+const defaultDeps: FetchTitleDeps = { fetch: requestPage, lookup: (host) => lookup(host, { all: true }), timeoutMs: 3000 };
 
 const MAX_BYTES = 512 * 1024;
 const MAX_REDIRECTS = 3;
@@ -35,7 +45,7 @@ function isBlockedAddress(address: string): boolean {
   return blocked.check(address, isIP(address) === 6 ? "ipv6" : "ipv4");
 }
 
-// Risco residual aceito: o nome é resolvido aqui e de novo pelo fetch, então um DNS malicioso poderia trocar o endereço entre as duas (DNS rebinding).
+// O nome é resolvido aqui (pré-check) e de novo na conexão; o `guardedLookup` revalida cada endereço na conexão, inclusive a cada redirect, então DNS rebinding não passa.
 async function isPublicHost(hostname: string, deps: FetchTitleDeps, signal: AbortSignal): Promise<boolean> {
   const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (host === "localhost" || host.endsWith(".localhost")) return false;
@@ -43,6 +53,30 @@ async function isPublicHost(hostname: string, deps: FetchTitleDeps, signal: Abor
   const aborted = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
   const addresses = await Promise.race([deps.lookup(host), aborted]);
   return addresses.length > 0 && addresses.every(({ address }) => !isBlockedAddress(address));
+}
+
+/** `lookup` para `http.request`: recusa a conexão se algum endereço resolvido for local ou privado. */
+export const guardedLookup: LookupFunction = (hostname, options, callback) => {
+  dnsLookup(hostname, { all: true }, (error, addresses) => {
+    if (error !== null) return callback(error, []);
+    const first = addresses[0];
+    if (first === undefined || addresses.some(({ address }) => isBlockedAddress(address))) return callback(new Error("endereço local ou privado"), []);
+    if (options.all === true) return callback(null, addresses);
+    callback(null, first.address, first.family);
+  });
+};
+
+function requestPage(url: URL, init: RequestInit): Promise<Response> {
+  const request = url.protocol === "https:" ? httpsRequest : httpRequest;
+  return new Promise((resolve, reject) => {
+    const req = request(url, { method: "GET", headers: init.headers, signal: init.signal, lookup: guardedLookup }, (res) => {
+      const status = res.statusCode ?? 0;
+      const headers = Object.entries(res.headers).flatMap(([name, value]): [string, string][] => (value === undefined ? [] : [[name, Array.isArray(value) ? value.join(", ") : value]]));
+      resolve(new Response(status === 204 || status === 304 ? null : (Readable.toWeb(res) as ReadableStream), { status, headers }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 async function readBody(res: Response): Promise<Buffer> {
@@ -93,7 +127,7 @@ export async function fetchPageTitle(url: string, deps: FetchTitleDeps = default
     for (let redirects = 0; ; redirects++) {
       if (current.protocol !== "http:" && current.protocol !== "https:") return null;
       if (!(await isPublicHost(current.hostname, deps, signal))) return null;
-      const res = await deps.fetch(current, { redirect: "manual", signal, headers: { accept: "text/html,application/xhtml+xml" } });
+      const res = await deps.fetch(current, { signal, headers: { accept: "text/html,application/xhtml+xml" } });
       const location = res.headers.get("location");
       if (res.status >= 300 && res.status < 400 && location !== null) {
         await res.body?.cancel();

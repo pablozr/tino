@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchPageTitle } from "./fetch-page-title.ts";
+import { fetchPageTitle, guardedLookup } from "./fetch-page-title.ts";
 type FetchTitleDeps = NonNullable<Parameters<typeof fetchPageTitle>[1]>;
 
 const html = { "content-type": "text/html; charset=utf-8" };
@@ -11,7 +11,7 @@ function page(body: string | Uint8Array, headers: Record<string, string> = html,
 function setup(respond: (url: string) => Response | Promise<Response>, addresses: Record<string, string[]> = {}) {
   const fetch = vi.fn(async (input: URL | string | Request) => respond(String(input)));
   const deps: FetchTitleDeps = {
-    fetch: fetch as unknown as typeof globalThis.fetch,
+    fetch: fetch as unknown as FetchTitleDeps["fetch"],
     lookup: async (host) => (addresses[host] ?? ["93.184.216.34"]).map((address) => ({ address })),
     timeoutMs: 3000,
   };
@@ -82,6 +82,11 @@ describe("fetchPageTitle", () => {
   it("devolve null quando o corpo passa de 512 KiB sem fechar o título", async () => {
     const { deps } = setup(() => page(`<title>${"a".repeat(600 * 1024)}</title>`));
     expect(await fetchPageTitle("https://example.com", deps)).toBeNull();
+  });
+
+  it("guardedLookup recusa nome que resolve para endereço local", async () => {
+    const error = await new Promise<Error | null>((resolve) => guardedLookup("localhost", { all: true }, (err) => resolve(err)));
+    expect(error?.message).toContain("endereço local ou privado");
   });
 
   it("devolve null quando o fetch lança", async () => {
