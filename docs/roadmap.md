@@ -43,22 +43,18 @@ Os itens 1 a 4 usam as mesmas tabelas e fazem sentido juntos. Os itens 5 e 6 fic
 Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turno sem piorar o orientador. Toda mudança aqui passa pelos evals, que medem qualidade e custo antes e depois.
 
 - **Medir antes de cortar.** Registrar tokens de entrada, saída e cache por turno e por ferramenta (o SDK já devolve o uso no resultado) e mostrar a média nos relatórios dos evals. Sem esse número, nenhum corte é decidido.
-- **Langfuse só para enxergar o gasto.** Opcional, ligado por variável de ambiente durante as rodadas locais de eval desta fase. Cada execução vira um trace com estas informações:
-  - papel do agente e modelo;
-  - versão do prompt;
-  - cada ferramenta, com tempo e tokens;
-  - custo.
-
-  Serve para achar onde o contexto e as ferramentas gastam e para comparar antes e depois de cada corte. É um adaptador fino sobre o `RunRecord` (`packages/agent/src/run/run-recorder.ts`), que já mede tudo isso, no Langfuse Cloud gratuito, porque os casos usam fixtures fictícias.
-
-  Fica de fora:
-  - pipeline de eval;
-  - datasets;
-  - juiz no Langfuse;
-  - CI;
-  - traces do app.
-
-  Os evals continuam locais, na assinatura do mantenedor, e o projeto sai calibrado para quem usa não precisar mexer neles (`packages/evals/README.md`).
+- **Langfuse para calibrar acerto e eficiência.** Ferramenta da fase de calibração, não parte do produto. Cada execução vira um trace no Langfuse Cloud gratuito. O trace leva o papel do agente, o modelo, a versão do prompt, cada ferramenta com tempo e tokens, e o custo. Serve para achar onde o contexto e as ferramentas gastam e para comparar antes e depois de cada corte. A integração é um adaptador fino sobre o `RunRecord` (`packages/agent/src/run/run-recorder.ts`), que já mede tudo isso.
+  - **Onde liga:**
+    - nas rodadas locais de eval, que usam fixtures fictícias;
+    - no uso real do app, na máquina do mantenedor, para calibrar com conversas de verdade. Os dados são do próprio mantenedor, e o texto já vai para a Anthropic de qualquer forma. O Langfuse é um segundo lugar guardando esses dados, aceito só nesta fase.
+  - **Desligado por padrão:** só envia com as chaves do Langfuse no ambiente (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`). Sem elas, nada sai. Quem baixar o projeto nunca manda dados para o Langfuse de ninguém.
+  - **Máscara sempre ligada:** uma função `mask` roda na máquina antes do envio e troca dados pessoais do perfil e das conversas por `[REDACTED]`. Tokens, tempos e a estrutura do trace continuam inteiros.
+  - **Retenção curta** no projeto do Langfuse: os traces somem depois de 30 dias.
+  - **Quando sai:** quando os evals mostrarem acerto e custo por turno estáveis numa meta definida no começo desta fase. Aí o envio a partir do app é removido do código, não só desligado.
+  - **Fica de fora:** pipeline de eval, datasets e juiz no Langfuse, e CI. Os evals continuam locais, na assinatura do mantenedor, e o projeto sai calibrado para quem usa não precisar mexer neles (`packages/evals/README.md`).
+  - **Para uma empresa** (referência, não plano):
+    - o Cloud com DPA basta na maioria dos casos;
+    - servidor próprio só se um contrato ou uma lei proibir o dado de sair, se o volume tornar o Cloud caro, ou se já houver plataforma interna. O self-hosted v3 exige Postgres, ClickHouse, Redis e armazenamento S3.
 - **Prompt de sistema enxuto.** Revisar `tutor.system.md` seção a seção: o que os evals mostram que não muda comportamento sai. Liga com os guias sob demanda (seção Agente).
 - **Cache de prompt estável.** Manter fixa a parte inicial do contexto (prompt, ferramentas, perfil) e pôr o que muda a cada turno no fim, para o cache valer entre turnos.
 - **Ferramentas que devolvem menos.** `read_study_state`, `read_lesson` e `search_vault` devolvem só o que a pergunta precisa (trechos em vez de páginas inteiras, sem gabarito quando não é preciso).
