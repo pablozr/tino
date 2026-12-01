@@ -7,7 +7,7 @@ import { indexStatusSchema } from "../index/index.schema.ts";
 import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
-import { courseIdSchema } from "../shared/id.schema.ts";
+import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { todaySessionSchema } from "../session/session.schema.ts";
 import { modelConfigSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
@@ -33,11 +33,13 @@ export const apiErrorBodySchema = z.object({
   }),
 });
 
-/** `done`: aulas concluídas; `completed`: ids das aulas escritas concluídas; `next`: a primeira aula escrita ainda pendente. */
+/** `done`: aulas concluídas; `completed`: ids das aulas escritas concluídas; `next`: a primeira aula escrita ainda pendente; `lastActivityAt`: a atividade mais recente do estudo (conversa ou aula concluída). */
 export const overviewCourseSchema = courseSummarySchema.extend({
   done: z.number().int().min(0),
   completed: z.array(lessonIdSchema),
   next: z.object({ id: lessonIdSchema, title: z.string() }).nullable(),
+  archived: z.boolean(),
+  lastActivityAt: isoDateTimeSchema.nullable(),
 });
 
 /** GET /api/overview */

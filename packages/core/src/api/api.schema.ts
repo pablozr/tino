@@ -30,3 +30,6 @@ export const answerCardRequestSchema = submitExerciseRequestSchema.extend({ ...l
 export const itemStatusRequestSchema = z.object({ status: itemStatusSchema });
 
 export const completeLessonRequestSchema = lessonRefSchema;
+
+/** POST /api/courses/:course/archive */
+export const archiveCourseRequestSchema = z.object({ archived: z.boolean() });

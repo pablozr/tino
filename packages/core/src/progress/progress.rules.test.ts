@@ -4,7 +4,7 @@ import type { Plan } from "../profile/profile.types.ts";
 import { buildFallbackSession } from "../session/session.rules.ts";
 import type { TodaySession } from "../session/session.types.ts";
 import { summarizeSession } from "./history.rules.ts";
-import { courseIdleDays, courseProgress, emptyProgress, markLessonDone, planWeek, sessionDays, streakNote } from "./progress.rules.ts";
+import { courseIdleDays, courseProgress, emptyProgress, lastCourseActivity, markLessonDone, planWeek, sessionDays, streakNote } from "./progress.rules.ts";
 import { progressSchema } from "./progress.schema.ts";
 
 const ref = { courseId: "alfa", lessonId: "01-a" };
@@ -93,5 +93,24 @@ describe("planWeek", () => {
   it("devolve null sem startedOn ou weeks", () => {
     expect(planWeek(plan({ weeks: 8 }), "2026-11-30")).toBeNull();
     expect(planWeek(plan({ startedOn: "2026-11-23" }), "2026-11-30")).toBeNull();
+  });
+});
+
+describe("lastCourseActivity", () => {
+  const entry = (at: string) => ({ at, role: "user" as const, text: "oi" });
+  const done = (at: string) => markLessonDone(emptyProgress(), ref, at);
+
+  it("usa só a conversa ou só o progresso", () => {
+    expect(lastCourseActivity("alfa", [entry("2026-11-20T10:00:00.000Z")], emptyProgress())).toBe("2026-11-20T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", [], done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
+  });
+
+  it("com os dois, vence o mais recente", () => {
+    expect(lastCourseActivity("alfa", [entry("2026-11-20T10:00:00.000Z")], done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", [entry("2026-11-22T10:00:00.000Z")], done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-22T10:00:00.000Z");
+  });
+
+  it("ignora aulas de outros estudos e devolve null sem atividade", () => {
+    expect(lastCourseActivity("beta", [], done("2026-11-21T10:00:00.000Z"))).toBeNull();
   });
 });

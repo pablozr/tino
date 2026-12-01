@@ -17,13 +17,14 @@ import type {
   todayResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { answerCardRequestSchema, chatRequestSchema, itemStatusRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, itemStatusRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type SubmitExerciseRequest = z.infer<typeof submitExerciseRequestSchema>;
 export type AnswerCardRequest = z.infer<typeof answerCardRequestSchema>;
 export type ItemStatusRequest = z.infer<typeof itemStatusRequestSchema>;
 export type SaveRequest = z.infer<typeof saveRequestSchema>;
+export type ArchiveCourseRequest = z.infer<typeof archiveCourseRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;

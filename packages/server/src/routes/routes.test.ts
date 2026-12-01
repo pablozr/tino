@@ -33,6 +33,7 @@ import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
+import { studyRoutes } from "./study.routes.ts";
 import { reviewRoutes } from "./review.routes.ts";
 import { savedRoutes } from "./saved.routes.ts";
 import { todayRoutes } from "./today.routes.ts";
@@ -82,6 +83,7 @@ async function boot(fetchTitle: (url: string) => Promise<string | null> = async 
         todayRoutes({ vault, index, ensureToday, now, serialize }),
         lessonRoutes({ vault, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
+        studyRoutes({ vault, serialize }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
@@ -108,7 +110,28 @@ describe("rotas", () => {
     const port = await boot();
     const body = overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json);
     expect(body.profileExists).toBe(true);
-    expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, completed: ["01-primeira"], next: { id: "02-segunda" } });
+    expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, completed: ["01-primeira"], next: { id: "02-segunda" }, archived: false });
+    expect(body.courses[0]?.lastActivityAt).toEqual(expect.any(String));
+  });
+
+  it("POST /api/courses/:course/archive arquiva, desarquiva e é idempotente", async () => {
+    const port = await boot();
+    const archive = (archived: boolean) => send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: JSON.stringify({ archived }) });
+    const archivedNow = async () => overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json).courses[0]?.archived;
+    expect((await archive(true)).status).toBe(204);
+    expect((await archive(true)).status).toBe(204);
+    expect(await archivedNow()).toBe(true);
+    expect(JSON.parse(await readFile(join(vaultRoot, "estudos.json"), "utf8"))).toEqual({ version: 1, archived: ["exemplo"] });
+    expect((await archive(false)).status).toBe(204);
+    expect(await archivedNow()).toBe(false);
+  });
+
+  it("POST /api/courses/:course/archive responde 404 sem o curso e 400 com corpo inválido", async () => {
+    const port = await boot();
+    const missing = await send(port, { method: "POST", path: "/api/courses/nada/archive", headers: json, body: '{"archived":true}' });
+    expect(missing.status).toBe(404);
+    const bad = await send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: '{"archived":"sim"}' });
+    expect(bad.status).toBe(400);
   });
 
   it("GET /api/today não prepara a sessão", async () => {

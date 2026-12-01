@@ -1,3 +1,4 @@
+import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
@@ -65,4 +66,15 @@ export function courseIdleDays(courseId: string, p: Progress, today: string): nu
     if (key.startsWith(prefix) && (latest === null || entry.completedAt > latest)) latest = entry.completedAt;
   }
   return latest === null ? null : daysBetween(toLocalDate(new Date(latest)), today);
+}
+
+/** O instante mais recente entre a última mensagem da conversa do estudo e as aulas dele concluídas. */
+export function lastCourseActivity(courseId: string, conversation: ConversationEntry[], p: Progress): string | null {
+  const prefix = `${courseId}/`;
+  const candidates = [conversation.at(-1)?.at, ...Object.entries(p.lessons).filter(([key]) => key.startsWith(prefix)).map(([, entry]) => entry.completedAt)];
+  let latest: string | null = null;
+  for (const at of candidates) {
+    if (at !== undefined && (latest === null || Date.parse(at) > Date.parse(latest))) latest = at;
+  }
+  return latest;
 }

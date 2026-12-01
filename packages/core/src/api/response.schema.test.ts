@@ -8,8 +8,8 @@ import { chatStreamEventSchema, lessonResponseSchema, overviewResponseSchema, se
 const tutor = { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null };
 
 describe("esquemas de resposta da API", () => {
-  it("aceita o resumo de curso com done, completed e next, e recusa sem eles", () => {
-    const course = { ...sampleSummary("sd", ["01-intro", "02-filas"]), done: 1, completed: ["01-intro"], next: { id: "02-filas", title: "Filas" } };
+  it("aceita o resumo de curso com done, completed, next, archived e lastActivityAt, e recusa sem eles", () => {
+    const course = { ...sampleSummary("sd", ["01-intro", "02-filas"]), done: 1, completed: ["01-intro"], next: { id: "02-filas", title: "Filas" }, archived: false, lastActivityAt: "2026-11-30T12:00:00.000Z" };
     const body = { profileExists: true, courses: [course], todayRemaining: 2, boardPending: 1, issues: [], tutor };
     expect(overviewResponseSchema.parse(body).courses[0]?.next?.id).toBe("02-filas");
     expect(overviewResponseSchema.safeParse({ ...body, courses: [sampleSummary("sd", ["01-intro"])] }).success).toBe(false);

@@ -1,4 +1,4 @@
-import { buildBoard, completedLessonIds, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
+import { buildBoard, completedLessonIds, lastCourseActivity, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 
@@ -6,13 +6,28 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
-    const [profile, { courses }, progress, today, saved] = await Promise.all([vault.readProfile(), vault.listCourses(), vault.readProgress(), vault.readToday(), vault.listSaved()]);
+    const [profile, { courses }, progress, today, saved, studies] = await Promise.all([
+      vault.readProfile(),
+      vault.listCourses(),
+      vault.readProgress(),
+      vault.readToday(),
+      vault.listSaved(),
+      vault.readStudies(),
+    ]);
+    const conversations = await Promise.all(courses.map((course) => vault.readCourseConversation(course.id)));
     const body: OverviewResponse = {
       profileExists: profile !== null,
-      courses: courses.map((course) => {
+      courses: courses.map((course, i) => {
         const next = nextPendingLesson(course, progress);
         const completed = completedLessonIds(course, progress);
-        return { ...course, done: completed.length, completed, next: next ? { id: next.id, title: next.title } : null };
+        return {
+          ...course,
+          done: completed.length,
+          completed,
+          next: next ? { id: next.id, title: next.title } : null,
+          archived: studies.archived.includes(course.id),
+          lastActivityAt: lastCourseActivity(course.id, conversations[i] ?? [], progress),
+        };
       }),
       todayRemaining: today ? remainingItems(today) : 0,
       // pending não depende de avaliações

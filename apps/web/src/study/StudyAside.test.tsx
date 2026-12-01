@@ -15,6 +15,8 @@ const course: OverviewCourse = {
   done: 1,
   completed: ["01-intro"],
   next: { id: "02-filas", title: "Filas" },
+  archived: false,
+  lastActivityAt: null,
 };
 
 describe("StudyAside", () => {
