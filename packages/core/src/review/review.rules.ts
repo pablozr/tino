@@ -2,6 +2,7 @@ import { Rating, State, createEmptyCard, fsrs, generatorParameters } from "ts-fs
 import type { Card as FsrsCard } from "ts-fsrs";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
+import { REVIEW_SCORE } from "./review.schema.ts";
 import type { FsrsCardState, ReviewCard, ReviewState } from "./review.types.ts";
 
 // Sem passos de minutos: numa sessão diária, um cartão novo avaliado Good não pode vencer em 10 min.
@@ -25,8 +26,8 @@ export function emptyReviewState(): ReviewState {
 }
 
 export function ratingFor(input: { score: number; kind: ReviewCard["kind"]; elapsedMs: number | null }): 1 | 2 | 3 | 4 {
-  if (input.score < 50) return Rating.Again;
-  if (input.score < 80) return Rating.Hard;
+  if (input.score < REVIEW_SCORE.partial) return Rating.Again;
+  if (input.score < REVIEW_SCORE.right) return Rating.Hard;
   if (input.elapsedMs === null || input.elapsedMs > REVIEW_TIME_LIMIT_MS[input.kind]) return Rating.Good;
   return Rating.Easy;
 }

@@ -2,6 +2,9 @@ import { z } from "zod";
 import { isoDateTimeSchema } from "../shared/id.schema.ts";
 import { cardKindSchema } from "../lesson/lesson.schema.ts";
 
+/** Faixas de nota de um cartão: a partir de `right` é certo, a partir de `partial` é parcial, abaixo é erro. O web importa daqui. */
+export const REVIEW_SCORE = { right: 80, partial: 50 } as const;
+
 // "curso/aula#cartao"
 const cardKeySchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*\/\d{2}[a-z]?-[a-z0-9-]+#[a-z0-9]+(-[a-z0-9]+)*$/, "chave deve ser curso/aula#cartao");
 
