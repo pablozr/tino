@@ -1,5 +1,5 @@
 import type { ConversationEntry } from "@tino/core";
-import type { ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { ActionRows } from "./ActionRows.tsx";
@@ -56,6 +56,8 @@ function Assistant({
   streaming?: boolean;
   meta?: ReactNode;
 }) {
+  // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
+  const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
   return (
     <div className={styles.assistant}>
       <div className={styles.who}>
@@ -65,7 +67,7 @@ function Assistant({
       {activity}
       {text ? (
         <div className={streaming ? styles.streaming : undefined}>
-          <Markdown components={chatComponents(text, streaming === true)}>{text}</Markdown>
+          <Markdown components={components}>{text}</Markdown>
         </div>
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
@@ -77,6 +79,18 @@ function Assistant({
     </div>
   );
 }
+
+const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry: ConversationEntry; onRetry: (() => void) | undefined }) {
+  return (
+    <Assistant
+      text={entry.text}
+      actions={entry.actions}
+      error={entry.error}
+      activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
+      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} />}
+    />
+  );
+});
 
 export function MessageList({
   entries,
@@ -101,16 +115,7 @@ export function MessageList({
             {entry.text}
           </div>
         ) : (
-          <Assistant
-            key={`${entry.at}-assistant`}
-            text={entry.text}
-            actions={entry.actions}
-            error={entry.error}
-            activity={
-              entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null
-            }
-            meta={<Meta at={entry.at} text={entry.text} onRetry={!turn && index === saved.length - 1 ? onRetry : undefined} />}
-          />
+          <SavedAssistant key={`${entry.at}-assistant`} entry={entry} onRetry={!turn && index === saved.length - 1 ? onRetry : undefined} />
         ),
       )}
       {turn ? (
