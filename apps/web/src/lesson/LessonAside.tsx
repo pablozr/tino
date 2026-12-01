@@ -24,12 +24,14 @@ export function LessonAside({
   outline,
   fileName,
   filePath,
-  lessonKey,
+  courseId,
+  lessonId,
 }: {
   outline: ReturnType<typeof lessonOutline>;
   fileName: string;
   filePath: string;
-  lessonKey: string;
+  courseId: string;
+  lessonId: string;
 }) {
   const active = useActiveIndex(outline.map((entry) => entry.anchor));
   return (
@@ -52,7 +54,7 @@ export function LessonAside({
         <Icon name="lesson" />
         <span className={styles.label}>{fileName}</span>
       </span>
-      <a href={routeHref({ screen: "tutor", lesson: lessonKey })} className={styles.item}>
+      <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.item}>
         <Icon name="tutor" />
         Perguntar sobre esta aula
       </a>

@@ -8,7 +8,7 @@ type Route =
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   | { screen: "review"; courseId: string; lessonId: string }
   | { screen: "study"; courseId: string; lesson?: string }
-  | { screen: "tutor"; ask?: string; lesson?: string; draft?: string; saved?: string };
+  | { screen: "tutor"; ask?: string; draft?: string; saved?: string };
 
 export function parseRoute(hash: string): Route {
   const [path = "", query = ""] = hash.replace(/^#\/?/, "").split("?");
@@ -27,19 +27,18 @@ export function parseRoute(hash: string): Route {
   }
   if (screen === "orientador") {
     const ask = params.get("ask");
-    const lesson = params.get("lesson");
     const draft = params.get("draft");
     const saved = savedIdSchema.safeParse(params.get("saved"));
     return {
       screen: "tutor",
       ...(ask ? { ask } : {}),
-      ...(lesson ? { lesson } : {}),
       ...(draft ? { draft } : {}),
       ...(saved.success ? { saved: saved.data } : {}),
     };
   }
   if (screen === "quadro") return { screen: "board" };
-  return { screen: "today" };
+  if (screen === "hoje") return { screen: "today" };
+  return { screen: "tutor" };
 }
 
 export function routeHref(route: Route): string {
@@ -57,7 +56,6 @@ export function routeHref(route: Route): string {
     case "tutor": {
       const params = new URLSearchParams();
       if (route.ask) params.set("ask", route.ask);
-      if (route.lesson) params.set("lesson", route.lesson);
       if (route.draft) params.set("draft", route.draft);
       if (route.saved) params.set("saved", route.saved);
       const query = params.toString();

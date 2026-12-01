@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { parseRoute, routeHref } from "./routes.ts";
 
 describe("parseRoute", () => {
-  it("cai em Hoje quando o hash está vazio ou é desconhecido", () => {
-    expect(parseRoute("")).toEqual({ screen: "today" });
-    expect(parseRoute("#/nada")).toEqual({ screen: "today" });
+  it("cai na Conversa quando o hash está vazio ou é desconhecido", () => {
+    expect(parseRoute("")).toEqual({ screen: "tutor" });
+    expect(parseRoute("#/nada")).toEqual({ screen: "tutor" });
+    expect(parseRoute("#/hoje")).toEqual({ screen: "today" });
   });
 
   it("lê a aula e a origem", () => {
@@ -24,10 +25,9 @@ describe("parseRoute", () => {
   });
 
   it("lê os parâmetros do orientador", () => {
-    expect(parseRoute("#/orientador?ask=ordem&lesson=sd/02-filas&draft=oi%20tudo")).toEqual({
+    expect(parseRoute("#/orientador?ask=ordem&draft=oi%20tudo")).toEqual({
       screen: "tutor",
       ask: "ordem",
-      lesson: "sd/02-filas",
       draft: "oi tudo",
     });
     expect(parseRoute("#/orientador")).toEqual({ screen: "tutor" });
@@ -49,7 +49,7 @@ describe("parseRoute", () => {
     expect(parseRoute("#/estudo/sd")).toEqual({ screen: "study", courseId: "sd" });
     expect(parseRoute("#/estudo/sd?lesson=02-filas")).toEqual({ screen: "study", courseId: "sd", lesson: "02-filas" });
     expect(parseRoute("#/estudo/sd?lesson=../x")).toEqual({ screen: "study", courseId: "sd" });
-    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "today" });
+    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "tutor" });
     expect(routeHref({ screen: "study", courseId: "sd" })).toBe("#/estudo/sd");
     expect(routeHref({ screen: "study", courseId: "sd", lesson: "02-filas" })).toBe("#/estudo/sd?lesson=02-filas");
   });
@@ -69,7 +69,7 @@ describe("routeHref", () => {
   });
 
   it("volta ao mesmo destino ao ler o que escreveu", () => {
-    for (const hash of ["#/hoje", "#/quadro", "#/aula/sd/02-filas?from=today", "#/orientador?lesson=sd%2F02-filas", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
+    for (const hash of ["#/hoje", "#/quadro", "#/aula/sd/02-filas?from=today", "#/orientador?ask=ordem", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
       expect(routeHref(parseRoute(hash))).toBe(hash);
     }
   });

@@ -45,9 +45,8 @@ export function App() {
           <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
         ) : null}
         {route.screen === "tutor" ? <TutorScreen
-            key={`${route.lesson ?? ""}|${route.saved ?? ""}`}
+            key={route.saved ?? ""}
             ask={route.ask}
-            lesson={route.lesson}
             draft={route.draft}
             saved={route.saved}
           /> : null}

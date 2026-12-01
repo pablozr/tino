@@ -112,7 +112,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
             ) : null}
           </div>
         </article>
-        <LessonAside outline={outline} fileName={data.fileName} filePath={data.filePath} lessonKey={`${courseId}/${lessonId}`} />
+        <LessonAside outline={outline} fileName={data.fileName} filePath={data.filePath} courseId={courseId} lessonId={lessonId} />
       </div>
     </>
   );

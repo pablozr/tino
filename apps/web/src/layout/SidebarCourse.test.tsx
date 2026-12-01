@@ -17,19 +17,15 @@ const course: OverviewCourse = {
 };
 
 describe("SidebarCourse", () => {
-  it("mostra concluídas de total e abre a próxima aula", () => {
-    const html = renderToStaticMarkup(<SidebarCourse course={course} />);
+  it("mostra concluídas de total e abre o estudo", () => {
+    const html = renderToStaticMarkup(<SidebarCourse course={course} current={false} />);
     expect(html).toContain("1/5");
-    expect(html).toContain('href="#/aula/sd/02-filas"');
+    expect(html).toContain('href="#/estudo/sd"');
+    expect(html).not.toContain("aria-current");
   });
 
-  it("sem próxima aula, abre a primeira escrita", () => {
-    const html = renderToStaticMarkup(<SidebarCourse course={{ ...course, done: 2, next: null }} />);
-    expect(html).toContain('href="#/aula/sd/01-intro"');
-  });
-
-  it("sem aulas escritas, leva ao orientador", () => {
-    const html = renderToStaticMarkup(<SidebarCourse course={{ ...course, lessons: [], done: 0, next: null }} />);
-    expect(html).toContain('href="#/orientador"');
+  it("marca o estudo aberto", () => {
+    const html = renderToStaticMarkup(<SidebarCourse course={course} current />);
+    expect(html).toContain('aria-current="page"');
   });
 });

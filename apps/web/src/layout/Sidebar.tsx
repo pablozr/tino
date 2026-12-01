@@ -9,8 +9,8 @@ export function Sidebar({ connected }: { connected: boolean }) {
   const route = useRoute();
   const overview = useOverview().data;
   const nav = [
+    { screen: "tutor", label: "Conversa", icon: "tutor", count: undefined },
     { screen: "today", label: "Hoje", icon: "today", count: overview?.todayRemaining },
-    { screen: "tutor", label: "Orientador", icon: "tutor", count: undefined },
     { screen: "board", label: "Quadro", icon: "board", count: overview?.boardPending },
   ] as const;
 
@@ -32,8 +32,8 @@ export function Sidebar({ connected }: { connected: boolean }) {
           {item.count ? <span className={styles.count}>{item.count}</span> : null}
         </a>
       ))}
-      {overview && overview.courses.length > 0 ? <span className={styles.section}>Cursos</span> : null}
-      {overview?.courses.map((course) => <SidebarCourse key={course.id} course={course} />)}
+      {overview && overview.courses.length > 0 ? <span className={styles.section}>Estudos</span> : null}
+      {overview?.courses.map((course) => <SidebarCourse key={course.id} course={course} current={route.screen === "study" && route.courseId === course.id} />)}
       <div className={styles.spacer} />
       {connected ? null : (
         <p role="status" className={styles.offline}>
