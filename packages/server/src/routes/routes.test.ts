@@ -35,7 +35,11 @@ import { todayRoutes } from "./today.routes.ts";
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
 let ensure = vi.fn(async () => {});
+// A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
+let gradePending = async () => {};
 afterEach(async () => {
+  await gradePending();
+  gradePending = async () => {};
   await running?.close();
   running = null;
   await vaults.cleanup();
@@ -58,7 +62,7 @@ async function boot(): Promise<number> {
   const sse = createSseHub();
   const grader = createScriptedGrader({ verdict: "atendido" });
   const serialize = createSerialQueue();
-  const gradePending = createGradePending({ vault, grader, now, serialize });
+  gradePending = createGradePending({ vault, grader, now, serialize });
   running = await startTestServer((port) =>
     createApp({
       port,
