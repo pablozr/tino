@@ -72,6 +72,8 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
 | `write_profile`, `write_plan` | Save the student profile and the study plan |
 | `discover_topics` | Research a gap the student describes and propose 2 or 3 courses, each with sources that were actually read (runs its own web-only query; chat only) |
+| `save_interest` | Save a link or topic the student wants to come back to (chat only) |
+| `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |
 | `propose_session` | Propose today's session (only available when building the session) |
 | `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` research run; not in the interview, session or authoring runs) |
 
@@ -146,14 +148,14 @@ The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/su
 
 ## Data and privacy
 
-User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
+User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; for a link, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
 
 ## Roadmap
 
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline recorded |
-| 2. Memory | Separate grader, spaced review (both implemented, no screens yet), topic discovery (the tutor researches a gap and proposes courses; implemented, live eval baseline pending) | In progress |
+| 2. Memory | Separate grader, spaced review (both implemented, no screens yet), topic discovery (the tutor researches a gap and proposes courses), saved interests inbox (both implemented, live eval baseline pending) | In progress |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
 | 5. Polish | Command palette, performance | Planned |
