@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mapSdkMessage } from "../stream/map-sdk-message.ts";
 import { assistantText, assistantToolUse, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
 import { consumeTurn } from "./consume-query.ts";
 import { createRunRecorder, newCumulative } from "./run-recorder.ts";
@@ -10,15 +9,6 @@ const recorderOpts = { kind: "chat-turn", model: "sonnet", promptVersions: { tut
 async function* feed<T>(items: T[]) {
   for (const item of items) yield item;
 }
-
-describe("mapSdkMessage", () => {
-  it("emite texto do assistente e ignora ferramentas e resultado", () => {
-    expect(mapSdkMessage(assistantText("Olá!"))).toEqual([{ type: "text", text: "Olá!" }]);
-    expect(mapSdkMessage(assistantText("  "))).toEqual([]);
-    expect(mapSdkMessage(assistantToolUse("read_study_state", {}))).toEqual([]);
-    expect(mapSdkMessage(resultMessage())).toEqual([]);
-  });
-});
 
 describe("createRunRecorder", () => {
   it("monta um RunRecord válido com custo, uso, rodadas e negações", () => {

@@ -9,6 +9,12 @@ export const initMessage = (apiKeySource = "none") => asSdk({ type: "system", su
 export const assistantText = (text: string, error?: string) =>
   asSdk({ type: "assistant", parent_tool_use_id: null, ...(error ? { error } : {}), message: { content: [{ type: "text", text }] } });
 
+const streamDelta = (delta: object) => asSdk({ type: "stream_event", parent_tool_use_id: null, uuid: "uuid-1", session_id: "session-1", event: { type: "content_block_delta", index: 0, delta } });
+
+export const streamTextDelta = (text: string) => streamDelta({ type: "text_delta", text });
+
+export const streamThinkingDelta = (thinking: string) => streamDelta({ type: "thinking_delta", thinking });
+
 export const rawToolUse = (name: string, input: unknown, id = "toolu_1") =>
   asSdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name, input }] } });
 

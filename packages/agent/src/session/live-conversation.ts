@@ -1,14 +1,14 @@
 import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { toLocalDate } from "@tino/core";
 import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
-import { buildToolOptions } from "../config/agent-options.ts";
+import { buildToolOptions, CHAT_STREAM_OPTIONS } from "../config/agent-options.ts";
 import { classifyError, tutorErrorMessage } from "../errors/classify-error.ts";
 import { consumeTurn } from "../run/consume-query.ts";
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
 import { loadPrompt } from "../prompts/prompt-files.ts";
 import { renderTutorContext } from "../prompts/context.prompt.ts";
-import { mapSdkMessage } from "../stream/map-sdk-message.ts";
+import { createSdkEventMapper } from "../stream/map-sdk-message.ts";
 import type { AgentDeps, ToolContext } from "../tools/tool-context.ts";
 import { createToolRunner, createToolServer, TOOL_SETS } from "../tools/tool-sets.ts";
 import { createAsyncQueue } from "./async-queue.ts";
@@ -74,6 +74,7 @@ export function createLiveConversation(deps: AgentDeps) {
         web: mode === "chat",
         maxTurns: deps.limits.chat.maxToolRounds + 1,
       }),
+      ...CHAT_STREAM_OPTIONS,
       systemPrompt,
     };
     const query = deps.queryFn({ prompt: prompts, options, tools: createToolRunner(mode, ctx) });
@@ -99,6 +100,7 @@ export function createLiveConversation(deps: AgentDeps) {
     const prefix = renderTutorContext(input.context, { withRecent: isNew, today: toLocalDate(deps.now()) });
     current.prompts.push({ type: "user", message: { role: "user", content: prefix ? `${prefix}\n\n${input.message}` : input.message }, parent_tool_use_id: null });
 
+    const toEvents = createSdkEventMapper(deps.now);
     const deadline = startDeadline({ ms: deps.limits.chat.turnTimeoutMs, signal: input.signal, stop: () => void current.query.interrupt() });
     let record: RunRecord;
     try {
@@ -106,7 +108,7 @@ export function createLiveConversation(deps: AgentDeps) {
         recorder,
         onMessage(message) {
           if (message.type === "system" && message.subtype === "init") deps.onApiKeySource(message.apiKeySource);
-          for (const event of mapSdkMessage(message)) push(event);
+          for (const event of toEvents(message)) push(event);
         },
         maxToolRounds: deps.limits.chat.maxToolRounds,
         onLimit: () => void current.query.interrupt(),

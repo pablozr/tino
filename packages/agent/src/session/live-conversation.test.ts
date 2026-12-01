@@ -75,8 +75,15 @@ describe("createLiveConversation", () => {
   it("repassa os eventos das ferramentas e registra as chamadas", async () => {
     const { send, runs } = setup([[{ tool: "write_profile", input: { body: "Quero estudar backend." } }, assistantText("Anotado."), resultMessage()]]);
     const events = await send("meu perfil");
-    expect(events.map((e) => e.type)).toEqual(["action", "text"]);
+    expect(events.map((e) => e.type)).toEqual(["step_start", "action", "step_end", "text"]);
     expect(runs[0]?.toolCalls).toEqual([expect.objectContaining({ name: "write_profile", ok: true })]);
+  });
+
+  it("pede deltas parciais e pensamento resumido ao SDK", async () => {
+    const { fake, send } = setup([[resultMessage()]]);
+    await send("oi");
+    expect(fake.calls[0]?.options.includePartialMessages).toBe(true);
+    expect(fake.calls[0]?.options.thinking).toMatchObject({ type: "adaptive" });
   });
 
   it("no modo entrevista usa o conjunto de entrevista e reabre ao trocar de modo", async () => {
@@ -140,7 +147,7 @@ describe("createLiveConversation", () => {
   it("interrompe quando passa do limite de rodadas de ferramenta", async () => {
     const call = { tool: "read_study_state", input: {} };
     const { send, runs } = setup([[call, call, { hang: true }]], (l) => void (l.chat.maxToolRounds = 1));
-    expect(await send("loop")).toEqual([expect.objectContaining({ type: "error", kind: "limit" })]);
+    expect((await send("loop")).filter((e) => e.type === "error")).toEqual([expect.objectContaining({ kind: "limit" })]);
     expect(runs[0]?.errorKind).toBe("limit");
   });
 
