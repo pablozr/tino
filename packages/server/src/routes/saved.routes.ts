@@ -1,5 +1,5 @@
 import { applySavedUpdate, newSavedItem, saveRequestSchema, savedIdSchema, savedLinkUrl } from "@tino/core";
-import type { SavedResponse, VaultPort } from "@tino/core";
+import type { SavedItem, SavedResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
@@ -9,28 +9,28 @@ export function savedRoutes(deps: {
   now: () => Date;
   serialize: <T>(task: () => Promise<T>) => Promise<T>;
   fetchTitle: (url: string) => Promise<string | null>;
+  log: (message: string) => void;
 }): Router {
-  const { vault, now, serialize, fetchTitle } = deps;
+  const { vault, now, serialize, fetchTitle, log } = deps;
   const router = Router();
+
+  // O guardado já está gravado; se a busca falhar, fica o host e o caminho. Só preenche se ninguém renomeou nem resolveu nesse meio-tempo.
+  async function fillTitle(item: SavedItem, url: string): Promise<void> {
+    const title = await fetchTitle(url);
+    if (title === null) return;
+    await serialize(async () => {
+      const current = await vault.readSaved(item.id);
+      if (current?.status !== "open" || current.title !== item.title) return;
+      const next = applySavedUpdate(current, { title }, now());
+      if (next.ok) await vault.writeSaved(next.value);
+    });
+  }
+
   router.post("/api/saved", async (req, res) => {
     const { text } = parseInput(saveRequestSchema, req.body);
     const url = savedLinkUrl(text);
     const item = await serialize(() => vault.addSaved(newSavedItem({ text, pageTitle: null, now: now() })));
-    if (url !== null) {
-      // O guardado já está gravado; se a busca falhar, fica o host e o caminho. Só preenche se ninguém renomeou nem resolveu nesse meio-tempo.
-      void fetchTitle(url)
-        .then((title) =>
-          title === null
-            ? undefined
-            : serialize(async () => {
-                const current = await vault.readSaved(item.id);
-                if (current?.status !== "open" || current.title !== item.title) return;
-                const next = applySavedUpdate(current, { title }, now());
-                if (next.ok) await vault.writeSaved(next.value);
-              }),
-        )
-        .catch(() => {});
-    }
+    if (url !== null) fillTitle(item, url).catch((err: unknown) => log(`título do guardado falhou: ${err instanceof Error ? err.message : String(err)}`));
     const body: SavedResponse = { item };
     res.status(201).json(body);
   });

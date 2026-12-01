@@ -64,7 +64,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       progressRoutes({ vault, now, serialize }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
       boardRoutes({ vault, now }),
-      savedRoutes({ vault, now, serialize, fetchTitle }),
+      savedRoutes({ vault, now, serialize, fetchTitle, log }),
       conversationRoutes({ vault, now }),
       chatRoutes({ vault, tutor, now, log }),
       eventsRoutes({ sse }),

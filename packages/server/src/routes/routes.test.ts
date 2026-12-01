@@ -84,7 +84,7 @@ async function boot(fetchTitle: (url: string) => Promise<string | null> = async 
         progressRoutes({ vault, now, serialize }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
-        savedRoutes({ vault, now, serialize, fetchTitle }),
+        savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
         conversationRoutes({ vault, now }),
         chatRoutes({ vault, tutor, now, log: () => {} }),
         eventsRoutes({ sse }),
