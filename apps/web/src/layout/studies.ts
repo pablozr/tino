@@ -1,22 +1,16 @@
 import type { OverviewCourse } from "@tino/core";
 
-function byRecent(courses: OverviewCourse[]): OverviewCourse[] {
-  const dated = courses.filter((course) => course.lastActivityAt !== null);
-  const undated = courses.filter((course) => course.lastActivityAt === null);
-  dated.sort((a, b) => Date.parse(b.lastActivityAt ?? "") - Date.parse(a.lastActivityAt ?? ""));
-  return [...dated, ...undated];
-}
+const activityTime = (course: OverviewCourse) => (course.lastActivityAt === null ? -Infinity : Date.parse(course.lastActivityAt));
+
+// sort estável: quem não tem atividade fica no fim, na ordem original
+const byRecent = (courses: OverviewCourse[]) => courses.toSorted((a, b) => activityTime(b) - activityTime(a) || 0);
 
 /** Ativos por atividade recente (sem atividade no fim, na ordem original); o estudo aberto sempre aparece. */
 export function arrangeStudies(courses: OverviewCourse[], currentId: string | null, limit = 6) {
   const active = byRecent(courses.filter((course) => !course.archived));
-  const visible = active.slice(0, limit);
-  const hidden = active.slice(limit);
-  const current = hidden.find((course) => course.id === currentId);
-  if (current) {
-    visible.push(current);
-    hidden.splice(hidden.indexOf(current), 1);
-  }
+  const current = active.slice(limit).find((course) => course.id === currentId);
+  const visible = current ? [...active.slice(0, limit), current] : active.slice(0, limit);
+  const hidden = active.slice(limit).filter((course) => course !== current);
   return { visible, hidden, archived: byRecent(courses.filter((course) => course.archived)) };
 }
 

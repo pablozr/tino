@@ -1,4 +1,4 @@
-import type { AgentAction, ChatStreamEvent, ConversationEntry } from "@tino/core";
+import type { ActivityStep, AgentAction, ChatStreamEvent, ConversationEntry } from "@tino/core";
 import { chatStreamEventSchema } from "@tino/core/api/response.schema.ts";
 
 /** Lê as linhas NDJSON de POST /api/chat; cada linha é validada pelo esquema do core. */
@@ -18,9 +18,7 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
   }
 }
 
-
-type StepKind = Extract<ChatStreamEvent, { type: "step_start" }>["kind"];
-type TurnStep = { id: string; kind: StepKind; label: string; detail?: string; ok?: boolean; ms?: number };
+type TurnStep = Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">> & { id: string };
 
 /** O turno em andamento: o que ainda não está gravado na conversa. `baseline` é quantas entradas já existiam. */
 export function startTurn(user: string, baseline: number, nowMs: number) {

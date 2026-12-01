@@ -1,7 +1,7 @@
 import type { BoardCard } from "@tino/core";
 
 // "30 nov": o dia e o mês abreviado, sem "de" nem ponto.
-function shortDate(iso: string): string {
+export function shortDate(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" })
     .format(new Date(iso))
     .replace(" de ", " ")
@@ -23,9 +23,9 @@ export function idleLabel(idleDays: number | null): string | null {
   return idleDays !== null && idleDays >= 3 ? `parado há ${idleDays} dias` : null;
 }
 
-const dayMs = 86_400_000;
+export const dayMs = 86_400_000;
 
-function startOfDay(date: Date): number {
+export function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 

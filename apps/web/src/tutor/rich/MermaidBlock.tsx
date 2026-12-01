@@ -48,6 +48,7 @@ export function MermaidBlock({ source }: { source: string }) {
         if (!cancelled) setDrawing({ status: "ready", svg });
       })
       .catch(() => {
+        // no erro de sintaxe o mermaid deixa no <body> o contêiner temporário d<id> com a mensagem dele
         document.getElementById(`d${id}`)?.remove();
         if (!cancelled) setDrawing({ status: "error" });
       });

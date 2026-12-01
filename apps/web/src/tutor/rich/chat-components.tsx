@@ -3,13 +3,16 @@ import { Callout } from "./Callout.tsx";
 import { MermaidBlock } from "./MermaidBlock.tsx";
 import { RichCard } from "./RichCard.tsx";
 import { SvgBlock } from "./SvgBlock.tsx";
-import { TableCard } from "./TableCard.tsx";
 import styles from "./rich.module.css";
 
 export function chatComponents(source: string, live: boolean): Components {
   return {
     table: ({ node, children }) => (
-      <TableCard copyText={source.slice(node?.position?.start.offset, node?.position?.end.offset)}>{children}</TableCard>
+      <RichCard title="Tabela" icon="board" copyText={source.slice(node?.position?.start.offset, node?.position?.end.offset)}>
+        <div className={styles.tableWrap}>
+          <table>{children}</table>
+        </div>
+      </RichCard>
     ),
     blockquote: ({ children }) => <Callout>{children}</Callout>,
     pre: ({ node, children }) => {

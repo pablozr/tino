@@ -1,11 +1,13 @@
+import type { ActivityStep, StepKind } from "@tino/core";
 import { useEffect, useState } from "react";
+import type { icons } from "../../ui/icons.data.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import styles from "./Activity.module.css";
 import { activitySummary, stepDuration } from "./activity-summary.ts";
 
-const kindIcons = { read: "lesson", search: "book", write: "note", web: "link", other: "circle" } as const;
+const kindIcons: Record<StepKind, keyof typeof icons> = { read: "lesson", search: "book", write: "note", web: "link", other: "circle" };
 
-type Step = { kind: keyof typeof kindIcons; label: string; detail?: string | undefined; ok?: boolean | undefined; ms?: number | undefined };
+type Step = Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">>;
 
 /** Bloco do turno: aberto e vivo enquanto ocupado; depois recolhido em "Pensou por N s · …". */
 export function Activity({ steps, thinking, ms, busy, startedAt }: { steps: Step[]; thinking: string; ms: number; busy: boolean; startedAt: number }) {
