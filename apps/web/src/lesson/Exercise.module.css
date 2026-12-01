@@ -61,7 +61,15 @@
 }
 
 .expected {
-  color: var(--accent-text);
+  color: var(--text);
+}
+
+.chosenWrong {
+  color: var(--text-body);
+}
+
+.tag {
+  font-size: 12px;
 }
 
 .optionLabel {
@@ -119,23 +127,37 @@
 }
 
 .rubric {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.rubricSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  color: var(--text-body);
+  list-style: none;
+}
+
+.rubricSummary::-webkit-details-marker {
+  display: none;
+}
+
+.rubricSummary kbd {
+  margin-left: auto;
+}
+
+.rubricBody {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  padding: 0 14px 14px;
   color: var(--text-body);
   font-size: 14px;
-  line-height: 1.6;
-}
-
-.rubricTitle {
-  margin: 0;
-  color: var(--accent-text);
-  font-size: 13px;
-  font-weight: 500;
+  line-height: 1.7;
 }
 
 .rubricOption {
