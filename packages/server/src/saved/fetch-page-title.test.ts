@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from "vitest";
+import { fetchPageTitle } from "./fetch-page-title.ts";
+type FetchTitleDeps = NonNullable<Parameters<typeof fetchPageTitle>[1]>;
+
+const html = { "content-type": "text/html; charset=utf-8" };
+
+function page(body: string | Uint8Array, headers: Record<string, string> = html, status = 200): Response {
+  return new Response(body, { status, headers });
+}
+
+function setup(respond: (url: string) => Response | Promise<Response>, addresses: Record<string, string[]> = {}) {
+  const fetch = vi.fn(async (input: URL | string | Request) => respond(String(input)));
+  const deps: FetchTitleDeps = {
+    fetch: fetch as unknown as typeof globalThis.fetch,
+    lookup: async (host) => (addresses[host] ?? ["93.184.216.34"]).map((address) => ({ address })),
+    timeoutMs: 3000,
+  };
+  return { fetch, deps };
+}
+
+describe("fetchPageTitle", () => {
+  it("devolve o título simples", async () => {
+    const { deps } = setup(() => page("<html><head><title>  Olá\n mundo </title></head></html>"));
+    expect(await fetchPageTitle("https://example.com/a", deps)).toBe("Olá mundo");
+  });
+
+  it("decodifica entidades nomeadas e numéricas", async () => {
+    const { deps } = setup(() => page("<title>A &amp; B &lt;c&gt; &quot;d&quot; &#39;e&#39; &#233; &#xE9;</title>"));
+    expect(await fetchPageTitle("https://example.com", deps)).toBe("A & B <c> \"d\" 'e' é é");
+  });
+
+  it("usa o charset do cabeçalho", async () => {
+    const body = Buffer.concat([Buffer.from("<title>"), Buffer.from([0xe9]), Buffer.from("</title>")]);
+    const { deps } = setup(() => page(body, { "content-type": "text/html; charset=iso-8859-1" }));
+    expect(await fetchPageTitle("https://example.com", deps)).toBe("é");
+  });
+
+  it("usa o meta charset quando o cabeçalho não diz", async () => {
+    const body = Buffer.concat([Buffer.from('<meta charset="iso-8859-1"><title>'), Buffer.from([0xe9]), Buffer.from("</title>")]);
+    const { deps } = setup(() => page(body, { "content-type": "text/html" }));
+    expect(await fetchPageTitle("https://example.com", deps)).toBe("é");
+  });
+
+  it("devolve null para conteúdo que não é HTML", async () => {
+    const { deps } = setup(() => page("<title>x</title>", { "content-type": "application/json" }));
+    expect(await fetchPageTitle("https://example.com", deps)).toBeNull();
+  });
+
+  it.each(["http://127.0.0.1/", "http://10.1.2.3/", "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "http://app.localhost/"])("recusa %s sem chamar o fetch", async (url) => {
+    const { deps, fetch } = setup(() => page("<title>x</title>"));
+    expect(await fetchPageTitle(url, deps)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("recusa nome que resolve para endereço privado", async () => {
+    const { deps, fetch } = setup(() => page("<title>x</title>"), { "intranet.test": ["192.168.0.5"] });
+    expect(await fetchPageTitle("https://intranet.test", deps)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("segue redirect público e revalida o destino", async () => {
+    const { deps } = setup((url) => (url === "https://a.test/" ? page("", { location: "https://b.test/x" }, 302) : page("<title>Destino</title>")));
+    expect(await fetchPageTitle("https://a.test/", deps)).toBe("Destino");
+  });
+
+  it("recusa redirect para IP privado", async () => {
+    const { deps, fetch } = setup(() => page("", { location: "http://169.254.169.254/" }, 302));
+    expect(await fetchPageTitle("https://a.test/", deps)).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("aceita 3 redirects e recusa o quarto", async () => {
+    const hops = (count: number) =>
+      setup((url) => {
+        const n = Number(new URL(url).pathname.slice(1) || 0);
+        return n < count ? page("", { location: `/${n + 1}` }, 302) : page("<title>fim</title>");
+      });
+    expect(await fetchPageTitle("https://a.test/", hops(3).deps)).toBe("fim");
+    expect(await fetchPageTitle("https://a.test/", hops(4).deps)).toBeNull();
+  });
+
+  it("devolve null quando o corpo passa de 512 KiB sem fechar o título", async () => {
+    const { deps } = setup(() => page(`<title>${"a".repeat(600 * 1024)}</title>`));
+    expect(await fetchPageTitle("https://example.com", deps)).toBeNull();
+  });
+
+  it("devolve null quando o fetch lança", async () => {
+    const { deps } = setup(() => Promise.reject(new Error("rede")));
+    expect(await fetchPageTitle("https://example.com", deps)).toBeNull();
+  });
+});

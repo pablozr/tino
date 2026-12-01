@@ -68,6 +68,9 @@ try {
   check(events.some((e) => e.type === "text") && events.at(-1)?.type === "done", "o chat não terminou com texto e done");
 
   check(boardResponseSchema.parse((await send(PORT, { path: "/api/board" })).json).pending > 0, "o quadro não tem pendências");
+  const saved = await send(PORT, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"monads em typescript"}' });
+  check(saved.status === 201, "POST /api/saved não deu 201");
+  check(boardResponseSchema.parse((await send(PORT, { path: "/api/board" })).json).inbox.some((card) => card.title === "monads em typescript"), "o guardado não apareceu na inbox do quadro");
   check((await send(PORT, { path: "/health", headers: { origin: "http://evil.example" } })).status === 403, "Origin estranho não foi recusado");
   check((await send(PORT, { path: "/health", headers: { host: `evil.example:${PORT}` } })).status === 403, "Host estranho não foi recusado");
   check((await send(PORT, { method: "POST", path: "/api/chat", body: '{"message":"oi"}' })).status === 415, "POST sem content-type não deu 415");

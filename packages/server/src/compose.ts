@@ -18,8 +18,10 @@ import { lessonRoutes } from "./routes/lesson.routes.ts";
 import { overviewRoutes } from "./routes/overview.routes.ts";
 import { progressRoutes } from "./routes/progress.routes.ts";
 import { reviewRoutes } from "./routes/review.routes.ts";
+import { savedRoutes } from "./routes/saved.routes.ts";
 import { todayRoutes } from "./routes/today.routes.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
+import { fetchPageTitle } from "./saved/fetch-page-title.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
@@ -61,6 +63,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       progressRoutes({ vault, now, serialize }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
       boardRoutes({ vault, now }),
+      savedRoutes({ vault, now, serialize, fetchTitle: (url) => fetchPageTitle(url) }),
       conversationRoutes({ vault, now }),
       chatRoutes({ vault, tutor, now, log }),
       eventsRoutes({ sse }),

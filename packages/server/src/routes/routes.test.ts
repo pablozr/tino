@@ -7,11 +7,12 @@ import {
   lessonResponseSchema,
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
+  savedResponseSchema,
   submitExerciseResponseSchema,
   todayResponseSchema,
 } from "@tino/core";
 import type { SessionDraft } from "@tino/core";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
@@ -33,6 +34,7 @@ import { lessonRoutes } from "./lesson.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
 import { reviewRoutes } from "./review.routes.ts";
+import { savedRoutes } from "./saved.routes.ts";
 import { todayRoutes } from "./today.routes.ts";
 
 const vaults = createTempVaults();
@@ -82,6 +84,7 @@ async function boot(): Promise<number> {
         progressRoutes({ vault, now, serialize }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
+        savedRoutes({ vault, now, serialize, fetchTitle: async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null) }),
         conversationRoutes({ vault, now }),
         chatRoutes({ vault, tutor, now, log: () => {} }),
         eventsRoutes({ sse }),
@@ -217,6 +220,42 @@ describe("rotas", () => {
     const after = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
     expect(after.inbox.map((c) => c.title)).toEqual(["ownership"]);
     expect(after.pending).toBe(before.pending + 1);
+  });
+
+  it("POST /api/saved guarda nota e link com o título buscado", async () => {
+    const port = await boot();
+    const note = await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"monads em typescript"}' });
+    expect(note.status).toBe(201);
+    const saved = savedResponseSchema.parse(note.json).item;
+    expect(saved.kind).toBe("note");
+    expect(await readFile(join(vaultRoot, "entrada", `${saved.id}.json`), "utf8")).toContain("monads em typescript");
+    const link = await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"https://example.com/artigo"}' });
+    expect(link.status).toBe(201);
+    expect(savedResponseSchema.parse(link.json).item).toMatchObject({ kind: "link", title: "Artigo sobre ownership" });
+  });
+
+  it("POST /api/saved recusa texto vazio", async () => {
+    const port = await boot();
+    const res = await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"   "}' });
+    expect(res.status).toBe(400);
+  });
+
+  it("POST /api/saved/:id/discard descarta uma vez, e depois dá 409", async () => {
+    const port = await boot();
+    const { item } = savedResponseSchema.parse((await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"ownership"}' })).json);
+    const first = await send(port, { method: "POST", path: `/api/saved/${item.id}/discard`, headers: json, body: "{}" });
+    expect(first.status).toBe(204);
+    expect(JSON.parse(await readFile(join(vaultRoot, "entrada", `${item.id}.json`), "utf8"))).toMatchObject({ status: "discarded" });
+    const board = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
+    expect(board.inbox).toHaveLength(0);
+    const second = await send(port, { method: "POST", path: `/api/saved/${item.id}/discard`, headers: json, body: "{}" });
+    expect(second.status).toBe(409);
+  });
+
+  it("POST /api/saved/:id/discard dá 404 para id desconhecido e 400 para id inválido", async () => {
+    const port = await boot();
+    expect((await send(port, { method: "POST", path: "/api/saved/2026-11-30-nada/discard", headers: json, body: "{}" })).status).toBe(404);
+    expect((await send(port, { method: "POST", path: "/api/saved/Inválido/discard", headers: json, body: "{}" })).status).toBe(400);
   });
 
   it("POST /api/chat manda NDJSON com texto e done, e a conversa fica gravada", async () => {
