@@ -22,6 +22,20 @@ Os itens 1 a 4 usam as mesmas tabelas e fazem sentido juntos. Os itens 5 e 6 fic
 
 - **Guias sob demanda (skills).** O guia de "como escrever uma boa aula" sai do prompt de sistema e vira um documento que o orientador só carrega quando vai criar aula. Mantém o prompt curto e deixa cada guia versionado e medido pelos evals.
 - **Destilação de habilidade.** Um modelo forte escreve um lote de aulas excelentes; os padrões viram guia e exemplos para um modelo mais barato. Os evals dizem se o barato com guia chega perto do forte. Depende de já existir linha de base.
+- **Uma pasta por agente.** Hoje os agentes ficam todos em `packages/agent`, mas a lógica de cada papel fica num lugar e os prompts dele ficam juntos em `prompts/`. A proposta é que cada papel tenha a sua pasta com o que é só dele:
+  - o código que roda o agente;
+  - os prompts `.system.md` e `.user.md`;
+  - o conjunto de ferramentas;
+  - as opções de modelo.
+
+  O que é compartilhado não muda de lugar: `run/`, `stream/`, `structured/`, `tools/` (as ferramentas, não os conjuntos), `config/` e `env/`. As pastas, em `src/agents/`:
+  - `tutor/` (chat e entrevista);
+  - `session/`;
+  - `author/`;
+  - `research/`;
+  - `grader/`.
+
+  O juiz continua em `packages/evals`. Os nomes das pastas seguem os papéis do `RunRecord` e do `models.config.ts`, e esse nome é o mesmo que aparece no trace do Langfuse. A mudança é só de lugar, sem trocar comportamento. Como muda os caminhos dos prompts, deve ser feita junto de uma baseline nova dos evals.
 - **Servidor MCP do Tino para fora do app.** As mesmas ferramentas (criar curso, escrever aula, ler estado, buscar) expostas para o Claude Code e o Claude Desktop, para estudar sem abrir o app.
 
 ## Refinamento e eficiência de tokens
@@ -29,6 +43,7 @@ Os itens 1 a 4 usam as mesmas tabelas e fazem sentido juntos. Os itens 5 e 6 fic
 Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turno sem piorar o orientador. Toda mudança aqui passa pelos evals, que medem qualidade e custo antes e depois.
 
 - **Medir antes de cortar.** Registrar tokens de entrada, saída e cache por turno e por ferramenta (o SDK já devolve o uso no resultado) e mostrar a média nos relatórios dos evals. Sem esse número, nenhum corte é decidido.
+- **Langfuse para ver os agentes.** Mandar cada execução ao Langfuse como um trace: o papel do agente, o modelo, a versão do prompt, cada ferramenta com entrada, saída e tempo, os tokens e o custo. Os evals entram como datasets e notas do juiz, e cada baseline vira uma comparação lado a lado. A fonte já existe: o `RunRecord` (`packages/agent/src/run/run-recorder.ts`) mede tudo isso, e falta só enviar. Langfuse self-hosted no Docker, porque as conversas e o perfil do aluno não saem da máquina. Primeiro só nos evals, depois opcional no app com uma variável de ambiente. Se a integração passar de um adaptador fino, vira ADR.
 - **Prompt de sistema enxuto.** Revisar `tutor.system.md` seção a seção: o que os evals mostram que não muda comportamento sai. Liga com os guias sob demanda (seção Agente).
 - **Cache de prompt estável.** Manter fixa a parte inicial do contexto (prompt, ferramentas, perfil) e pôr o que muda a cada turno no fim, para o cache valer entre turnos.
 - **Ferramentas que devolvem menos.** `read_study_state`, `read_lesson` e `search_vault` devolvem só o que a pergunta precisa (trechos em vez de páginas inteiras, sem gabarito quando não é preciso).
