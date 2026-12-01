@@ -3,6 +3,7 @@ import type { Assessment } from "../assessment/assessment.types.ts";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { DiscoveryEntry } from "../discovery/discovery.types.ts";
 import type { Course, CourseSummary } from "../course/course.types.ts";
+import type { Studies } from "../course/studies.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Plan, Profile } from "../profile/profile.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
@@ -47,6 +48,9 @@ export interface VaultPort {
   writeLesson(courseId: string, l: Lesson): Promise<void>;
   readProgress(): Promise<Progress>;
   writeProgress(p: Progress): Promise<void>;
+  /** Estudos arquivados, em estudos.json; vazio quando o arquivo não existe. */
+  readStudies(): Promise<Studies>;
+  writeStudies(studies: Studies): Promise<void>;
   readProfile(): Promise<Profile | null>;
   writeProfile(p: Profile): Promise<void>;
   /** Estado FSRS dos cartões; vazio quando revisao.json não existe. */

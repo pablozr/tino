@@ -14,6 +14,8 @@ export * from "./assessment/assessment.types.ts";
 export * from "./assessment/assessment.rules.ts";
 export * from "./course/course.schema.ts";
 export * from "./course/course.types.ts";
+export * from "./course/studies.schema.ts";
+export * from "./course/studies.types.ts";
 export * from "./course/course.format.ts";
 export * from "./course/course.rules.ts";
 export * from "./discovery/discovery.schema.ts";
