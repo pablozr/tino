@@ -46,7 +46,7 @@ describe("fetchPageTitle", () => {
     expect(await fetchPageTitle("https://example.com", deps)).toBeNull();
   });
 
-  it.each(["http://127.0.0.1/", "http://10.1.2.3/", "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "http://app.localhost/"])("recusa %s sem chamar o fetch", async (url) => {
+  it.each(["http://127.0.0.1/", "http://10.1.2.3/", "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://[::127.0.0.1]/", "http://[64:ff9b::a00:1]/", "http://[2002:a00:1::]/", "http://localhost/", "http://app.localhost/"])("recusa %s sem chamar o fetch", async (url) => {
     const { deps, fetch } = setup(() => page("<title>x</title>"));
     expect(await fetchPageTitle(url, deps)).toBeNull();
     expect(fetch).not.toHaveBeenCalled();

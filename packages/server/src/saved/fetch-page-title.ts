@@ -16,9 +16,8 @@ const blocked = new BlockList();
 for (const [net, prefix] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4]] as const) {
   blocked.addSubnet(net, prefix, "ipv4");
 }
-for (const [net, prefix] of [["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) blocked.addSubnet(net, prefix, "ipv6");
-blocked.addAddress("::", "ipv6");
-blocked.addAddress("::1", "ipv6");
+// ::/96 (IPv4-compatível, cobre :: e ::1), NAT64 e 6to4 embutem um IPv4 que pode ser interno.
+for (const [net, prefix] of [["::", 96], ["64:ff9b::", 96], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) blocked.addSubnet(net, prefix, "ipv6");
 
 /** `::ffff:a.b.c.d` (ou a forma hexadecimal que o URL normaliza) vira o IPv4 embutido. */
 function embeddedIpv4(address: string): string | null {
