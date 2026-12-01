@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { completeLesson } from "./complete-lesson.ts";
+import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "./ensure-today.ts";
 
 const vaults = createTempVaults();
@@ -12,7 +13,7 @@ const ref = { courseId: "exemplo", lessonId: "02-segunda" };
 describe("completeLesson", () => {
   it("grava o progresso e marca só o item de aula da sessão", async () => {
     const { vault } = await vaults.make();
-    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {} }).ensure();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
     await completeLesson({ vault, now }, ref);
 
     expect((await vault.readProgress()).lessons["exemplo/02-segunda"]).toBeDefined();

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { answerCard } from "./answer-card.ts";
+import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "./ensure-today.ts";
 
 const vaults = createTempVaults();
@@ -42,7 +43,7 @@ async function setup() {
   const { vault, root } = await vaults.make();
   const file = join(root, "cursos", "exemplo", "01-primeira.md");
   await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `${cards}check:`));
-  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {} }).ensure();
+  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
   const gradePending = vi.fn(async () => {});
   return { vault, deps: { vault, now, gradePending, log: () => {} }, gradePending };
 }

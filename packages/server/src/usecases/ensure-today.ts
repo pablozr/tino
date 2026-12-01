@@ -15,9 +15,18 @@ const NOTICES: Record<TutorErrorKind, string> = {
   unknown: "O orientador não respondeu. Sessão montada pelo app.",
 };
 
-/** Garante a sessão do dia; chamadas simultâneas esperam a mesma execução. */
-export function createEnsureToday(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; log: (message: string) => void }): { ensure(): Promise<void> } {
-  const { vault, tutor, now, log } = deps;
+/**
+ * Garante a sessão do dia; chamadas simultâneas esperam a mesma execução. As gravações passam pela fila, o orientador roda fora dela
+ * e o resultado é aplicado sobre a sessão relida. Não chamar `ensure` de dentro da fila: trava.
+ */
+export function createEnsureToday(deps: {
+  vault: VaultPort;
+  tutor: TutorPort;
+  now: () => Date;
+  log: (message: string) => void;
+  serialize: <T>(task: () => Promise<T>) => Promise<T>;
+}): { ensure(): Promise<void> } {
+  const { vault, tutor, now, log, serialize } = deps;
   let inflight: Promise<void> | null = null;
 
   function failed(session: TodaySession, errorKind: TutorErrorKind | null): TodaySession {
@@ -75,25 +84,45 @@ export function createEnsureToday(deps: { vault: VaultPort; tutor: TutorPort; no
     return buildFallbackSession({ date, nextLesson: pickNextLesson(courses, progress, plan?.currentCourse), reviews, reason: null });
   }
 
-  async function generate(session: TodaySession, date: string): Promise<void> {
+  /** Dentro da fila: arquiva o dia anterior, monta a reserva e, se couber gerar, grava `running`. */
+  async function prepare(today: string): Promise<{ running: TodaySession; dailyMinutes: number } | null> {
+    let session = await vault.readToday();
+    if (session && session.date !== today) {
+      await vault.archiveToday();
+      session = null;
+    }
+    const profile = await vault.readProfile();
+
+    if (session === null) {
+      session = await buildFallback(today);
+      await vault.writeToday(session);
+      if (profile === null) return null;
+    } else {
+      const { state, attemptedAt } = session.generation;
+      if (state === "running") {
+        if (attemptedAt !== null && now().getTime() - new Date(attemptedAt).getTime() > STALE_RUNNING_MS) {
+          await vault.writeToday(failed(session, "timeout"));
+        }
+        return null;
+      }
+      if (state !== "skipped" || profile === null) return null;
+    }
+
     const dailyMinutes = (await vault.readPlan())?.dailyMinutes ?? DEFAULT_DAILY_MINUTES;
     const running: TodaySession = { ...session, generation: { state: "running", attemptedAt: now().toISOString(), finishedAt: null, errorKind: null } };
     await vault.writeToday(running);
+    return { running, dailyMinutes };
+  }
 
-    let result: Awaited<ReturnType<TutorPort["generateSession"]>>;
-    try {
-      result = await tutor.generateSession({ date, dailyMinutes, signal: AbortSignal.timeout(STALE_RUNNING_MS) });
-    } catch (err) {
-      log(`generateSession falhou: ${err instanceof Error ? err.message : String(err)}`);
-      result = { ok: false, error: { kind: "unknown", message: "falha inesperada" } };
-    }
+  /** Dentro da fila: aplica o resultado do orientador sobre a sessão relida, sem desfazer o que mudou durante a chamada. */
+  async function finish(running: TodaySession, dailyMinutes: number, date: string, result: Awaited<ReturnType<TutorPort["generateSession"]>>): Promise<void> {
+    const current = (await vault.readToday()) ?? running;
     if (!result.ok) {
-      await vault.writeToday(failed(running, result.error.kind));
+      await vault.writeToday(failed(current, result.error.kind));
       return;
     }
 
     const { courses } = await vault.listCourses();
-    const current = (await vault.readToday()) ?? running;
     const draft = materializeDraft(result.value, courses, date, dailyMinutes, current.items.filter((item) => item.kind === "review"));
     if (!draft.ok) {
       log(`rascunho da sessão inválido: ${draft.error.message}`);
@@ -110,29 +139,17 @@ export function createEnsureToday(deps: { vault: VaultPort; tutor: TutorPort; no
 
   async function run(): Promise<void> {
     const today = toLocalDate(now());
-    let session = await vault.readToday();
-    if (session && session.date !== today) {
-      await vault.archiveToday();
-      session = null;
-    }
-    const profile = await vault.readProfile();
+    const started = await serialize(() => prepare(today));
+    if (started === null) return;
 
-    if (session === null) {
-      session = await buildFallback(today);
-      await vault.writeToday(session);
-      if (profile === null) return;
-      await generate(session, today);
-      return;
+    let result: Awaited<ReturnType<TutorPort["generateSession"]>>;
+    try {
+      result = await tutor.generateSession({ date: today, dailyMinutes: started.dailyMinutes, signal: AbortSignal.timeout(STALE_RUNNING_MS) });
+    } catch (err) {
+      log(`generateSession falhou: ${err instanceof Error ? err.message : String(err)}`);
+      result = { ok: false, error: { kind: "unknown", message: "falha inesperada" } };
     }
-
-    const { state, attemptedAt } = session.generation;
-    if (state === "running") {
-      if (attemptedAt !== null && now().getTime() - new Date(attemptedAt).getTime() > STALE_RUNNING_MS) {
-        await vault.writeToday(failed(session, "timeout"));
-      }
-      return;
-    }
-    if (state === "skipped" && profile !== null) await generate(session, today);
+    await serialize(() => finish(started.running, started.dailyMinutes, today, result));
   }
 
   return {

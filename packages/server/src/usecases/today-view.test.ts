@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
+import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "./ensure-today.ts";
 import { buildTodayView } from "./today-view.ts";
 
@@ -29,7 +30,7 @@ describe("buildTodayView", () => {
 
   it("conta o dia de hoje pelo arquivo, mesmo com o índice atrasado", async () => {
     const { vault } = await vaults.make();
-    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {} }).ensure();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
     const session = (await vault.readToday())!;
     await vault.writeToday({ ...session, items: session.items.map((i, n) => (n === 0 ? { ...i, status: "done" as const } : i)) });
 
@@ -40,7 +41,7 @@ describe("buildTodayView", () => {
 
   it("não devolve a sessão de outro dia que ainda não foi arquivada", async () => {
     const { vault } = await vaults.make();
-    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {} }).ensure();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
 
     const tomorrow = () => new Date(2026, 11, 1, 8, 0, 0);
     const view = await buildTodayView({ vault, index: createFakeIndex(), now: tomorrow });

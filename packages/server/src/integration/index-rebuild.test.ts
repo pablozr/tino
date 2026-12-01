@@ -5,6 +5,7 @@ import { createSqliteIndex } from "@tino/index";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
+import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "../usecases/ensure-today.ts";
 
 const vaults = createTempVaults();
@@ -39,7 +40,7 @@ describe("índice reconstruível", () => {
     const { vault, root } = await vaults.make();
     const draft = { rationale: "Teste.", items: [{ kind: "lesson" as const, lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }] };
     const tutor = createScriptedTutor({ session: draft });
-    await createEnsureToday({ vault, tutor, now: () => new Date(2026, 10, 29, 9, 0, 0), log: () => {} }).ensure();
+    await createEnsureToday({ vault, tutor, now: () => new Date(2026, 10, 29, 9, 0, 0), log: () => {}, serialize: createSerialQueue() }).ensure();
     await vault.archiveToday();
 
     const file = join(root, "index.sqlite");

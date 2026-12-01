@@ -57,11 +57,11 @@ async function boot(): Promise<number> {
   const { vault } = await vaults.make();
   const index = createFakeIndex();
   const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }] });
-  ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {} }).ensure);
+  const serialize = createSerialQueue();
+  ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {}, serialize }).ensure);
   const ensureToday = { ensure };
   const sse = createSseHub();
   const grader = createScriptedGrader({ verdict: "atendido" });
-  const serialize = createSerialQueue();
   gradePending = createGradePending({ vault, grader, now, serialize });
   running = await startTestServer((port) =>
     createApp({
@@ -72,7 +72,7 @@ async function boot(): Promise<number> {
       routers: [
         healthRoutes({ tutor, index, models, startedAt: "t0" }),
         overviewRoutes({ vault, tutor, now }),
-        todayRoutes({ vault, index, ensureToday, now }),
+        todayRoutes({ vault, index, ensureToday, now, serialize }),
         lessonRoutes({ vault, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
