@@ -2,13 +2,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BoardLane } from "./BoardLane.tsx";
 
-const card = { id: "a", kind: "lesson" as const, title: "Outbox", minutes: 12, lessonRef: { courseId: "sd", lessonId: "03b" }, scheduledFor: null, completedAt: null };
+const card = { id: "a", kind: "lesson" as const, title: "Outbox", minutes: 12, lessonRef: { courseId: "sd", lessonId: "03b" }, scheduledFor: null, completedAt: null, result: null };
 const lane = {
   courseId: "sd",
   title: "Sistemas distribuídos",
   done: 2,
   total: 5,
   idleDays: 4,
+  accuracy: null,
   columns: {
     saved: [],
     todo: [card],

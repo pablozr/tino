@@ -1,12 +1,15 @@
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import { courseIdleDays, courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
+import { REVIEW_SCORE } from "../review/review.schema.ts";
 import type { SessionItem, TodaySession } from "../session/session.types.ts";
 import type { Board, BoardCard, BoardLane } from "./board.types.ts";
 
-function buildLane(course: CourseSummary, progress: Progress, scheduled: SessionItem[], todayDate: string): BoardLane {
+function buildLane(course: CourseSummary, progress: Progress, scheduled: SessionItem[], graded: Assessment[], todayDate: string): BoardLane {
   const columns: BoardLane["columns"] = { saved: [], todo: [], week: [], done: [] };
+  const courseGraded = graded.filter((a) => a.item.courseId === course.id);
 
   for (const lesson of course.lessons) {
     const ref = { courseId: course.id, lessonId: lesson.id };
@@ -19,9 +22,18 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       lessonRef: ref,
       scheduledFor: null,
       completedAt,
+      result: null,
     };
     if (completedAt !== null) {
-      columns.done.push(card);
+      const latest = new Map<string, number>();
+      for (const a of courseGraded) {
+        if (a.item.lessonId === lesson.id) latest.set(a.item.target === "card" ? a.item.cardId : "exercise", a.score!);
+      }
+      const scores = [...latest.values()];
+      const result = scores.length === 0
+        ? null
+        : { right: scores.filter((s) => s >= REVIEW_SCORE.right).length, total: scores.length, backToReview: scores.some((s) => s < REVIEW_SCORE.partial) };
+      columns.done.push({ ...card, result });
     } else if (scheduled.some((i) => i.kind === "lesson" && i.lessonRef.courseId === course.id && i.lessonRef.lessonId === lesson.id)) {
       columns.week.push({ ...card, scheduledFor: todayDate });
     } else {
@@ -40,6 +52,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       lessonRef: item.lessonRef,
       scheduledFor: todayDate,
       completedAt: null,
+      result: null,
     });
   }
 
@@ -52,17 +65,20 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       lessonRef: null,
       scheduledFor: null,
       completedAt: null,
+      result: null,
     });
   }
 
+  const accuracy = courseGraded.length === 0 ? null : Math.round(courseGraded.reduce((sum, a) => sum + a.score!, 0) / courseGraded.length);
   const { done, total } = courseProgress(course, progress);
-  return { courseId: course.id, title: course.title, done, total, idleDays: courseIdleDays(course.id, progress, todayDate), columns };
+  return { courseId: course.id, title: course.title, done, total, idleDays: courseIdleDays(course.id, progress, todayDate), accuracy, columns };
 }
 
-export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; todayDate: string }): Board {
-  const { courses, progress, today, todayDate } = input;
+export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; assessments: Assessment[]; todayDate: string }): Board {
+  const { courses, progress, today, assessments, todayDate } = input;
+  const graded = assessments.filter((a) => a.status === "corrigida" && a.score !== null);
   const scheduled = (today?.items ?? []).filter((i) => i.status !== "done");
-  const lanes = courses.map((course) => buildLane(course, progress, scheduled, todayDate));
+  const lanes = courses.map((course) => buildLane(course, progress, scheduled, graded, todayDate));
   const pending = lanes.reduce((sum, lane) => sum + lane.columns.todo.length + lane.columns.week.length, 0);
   return { pending, lanes };
 }

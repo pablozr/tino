@@ -200,6 +200,8 @@ describe("rotas", () => {
     expect(done.status).toBe(204);
     const after = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
     expect(after.lanes[0]?.columns.done).toHaveLength(2);
+    expect(after.lanes[0]?.accuracy).toBeNull();
+    expect(after.lanes[0]?.columns.done.every((c) => c.result === null)).toBe(true);
   });
 
   it("POST /api/chat manda NDJSON com texto e done, e a conversa fica gravada", async () => {

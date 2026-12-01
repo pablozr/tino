@@ -6,8 +6,8 @@ export function boardRoutes(deps: { vault: VaultPort; now: () => Date }): Router
   const { vault, now } = deps;
   const router = Router();
   router.get("/api/board", async (_req, res) => {
-    const [{ courses }, progress, today] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readToday()]);
-    const body: BoardResponse = buildBoard({ courses, progress, today, todayDate: toLocalDate(now()) });
+    const [{ courses }, progress, today, assessments] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readToday(), vault.listAssessments()]);
+    const body: BoardResponse = buildBoard({ courses, progress, today, assessments, todayDate: toLocalDate(now()) });
     res.json(body);
   });
   return router;

@@ -14,7 +14,8 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
         return { ...course, done: courseProgress(course, progress).done, next: next ? { id: next.id, title: next.title } : null };
       }),
       todayRemaining: today ? remainingItems(today) : 0,
-      boardPending: buildBoard({ courses, progress, today, todayDate: toLocalDate(now()) }).pending,
+      // pending não depende de avaliações
+      boardPending: buildBoard({ courses, progress, today, assessments: [], todayDate: toLocalDate(now()) }).pending,
       issues: vault.issues(),
       tutor: tutor.status(),
     };

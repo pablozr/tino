@@ -10,6 +10,7 @@ export const boardCardSchema = z.object({
   lessonRef: lessonRefSchema.nullable(),
   scheduledFor: z.string().nullable(),
   completedAt: z.string().nullable(),
+  result: z.object({ right: z.number().int().min(0), total: z.number().int().min(1), backToReview: z.boolean() }).nullable(),
 });
 
 export const boardLaneSchema = z.object({
@@ -18,6 +19,7 @@ export const boardLaneSchema = z.object({
   done: z.number().int().min(0),
   total: z.number().int().min(0),
   idleDays: z.number().nullable(),
+  accuracy: z.number().int().min(0).max(100).nullable(),
   columns: z.object({
     saved: z.array(boardCardSchema),
     todo: z.array(boardCardSchema),
