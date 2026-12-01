@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
+import { applyChatEvent, readChatStream, startTurn, turnBusy, turnText } from "./chat-stream.ts";
 
 function streamOf(...chunks: string[]) {
   const encoder = new TextEncoder();
@@ -41,21 +41,48 @@ describe("readChatStream", () => {
 });
 
 describe("applyChatEvent", () => {
-  it("o status some no próximo texto e o texto se acumula", () => {
-    let turn = startTurn("oi", 2);
-    turn = applyChatEvent(turn, { type: "status", text: "Escrevendo" });
+  it("o status some no próximo texto e os blocos se juntam com linha em branco", () => {
+    let turn = startTurn("oi", 2, 0);
+    turn = applyChatEvent(turn, { type: "status", text: "Escrevendo" }, 1);
     expect(turn.status).toBe("Escrevendo");
-    turn = applyChatEvent(turn, { type: "text", text: "a" });
-    turn = applyChatEvent(turn, { type: "text", text: "b" });
-    expect(turn).toMatchObject({ text: "ab", status: null, running: true });
+    turn = applyChatEvent(turn, { type: "text", text: "a" }, 2);
+    turn = applyChatEvent(turn, { type: "text", text: "b" }, 3);
+    expect(turn).toMatchObject({ text: "a\n\nb", status: null, running: true });
+  });
+
+  it("o rascunho acumula e o texto final o zera", () => {
+    let turn = startTurn("oi", 0, 0);
+    turn = applyChatEvent(turn, { type: "text_delta", text: "Ol" }, 1);
+    turn = applyChatEvent(turn, { type: "text_delta", text: "á" }, 2);
+    expect(turn).toMatchObject({ draft: "Olá", text: "" });
+    expect(turnText(turn)).toBe("Olá");
+    turn = applyChatEvent(turn, { type: "text", text: "Olá, mundo." }, 3);
+    expect(turn).toMatchObject({ draft: "", text: "Olá, mundo." });
+    turn = applyChatEvent(turn, { type: "text_delta", text: "Mais" }, 4);
+    expect(turnText(turn)).toBe("Olá, mundo.\n\nMais");
+  });
+
+  it("acumula o pensamento e acompanha os passos até o fim, inclusive com falha", () => {
+    let turn = startTurn("oi", 0, 100);
+    turn = applyChatEvent(turn, { type: "thinking", text: "Vou " }, 150);
+    turn = applyChatEvent(turn, { type: "thinking", text: "ler." }, 200);
+    turn = applyChatEvent(turn, { type: "step_start", id: "a", kind: "read", label: "Leu a aula", detail: "x.md" }, 300);
+    expect(turn).toMatchObject({ thinking: "Vou ler.", lastActivityAt: 300 });
+    expect(turnBusy(turn)).toBe(true);
+    turn = applyChatEvent(turn, { type: "step_end", id: "a", ok: false, ms: 120 }, 420);
+    expect(turn.steps).toEqual([{ id: "a", kind: "read", label: "Leu a aula", detail: "x.md", ok: false, ms: 120 }]);
+    expect(turn.lastActivityAt).toBe(420);
+    expect(turnBusy(turn)).toBe(true);
+    turn = applyChatEvent(turn, { type: "text", text: "Pronto." }, 500);
+    expect(turnBusy(turn)).toBe(false);
   });
 
   it("guarda ações e erro, e o done encerra o turno", () => {
-    let turn = startTurn("oi", 0);
-    turn = applyChatEvent(turn, { type: "action", action: { verb: "changed", target: "plan", label: "Plano" } });
-    turn = applyChatEvent(turn, { type: "error", kind: "limit", message: "x" });
-    turn = applyChatEvent(turn, { type: "status", text: "…" });
-    turn = applyChatEvent(turn, { type: "done", entry: { at: "2026-05-04T10:00:00.000Z", role: "assistant", text: "" } });
+    let turn = startTurn("oi", 0, 0);
+    turn = applyChatEvent(turn, { type: "action", action: { verb: "changed", target: "plan", label: "Plano" } }, 1);
+    turn = applyChatEvent(turn, { type: "error", kind: "limit", message: "x" }, 2);
+    turn = applyChatEvent(turn, { type: "status", text: "…" }, 3);
+    turn = applyChatEvent(turn, { type: "done", entry: { at: "2026-05-04T10:00:00.000Z", role: "assistant", text: "" } }, 4);
     expect(turn).toMatchObject({ running: false, status: null, error: { kind: "limit" } });
     expect(turn.actions).toHaveLength(1);
   });

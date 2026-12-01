@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { ChatRequest } from "@tino/core";
+import type { ChatRequest, ConversationEntry } from "@tino/core";
 import { useRef, useState } from "react";
 import { apiBase } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
@@ -14,7 +14,7 @@ export function useChat() {
     if (controller.current) return;
     const abort = new AbortController();
     controller.current = abort;
-    setTurn(startTurn(message, baseline));
+    setTurn(startTurn(message, baseline, Date.now()));
     const request: ChatRequest = { message, ...(context ? { context } : {}) };
     let failed = false;
     try {
@@ -25,7 +25,7 @@ export function useChat() {
         signal: abort.signal,
       });
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-      for await (const event of readChatStream(response.body)) setTurn((current) => current && applyChatEvent(current, event));
+      for await (const event of readChatStream(response.body)) setTurn((current) => current && applyChatEvent(current, event, Date.now()));
     } catch (error) {
       failed = !abort.signal.aborted;
       if (failed) {
@@ -40,5 +40,10 @@ export function useChat() {
     if (!failed) setTurn(null);
   }
 
-  return { turn, send, stop: () => controller.current?.abort() };
+  function retry(entries: ConversationEntry[], context: ChatRequest["context"]) {
+    const last = entries.findLast((entry) => entry.role === "user");
+    if (last) void send(last.text, context, entries.length);
+  }
+
+  return { turn, send, retry, stop: () => controller.current?.abort() };
 }

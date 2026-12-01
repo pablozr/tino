@@ -1,8 +1,12 @@
 import type { ConversationEntry } from "@tino/core";
+import { useEffect, useState, type ReactNode } from "react";
+import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { ActionRows } from "./ActionRows.tsx";
-import type { startTurn } from "./chat-stream.ts";
+import { Activity } from "./activity/Activity.tsx";
+import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
+import { formatMessageTime } from "./message-time.ts";
 
 const reasons = {
   limit: "o limite da assinatura foi atingido",
@@ -13,25 +17,70 @@ const reasons = {
   unknown: "erro inesperado",
 };
 
+function Meta({ at, text, onRetry }: { at: string; text: string; onRetry: (() => void) | undefined }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <div className={styles.meta}>
+      <span>{formatMessageTime(at, new Date())}</span>
+      <button
+        type="button"
+        className={styles.metaButton}
+        onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+      >
+        <Icon name="copy" />
+        {copied ? "Copiado" : "Copiar"}
+      </button>
+      {onRetry ? (
+        <button type="button" className={styles.metaButton} onClick={onRetry}>
+          <Icon name="retry" />
+          Refazer
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function Assistant({
   text,
   actions,
   error,
   status,
+  activity,
+  streaming,
+  meta,
 }: {
   text: string;
   actions?: ConversationEntry["actions"];
   error?: ConversationEntry["error"] | null;
   status?: string | null;
+  activity?: ReactNode;
+  streaming?: boolean;
+  meta?: ReactNode;
 }) {
   return (
     <div className={styles.assistant}>
-      {text ? <Markdown>{text}</Markdown> : null}
+      <div className={styles.who}>
+        <Icon name="logo" />
+        Tino
+      </div>
+      {activity}
+      {text ? (
+        <div className={streaming ? styles.streaming : undefined}>
+          <Markdown>{text}</Markdown>
+        </div>
+      ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {status ? <p className={styles.secondary}>{status}</p> : null}
       {error ? (
         <p className={styles.secondary}>O orientador não respondeu: {reasons[error.kind]}. A sessão de hoje continua disponível.</p>
       ) : null}
+      {meta}
     </div>
   );
 }
@@ -40,32 +89,57 @@ export function MessageList({
   entries,
   turn,
   opening,
+  onRetry,
 }: {
   entries: ConversationEntry[];
   turn: ReturnType<typeof startTurn> | null;
   opening: string | null;
+  onRetry?: () => void;
 }) {
   const saved = turn ? entries.slice(0, turn.baseline) : entries;
+  const busy = turn ? turnBusy(turn) : false;
+  const hasActivity = turn ? turn.steps.length > 0 || turn.thinking !== "" || busy : false;
   return (
     <div className={styles.list} aria-live="polite">
       {opening ? <Assistant text={opening} /> : null}
-      {saved.map((entry) =>
+      {saved.map((entry, index) =>
         entry.role === "user" ? (
           <div key={`${entry.at}-user`} className={styles.user}>
             {entry.text}
           </div>
         ) : (
-          <Assistant key={`${entry.at}-assistant`} text={entry.text} actions={entry.actions} error={entry.error} />
+          <Assistant
+            key={`${entry.at}-assistant`}
+            text={entry.text}
+            actions={entry.actions}
+            error={entry.error}
+            activity={
+              entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null
+            }
+            meta={<Meta at={entry.at} text={entry.text} onRetry={!turn && index === saved.length - 1 ? onRetry : undefined} />}
+          />
         ),
       )}
       {turn ? (
         <>
           <div className={styles.user}>{turn.user}</div>
           <Assistant
-            text={turn.text}
+            text={turnText(turn)}
             actions={turn.actions}
             error={turn.error}
-            status={turn.status ?? (turn.running && !turn.text ? "Respondendo…" : null)}
+            status={turn.status}
+            streaming={turn.draft !== ""}
+            activity={
+              hasActivity ? (
+                <Activity
+                  steps={turn.steps}
+                  thinking={turn.thinking}
+                  ms={turn.lastActivityAt - turn.startedAt}
+                  busy={busy}
+                  startedAt={turn.startedAt}
+                />
+              ) : null
+            }
           />
         </>
       ) : null}

@@ -16,16 +16,44 @@ describe("MessageList", () => {
     expect(html).toContain("Conte o que quer estudar.");
   });
 
-  it("durante o turno não repete a mensagem já gravada e mostra 'Respondendo'", () => {
-    const turn = startTurn("Nova pergunta", 0);
+  it("durante o turno não repete a mensagem já gravada e mostra o bloco Pensando", () => {
+    const turn = startTurn("Nova pergunta", 0, 0);
     const html = renderToStaticMarkup(<MessageList entries={[{ ...entries[0]!, text: "Nova pergunta" }]} turn={turn} opening={null} />);
     expect(html.match(/Nova pergunta/g)).toHaveLength(1);
-    expect(html).toContain("Respondendo…");
+    expect(html).toContain("Pensando…");
   });
 
   it("explica o erro do orientador em pt-BR", () => {
-    const turn = { ...startTurn("x", 0), running: false, error: { kind: "limit" as const, message: "429" } };
+    const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "limit" as const, message: "429" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
     expect(html).toContain("O orientador não respondeu: o limite da assinatura foi atingido.");
+  });
+
+  it("entrada antiga sem activity não mostra bloco de atividade", () => {
+    const html = renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} />);
+    expect(html).not.toContain("Pensou");
+    expect(html).not.toContain("<details");
+  });
+
+  it("entrada com activity mostra o resumo recolhido", () => {
+    const withActivity = [entries[0]!, { ...entries[1]!, activity: { ms: 3000, steps: [{ kind: "read" as const, label: "Leu a aula", ok: true, ms: 100 }] } }];
+    const html = renderToStaticMarkup(<MessageList entries={withActivity} turn={null} opening={null} />);
+    expect(html).toContain("Pensou por 3 s · leu 1 arquivo");
+  });
+
+  it("Refazer só aparece na última resposta e com o turno parado", () => {
+    const two = [...entries, { at: "2026-05-01T10:01:00.000Z", role: "user" as const, text: "Mais" }, { at: "2026-05-01T10:01:01.000Z", role: "assistant" as const, text: "Claro" }];
+    const html = renderToStaticMarkup(<MessageList entries={two} turn={null} opening={null} onRetry={() => {}} />);
+    expect(html.match(/Refazer/g)).toHaveLength(1);
+    expect(html.match(/Copiar/g)).toHaveLength(2);
+    const running = renderToStaticMarkup(<MessageList entries={two} turn={startTurn("x", 4, 0)} opening={null} onRetry={() => {}} />);
+    expect(running).not.toContain("Refazer");
+  });
+
+  it("durante o rascunho aplica a classe do cursor", () => {
+    const turn = { ...startTurn("x", 0, 0), draft: "Ol" };
+    const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
+    expect(html).toContain("streaming");
+    expect(html).toContain("Ol");
   });
 });

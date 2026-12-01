@@ -17,7 +17,7 @@ const opening = "Pergunte o que estudar hoje, tire uma dúvida ou cole um link p
 export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; draft: string | undefined; saved: string | undefined }) {
   const conversation = useConversation();
   const overview = useOverview().data;
-  const { turn, send, stop } = useChat();
+  const { turn, send, retry, stop } = useChat();
   const context = saved ? { savedId: saved } : {};
   const entries = conversation.data?.entries;
   const asked = useRef(false);
@@ -56,6 +56,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
             <MessageList
               entries={entries}
               turn={turn}
+              onRetry={() => retry(entries, context)}
               opening={entries.length === 0 && !turn && overview ? (overview.profileExists ? opening : firstOpening) : null}
             />
             <div ref={end} />

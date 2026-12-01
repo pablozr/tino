@@ -18,23 +18,58 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
   }
 }
 
+
+type StepKind = Extract<ChatStreamEvent, { type: "step_start" }>["kind"];
+type TurnStep = { id: string; kind: StepKind; label: string; detail?: string; ok?: boolean; ms?: number };
+
 /** O turno em andamento: o que ainda não está gravado na conversa. `baseline` é quantas entradas já existiam. */
-export function startTurn(user: string, baseline: number) {
+export function startTurn(user: string, baseline: number, nowMs: number) {
   return {
     user,
     baseline,
     running: true,
     text: "",
+    draft: "",
+    thinking: "",
+    steps: [] as TurnStep[],
+    startedAt: nowMs,
+    lastActivityAt: nowMs,
     status: null as string | null,
     actions: [] as AgentAction[],
     error: null as NonNullable<ConversationEntry["error"]> | null,
   };
 }
 
-export function applyChatEvent(turn: ReturnType<typeof startTurn>, event: ChatStreamEvent): ReturnType<typeof startTurn> {
+type Turn = ReturnType<typeof startTurn>;
+
+/** O texto a mostrar: blocos completos mais o rascunho que ainda chega. */
+export function turnText(turn: Turn): string {
+  return turn.text && turn.draft ? `${turn.text}\n\n${turn.draft}` : turn.text || turn.draft;
+}
+
+/** Ocupado: ainda sem resposta, ou com uma ferramenta em andamento. */
+export function turnBusy(turn: Turn): boolean {
+  return turn.running && (!turnText(turn) || turn.steps.some((step) => step.ok === undefined));
+}
+
+export function applyChatEvent(turn: Turn, event: ChatStreamEvent, nowMs: number): Turn {
   switch (event.type) {
     case "text":
-      return { ...turn, text: turn.text + event.text, status: null };
+      return { ...turn, text: turn.text ? `${turn.text}\n\n${event.text}` : event.text, draft: "", status: null };
+    case "text_delta":
+      return { ...turn, draft: turn.draft + event.text, status: null };
+    case "thinking":
+      return { ...turn, thinking: turn.thinking + event.text, lastActivityAt: nowMs };
+    case "step_start": {
+      const step = { id: event.id, kind: event.kind, label: event.label, ...(event.detail ? { detail: event.detail } : {}) };
+      return { ...turn, steps: [...turn.steps, step], lastActivityAt: nowMs };
+    }
+    case "step_end":
+      return {
+        ...turn,
+        steps: turn.steps.map((step) => (step.id === event.id ? { ...step, ok: event.ok, ms: event.ms } : step)),
+        lastActivityAt: nowMs,
+      };
     case "status":
       return { ...turn, status: event.text };
     case "action":

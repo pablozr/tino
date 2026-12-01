@@ -1,0 +1,44 @@
+import { useEffect, useState } from "react";
+import { Icon } from "../../ui/Icon.tsx";
+import styles from "./Activity.module.css";
+import { activitySummary, stepDuration } from "./activity-summary.ts";
+
+const kindIcons = { read: "lesson", search: "book", write: "note", web: "link", other: "circle" } as const;
+
+type Step = { kind: keyof typeof kindIcons; label: string; detail?: string | undefined; ok?: boolean | undefined; ms?: number | undefined };
+
+/** Bloco do turno: aberto e vivo enquanto ocupado; depois recolhido em "Pensou por N s · …". */
+export function Activity({ steps, thinking, ms, busy, startedAt }: { steps: Step[]; thinking: string; ms: number; busy: boolean; startedAt: number }) {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const tick = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(tick);
+  }, [busy, startedAt]);
+
+  return (
+    <details key={busy ? "live" : "done"} className={styles.activity} open={busy}>
+      <summary>
+        {busy ? <span className={styles.spin} /> : <Icon name="think" />}
+        {busy ? <span className={styles.shimmer}>Pensando…</span> : <span>{activitySummary({ ms, steps })}</span>}
+        {busy ? <span className={styles.clock}>{elapsed} s</span> : null}
+        <Icon name="chevron" className={styles.chev} />
+      </summary>
+      <div className={styles.steps}>
+        {thinking ? <p className={styles.think}>{thinking}</p> : null}
+        {steps.map((step, index) => (
+          <div key={index} className={styles.step} data-failed={step.ok === false ? "" : undefined}>
+            <span className={styles.icon}>
+              <Icon name={kindIcons[step.kind]} />
+            </span>
+            <span>
+              {step.label}
+              {step.detail ? <small className={styles.detail}>{step.detail}</small> : null}
+            </span>
+            <span className={styles.ms}>{step.ms === undefined ? <span className={styles.spin} /> : stepDuration(step.ms)}</span>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
