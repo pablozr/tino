@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tino — Guardados</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#08090A;--surface:#0F1011;--hover:#131416;--active:#16171A;--border:#1C1D21;--border-strong:#26282D;
+  --text:#F7F8F8;--text-body:#D0D2D6;--text-secondary:#8A8F98;--icon-tertiary:#62666D;--progress-mid:#3A3D45;
+  --accent:#5E6AD2;--accent-text:#A5ACF0;
+}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.5;font-feature-settings:'cv01','ss03'}
+.note{max-width:900px;box-sizing:border-box;margin:24px auto 0;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:8px;color:var(--text-secondary);font-size:12px}
+.frame{position:relative;max-width:900px;margin:16px auto 40px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;padding:0 20px;border-bottom:1px solid var(--border)}
+.title{display:flex;align-items:baseline;gap:10px}.title b{font-weight:500}.title span{color:var(--text-secondary)}
+kbd{font:inherit;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--border-strong);color:var(--text-secondary)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:6px;border:0;font:inherit;font-weight:500;cursor:pointer}
+.ghost{background:transparent;color:var(--text-secondary)}.ghost.on{background:var(--active);color:var(--text)}
+.primary{background:var(--accent);color:#fff}.primary kbd{border:0;background:rgba(0,0,0,.28);color:#fff;padding:0 5px}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 20px 0}
+.colh{display:flex;align-items:center;gap:8px;padding:0 4px;font-weight:500}.colh i{font-style:normal;color:var(--text-secondary);font-weight:400;font-variant-numeric:tabular-nums}
+.lane{padding:16px 20px 4px;border-bottom:1px solid var(--border)}
+.lane:last-child{border-bottom:0}
+.laneh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.laneh h2{margin:0;font-size:13px;font-weight:500}.laneh span{color:var(--text-secondary);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-bottom:12px}
+.stack{display:flex;flex-direction:column;gap:6px}
+.card{position:relative;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.card .t{display:flex;align-items:center;gap:8px;color:var(--text-body)}.card .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .s{padding-left:24px;color:var(--text-secondary);font-size:12px}
+.card.hover{border-color:#34363D}
+.x{position:absolute;top:6px;right:6px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:5px;background:var(--active);color:var(--text-secondary)}
+.pop{position:absolute;top:40px;right:20px;width:380px;padding:12px;border:1px solid var(--border-strong);border-radius:10px;background:#111214;box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px;z-index:2}
+.pop input{height:32px;box-sizing:border-box;padding:0 10px;border-radius:6px;border:1px solid var(--accent);background:var(--surface);color:var(--text);font:inherit;outline:0}
+.pop .row{display:flex;align-items:center;justify-content:space-between}
+.hint{color:var(--text-secondary);font-size:12px}
+.dim{opacity:.45}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:16px;padding:24px 40px;max-width:680px;margin:0 auto}
+.focus{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-body)}
+.focus .k{color:var(--text-secondary);font-size:12px}.focus .a{margin-left:auto;color:var(--text-secondary);font-size:12px}
+.me{align-self:flex-end;max-width:80%;padding:8px 12px;border-radius:10px;background:var(--active);color:var(--text-body)}
+.tino p{margin:0 0 8px;color:var(--text-body);font-size:14px;line-height:1.65}
+.acts{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.act{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-bottom:1px solid var(--border);color:var(--text-body)}
+.act:last-child{border-bottom:0}.act .v{color:var(--text-secondary)}.act .f{margin-left:auto;color:var(--text-secondary);font-size:12px}
+.composer{margin:0 40px 20px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;color:var(--text-secondary)}
+</style>
+</head>
+<body>
+
+<div class="note">Mockup · Guardados. Tela 1: Quadro com o campo "Guardar link" aberto (botão no cabeçalho ou tecla <kbd>G</kbd>). Aceita link ou uma frase. Enter guarda na hora, sem chamar o orientador; Esc fecha.</div>
+<div class="frame">
+<header>
+<div class="title"><b>Quadro</b><span>9 pendentes · mantido pelo orientador</span></div>
+<div style="display:flex;align-items:center;gap:6px">
+<button class="btn ghost on">Assunto</button><button class="btn ghost">Sem faixas</button>
+<button class="btn ghost on"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>Guardar link <kbd>G</kbd></button>
+</div>
+</header>
+<div class="pop">
+<input value="https://www.youtube.com/watch?v=portas-e-adaptadores" aria-label="Link ou assunto">
+<div class="row">
+<span class="hint">Link ou o que te interessou. O orientador traz isso na conversa.</span>
+</div>
+<div class="row">
+<button class="btn ghost">Cancelar <kbd>Esc</kbd></button>
+<button class="btn primary">Guardar <kbd>Enter</kbd></button>
+</div>
+</div>
+<div class="dim">
+<div class="cols">
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#62666D" stroke-width="1.5" stroke-dasharray="2 2.6"><circle cx="8" cy="8" r="5.5"/></svg>Guardado <i>1</i></span>
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="#8A8F98" stroke-width="1.5"/></svg>A fazer <i>4</i></span>
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="var(--accent)" stroke-width="1.5"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" fill="var(--accent)"/></svg>Esta semana <i>3</i></span>
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" fill="#3A3D45"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="#F7F8F8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Feito <i>2</i></span>
+</div>
+<section class="lane">
+<div class="laneh"><h2>Sistemas distribuídos</h2><span>2 de 9 aulas · acerto 61%</span></div>
+<div class="grid">
+<div class="stack"><div class="card"><span class="t"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg><span>Leitura e escrita em quórum</span></span><span class="s">guardado há 3 dias</span></div></div>
+<div class="stack"><div class="card"><span class="t"><span>04 · Sagas</span></span><span class="s">15 min</span></div></div>
+<div class="stack"><div class="card"><span class="t"><span>03 · Filas e idempotência</span></span><span class="s">hoje · 20 min</span></div></div>
+<div class="stack"><div class="card"><span class="t"><span>01 · Teorema CAP</span></span><span class="s">acertou 4 de 5</span></div></div>
+</div>
+</section>
+</div>
+</div>
+
+<div class="note">Tela 2: depois de guardar. O item entra na faixa "Sem assunto", no topo, até o orientador ligá-lo a um curso na conversa. O título vem do texto digitado ou do título da página (buscado pelo servidor, sem agente). Ao passar o mouse aparece <b>×</b> para descartar sem conversa. Clicar no cartão abre o Orientador com o item em foco. A faixa some quando fica vazia.</div>
+<div class="frame">
+<header>
+<div class="title"><b>Quadro</b><span>10 pendentes · mantido pelo orientador</span></div>
+<div style="display:flex;align-items:center;gap:6px">
+<button class="btn ghost on">Assunto</button><button class="btn ghost">Sem faixas</button>
+<button class="btn ghost"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>Guardar link <kbd>G</kbd></button>
+</div>
+</header>
+<div class="cols">
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#62666D" stroke-width="1.5" stroke-dasharray="2 2.6"><circle cx="8" cy="8" r="5.5"/></svg>Guardado <i>3</i></span>
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="#8A8F98" stroke-width="1.5"/></svg>A fazer <i>4</i></span>
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="var(--accent)" stroke-width="1.5"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" fill="var(--accent)"/></svg>Esta semana <i>3</i></span>
+<span class="colh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" fill="#3A3D45"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="#F7F8F8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Feito <i>2</i></span>
+</div>
+<section class="lane">
+<div class="laneh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#62666D" stroke-width="1.5" stroke-dasharray="2 2.6"><circle cx="8" cy="8" r="5.5"/></svg><h2>Sem assunto</h2><span>2 guardados</span></div>
+<div class="grid">
+<div class="stack">
+<div class="card hover"><span class="t"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg><span>Hexagonal Architecture explained</span></span><span class="s">youtube.com · guardado agora</span>
+<span class="x" aria-label="Descartar"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span></div>
+<div class="card"><span class="t"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><span>Como avaliar agentes com LLM como juiz</span></span><span class="s">nota · guardado há 6 dias</span></div>
+</div>
+<div></div><div></div><div></div>
+</div>
+</section>
+<section class="lane">
+<div class="laneh"><h2>Sistemas distribuídos</h2><span>2 de 9 aulas · acerto 61%</span></div>
+<div class="grid">
+<div class="stack"><div class="card"><span class="t"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg><span>Leitura e escrita em quórum</span></span><span class="s">guardado há 3 dias</span></div></div>
+<div class="stack"><div class="card"><span class="t"><span>04 · Sagas</span></span><span class="s">15 min</span></div><div class="card"><span class="t"><span>05 · Consenso</span></span><span class="s">15 min</span></div></div>
+<div class="stack"><div class="card"><span class="t"><span>03 · Filas e idempotência</span></span><span class="s">hoje · 20 min</span></div></div>
+<div class="stack"><div class="card"><span class="t"><span>01 · Teorema CAP</span></span><span class="s">acertou 4 de 5</span></div></div>
+</div>
+</section>
+</div>
+
+<div class="note">Tela 3: Orientador aberto a partir do cartão. O item aparece em foco (como "Aula em foco"), e o orientador abre a conversa por ele: pergunta se ainda interessa e propõe o destino. Nada é criado antes da sua resposta.</div>
+<div class="frame">
+<header><div class="title"><b>Orientador</b></div></header>
+<div class="chat">
+<div class="focus"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg><span class="k">Guardado em foco</span><span>Hexagonal Architecture explained</span><span class="a">há 14 dias</span></div>
+<div class="tino">
+<p>Você guardou esse vídeo há duas semanas. Ainda te interessa?</p>
+<p>Ele cabe como aula no curso de Arquitetura de software, que está parado há 9 dias e começa justamente por camadas e dependências. Posso escrever "Portas e adaptadores" como aula 02, ou deixar guardado se agora não é hora.</p>
+</div>
+<div class="me">bora, vira aula</div>
+<div class="tino">
+<p>Feito. Ficou depois da 01, porque portas e adaptadores pressupõe a ideia de dependência apontando para dentro.</p>
+<div class="acts">
+<div class="act"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2zM8 4.2v9"/></svg><span class="v">Criou</span><span>Aula 02 · Portas e adaptadores</span><span class="f">arquitetura/02-portas-e-adaptadores.md</span></div>
+<div class="act"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="v">Resolveu</span><span>Guardado · Hexagonal Architecture explained</span><span class="f">virou aula</span></div>
+</div>
+</div>
+</div>
+<div class="composer">Diga o que quer estudar ou cole um link</div>
+</div>
+
+<div class="note">Tela 4: conversa normal. Sem item em foco, o orientador só cita um guardado quando o assunto tem a ver (no máximo um por conversa). "Guarda isso" no chat grava o mesmo registro do botão.</div>
+<div class="frame">
+<header><div class="title"><b>Orientador</b></div></header>
+<div class="chat">
+<div class="me">to sentindo que não sei avaliar se meus agentes estão bons</div>
+<div class="tino">
+<p>Faz sentido, e você já tinha sinalizado isso: há 6 dias guardou a nota "como avaliar agentes com LLM como juiz".</p>
+<p>Antes de pesquisar: você quer avaliar agentes que você mesmo escreve, ou entender como as empresas medem os delas?</p>
+</div>
+<div class="me">os meus. e guarda isso aqui tb https://www.anthropic.com/engineering/…</div>
+<div class="tino">
+<p>Guardei. Vou usar os dois como ponto de partida da pesquisa. Leva de 1 a 4 minutos.</p>
+<div class="acts">
+<div class="act"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A8F98" stroke-width="1.5" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="v">Guardou</span><span>Demystifying evals for AI agents</span><span class="f">sem assunto</span></div>
+</div>
+</div>
+</div>
+<div class="composer">Diga o que quer estudar ou cole um link</div>
+</div>
+</body>
+</html>
