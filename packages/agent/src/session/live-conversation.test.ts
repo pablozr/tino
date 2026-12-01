@@ -92,6 +92,17 @@ describe("createLiveConversation", () => {
     expect(fake.calls.map((c) => c.options.effort)).toEqual([undefined, undefined]);
   });
 
+  it("reabre ao trocar de estudo", async () => {
+    const { fake, send } = setup([[resultMessage()], [resultMessage()]]);
+    const study = (courseId: string): TutorContext => ({ ...normal, study: { courseId, title: courseId, goal: "g", lessons: [], planned: [] } });
+    await send("oi", study("alfa"));
+    await send("de novo", study("alfa"));
+    expect(fake.calls).toHaveLength(1);
+    await send("oi", study("beta"));
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.state.closed).toBe(1);
+  });
+
   it("reabre quando o dia muda", async () => {
     const { fake, send, clock } = setup([[resultMessage()], [resultMessage()]]);
     await send("oi");

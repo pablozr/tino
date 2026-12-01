@@ -15,7 +15,7 @@ import { createAsyncQueue } from "./async-queue.ts";
 
 /**
  * Uma query do SDK em modo streaming que sobrevive entre mensagens do aluno.
- * Reabre quando o dia ou o modo muda, fecha por inatividade e depois de qualquer falha ou interrupção.
+ * Reabre quando o dia, o modo ou o estudo muda, fecha por inatividade e depois de qualquer falha ou interrupção.
  */
 export function createLiveConversation(deps: AgentDeps) {
   let live: {
@@ -81,7 +81,7 @@ export function createLiveConversation(deps: AgentDeps) {
   }
 
   async function runTurn(input: { message: string; context: TutorContext; signal: AbortSignalLike }, push: (event: TutorEvent) => void) {
-    const key = `${toLocalDate(deps.now())}|${input.context.mode}`;
+    const key = `${toLocalDate(deps.now())}|${input.context.mode}|${input.context.study?.courseId ?? ""}`;
     if (live && live.key !== key) closeLive();
     const isNew = live === null;
     if (!live) openLive(input.context, key, input.signal);

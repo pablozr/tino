@@ -58,6 +58,42 @@ describe("renderTutorContext", () => {
     `);
   });
 
+  const study = {
+    courseId: "backend",
+    title: "Backend",
+    goal: "Servir APIs.",
+    lessons: [
+      { id: "01-filas", title: "Filas", done: true },
+      { id: "02-cache", title: "Cache", done: false },
+    ],
+    planned: [{ id: "03-logs", title: "Logs" }],
+  };
+
+  it("renderiza o estudo antes da aula em foco e da conversa recente", () => {
+    expect(renderTutorContext({ mode: "normal", lesson, recent, study }, { withRecent: true, today: "2026-11-30" })).toMatchInlineSnapshot(`
+      "Estudo em foco: "Backend" (cursos/backend/). Objetivo: Servir APIs.
+      Aulas escritas:
+      - 01-filas: Filas (concluída)
+      - 02-cache: Cache
+      Aulas planejadas (ainda não escritas):
+      - 03-logs: Logs
+      Aula em foco: "Filas" (backend/01-filas). Objetivo: Escolher entrega segura
+      Conversa recente:
+      - aluno: oi
+      - tutor: olá"
+    `);
+  });
+
+  it("omite o estudo depois da abertura", () => {
+    expect(renderTutorContext({ mode: "normal", recent: [], study }, { withRecent: false, today: "2026-11-30" })).toBe("");
+  });
+
+  it("diz quando não há aulas escritas", () => {
+    expect(renderTutorContext({ mode: "normal", recent: [], study: { ...study, lessons: [], planned: [] } }, { withRecent: true, today: "2026-11-30" })).toBe(
+      'Estudo em foco: "Backend" (cursos/backend/). Objetivo: Servir APIs.\nAulas escritas: nenhuma',
+    );
+  });
+
   it("omite a conversa recente depois da abertura", () => {
     expect(renderTutorContext({ mode: "normal", recent }, { withRecent: false, today: "2026-11-30" })).toBe("");
   });

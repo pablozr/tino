@@ -11,9 +11,15 @@ const savedKind = (item: SavedItem) => (item.url ? `link ${new URL(item.url).hos
 
 const savedCourse = (item: SavedItem) => (item.courseId ? `curso ${item.courseId}` : "sem curso");
 
-/** Parte dinâmica da mensagem do aluno: aula e guardado em foco e, na abertura da conversa, o que foi dito antes e os guardados abertos. */
+/** Parte dinâmica da mensagem do aluno: aula e guardado em foco e, na abertura da conversa, o estudo com suas aulas, o que foi dito antes e os guardados abertos. */
 export function renderTutorContext(context: TutorContext, opts: { withRecent: boolean; today: string }): string {
   const lines: string[] = [];
+  if (opts.withRecent && context.study) {
+    const { courseId, title, goal, lessons, planned } = context.study;
+    lines.push(`Estudo em foco: "${title}" (cursos/${courseId}/). Objetivo: ${goal}`);
+    lines.push(lessons.length > 0 ? "Aulas escritas:" : "Aulas escritas: nenhuma", ...lessons.map((l) => `- ${l.id}: ${l.title}${l.done ? " (concluída)" : ""}`));
+    if (planned.length > 0) lines.push("Aulas planejadas (ainda não escritas):", ...planned.map((o) => `- ${o.id}: ${o.title}`));
+  }
   if (context.lesson) {
     const { ref, title, objective } = context.lesson;
     lines.push(`Aula em foco: "${title}" (${ref.courseId}/${ref.lessonId}). Objetivo: ${objective}`);
