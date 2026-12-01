@@ -46,7 +46,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   return (
     <>
       <TopBar title="Conversa">
-        <ContextChips lessonTitle={undefined} />
+        <ContextChips />
       </TopBar>
       <div className={styles.body}>
         <div className={styles.thread}>

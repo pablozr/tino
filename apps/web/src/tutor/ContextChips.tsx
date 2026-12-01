@@ -1,7 +1,7 @@
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./ContextChips.module.css";
 
-export function ContextChips({ lessonTitle }: { lessonTitle: string | undefined }) {
+export function ContextChips({ lessonTitle }: { lessonTitle?: string | undefined }) {
   return (
     <div className={styles.chips}>
       <span>Lendo</span>
