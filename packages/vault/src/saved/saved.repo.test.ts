@@ -44,6 +44,17 @@ describe("saved.repo", () => {
     expect(vault.issues().map((i) => i.path)).toEqual(["entrada/2026-11-30-quebrado.json"]);
   });
 
+  it("read devolve o item, null se não existe e null com issue se é inválido", async () => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    const item = await vault.addSaved(draft("Ownership", noon));
+    expect(await vault.readSaved(item.id)).toEqual(item);
+    expect(await vault.readSaved("2026-11-30-nada")).toBeNull();
+    await writeFile(join(root, "entrada", "2026-11-30-quebrado.json"), "{ não é json");
+    expect(await vault.readSaved("2026-11-30-quebrado")).toBeNull();
+    expect(vault.issues().map((i) => i.path)).toEqual(["entrada/2026-11-30-quebrado.json"]);
+  });
+
   it("list sem a pasta entrada/ devolve vazio", async () => {
     expect(await createFileVault({ root: await roots.make() }).listSaved()).toEqual([]);
   });

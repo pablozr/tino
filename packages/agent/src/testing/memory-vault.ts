@@ -77,6 +77,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
       return entry ? { ok: true, value: entry } : { ok: false, error: { message: `Descoberta "${path}" não existe.` } };
     },
     listSaved: async () => [...saved.values()].sort((a, b) => (a.savedAt < b.savedAt ? -1 : a.savedAt > b.savedAt ? 1 : 0)),
+    readSaved: async (id) => saved.get(id) ?? null,
     async addSaved(draft) {
       const base = savedFileName(draft);
       let id = base;

@@ -13,8 +13,8 @@ export const updateSavedTool = defineTool({
   readOnly: false,
   async run({ id, ...update }, ctx) {
     return ctx.serialize(async () => {
-      const item = (await ctx.vault.listSaved()).find((candidate) => candidate.id === id);
-      if (item === undefined) return toolError("not_found", "Confira o id do guardado em read_study_state.");
+      const item = await ctx.vault.readSaved(id);
+      if (item === null) return toolError("not_found", "Confira o id do guardado em read_study_state.");
       if (item.status !== "open") return toolError("conflict", "O guardado já foi resolvido e não muda mais.");
 
       const { courses } = await ctx.vault.listCourses();

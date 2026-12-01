@@ -63,6 +63,8 @@ export interface VaultPort {
   readDiscovery(path: string): Promise<Result<DiscoveryEntry>>;
   /** Guardados de entrada/ (todos os status), do mais antigo ao mais novo; arquivo inválido vira issue e é pulado. */
   listSaved(): Promise<SavedItem[]>;
+  /** Guardado de entrada/<id>.json; null quando não existe ou é inválido (vira issue). */
+  readSaved(id: string): Promise<SavedItem | null>;
   /** Grava entrada/<id>.json; nome já usado ganha sufixo -2, -3... */
   addSaved(draft: SavedDraft): Promise<SavedItem>;
   /** Sobrescreve entrada/<id>.json; rejeita item inválido. */
