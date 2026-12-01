@@ -6,7 +6,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Status: Phase 1 is implemented and runs from source or from an unsigned Windows installer built locally. The live eval suite has a recorded baseline against the real model: 19 cases, 3 trials each, 98% pass rate with every critical safety case at 100% (see `packages/evals/baselines/full.json`). Everything that runs without the model is covered by tests and CI.
+> Status: Phases 1 and 2 are implemented; the app runs from source or from an unsigned Windows installer built locally. The live eval suite has a recorded baseline against the real model: 31 cases, 3 trials each, 98% pass rate with every critical safety case at 100% (see `packages/evals/baselines/full.json`). Everything that runs without the model is covered by tests and CI.
 
 ## What it is
 
@@ -155,7 +155,7 @@ User data (courses, progress, conversations) is never versioned. The default dat
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline recorded |
-| 2. Memory | Separate grader with the exercise result screen, spaced review with its screen, topic discovery (the tutor researches a gap and proposes courses), saved interests inbox, studies as chats (the app opens on the general conversation; each course is a study with its own chat) | Implemented; live eval baseline pending |
+| 2. Memory | Separate grader with the exercise result screen, spaced review with its screen, topic discovery (the tutor researches a gap and proposes courses), saved interests inbox, studies as chats (the app opens on the general conversation; each course is a study with its own chat) | Implemented; live eval baseline recorded |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
 | 5. Polish | Command palette, performance | Planned |
