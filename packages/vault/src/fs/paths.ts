@@ -52,6 +52,10 @@ export function progressFile(root: string): string {
   return inside(root, "progresso.json");
 }
 
+export function studiesFile(root: string): string {
+  return inside(root, "estudos.json");
+}
+
 export function reviewFile(root: string): string {
   return inside(root, "revisao.json");
 }
@@ -113,6 +117,7 @@ export function topicForPath(rel: string): VaultTopic | null {
   if (rest.length === 0) {
     if (first === "hoje.json") return "today";
     if (first === "progresso.json") return "progress";
+    if (first === "estudos.json") return "courses";
     if (first === "revisao.json") return "reviews";
     if (first === "perfil.md") return "profile";
     if (first === "plano.md") return "plan";

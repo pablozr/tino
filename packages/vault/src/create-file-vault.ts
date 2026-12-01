@@ -10,6 +10,7 @@ import { createManifestReader } from "./manifest/manifest.ts";
 import { createProfileRepo } from "./profile/profile.repo.ts";
 import { createProgressRepo } from "./progress/progress.repo.ts";
 import { createReviewRepo } from "./review/review.repo.ts";
+import { createStudiesRepo } from "./course/studies.repo.ts";
 import { createSavedRepo } from "./saved/saved.repo.ts";
 import { createSessionRepo } from "./session/session.repo.ts";
 import { createWatcher } from "./watch/watcher.ts";
@@ -22,6 +23,7 @@ export function createFileVault(options: { root: string }): VaultPort {
     ...createSessionRepo(root, book),
     ...createCourseRepo(root, book),
     ...createProgressRepo(root, book),
+    ...createStudiesRepo(root, book),
     ...createReviewRepo(root, book),
     ...createAssessmentRepo(root, book),
     ...createProfileRepo(root, book),

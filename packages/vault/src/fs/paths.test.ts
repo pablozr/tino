@@ -33,6 +33,7 @@ describe("paths", () => {
     expect(topicForPath("sessoes\\2026-11-29.json")).toBe("sessions");
     expect(topicForPath("cursos/a/COURSE.md")).toBe("courses");
     expect(topicForPath("progresso.json")).toBe("progress");
+    expect(topicForPath("estudos.json")).toBe("courses");
     expect(topicForPath("perfil.md")).toBe("profile");
     expect(topicForPath("plano.md")).toBe("plan");
     expect(topicForPath("conversas/2026-11-30.jsonl")).toBe("conversation");

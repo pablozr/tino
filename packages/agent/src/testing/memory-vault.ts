@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { discoveryFileName, savedFileName, emptyProgress, emptyReviewState, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
-import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -10,6 +10,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let plan: Plan | null = seed.plan ?? null;
   let today: TodaySession | null = seed.today ?? null;
   let progress: Progress = emptyProgress();
+  let studies: Studies = { version: 1, archived: [] };
   let review: ReviewState = emptyReviewState();
   const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
@@ -45,6 +46,8 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     },
     readProgress: async () => progress,
     writeProgress: async (p) => void (progress = p),
+    readStudies: async () => studies,
+    writeStudies: async (s) => void (studies = s),
     readReviewState: async () => review,
     writeReviewState: async (s) => void (review = s),
     listAssessments: async (range = {}) =>
