@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isoDateTimeSchema } from "../shared/id.schema.ts";
+import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 import { tutorErrorKindSchema } from "../session/session.schema.ts";
 
@@ -7,6 +7,7 @@ export const appLinkSchema = z.discriminatedUnion("screen", [
   lessonRefSchema.extend({ screen: z.literal("lesson") }),
   z.object({ screen: z.literal("today") }),
   z.object({ screen: z.literal("board") }),
+  z.object({ screen: z.literal("study"), courseId: courseIdSchema }),
 ]);
 
 export const agentActionSchema = z.object({

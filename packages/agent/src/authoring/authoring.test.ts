@@ -128,7 +128,7 @@ describe("author_course", () => {
     const out = await authorCourseTool.call({ courseId: "sistemas", brief: "sistemas distribuídos" }, ctx);
     expect(out.text).toContain("- 01-a: A");
     expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
-    expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course" } });
+    expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course", link: { screen: "study", courseId: "sistemas" } } });
     expect(fake.received[0]).toContain("(o aluno ainda não tem perfil)");
   });
 

@@ -104,7 +104,7 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
 
   await ctx.vault.writeCourse(drafted.value);
   ctx.index.markDirty();
-  ctx.emit({ type: "action", action: { verb: "created", target: "course", label: drafted.value.title } });
+  ctx.emit({ type: "action", action: { verb: "created", target: "course", label: drafted.value.title, link: { screen: "study", courseId } } });
   const outline = drafted.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n");
   return toolOk(`OK curso criado em cursos/${courseId}/COURSE.md: "${drafted.value.title}". Aulas planejadas (ainda não escritas):\n${outline}`);
 }

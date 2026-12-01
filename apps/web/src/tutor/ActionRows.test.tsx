@@ -17,4 +17,9 @@ describe("ActionRows", () => {
     expect(html).toContain("Alterou");
     expect(html.match(/<a /g)).toHaveLength(1);
   });
+
+  it("leva o curso criado ao estudo", () => {
+    const html = renderToStaticMarkup(<ActionRows actions={[{ verb: "created", target: "course", label: "Sistemas", link: { screen: "study", courseId: "sd" } }]} />);
+    expect(html).toContain('href="#/estudo/sd"');
+  });
 });
