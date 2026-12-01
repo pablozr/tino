@@ -15,6 +15,13 @@ export type TutorContext = {
   recent: ConversationEntry[];
   savedFocus?: SavedItem;
   savedOpen?: SavedItem[];
+  study?: {
+    courseId: string;
+    title: string;
+    goal: string;
+    lessons: { id: string; title: string; done: boolean }[];
+    planned: { id: string; title: string }[];
+  };
 };
 
 export type TutorStatus = z.infer<typeof tutorStatusSchema>;

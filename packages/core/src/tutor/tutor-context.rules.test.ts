@@ -47,6 +47,35 @@ describe("buildTutorContext", () => {
     expect("savedFocus" in buildTutorContext({ profileExists: true, recent: [], saved: items })).toBe(false);
   });
 
+  it("monta o estudo com aulas concluídas e planejadas", () => {
+    const course = {
+      id: "alfa",
+      title: "Alfa",
+      goal: "Aprender alfa.",
+      lessons: [
+        { id: "01-a", title: "Aula A", summary: "s", minutes: 10, hasCheck: false, written: true as const },
+        { id: "02-b", title: "Aula B", summary: "s", minutes: 10, hasCheck: false, written: true as const },
+      ],
+      planned: [{ id: "03-c", title: "Aula C" }],
+      total: 3,
+    };
+    const progress = { version: 1 as const, lessons: { "alfa/01-a": { completedAt: "2026-11-30T10:00:00.000Z" } } };
+    expect(buildTutorContext({ profileExists: true, recent: [], study: { course, progress } }).study).toEqual({
+      courseId: "alfa",
+      title: "Alfa",
+      goal: "Aprender alfa.",
+      lessons: [
+        { id: "01-a", title: "Aula A", done: true },
+        { id: "02-b", title: "Aula B", done: false },
+      ],
+      planned: [{ id: "03-c", title: "Aula C" }],
+    });
+  });
+
+  it("sem estudo não há a chave", () => {
+    expect("study" in buildTutorContext({ profileExists: true, recent: [] })).toBe(false);
+  });
+
   it("lista os abertos do mais novo ao mais antigo, no máximo 8", () => {
     const items = Array.from({ length: 10 }, (_, i) => saved(`2026-11-${String(i + 1).padStart(2, "0")}-x`, i + 1));
     const context = buildTutorContext({ profileExists: true, recent: [], saved: items });
