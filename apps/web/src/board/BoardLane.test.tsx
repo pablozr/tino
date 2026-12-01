@@ -1,6 +1,8 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BoardLane } from "./BoardLane.tsx";
+import { InboxLane } from "./InboxLane.tsx";
 
 const card = { id: "a", kind: "lesson" as const, title: "Outbox", minutes: 12, lessonRef: { courseId: "sd", lessonId: "03b" }, scheduledFor: null, completedAt: null, result: null, saved: null };
 const lane = {
@@ -18,6 +20,20 @@ const lane = {
   },
 };
 const planned = { ...card, id: "b", kind: "planned" as const, title: "Saga", minutes: null, lessonRef: null };
+
+const saved = {
+  ...card,
+  id: "saved:2026-11-30-hexagonal",
+  kind: "saved" as const,
+  title: "Hexagonal Architecture explained",
+  minutes: null,
+  lessonRef: null,
+  saved: { id: "2026-11-30-hexagonal", kind: "link" as const, url: "https://www.youtube.com/watch?v=x", savedAt: new Date().toISOString() },
+};
+
+function render(element: React.ReactElement): string {
+  return renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
+}
 
 describe("BoardLane", () => {
   it("mostra progresso, tempo parado e abre a aula escrita", () => {

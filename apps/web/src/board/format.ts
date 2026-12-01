@@ -22,3 +22,27 @@ export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "d
 export function idleLabel(idleDays: number | null): string | null {
   return idleDays !== null && idleDays >= 3 ? `parado há ${idleDays} dias` : null;
 }
+
+const dayMs = 86_400_000;
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+export function savedAge(savedAt: string, now: Date): string {
+  const saved = new Date(savedAt);
+  if (now.getTime() - saved.getTime() < 3_600_000) return "guardado agora";
+  const days = Math.round((startOfDay(now) - startOfDay(saved)) / dayMs);
+  if (days <= 0) return "guardado hoje";
+  if (days === 1) return "guardado ontem";
+  return `guardado há ${days} dias`;
+}
+
+// Na faixa "Sem assunto" o cartão diz de onde veio; nas faixas de curso o ícone já diz.
+export function savedHint(card: BoardCard, now: Date, inInbox: boolean): string {
+  if (!card.saved) return "";
+  const age = savedAge(card.saved.savedAt, now);
+  if (!inInbox) return age;
+  const source = card.saved.url ? new URL(card.saved.url).hostname.replace(/^www\./, "") : "nota";
+  return `${source} · ${age}`;
+}

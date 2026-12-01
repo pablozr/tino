@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { TopBar } from "../layout/TopBar.tsx";
 import { BoardLane } from "./BoardLane.tsx";
+import { InboxLane } from "./InboxLane.tsx";
+import { SaveInterest } from "./SaveInterest.tsx";
 import styles from "./BoardScreen.module.css";
 import { useBoard } from "./useBoard.ts";
 
@@ -52,20 +54,26 @@ export function BoardScreen() {
             Sem faixas
           </button>
         </div>
+        <SaveInterest />
       </TopBar>
       <div className={styles.board}>
         <div className={styles.heads}>
           {headers.map((key) => (
             <span key={key} className={styles.head}>
               {labels[key]}
-              <span className={styles.count}>{data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, 0)}</span>
+              <span className={styles.count}>{data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, key === "saved" ? data.inbox.length : 0)}</span>
             </span>
           ))}
         </div>
         {grouped ? (
-          data.lanes.map((lane) => <BoardLane key={lane.courseId} lanes={[lane]} titled />)
+          <>
+            <InboxLane cards={data.inbox} />
+            {data.lanes.map((lane) => (
+              <BoardLane key={lane.courseId} lanes={[lane]} titled />
+            ))}
+          </>
         ) : (
-          <BoardLane lanes={data.lanes} titled={false} />
+          <BoardLane lanes={data.lanes} titled={false} inbox={data.inbox} />
         )}
       </div>
     </>

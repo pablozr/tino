@@ -23,4 +23,7 @@ export const icons = {
   stop: `<rect x="4.5" y="4.5" width="7" height="7" rx="1.5" style="fill:currentColor;stroke:none"/>`,
   plus:`<path d="M8 3.5v9M3.5 8h9"/>`,
   link:`<path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/>`,
+  note:`<path d="M3 4.5h10M3 8h10M3 11.5h6"/>`,
+  close:`<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>`,
+  circleDashed:`<circle cx="8" cy="8" r="5.5" stroke-dasharray="2 2.6" style="stroke:var(--icon-tertiary)"/>`,
 };
