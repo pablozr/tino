@@ -35,7 +35,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
     columns.week.push({
       id: `recall:${item.id}`,
       kind: "recall",
-      title: item.kind === "review" ? item.title : (item.subtitle ?? item.title),
+      title: item.kind === "review" ? (item.cards.length === 1 ? "Revisão · 1 cartão" : `Revisão · ${item.cards.length} cartões`) : (item.subtitle ?? item.title),
       minutes: item.minutes,
       lessonRef: item.lessonRef,
       scheduledFor: todayDate,
