@@ -42,6 +42,7 @@ export * from "./profile/profile.format.ts";
 export * from "./profile/profile-assessments.rules.ts";
 export * from "./conversation/conversation.schema.ts";
 export * from "./conversation/conversation.types.ts";
+export * from "./conversation/rich-block.schema.ts";
 export * from "./ports/vault.schema.ts";
 export * from "./ports/vault.port.ts";
 export * from "./index/index.schema.ts";
