@@ -1,0 +1,25 @@
+import { svgSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
+import { RichCard } from "./RichCard.tsx";
+import styles from "./rich.module.css";
+
+export function SvgImage({ svg, alt }: { svg: string; alt: string }) {
+  return <img className={styles.image} alt={alt} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} />;
+}
+
+export function SvgBlock({ source }: { source: string }) {
+  const parsed = svgSourceSchema.safeParse(source);
+  if (!parsed.success) {
+    return (
+      <RichCard title="Ilustração" icon="note" copyText={source}>
+        <p className={styles.warning}>SVG inválido</p>
+        <pre className={styles.code}>{source}</pre>
+      </RichCard>
+    );
+  }
+  const svg = parsed.data.replace(/^<svg(?![^>]*\bxmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"');
+  return (
+    <RichCard title="Ilustração" icon="note" copyText={source}>
+      <SvgImage svg={svg} alt="Ilustração" />
+    </RichCard>
+  );
+}

@@ -1,5 +1,5 @@
 import type { ConversationEntry } from "@tino/core";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { ActionRows } from "./ActionRows.tsx";
@@ -7,6 +7,8 @@ import { Activity } from "./activity/Activity.tsx";
 import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
+import { chatComponents } from "./rich/chat-components.tsx";
+import { useCopy } from "./useCopy.ts";
 
 const reasons = {
   limit: "o limite da assinatura foi atingido",
@@ -18,21 +20,12 @@ const reasons = {
 };
 
 function Meta({ at, text, onRetry }: { at: string; text: string; onRetry: (() => void) | undefined }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const { copied, copy } = useCopy(text);
 
   return (
     <div className={styles.meta}>
       <span>{formatMessageTime(at, new Date())}</span>
-      <button
-        type="button"
-        className={styles.metaButton}
-        onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
-      >
+      <button type="button" className={styles.metaButton} onClick={copy}>
         <Icon name="copy" />
         {copied ? "Copiado" : "Copiar"}
       </button>
@@ -72,7 +65,7 @@ function Assistant({
       {activity}
       {text ? (
         <div className={streaming ? styles.streaming : undefined}>
-          <Markdown>{text}</Markdown>
+          <Markdown components={chatComponents(text, streaming === true)}>{text}</Markdown>
         </div>
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
