@@ -49,7 +49,7 @@ export function sampleCourse(overrides: Partial<Course> = {}): Course {
   };
 }
 
-export function createTestContext(opts: { seed?: Parameters<typeof createMemoryVault>[0]; queryFn?: QueryFn; index?: Parameters<typeof createMemoryIndex>[0] } = {}) {
+export function createTestContext(opts: { seed?: Parameters<typeof createMemoryVault>[0]; queryFn?: QueryFn; index?: Parameters<typeof createMemoryIndex>[0]; serialize?: ToolContext["serialize"] } = {}) {
   const { vault, writes } = createMemoryVault(opts.seed);
   const events: TutorEvent[] = [];
   const calls: Parameters<ToolContext["onCall"]>[0][] = [];
@@ -63,6 +63,7 @@ export function createTestContext(opts: { seed?: Parameters<typeof createMemoryV
     cwd: ".",
     now: () => new Date("2026-11-30T12:00:00-03:00"),
     queryFn: opts.queryFn ?? defaultQueryFn,
+    serialize: opts.serialize ?? ((task) => task()),
     counters: new Map(),
     emit: (e) => void events.push(e),
     onCall: (c) => void calls.push(c),

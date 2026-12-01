@@ -17,15 +17,19 @@ export const writeProfileTool = defineTool({
   shape: { body: z.string().min(1), repos: profileFrontmatterSchema.shape.repos },
   readOnly: false,
   async run({ body, repos }, ctx) {
-    const current = await ctx.vault.readProfile();
-    // A seção "Avaliações" é derivada pelo core: o que o modelo mandar dela é descartado e a atual é mantida.
-    const kept = replaceAssessmentsSection(stripAssessmentsSection(body), assessmentsSectionOf(current?.body ?? ""));
-    const parsed = profileSchema.safeParse({ updatedAt: toLocalDate(ctx.now()), body: kept, ...(repos ? { repos } : {}) });
-    if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", issuesFromZod(parsed.error));
-    const existed = current !== null;
-    await ctx.vault.writeProfile(parsed.data);
+    // O app também regrava o perfil (seção "Avaliações"): ler-modificar-gravar passa pela fila de escrita.
+    const saved = await ctx.serialize(async () => {
+      const current = await ctx.vault.readProfile();
+      // A seção "Avaliações" é derivada pelo core: o que o modelo mandar dela é descartado e a atual é mantida.
+      const kept = replaceAssessmentsSection(stripAssessmentsSection(body), assessmentsSectionOf(current?.body ?? ""));
+      const parsed = profileSchema.safeParse({ updatedAt: toLocalDate(ctx.now()), body: kept, ...(repos ? { repos } : {}) });
+      if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", issuesFromZod(parsed.error));
+      await ctx.vault.writeProfile(parsed.data);
+      return { existed: current !== null };
+    });
+    if ("ok" in saved) return saved;
     ctx.index.markDirty();
-    ctx.emit({ type: "action", action: { verb: existed ? "changed" : "created", target: "profile", label: "Perfil" } });
+    ctx.emit({ type: "action", action: { verb: saved.existed ? "changed" : "created", target: "profile", label: "Perfil" } });
     return toolOk("OK perfil.md salvo.");
   },
 });

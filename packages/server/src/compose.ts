@@ -31,16 +31,16 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   const vault = createFileVault({ root: config.dataDir });
   const index = createSqliteIndex({ file: config.indexFile, vaultRoot: config.dataDir, source: vault, log });
   const runLog = createRunLogSink(config.logDir, log);
+  // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
+  const serialize = createSerialQueue();
   const tutor =
     config.tutor === "fake"
       ? createFakeTutor({ vault })
-      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
+      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, onRun: (record) => void runLog.write(record) });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()
       : createClaudeGrader({ cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
-  // Escritas de revisão, avaliações e sessão do dia fazem ler-modificar-gravar; em série para uma não pisar na outra.
-  const serialize = createSerialQueue();
   const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));

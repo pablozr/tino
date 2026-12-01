@@ -27,6 +27,7 @@ function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typ
     cwd: ".",
     now: () => clock.date,
     queryFn: fake.queryFn,
+    serialize: (task) => task(),
     onRun: (r) => void runs.push(r),
     onApiKeySource: (s) => void sources.push(s),
   });

@@ -53,6 +53,7 @@ export function createLiveConversation(deps: AgentDeps) {
       cwd: deps.cwd,
       now: deps.now,
       queryFn: deps.queryFn,
+      serialize: deps.serialize,
       counters: new Map(),
       emit: () => {},
       onCall: () => {},

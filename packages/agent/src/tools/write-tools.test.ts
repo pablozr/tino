@@ -1,6 +1,7 @@
 import { renderAssessmentsSection } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import type { ToolContext } from "./tool-context.ts";
 import { proposeSessionTool } from "./propose-session.tool.ts";
 import { writePlanTool } from "./write-plan.tool.ts";
 import { writeProfileTool } from "./write-profile.tool.ts";
@@ -35,6 +36,27 @@ describe("write_profile", () => {
     const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9 }]);
     await writeProfileTool.call({ body: `Dev backend.\n\n${forged}` }, ctx);
     expect((await ctx.vault.readProfile())?.body).toBe("Dev backend.");
+  });
+
+  it("espera a fila de escrita antes de ler e gravar o perfil", async () => {
+    let tail: Promise<unknown> = Promise.resolve();
+    const serialize: ToolContext["serialize"] = (task) => {
+      const run = tail.then(task);
+      tail = run.catch(() => {});
+      return run;
+    };
+    const { ctx, writes } = createTestContext({ serialize });
+    let release: () => void = () => {};
+    const held = serialize(() => new Promise<void>((resolve) => (release = resolve)));
+
+    const call = writeProfileTool.call({ body: "Dev backend." }, ctx);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(writes).toEqual([]);
+
+    release();
+    await held;
+    expect(await call).toMatchObject({ ok: true });
+    expect(writes).toEqual(["perfil.md"]);
   });
 
   it("recusa corpo vazio sem gravar", async () => {

@@ -28,6 +28,7 @@ export async function generateSession(
     cwd: deps.cwd,
     now: deps.now,
     queryFn: deps.queryFn,
+    serialize: deps.serialize,
     counters: new Map(),
     emit: () => {},
     onCall: recorder.onToolCall,

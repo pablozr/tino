@@ -17,6 +17,7 @@ export function createClaudeTutor(opts: {
   limits?: Limits;
   queryFn?: QueryFn;
   now?: () => Date;
+  serialize?: <T>(task: () => Promise<T>) => Promise<T>;
   onRun?: (record: RunRecord) => void;
 }): TutorPort {
   const cleaned = cleanAgentEnv(opts.env ?? process.env);
@@ -30,6 +31,7 @@ export function createClaudeTutor(opts: {
     limits: opts.limits ?? DEFAULT_LIMITS,
     queryFn: opts.queryFn ?? defaultQueryFn,
     now: opts.now ?? (() => new Date()),
+    serialize: opts.serialize ?? (<T>(task: () => Promise<T>) => task()),
     onRun: opts.onRun ?? (() => {}),
     onApiKeySource: (source: string) => void (status.lastApiKeySource = source),
   };
