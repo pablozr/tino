@@ -12,27 +12,14 @@ export function createSavedRepo(root: string, book: IssueBook) {
     for (const entry of await listEntries(savedDir(root))) {
       const id = /^(.+)\.json$/.exec(entry.name)?.[1];
       if (!entry.isFile() || id === undefined) continue;
-      const rel = `entrada/${entry.name}`;
-      let file: string;
       try {
-        file = savedFile(root, id);
+        savedFile(root, id);
       } catch {
-        book.set(rel, "Nome de guardado inválido.");
+        book.set(`entrada/${entry.name}`, "Nome de guardado inválido.");
         continue;
       }
-      const text = await readText(file);
-      if (text === null) continue;
-      const parsed = parseJsonText(text, savedItemSchema);
-      if (!parsed.ok) {
-        book.set(rel, `Guardado inválido: ${parsed.error.message}`);
-        continue;
-      }
-      if (parsed.value.id !== id) {
-        book.set(rel, "Guardado inválido: o id não bate com o nome do arquivo.");
-        continue;
-      }
-      book.clear(rel);
-      found.push(parsed.value);
+      const item = await readSaved(id);
+      if (item !== null) found.push(item);
     }
     return found.sort((a, b) => (a.savedAt < b.savedAt ? -1 : a.savedAt > b.savedAt ? 1 : 0));
   }
