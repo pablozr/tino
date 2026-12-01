@@ -5,11 +5,13 @@ import styles from "./Composer.module.css";
 
 export function Composer({
   initialDraft,
+  placeholder = "Diga o que quer estudar ou cole um link",
   running,
   onSend,
   onStop,
 }: {
   initialDraft: string;
+  placeholder?: string;
   running: boolean;
   onSend: (message: string) => void;
   onStop: () => void;
@@ -32,7 +34,7 @@ export function Composer({
       <input
         type="text"
         aria-label="Mensagem"
-        placeholder="Diga o que quer estudar ou cole um link"
+        placeholder={placeholder}
         className={styles.input}
         autoFocus
         value={draft}

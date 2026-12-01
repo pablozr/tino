@@ -11,7 +11,8 @@ import { useConversation } from "./useConversation.ts";
 
 const orderQuestion = "Por que essa ordem na sessão de hoje?";
 const savedQuestion = "Quero decidir o que fazer com este guardado.";
-const opening = "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.";
+const firstOpening = "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.";
+const opening = "Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.";
 
 export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; draft: string | undefined; saved: string | undefined }) {
   const conversation = useConversation();
@@ -54,7 +55,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
           <MessageList
             entries={entries}
             turn={turn}
-            opening={entries.length === 0 && !turn && overview?.profileExists === false ? opening : null}
+            opening={entries.length === 0 && !turn && overview ? (overview.profileExists ? opening : firstOpening) : null}
           />
           <div ref={end} />
         </div>

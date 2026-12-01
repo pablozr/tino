@@ -54,7 +54,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
             <div ref={end} />
           </div>
           <div className={styles.composer}>
-            <Composer initialDraft="" running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
+            <Composer initialDraft="" placeholder="Pergunte sobre as aulas ou peça a próxima" running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
           </div>
         </div>
         <StudyAside course={course} />

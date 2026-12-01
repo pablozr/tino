@@ -33,7 +33,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
         </a>
       ))}
       {overview && overview.courses.length > 0 ? <span className={styles.section}>Estudos</span> : null}
-      {overview?.courses.map((course) => <SidebarCourse key={course.id} course={course} current={route.screen === "study" && route.courseId === course.id} />)}
+      {overview?.courses.map((course) => <SidebarCourse key={course.id} course={course} current={(route.screen === "study" || route.screen === "lesson" || route.screen === "review") && route.courseId === course.id} />)}
       <div className={styles.spacer} />
       {connected ? null : (
         <p role="status" className={styles.offline}>
