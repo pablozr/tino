@@ -4,6 +4,7 @@ import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import { courseIdleDays, courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import { REVIEW_SCORE } from "../review/review.schema.ts";
+import type { SavedItem } from "../saved/saved.types.ts";
 import type { SessionItem, TodaySession } from "../session/session.types.ts";
 import type { Board, BoardCard, BoardLane } from "./board.types.ts";
 
@@ -30,6 +31,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       scheduledFor: null,
       completedAt,
       result: null,
+      saved: null,
     };
     if (completedAt !== null) {
       const scores = [...(latest.get(lesson.id)?.values() ?? [])];
@@ -56,6 +58,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       scheduledFor: todayDate,
       completedAt: null,
       result: null,
+      saved: null,
     });
   }
 
@@ -69,6 +72,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       scheduledFor: null,
       completedAt: null,
       result: null,
+      saved: null,
     });
   }
 
@@ -77,11 +81,31 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
   return { courseId: course.id, title: course.title, done, total, idleDays: courseIdleDays(course.id, progress, todayDate), accuracy, columns };
 }
 
-export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; assessments: Assessment[]; todayDate: string }): Board {
-  const { courses, progress, today, assessments, todayDate } = input;
+function savedCard(item: SavedItem): BoardCard {
+  return {
+    id: `saved:${item.id}`,
+    kind: "saved",
+    title: item.title,
+    minutes: null,
+    lessonRef: null,
+    scheduledFor: null,
+    completedAt: null,
+    result: null,
+    saved: { id: item.id, kind: item.kind, url: item.url, savedAt: item.savedAt },
+  };
+}
+
+export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; assessments: Assessment[]; saved: SavedItem[]; todayDate: string }): Board {
+  const { courses, progress, today, assessments, saved, todayDate } = input;
   const graded = assessments.flatMap((a) => (a.status === "corrigida" && a.score !== null ? [{ item: a.item, score: a.score }] : []));
   const scheduled = (today?.items ?? []).filter((i) => i.status !== "done");
   const lanes = courses.map((course) => buildLane(course, progress, scheduled, graded, todayDate));
-  const pending = lanes.reduce((sum, lane) => sum + lane.columns.todo.length + lane.columns.week.length, 0);
-  return { pending, lanes };
+  const inbox: BoardCard[] = [];
+  // mais novo primeiro; curso inexistente cai na inbox
+  for (const item of saved.filter((s) => s.status === "open").sort((a, b) => b.savedAt.localeCompare(a.savedAt))) {
+    const lane = lanes.find((l) => l.courseId === item.courseId);
+    (lane ? lane.columns.saved : inbox).push(savedCard(item));
+  }
+  const pending = lanes.reduce((sum, lane) => sum + lane.columns.saved.length + lane.columns.todo.length + lane.columns.week.length, inbox.length);
+  return { pending, inbox, lanes };
 }

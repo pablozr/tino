@@ -6,7 +6,7 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
-    const [profile, { courses }, progress, today] = await Promise.all([vault.readProfile(), vault.listCourses(), vault.readProgress(), vault.readToday()]);
+    const [profile, { courses }, progress, today, saved] = await Promise.all([vault.readProfile(), vault.listCourses(), vault.readProgress(), vault.readToday(), vault.listSaved()]);
     const body: OverviewResponse = {
       profileExists: profile !== null,
       courses: courses.map((course) => {
@@ -15,7 +15,7 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
       }),
       todayRemaining: today ? remainingItems(today) : 0,
       // pending não depende de avaliações
-      boardPending: buildBoard({ courses, progress, today, assessments: [], todayDate: toLocalDate(now()) }).pending,
+      boardPending: buildBoard({ courses, progress, today, assessments: [], saved, todayDate: toLocalDate(now()) }).pending,
       issues: vault.issues(),
       tutor: tutor.status(),
     };

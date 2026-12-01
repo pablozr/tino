@@ -11,6 +11,8 @@ import {
   todayResponseSchema,
 } from "@tino/core";
 import type { SessionDraft } from "@tino/core";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
 import { createSseHub } from "../http/sse.ts";
@@ -35,6 +37,7 @@ import { todayRoutes } from "./today.routes.ts";
 
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
+let vaultRoot = "";
 let ensure = vi.fn(async () => {});
 // A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
 let gradePending = async () => {};
@@ -55,7 +58,8 @@ const draft: SessionDraft = {
 const models = { session: "haiku", chat: "sonnet", research: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
 
 async function boot(): Promise<number> {
-  const { vault } = await vaults.make();
+  const { vault, root } = await vaults.make();
+  vaultRoot = root;
   const index = createFakeIndex();
   const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }] });
   const serialize = createSerialQueue();
@@ -202,6 +206,17 @@ describe("rotas", () => {
     expect(after.lanes[0]?.columns.done).toHaveLength(2);
     expect(after.lanes[0]?.accuracy).toBeNull();
     expect(after.lanes[0]?.columns.done.every((c) => c.result === null)).toBe(true);
+  });
+
+  it("GET /api/board traz guardado do vault na inbox e conta no pending", async () => {
+    const port = await boot();
+    const before = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
+    const item = { id: "2026-11-30-ownership", kind: "note", url: null, title: "ownership", savedAt: "2026-11-30T10:00:00.000Z", courseId: null, status: "open", resolvedAt: null, ref: null };
+    await mkdir(join(vaultRoot, "entrada"), { recursive: true });
+    await writeFile(join(vaultRoot, "entrada", `${item.id}.json`), JSON.stringify(item));
+    const after = boardResponseSchema.parse((await send(port, { path: "/api/board" })).json);
+    expect(after.inbox.map((c) => c.title)).toEqual(["ownership"]);
+    expect(after.pending).toBe(before.pending + 1);
   });
 
   it("POST /api/chat manda NDJSON com texto e done, e a conversa fica gravada", async () => {

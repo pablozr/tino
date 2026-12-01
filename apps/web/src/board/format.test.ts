@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cardHint, idleLabel } from "./format.ts";
 
-const card = { id: "a", kind: "lesson" as const, title: "T", minutes: 12, lessonRef: null, scheduledFor: null, completedAt: null, result: null };
+const card = { id: "a", kind: "lesson" as const, title: "T", minutes: 12, lessonRef: null, scheduledFor: null, completedAt: null, result: null, saved: null };
 
 describe("cardHint", () => {
   it("descreve cada coluna", () => {
