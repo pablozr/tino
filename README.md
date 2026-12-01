@@ -90,6 +90,8 @@ Changing a prompt is changing behavior, so the tutor has its own test harness in
 
 Live runs spend the Claude subscription, so they run only by hand and never in CI. `npm run eval:dry` prints the plan without calling anything.
 
+The baseline is pending: Chat v2 changed `agent-options.ts` (streaming and summarized thinking) and the tutor prompt (the Formato section), so `npm run check:evals` fails until the baseline is rebuilt live or accepted by the owner.
+
 ## CI
 
 - [`verify`](.github/workflows/verify.yml): commit message check, typecheck, layer checks, eval fingerprint check, tests, build and a server smoke test, on Windows.

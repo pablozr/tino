@@ -1,5 +1,7 @@
 # Chat v2: painéis flutuantes, atividade ao vivo e respostas ricas
 
+Status: implementado em 2026-12-01; baseline dos evals pendente.
+
 Mockup aprovado: `docs/design/mockups/estudo-chat-v2.html`, direção **B · Painéis flutuantes**.
 
 ## Por quê
