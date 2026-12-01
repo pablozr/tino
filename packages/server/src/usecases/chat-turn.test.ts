@@ -15,7 +15,12 @@ describe("runChatTurn", () => {
   it("repassa os eventos, grava a resposta e só então manda done", async () => {
     const { vault } = await vaults.make();
     const tutor = createScriptedTutor({
-      chat: [{ type: "status", text: "pensando" }, { type: "text", text: "Olá, " }, { type: "text", text: "mundo." }, { type: "action", action }],
+      chat: [{ type: "status", text: "pensando" },
+        { type: "text_delta", text: "Olá, " },
+        { type: "text_delta", text: "mundo." },
+        { type: "text", text: "Olá, mundo." },
+        { type: "action", action },
+      ],
     });
     const order: string[] = [];
     const sent: ChatStreamEvent[] = [];
@@ -38,10 +43,37 @@ describe("runChatTurn", () => {
       now,
     });
 
-    expect(order).toEqual(["append:user", "status", "text", "text", "action", "append:assistant", "done"]);
+    expect(order).toEqual(["append:user", "status", "text_delta", "text_delta", "text", "action", "append:assistant", "done"]);
     const entries = await vault.readConversation("2026-11-30");
     expect(entries[1]).toMatchObject({ text: "Olá, mundo.", actions: [action] });
     expect(sent.at(-1)).toEqual({ type: "done", entry: entries[1] });
+  });
+
+  it("junta blocos de texto com linha em branco", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createScriptedTutor({ chat: [{ type: "text", text: "Primeiro." }, { type: "text", text: "Segundo." }] });
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now });
+    const entries = await vault.readConversation("2026-11-30");
+    expect(entries[1]?.text).toBe("Primeiro.\n\nSegundo.");
+    expect(entries[1]).not.toHaveProperty("activity");
+  });
+
+  it("persiste a atividade do turno e descarta passo sem fim", async () => {
+    const { vault } = await vaults.make();
+    const times = [0, 0, 0, 2, 3, 5].map((s) => new Date(2026, 10, 30, 12, 0, s));
+    const clock = () => times.shift() ?? new Date(2026, 10, 30, 12, 0, 5);
+    const tutor = createScriptedTutor({
+      chat: [
+        { type: "thinking", text: "hum" },
+        { type: "step_start", id: "a", kind: "read", label: "Leu a aula", detail: "cursos/x/y.md" },
+        { type: "step_end", id: "a", ok: true, ms: 800 },
+        { type: "step_start", id: "b", kind: "web", label: "Pesquisou na web" },
+        { type: "text", text: "ok" },
+      ],
+    });
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now: clock });
+    const entries = await vault.readConversation("2026-11-30");
+    expect(entries[1]?.activity).toEqual({ ms: 5000, steps: [{ kind: "read", label: "Leu a aula", detail: "cursos/x/y.md", ok: true, ms: 800 }] });
   });
 
   it("no estudo, lê e grava no arquivo do curso e leva o curso ao contexto", async () => {

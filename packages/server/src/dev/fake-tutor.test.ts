@@ -6,19 +6,31 @@ const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
 
 describe("createFakeTutor", () => {
-  it("conversa em 3 pedaços de texto, com status antes e uma ação", async () => {
+  it("emite pensamento, passos, deltas e um texto final com os blocos ricos", async () => {
     const { vault } = await vaults.make();
     const events = [];
     const context = { mode: "normal" as const, recent: [] };
-    for await (const ev of createFakeTutor({ vault }).chat({ message: "oi", context, signal: new AbortController().signal })) events.push(ev);
+    for await (const ev of createFakeTutor({ vault, delayMs: 0 }).chat({ message: "oi", context, signal: new AbortController().signal })) events.push(ev);
 
-    expect(events.map((e) => e.type)).toEqual(["status", "text", "text", "text", "action"]);
-    expect(events.filter((e) => e.type === "text").map((e) => e.text).join("")).toBe("Modo de teste.");
+    const types = events.map((e) => e.type);
+    expect(types[0]).toBe("status");
+    expect(types).toContain("thinking");
+    expect(types.filter((t) => t === "step_start")).toHaveLength(2);
+    expect(types.filter((t) => t === "step_end")).toHaveLength(2);
+    expect(types).toContain("action");
+    expect(types.filter((t) => t === "text")).toHaveLength(1);
+    const text = events.flatMap((e) => (e.type === "text" ? [e.text] : []))[0] ?? "";
+    expect(text.startsWith("Modo de teste.")).toBe(true);
+    expect(text).toContain("| --- |");
+    expect(text).toContain("\n> ");
+    expect(text).toContain("```mermaid\ngraph LR; A-->B");
+    expect(text).toContain("```svg");
+    expect(events.filter((e) => e.type === "text_delta").map((e) => e.text).join("")).toBe(text);
   });
 
   it("monta a sessão só com a próxima aula pendente", async () => {
     const { vault } = await vaults.make();
-    const result = await createFakeTutor({ vault }).generateSession({ date: "2026-11-30", dailyMinutes: 25, signal: new AbortController().signal });
+    const result = await createFakeTutor({ vault, delayMs: 0 }).generateSession({ date: "2026-11-30", dailyMinutes: 25, signal: new AbortController().signal });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;

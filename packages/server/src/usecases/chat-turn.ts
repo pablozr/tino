@@ -40,13 +40,25 @@ export async function runChatTurn(deps: {
 
   await append({ at: now().toISOString(), role: "user", text: req.message });
 
-  let text = "";
+  const started = now();
+  let lastActivity: Date | null = null;
+  const texts: string[] = [];
+  type Step = NonNullable<ConversationEntry["activity"]>["steps"][number];
+  const steps = new Map<string, Omit<Step, "ok" | "ms"> & Partial<Pick<Step, "ok" | "ms">>>();
   const actions: AgentAction[] = [];
   let error: ConversationEntry["error"];
   try {
     for await (const ev of tutor.chat({ message: req.message, context, signal })) {
-      if (ev.type === "text") text += ev.text;
-      else if (ev.type === "action") actions.push(ev.action);
+      if (ev.type === "text") texts.push(ev.text);
+      else if (ev.type === "thinking") lastActivity = now();
+      else if (ev.type === "step_start") {
+        lastActivity = now();
+        steps.set(ev.id, { kind: ev.kind, label: ev.label, ...(ev.detail ? { detail: ev.detail } : {}) });
+      } else if (ev.type === "step_end") {
+        lastActivity = now();
+        const step = steps.get(ev.id);
+        if (step) steps.set(ev.id, { ...step, ok: ev.ok, ms: ev.ms });
+      } else if (ev.type === "action") actions.push(ev.action);
       else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
       send(ev);
     }
@@ -55,10 +67,12 @@ export async function runChatTurn(deps: {
     send({ type: "error", ...error });
   }
 
+  const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));
   const entry: ConversationEntry = {
     at: now().toISOString(),
     role: "assistant",
-    text,
+    text: texts.join("\n\n"),
+    ...(lastActivity ? { activity: { ms: Math.max(0, lastActivity.getTime() - started.getTime()), steps: finished } } : {}),
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),
   };

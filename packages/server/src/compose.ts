@@ -19,6 +19,7 @@ import { overviewRoutes } from "./routes/overview.routes.ts";
 import { progressRoutes } from "./routes/progress.routes.ts";
 import { reviewRoutes } from "./routes/review.routes.ts";
 import { savedRoutes } from "./routes/saved.routes.ts";
+import { studyRoutes } from "./routes/study.routes.ts";
 import { todayRoutes } from "./routes/today.routes.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { fetchPageTitle } from "./saved/fetch-page-title.ts";
@@ -38,7 +39,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   const fetchTitle = (url: string) => fetchPageTitle(url);
   const tutor =
     config.tutor === "fake"
-      ? createFakeTutor({ vault })
+      ? createFakeTutor({ vault, delayMs: 120 })
       : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
   const grader =
     config.tutor === "fake"
@@ -62,6 +63,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
       progressRoutes({ vault, now, serialize }),
+      studyRoutes({ vault, serialize }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
       boardRoutes({ vault, now }),
       savedRoutes({ vault, now, serialize, fetchTitle, log }),
