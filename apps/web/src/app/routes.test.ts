@@ -33,6 +33,18 @@ describe("parseRoute", () => {
     expect(parseRoute("#/orientador")).toEqual({ screen: "tutor" });
   });
 
+  it("lê o guardado em foco e ignora id inválido", () => {
+    expect(parseRoute("#/orientador?ask=guardado&saved=2026-11-16-ownership")).toEqual({
+      screen: "tutor",
+      ask: "guardado",
+      saved: "2026-11-16-ownership",
+    });
+    expect(parseRoute("#/orientador?saved=../x")).toEqual({ screen: "tutor" });
+    expect(routeHref({ screen: "tutor", ask: "guardado", saved: "2026-11-16-ownership" })).toBe(
+      "#/orientador?ask=guardado&saved=2026-11-16-ownership",
+    );
+  });
+
   it("lê o quadro", () => {
     expect(parseRoute("#/quadro")).toEqual({ screen: "board" });
   });

@@ -1,0 +1,21 @@
+.focus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-body);
+}
+
+.label,
+.age {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.age {
+  margin-left: auto;
+}

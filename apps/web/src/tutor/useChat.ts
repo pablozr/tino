@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { ChatRequest, LessonRef } from "@tino/core";
+import type { ChatRequest } from "@tino/core";
 import { useRef, useState } from "react";
 import { apiBase } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
@@ -10,12 +10,12 @@ export function useChat() {
   const [turn, setTurn] = useState<ReturnType<typeof startTurn> | null>(null);
   const controller = useRef<AbortController | null>(null);
 
-  async function send(message: string, lessonRef: LessonRef | undefined, baseline: number) {
+  async function send(message: string, context: ChatRequest["context"], baseline: number) {
     if (controller.current) return;
     const abort = new AbortController();
     controller.current = abort;
     setTurn(startTurn(message, baseline));
-    const request: ChatRequest = { message, ...(lessonRef ? { context: { lessonRef } } : {}) };
+    const request: ChatRequest = { message, ...(context ? { context } : {}) };
     let failed = false;
     try {
       const response = await fetch(`${apiBase()}/api/chat`, {

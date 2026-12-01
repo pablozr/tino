@@ -13,7 +13,7 @@ function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
   const { id, kind } = card.saved;
   return (
     <div className={`${styles.card} ${styles.savedCard}`}>
-      <a href={`#/orientador?saved=${id}&ask=guardado`} className={styles.savedLink}>
+      <a href={routeHref({ screen: "tutor", ask: "guardado", saved: id })} className={styles.savedLink}>
         <span className={styles.savedTitle}>
           <Icon name={kind === "link" ? "link" : "note"} />
           <span className={styles.title}>{card.title}</span>
