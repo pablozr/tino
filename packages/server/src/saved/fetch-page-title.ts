@@ -66,13 +66,20 @@ export const guardedLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
-function requestPage(url: URL, init: RequestInit): Promise<Response> {
+/** GET com `guardedLookup`; IP literal não passa pelo lookup, por isso `fetchPageTitle` checa antes. */
+export function requestPage(url: URL, init: RequestInit): Promise<Response> {
   const request = url.protocol === "https:" ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
     const req = request(url, { method: "GET", headers: init.headers, signal: init.signal, lookup: guardedLookup }, (res) => {
       const status = res.statusCode ?? 0;
       const headers = Object.entries(res.headers).flatMap(([name, value]): [string, string][] => (value === undefined ? [] : [[name, Array.isArray(value) ? value.join(", ") : value]]));
-      resolve(new Response(status === 204 || status === 304 ? null : (Readable.toWeb(res) as ReadableStream), { status, headers }));
+      // `new Response` lança com status fora de 200–599; dentro deste callback isso derrubaria o processo.
+      try {
+        resolve(new Response(status === 204 || status === 304 ? null : (Readable.toWeb(res) as ReadableStream), { status, headers }));
+      } catch (error) {
+        res.destroy();
+        reject(error);
+      }
     });
     req.on("error", reject);
     req.end();

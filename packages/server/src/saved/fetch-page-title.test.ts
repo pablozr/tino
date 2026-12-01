@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchPageTitle, guardedLookup } from "./fetch-page-title.ts";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { fetchPageTitle, guardedLookup, requestPage } from "./fetch-page-title.ts";
 type FetchTitleDeps = NonNullable<Parameters<typeof fetchPageTitle>[1]>;
 
 const html = { "content-type": "text/html; charset=utf-8" };
@@ -92,5 +94,36 @@ describe("fetchPageTitle", () => {
   it("devolve null quando o fetch lança", async () => {
     const { deps } = setup(() => Promise.reject(new Error("rede")));
     expect(await fetchPageTitle("https://example.com", deps)).toBeNull();
+  });
+});
+
+describe("requestPage", () => {
+  async function serve(status: number, body: string): Promise<{ url: URL; close: () => void }> {
+    const server = createServer((_, res) => {
+      res.writeHead(status, { "content-type": "text/html" });
+      res.end(body);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    return { url: new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`), close: () => server.close() };
+  }
+
+  it("devolve o corpo como Response", async () => {
+    const { url, close } = await serve(200, "<title>Local</title>");
+    try {
+      const res = await requestPage(url, { signal: AbortSignal.timeout(3000), headers: {} });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("<title>Local</title>");
+    } finally {
+      close();
+    }
+  });
+
+  it("rejeita status fora de 200–599 sem derrubar o processo", async () => {
+    const { url, close } = await serve(999, "");
+    try {
+      await expect(requestPage(url, { signal: AbortSignal.timeout(3000), headers: {} })).rejects.toThrow();
+    } finally {
+      close();
+    }
   });
 });
