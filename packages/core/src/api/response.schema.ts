@@ -33,9 +33,10 @@ export const apiErrorBodySchema = z.object({
   }),
 });
 
-/** `done`: aulas concluídas; `next`: a primeira aula escrita ainda pendente. */
+/** `done`: aulas concluídas; `completed`: ids das aulas escritas concluídas; `next`: a primeira aula escrita ainda pendente. */
 export const overviewCourseSchema = courseSummarySchema.extend({
   done: z.number().int().min(0),
+  completed: z.array(lessonIdSchema),
   next: z.object({ id: lessonIdSchema, title: z.string() }).nullable(),
 });
 

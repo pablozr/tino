@@ -3,7 +3,8 @@ import type { AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, Tuto
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
- * antes de o `done` sair. O `signal` aborta quando o cliente fecha a conexão.
+ * antes de o `done` sair. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
+ * sem ele, a conversa geral do dia. O `signal` aborta quando o cliente fecha a conexão.
  */
 export async function runChatTurn(deps: {
   vault: VaultPort;
@@ -16,7 +17,16 @@ export async function runChatTurn(deps: {
   const { vault, tutor, req, signal, send, now } = deps;
   const date = toLocalDate(now());
 
-  const [profile, recent, saved] = await Promise.all([vault.readProfile(), vault.readConversation(date), vault.listSaved()]);
+  const courseId = req.context?.courseId;
+  const [profile, recent, saved, courses, progress] = await Promise.all([
+    vault.readProfile(),
+    courseId ? vault.readCourseConversation(courseId) : vault.readConversation(date),
+    vault.listSaved(),
+    courseId ? vault.listCourses() : null,
+    courseId ? vault.readProgress() : null,
+  ]);
+  const course = courses?.courses.find((c) => c.id === courseId);
+  const append = (entry: ConversationEntry) => (courseId ? vault.appendCourseConversation(courseId, entry) : vault.appendConversation(date, entry));
   const lessonRef = req.context?.lessonRef;
   const lesson = lessonRef ? await vault.readLesson(lessonRef) : null;
   const context = buildTutorContext({
@@ -25,9 +35,10 @@ export async function runChatTurn(deps: {
     recent,
     saved,
     ...(req.context?.savedId ? { savedId: req.context.savedId } : {}),
+    ...(course && progress ? { study: { course, progress } } : {}),
   });
 
-  await vault.appendConversation(date, { at: now().toISOString(), role: "user", text: req.message });
+  await append({ at: now().toISOString(), role: "user", text: req.message });
 
   let text = "";
   const actions: AgentAction[] = [];
@@ -51,6 +62,6 @@ export async function runChatTurn(deps: {
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),
   };
-  await vault.appendConversation(date, entry);
+  await append(entry);
   send({ type: "done", entry });
 }

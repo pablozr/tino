@@ -108,7 +108,7 @@ describe("rotas", () => {
     const port = await boot();
     const body = overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json);
     expect(body.profileExists).toBe(true);
-    expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, next: { id: "02-segunda" } });
+    expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, completed: ["01-primeira"], next: { id: "02-segunda" } });
   });
 
   it("GET /api/today não prepara a sessão", async () => {
@@ -281,6 +281,24 @@ describe("rotas", () => {
 
     const conversation = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
     expect(conversation.entries.map((e) => e.role)).toEqual(["user", "assistant"]);
+  });
+
+  it("POST /api/chat com courseId grava o chat do estudo, e o GET do estudo o devolve", async () => {
+    const port = await boot();
+    const res = await send(port, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi","context":{"courseId":"exemplo"}}' });
+    expect(res.status).toBe(200);
+    const study = conversationResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/conversation" })).json);
+    expect(study.entries.map((e) => e.role)).toEqual(["user", "assistant"]);
+    const general = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
+    expect(general.entries).toEqual([]);
+  });
+
+  it("recusa o estudo de um curso que não existe com 404 em JSON", async () => {
+    const port = await boot();
+    expect((await send(port, { path: "/api/courses/nada/conversation" })).status).toBe(404);
+    const res = await send(port, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi","context":{"courseId":"nada"}}' });
+    expect(res.status).toBe(404);
+    expect(res.json).toMatchObject({ error: expect.anything() });
   });
 
   it("POST /api/chat recusa mensagem vazia antes de abrir o stream", async () => {

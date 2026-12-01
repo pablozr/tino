@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, conversationResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 
 const PORT = 47899;
@@ -66,6 +66,11 @@ try {
   const chat = await send(PORT, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi"}' });
   const events = chat.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
   check(events.some((e) => e.type === "text") && events.at(-1)?.type === "done", "o chat não terminou com texto e done");
+
+  const study = await send(PORT, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi","context":{"courseId":"exemplo"}}' });
+  const studyEvents = study.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+  check(studyEvents.at(-1)?.type === "done", "o chat do estudo não terminou com done");
+  check(conversationResponseSchema.parse((await send(PORT, { path: "/api/courses/exemplo/conversation" })).json).entries.length === 2, "o GET do chat do estudo não trouxe as 2 entradas");
 
   check(boardResponseSchema.parse((await send(PORT, { path: "/api/board" })).json).pending > 0, "o quadro não tem pendências");
   const saved = await send(PORT, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"monads em typescript"}' });

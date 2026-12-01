@@ -12,6 +12,7 @@ const course: OverviewCourse = {
   planned: [],
   total: 5,
   done: 1,
+  completed: ["01-intro"],
   next: { id: "02-filas", title: "Filas" },
 };
 

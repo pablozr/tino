@@ -44,6 +44,33 @@ describe("runChatTurn", () => {
     expect(sent.at(-1)).toEqual({ type: "done", entry: entries[1] });
   });
 
+  it("no estudo, lê e grava no arquivo do curso e leva o curso ao contexto", async () => {
+    const { vault } = await vaults.make();
+    await vault.appendCourseConversation("exemplo", { at: "2026-11-29T10:00:00.000Z", role: "user", text: "antes" });
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+        yield { type: "text", text: "ok" };
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi", context: { courseId: "exemplo" } }, signal: new AbortController().signal, send: () => {}, now });
+    expect(seen).toMatchObject({
+      study: {
+        courseId: "exemplo",
+        lessons: [
+          { id: "01-primeira", done: true },
+          { id: "02-segunda", done: false },
+        ],
+        planned: [{ id: "03-terceira" }],
+      },
+      recent: [{ text: "antes" }],
+    });
+    expect((await vault.readCourseConversation("exemplo")).map((e) => e.text)).toEqual(["antes", "oi", "ok"]);
+    expect(await vault.readConversation("2026-11-30")).toEqual([]);
+  });
+
   it("monta o contexto com entrevista sem perfil e com a aula pedida", async () => {
     const { vault, root } = await vaults.make();
     await rm(join(root, "perfil.md"));
