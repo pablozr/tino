@@ -15,8 +15,22 @@ export function savedRoutes(deps: {
   router.post("/api/saved", async (req, res) => {
     const { text } = parseInput(saveRequestSchema, req.body);
     const url = savedLinkUrl(text);
-    const pageTitle = url === null ? null : await fetchTitle(url);
-    const item = await serialize(() => vault.addSaved(newSavedItem({ text, pageTitle, now: now() })));
+    const item = await serialize(() => vault.addSaved(newSavedItem({ text, pageTitle: null, now: now() })));
+    if (url !== null) {
+      // O guardado já está gravado; se a busca falhar, fica o host e o caminho. Só preenche se ninguém renomeou nem resolveu nesse meio-tempo.
+      void fetchTitle(url)
+        .then((title) =>
+          title === null
+            ? undefined
+            : serialize(async () => {
+                const current = await vault.readSaved(item.id);
+                if (current?.status !== "open" || current.title !== item.title) return;
+                const next = applySavedUpdate(current, { title }, now());
+                if (next.ok) await vault.writeSaved(next.value);
+              }),
+        )
+        .catch(() => {});
+    }
     const body: SavedResponse = { item };
     res.status(201).json(body);
   });

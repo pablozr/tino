@@ -59,7 +59,7 @@ Descartada também: rodar a descoberta ao guardar (caro, e transforma guardar em
 
 - Botão "Guardar link" no cabeçalho do Quadro, ou tecla `G` no Quadro **[proposta]**, abre um campo: "Link ou o que te interessou". Enter guarda; Esc fecha.
 - Entrada que é uma URL `http(s)` vira guardado do tipo `link`; qualquer outra coisa vira `note`, com o próprio texto como título.
-- Para `link`, o servidor busca o título da página com timeout curto (~3 s) e limite de tamanho, e usa o `<title>`. Se falhar, o título é o próprio host e caminho. **[proposta]** A busca acontece antes de gravar, mas não pode travar o gesto além do timeout.
+- Para `link`, o servidor busca o título da página com timeout curto (~3 s) e limite de tamanho, e usa o `<title>`. Se falhar, o título é o próprio host e caminho. **[proposta]** O guardado é gravado na hora com o host e o caminho; o título da página entra depois, se chegar antes de alguém mudar o guardado.
 - O item novo não tem curso. No Quadro ele aparece numa faixa **"Sem assunto"**, no topo, que só existe quando tem itens.
 - O cartão mostra o título e uma linha: domínio ou "nota", e "guardado agora / ontem / há N dias".
 - Ao passar o mouse aparece **×**, que descarta sem conversa. **[proposta]**

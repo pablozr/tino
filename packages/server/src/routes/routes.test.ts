@@ -59,7 +59,7 @@ const draft: SessionDraft = {
 };
 const models = { session: "haiku", chat: "sonnet", research: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
 
-async function boot(): Promise<number> {
+async function boot(fetchTitle: (url: string) => Promise<string | null> = async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null)): Promise<number> {
   const { vault, root } = await vaults.make();
   vaultRoot = root;
   const index = createFakeIndex();
@@ -84,7 +84,7 @@ async function boot(): Promise<number> {
         progressRoutes({ vault, now, serialize }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
-        savedRoutes({ vault, now, serialize, fetchTitle: async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null) }),
+        savedRoutes({ vault, now, serialize, fetchTitle }),
         conversationRoutes({ vault, now }),
         chatRoutes({ vault, tutor, now, log: () => {} }),
         eventsRoutes({ sse }),
@@ -231,7 +231,21 @@ describe("rotas", () => {
     expect(await readFile(join(vaultRoot, "entrada", `${saved.id}.json`), "utf8")).toContain("monads em typescript");
     const link = await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"https://example.com/artigo"}' });
     expect(link.status).toBe(201);
-    expect(savedResponseSchema.parse(link.json).item).toMatchObject({ kind: "link", title: "Artigo sobre ownership" });
+    const linkItem = savedResponseSchema.parse(link.json).item;
+    expect(linkItem).toMatchObject({ kind: "link", title: "example.com/artigo" });
+    const file = join(vaultRoot, "entrada", `${linkItem.id}.json`);
+    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"));
+  });
+
+  it("POST /api/saved não grava o título se o guardado foi descartado antes dele chegar", async () => {
+    let deliver: (title: string) => void = () => {};
+    const port = await boot(() => new Promise((resolve) => (deliver = resolve)));
+    const { item } = savedResponseSchema.parse((await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"https://example.com/artigo"}' })).json);
+    expect((await send(port, { method: "POST", path: `/api/saved/${item.id}/discard`, headers: json, body: "{}" })).status).toBe(204);
+    deliver("Artigo sobre ownership");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const saved = JSON.parse(await readFile(join(vaultRoot, "entrada", `${item.id}.json`), "utf8"));
+    expect(saved).toMatchObject({ status: "discarded", title: "example.com/artigo" });
   });
 
   it("POST /api/saved recusa texto vazio", async () => {
