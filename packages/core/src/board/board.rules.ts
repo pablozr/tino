@@ -7,9 +7,16 @@ import { REVIEW_SCORE } from "../review/review.schema.ts";
 import type { SessionItem, TodaySession } from "../session/session.types.ts";
 import type { Board, BoardCard, BoardLane } from "./board.types.ts";
 
-function buildLane(course: CourseSummary, progress: Progress, scheduled: SessionItem[], graded: Assessment[], todayDate: string): BoardLane {
+function buildLane(course: CourseSummary, progress: Progress, scheduled: SessionItem[], graded: { item: Assessment["item"]; score: number }[], todayDate: string): BoardLane {
   const columns: BoardLane["columns"] = { saved: [], todo: [], week: [], done: [] };
   const courseGraded = graded.filter((a) => a.item.courseId === course.id);
+  // aula -> cartão (ou "exercise") -> última nota; a lista vem em ordem cronológica, então o último set vence
+  const latest = new Map<string, Map<string, number>>();
+  for (const a of courseGraded) {
+    const byItem = latest.get(a.item.lessonId) ?? new Map<string, number>();
+    byItem.set(a.item.target === "card" ? a.item.cardId : "exercise", a.score);
+    latest.set(a.item.lessonId, byItem);
+  }
 
   for (const lesson of course.lessons) {
     const ref = { courseId: course.id, lessonId: lesson.id };
@@ -25,11 +32,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
       result: null,
     };
     if (completedAt !== null) {
-      const latest = new Map<string, number>();
-      for (const a of courseGraded) {
-        if (a.item.lessonId === lesson.id) latest.set(a.item.target === "card" ? a.item.cardId : "exercise", a.score!);
-      }
-      const scores = [...latest.values()];
+      const scores = [...(latest.get(lesson.id)?.values() ?? [])];
       const result = scores.length === 0
         ? null
         : { right: scores.filter((s) => s >= REVIEW_SCORE.right).length, total: scores.length, backToReview: scores.some((s) => s < REVIEW_SCORE.partial) };
@@ -69,14 +72,14 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
     });
   }
 
-  const accuracy = courseGraded.length === 0 ? null : Math.round(courseGraded.reduce((sum, a) => sum + a.score!, 0) / courseGraded.length);
+  const accuracy = courseGraded.length === 0 ? null : Math.round(courseGraded.reduce((sum, a) => sum + a.score, 0) / courseGraded.length);
   const { done, total } = courseProgress(course, progress);
   return { courseId: course.id, title: course.title, done, total, idleDays: courseIdleDays(course.id, progress, todayDate), accuracy, columns };
 }
 
 export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; assessments: Assessment[]; todayDate: string }): Board {
   const { courses, progress, today, assessments, todayDate } = input;
-  const graded = assessments.filter((a) => a.status === "corrigida" && a.score !== null);
+  const graded = assessments.flatMap((a) => (a.status === "corrigida" && a.score !== null ? [{ item: a.item, score: a.score }] : []));
   const scheduled = (today?.items ?? []).filter((i) => i.status !== "done");
   const lanes = courses.map((course) => buildLane(course, progress, scheduled, graded, todayDate));
   const pending = lanes.reduce((sum, lane) => sum + lane.columns.todo.length + lane.columns.week.length, 0);
