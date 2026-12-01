@@ -1,16 +1,12 @@
 .sidebar {
-  position: sticky;
-  top: 0;
-  align-self: flex-start;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
   width: 220px;
-  height: 100vh;
-  padding: 12px;
+  height: 100%;
+  padding: 4px 4px 12px;
   overflow-y: auto;
-  border-right: 1px solid var(--border);
-  background: var(--sidebar);
 }
 
 .brand {

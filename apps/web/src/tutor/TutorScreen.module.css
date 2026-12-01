@@ -5,8 +5,13 @@
   min-height: 0;
 }
 
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 .thread {
-  flex-grow: 1;
   width: 100%;
   max-width: 660px;
   margin: 0 auto;
@@ -14,16 +19,14 @@
 }
 
 .composer {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   display: flex;
   justify-content: center;
-  padding: 0 24px 24px;
-  background: var(--bg);
+  padding: 8px 24px 20px;
 }
 
 .composer > * {
-  max-width: 612px;
+  max-width: 720px;
 }
 
 .message {

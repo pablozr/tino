@@ -1,10 +1,15 @@
 .aside {
-  flex: 1 1 260px;
+  flex: 0 0 280px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 0;
   padding: 40px 24px;
-  border-left: 1px solid var(--border);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .header {

@@ -1,7 +1,9 @@
 :root {
+  --canvas: #050506;
   --bg: #08090a;
   --sidebar: #0c0d0e;
   --surface: #0f1011;
+  --surface-2: #131417;
   --hover: #131416;
   --active: #16171a;
   --border: #1c1d21;
@@ -13,6 +15,8 @@
   --icon-tertiary: #62666d;
   --accent: #5e6ad2;
   --accent-text: #a5acf0;
+  --accent-bg: rgba(94, 106, 210, 0.14);
+  --focus-ring: #3a3e7a;
   --progress-mid: #3a3d45;
   --segment-active: #1e2024;
   --ok: #4cb782;
@@ -26,6 +30,8 @@
   --radius: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
+  --radius-panel: 14px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
 
   --h-nav: 30px;
   --h-btn: 28px;

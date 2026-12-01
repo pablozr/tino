@@ -50,14 +50,16 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
         <ContextChips />
       </TopBar>
       <div className={styles.body}>
-        <div className={styles.thread}>
-          {saved ? <SavedFocus id={saved} /> : null}
-          <MessageList
-            entries={entries}
-            turn={turn}
-            opening={entries.length === 0 && !turn && overview ? (overview.profileExists ? opening : firstOpening) : null}
-          />
-          <div ref={end} />
+        <div className={styles.scroll}>
+          <div className={styles.thread}>
+            {saved ? <SavedFocus id={saved} /> : null}
+            <MessageList
+              entries={entries}
+              turn={turn}
+              opening={entries.length === 0 && !turn && overview ? (overview.profileExists ? opening : firstOpening) : null}
+            />
+            <div ref={end} />
+          </div>
         </div>
         <div className={styles.composer}>
           <Composer

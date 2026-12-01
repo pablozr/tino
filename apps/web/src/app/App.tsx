@@ -32,28 +32,31 @@ export function App() {
       <Sidebar connected={connected} />
       <main className={styles.main}>
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
-        {route.screen === "today" ? <TodayScreen /> : null}
-        {route.screen === "lesson" ? (
-          <LessonScreen
-            key={`${route.courseId}/${route.lessonId}`}
-            courseId={route.courseId}
-            lessonId={route.lessonId}
-            fromToday={route.from === "today"}
-          />
-        ) : null}
-        {route.screen === "review" ? (
-          <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
-        ) : null}
-        {route.screen === "tutor" ? <TutorScreen
-            key={route.saved ?? ""}
-            ask={route.ask}
-            draft={route.draft}
-            saved={route.saved}
-          /> : null}
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
-        ) : null}
-        {route.screen === "board" ? <BoardScreen /> : null}
+        ) : (
+          <div className={styles.panel}>
+            {route.screen === "today" ? <TodayScreen /> : null}
+            {route.screen === "lesson" ? (
+              <LessonScreen
+                key={`${route.courseId}/${route.lessonId}`}
+                courseId={route.courseId}
+                lessonId={route.lessonId}
+                fromToday={route.from === "today"}
+              />
+            ) : null}
+            {route.screen === "review" ? (
+              <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
+            ) : null}
+            {route.screen === "tutor" ? <TutorScreen
+                key={route.saved ?? ""}
+                ask={route.ask}
+                draft={route.draft}
+                saved={route.saved}
+              /> : null}
+            {route.screen === "board" ? <BoardScreen /> : null}
+          </div>
+        )}
       </main>
     </div>
   );

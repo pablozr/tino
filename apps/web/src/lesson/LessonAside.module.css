@@ -1,12 +1,12 @@
 .aside {
   position: sticky;
-  top: 0;
+  top: var(--h-topbar);
   align-self: flex-start;
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
   gap: 2px;
-  max-height: 100vh;
+  max-height: calc(100vh - 16px - var(--h-topbar));
   padding: 48px 16px 24px;
   border-left: 1px solid var(--border);
 }

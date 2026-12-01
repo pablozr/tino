@@ -26,4 +26,12 @@ export const icons = {
   note:`<path d="M3 4.5h10M3 8h10M3 11.5h6"/>`,
   close:`<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>`,
   circleDashed:`<circle cx="8" cy="8" r="5.5" stroke-dasharray="2 2.6" style="stroke:var(--icon-tertiary)"/>`,
+  more: `<g style="fill:currentColor;stroke:none"><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12" cy="8" r="1.2"/></g>`,
+  archive: `<rect x="2" y="3" width="12" height="3" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6M6.5 9h3"/>`,
+  chevron: `<path d="M6 4l4 4-4 4"/>`,
+  copy: `<rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>`,
+  expand: `<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/>`,
+  retry: `<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/>`,
+  info: `<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/>`,
+  think: `<path d="M8 2v2M8 12v2M2 8h2M12 8h2M4 4l1.4 1.4M10.6 10.6 12 12M4 12l1.4-1.4M10.6 5.4 12 4"/>`,
 };
