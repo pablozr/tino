@@ -24,6 +24,18 @@ Os itens 1 a 4 usam as mesmas tabelas e fazem sentido juntos. Os itens 5 e 6 fic
 - **Destilação de habilidade.** Um modelo forte escreve um lote de aulas excelentes; os padrões viram guia e exemplos para um modelo mais barato. Os evals dizem se o barato com guia chega perto do forte. Depende de já existir linha de base.
 - **Servidor MCP do Tino para fora do app.** As mesmas ferramentas (criar curso, escrever aula, ler estado, buscar) expostas para o Claude Code e o Claude Desktop, para estudar sem abrir o app.
 
+## Refinamento e eficiência de tokens
+
+Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turno sem piorar o orientador. Toda mudança aqui passa pelos evals, que medem qualidade e custo antes e depois.
+
+- **Medir antes de cortar.** Registrar tokens de entrada, saída e cache por turno e por ferramenta (o SDK já devolve o uso no resultado) e mostrar a média nos relatórios dos evals. Sem esse número, nenhum corte é decidido.
+- **Prompt de sistema enxuto.** Revisar `tutor.system.md` seção a seção: o que os evals mostram que não muda comportamento sai. Liga com os guias sob demanda (seção Agente).
+- **Cache de prompt estável.** Manter fixa a parte inicial do contexto (prompt, ferramentas, perfil) e pôr o que muda a cada turno no fim, para o cache valer entre turnos.
+- **Ferramentas que devolvem menos.** `read_study_state`, `read_lesson` e `search_vault` devolvem só o que a pergunta precisa (trechos em vez de páginas inteiras, sem gabarito quando não é preciso).
+- **Histórico da conversa resumido.** Conversas longas de estudo mandam ao modelo um resumo das partes antigas, não o texto inteiro.
+- **Pensamento e esforço por tarefa.** Rever, com os evals, quando o chat precisa de pensamento e em que nível de esforço (ADRs 0013, 0014 e 0016).
+- **Respostas ricas com parcimônia.** Diagramas e tabelas custam tokens: os evals conferem que a seção "Formato" do prompt não faz o orientador desenhar sem necessidade.
+
 ## Engenharia
 
 - **Proteção do `main`** com fluxo de branch e PR.
