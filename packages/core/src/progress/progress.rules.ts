@@ -1,4 +1,3 @@
-import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
@@ -59,22 +58,23 @@ export function planWeek(plan: Plan, today: string): { week: number; total: numb
   return { week: Math.min(Math.max(week, 1), plan.weeks), total: plan.weeks };
 }
 
-export function courseIdleDays(courseId: string, p: Progress, today: string): number | null {
+function latestCompletion(courseId: string, p: Progress): string | null {
   const prefix = `${courseId}/`;
   let latest: string | null = null;
   for (const [key, entry] of Object.entries(p.lessons)) {
-    if (key.startsWith(prefix) && (latest === null || entry.completedAt > latest)) latest = entry.completedAt;
+    if (key.startsWith(prefix) && (latest === null || Date.parse(entry.completedAt) > Date.parse(latest))) latest = entry.completedAt;
   }
+  return latest;
+}
+
+export function courseIdleDays(courseId: string, p: Progress, today: string): number | null {
+  const latest = latestCompletion(courseId, p);
   return latest === null ? null : daysBetween(toLocalDate(new Date(latest)), today);
 }
 
 /** O instante mais recente entre a última mensagem da conversa do estudo e as aulas dele concluídas. */
-export function lastCourseActivity(courseId: string, conversation: ConversationEntry[], p: Progress): string | null {
-  const prefix = `${courseId}/`;
-  const candidates = [conversation.at(-1)?.at, ...Object.entries(p.lessons).filter(([key]) => key.startsWith(prefix)).map(([, entry]) => entry.completedAt)];
-  let latest: string | null = null;
-  for (const at of candidates) {
-    if (at !== undefined && (latest === null || Date.parse(at) > Date.parse(latest))) latest = at;
-  }
-  return latest;
+export function lastCourseActivity(courseId: string, lastMessageAt: string | undefined, p: Progress): string | null {
+  const completed = latestCompletion(courseId, p);
+  if (lastMessageAt === undefined) return completed;
+  return completed !== null && Date.parse(completed) > Date.parse(lastMessageAt) ? completed : lastMessageAt;
 }

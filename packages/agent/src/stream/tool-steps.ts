@@ -1,11 +1,10 @@
-import { courseIdSchema, lessonIdSchema, searchQuerySchema } from "@tino/core";
+import { courseIdSchema, lessonRefSchema, searchQuerySchema } from "@tino/core";
 import type { TutorEvent } from "@tino/core";
 import { z } from "zod";
 import { TOOL_PREFIX } from "../config/agent-options.ts";
 
 type ToolStep = Pick<Extract<TutorEvent, { type: "step_start" }>, "kind" | "label" | "detail">;
 
-const lessonInput = z.object({ courseId: courseIdSchema, lessonId: lessonIdSchema });
 const courseInput = z.object({ courseId: courseIdSchema });
 const searchInput = z.object({ text: searchQuerySchema.shape.text });
 const webSearchInput = z.object({ query: z.string().min(1) });
@@ -13,10 +12,8 @@ const webFetchInput = z.object({ url: z.string().min(1) });
 
 /** Rótulo e detalhe de uma chamada de ferramenta, como o aluno os vê na atividade do turno. */
 export function describeToolStep(name: string, input: unknown): ToolStep {
-  const lesson = lessonInput.safeParse(input);
-  const course = courseInput.safeParse(input);
-  const lessonPath = lesson.success ? `cursos/${lesson.data.courseId}/${lesson.data.lessonId}.md` : undefined;
-  const coursePath = course.success ? `cursos/${course.data.courseId}` : undefined;
+  const lesson = lessonRefSchema.safeParse(input).data;
+  const lessonPath = lesson ? `cursos/${lesson.courseId}/${lesson.lessonId}.md` : undefined;
   switch (name.startsWith(TOOL_PREFIX) ? name.slice(TOOL_PREFIX.length) : name) {
     case "read_study_state":
       return { kind: "read", label: "Leu o estado do estudo" };
@@ -26,8 +23,10 @@ export function describeToolStep(name: string, input: unknown): ToolStep {
       return { kind: "search", label: "Buscou nas suas notas", detail: searchInput.safeParse(input).data?.text };
     case "author_lesson":
       return { kind: "write", label: "Escreveu a aula", detail: lessonPath };
-    case "author_course":
-      return { kind: "write", label: "Criou o curso", detail: coursePath };
+    case "author_course": {
+      const course = courseInput.safeParse(input).data;
+      return { kind: "write", label: "Criou o curso", detail: course ? `cursos/${course.courseId}` : undefined };
+    }
     case "discover_topics":
       return { kind: "web", label: "Pesquisou assuntos" };
     case "save_interest":

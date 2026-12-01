@@ -1,5 +1,5 @@
 import { buildTutorContext, toLocalDate } from "@tino/core";
-import type { AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
+import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
@@ -43,8 +43,7 @@ export async function runChatTurn(deps: {
   const started = now();
   let lastActivity: Date | null = null;
   const texts: string[] = [];
-  type Step = NonNullable<ConversationEntry["activity"]>["steps"][number];
-  const steps = new Map<string, Omit<Step, "ok" | "ms"> & Partial<Pick<Step, "ok" | "ms">>>();
+  const steps = new Map<string, Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">>>();
   const actions: AgentAction[] = [];
   let error: ConversationEntry["error"];
   try {

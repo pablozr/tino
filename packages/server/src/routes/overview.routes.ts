@@ -26,7 +26,7 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
           completed,
           next: next ? { id: next.id, title: next.title } : null,
           archived: studies.archived.includes(course.id),
-          lastActivityAt: lastCourseActivity(course.id, conversations[i] ?? [], progress),
+          lastActivityAt: lastCourseActivity(course.id, conversations[i]?.at(-1)?.at, progress),
         };
       }),
       todayRemaining: today ? remainingItems(today) : 0,

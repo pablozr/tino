@@ -97,20 +97,19 @@ describe("planWeek", () => {
 });
 
 describe("lastCourseActivity", () => {
-  const entry = (at: string) => ({ at, role: "user" as const, text: "oi" });
   const done = (at: string) => markLessonDone(emptyProgress(), ref, at);
 
   it("usa só a conversa ou só o progresso", () => {
-    expect(lastCourseActivity("alfa", [entry("2026-11-20T10:00:00.000Z")], emptyProgress())).toBe("2026-11-20T10:00:00.000Z");
-    expect(lastCourseActivity("alfa", [], done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", emptyProgress())).toBe("2026-11-20T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", undefined, done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
   });
 
   it("com os dois, vence o mais recente", () => {
-    expect(lastCourseActivity("alfa", [entry("2026-11-20T10:00:00.000Z")], done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
-    expect(lastCourseActivity("alfa", [entry("2026-11-22T10:00:00.000Z")], done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-22T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-22T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-22T10:00:00.000Z");
   });
 
   it("ignora aulas de outros estudos e devolve null sem atividade", () => {
-    expect(lastCourseActivity("beta", [], done("2026-11-21T10:00:00.000Z"))).toBeNull();
+    expect(lastCourseActivity("beta", undefined, done("2026-11-21T10:00:00.000Z"))).toBeNull();
   });
 });
