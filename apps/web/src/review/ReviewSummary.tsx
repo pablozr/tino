@@ -89,7 +89,7 @@ export function ReviewSummary({ cards, assessments }: { cards: ReviewItem["cards
           const assessment = assessments[index];
           const tone = tones[index]!;
           const isSelection = card.kind === "selecao";
-          const icon = tone === "wait" ? "pending" : tone === "todo" ? "circle" : isSelection ? (tone === "ok" ? "ok" : "miss") : tone;
+          const icon = tone === "wait" ? "pending" : tone === "todo" ? "circle" : tone;
           const status = isSelection ? (tone === "ok" ? "Certa" : "Errada") : tone === "wait" ? "Correção pendente" : `Nota ${assessment?.score}`;
           const color = tone === "wait" ? "var(--text-secondary)" : `var(--${tone})`;
           const detailed = !isSelection && assessment?.status === "corrigida" && assessment.criteria.length > 0;
@@ -128,10 +128,7 @@ export function ReviewSummary({ cards, assessments }: { cards: ReviewItem["cards
 
       {pendingCount > 0 ? (
         <div className={styles.banner}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--text-secondary)" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <circle cx="8" cy="8" r="5.5" />
-            <path d="M8 5v3.2l2 1.3" />
-          </svg>
+          <Icon name="clock" />
           {`${pendingCount} ${pendingCount === 1 ? "resposta de texto está" : "respostas de texto estão"} com o avaliador. A nota aparece aqui; você pode sair e ver depois no Hoje.`}
         </div>
       ) : null}

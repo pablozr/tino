@@ -94,7 +94,7 @@ export function ReviewCardView({
                 role="radio"
                 aria-checked={isChosen}
                 disabled={result !== undefined || answerCard.isPending}
-                className={`${styles.option} ${result && isChosen && !isExpected ? styles.wrong : ""} ${result && isExpected ? styles.right : ""}`}
+                className={`${styles.option} ${mark === "miss" ? styles.wrong : ""} ${mark === "ok" ? styles.right : ""}`}
                 onClick={() => answer({ option: number })}
               >
                 <Icon name={mark ?? "circle"} />

@@ -34,6 +34,7 @@ export function Exercise({
   const locked = result !== undefined;
   const graded = result?.assessment;
   const hasField = answerLabel !== undefined || options === undefined;
+  const hasCriteria = (graded?.criteria.length ?? 0) > 0;
 
   function submit() {
     if (locked || submitExercise.isPending) return;
@@ -89,7 +90,7 @@ export function Exercise({
             const number = index + 1;
             const isExpected = rubric?.expectedOption === number;
             const isChosen = graded?.option?.chosen === number;
-            const mark = !locked ? null : isChosen && !isExpected ? "miss" : isExpected ? "ok" : null;
+            const mark = isChosen && !isExpected ? "miss" : isExpected ? "ok" : null;
             const tag = isChosen ? (isExpected ? "Sua escolha · certa" : "Sua escolha") : isExpected ? "Certa" : null;
             return (
               <button
@@ -98,7 +99,7 @@ export function Exercise({
                 role="radio"
                 aria-checked={option === number}
                 disabled={locked}
-                className={`${styles.option} ${locked && isExpected ? styles.expected : ""} ${locked && isChosen && !isExpected ? styles.chosenWrong : ""}`}
+                className={`${styles.option} ${mark === "ok" ? styles.expected : ""} ${mark === "miss" ? styles.chosenWrong : ""}`}
                 onClick={() => setOption(number)}
               >
                 <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
@@ -110,7 +111,7 @@ export function Exercise({
           })}
         </div>
       ) : null}
-      {hasField && !(graded && graded.criteria.length > 0) ? (
+      {hasField && !hasCriteria ? (
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{answerLabel ?? "Sua resposta"}</span>
           {options ? (
@@ -120,7 +121,7 @@ export function Exercise({
           )}
         </label>
       ) : null}
-      {graded && graded.criteria.length > 0 ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
+      {graded && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
       {rubric && graded ? (
         <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
           <summary className={styles.rubricSummary}>
@@ -130,13 +131,13 @@ export function Exercise({
           </summary>
           <div className={styles.rubricBody}>
             {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
-            {graded.criteria.length === 0 ? (
+            {hasCriteria ? null : (
               <ul className={styles.criteria}>
                 {rubric.criteria.map((criterion) => (
                   <li key={criterion}>{criterion}</li>
                 ))}
               </ul>
-            ) : null}
+            )}
             {rubric.explanation ? <Markdown>{rubric.explanation}</Markdown> : null}
           </div>
         </details>

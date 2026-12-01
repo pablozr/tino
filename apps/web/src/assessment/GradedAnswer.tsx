@@ -5,9 +5,9 @@ import { markEvidence } from "./evidence.ts";
 import styles from "./GradedAnswer.module.css";
 
 const verdictView = {
-  atendido: { icon: "ok", label: "Atendido", tone: "ok" },
-  parcial: { icon: "partial", label: "Parcial", tone: "partial" },
-  nao_atendido: { icon: "miss", label: "Não atendido", tone: "miss" },
+  atendido: { tone: "ok", label: "Atendido" },
+  parcial: { tone: "partial", label: "Parcial" },
+  nao_atendido: { tone: "miss", label: "Não atendido" },
 } as const;
 
 /** A resposta com a evidência marcada e a lista de critérios; passar o mouse liga o trecho ao critério. */
@@ -43,7 +43,7 @@ export function GradedAnswer({ text, criteria }: { text: string; criteria: Crite
             const view = verdictView[result.verdict];
             return (
               <div key={result.criterion} className={styles.crit} data-hl={hl === i} onMouseEnter={() => setHl(i)} onMouseLeave={() => setHl(null)}>
-                <Icon name={view.icon} className={styles.critIcon} />
+                <Icon name={view.tone}className={styles.critIcon} />
                 <span className={styles.name}>{result.criterion}</span>
                 <span className={`${styles.verdict} ${styles[view.tone]}`}>{view.label}</span>
                 {result.verdict !== "atendido" ? <span className={styles.why}>{result.justification}</span> : null}

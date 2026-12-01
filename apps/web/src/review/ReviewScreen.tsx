@@ -45,9 +45,7 @@ function ReviewSession({ item }: { item: ReviewItem }) {
   }
 
   const assessments = item.cards.map((card) => assessmentOf(card.id));
-  const done = index >= queue.length;
-  const currentId = done ? undefined : queue[index];
-  const current = item.cards.find((card) => card.id === currentId);
+  const current = item.cards.find((card) => card.id === queue[index]);
 
   return (
     <>
@@ -61,14 +59,14 @@ function ReviewSession({ item }: { item: ReviewItem }) {
           {current ? <span className={styles.count}>{`Cartão ${item.cards.indexOf(current) + 1} de ${item.cards.length}`}</span> : null}
           <div className={styles.segs} role="progressbar" aria-valuemin={0} aria-valuemax={item.cards.length} aria-valuenow={assessments.filter((a) => a !== undefined).length}>
             {item.cards.map((card, i) => (
-              <span key={card.id} className={styles[card.id === currentId ? "now" : cardTone(assessments[i])]} />
+              <span key={card.id} className={styles[card.id === current?.id ? "now" : cardTone(assessments[i])]} />
             ))}
           </div>
-          {done ? null : (
+          {current ? (
             <Button onClick={goToToday}>
               Sair <Kbd>Esc</Kbd>
             </Button>
-          )}
+          ) : null}
         </div>
       </header>
       <div className={styles.body}>
