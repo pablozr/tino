@@ -57,7 +57,7 @@ async function isPublicHost(hostname: string, deps: FetchTitleDeps, signal: Abor
 
 /** `lookup` para `http.request`: recusa a conexão se algum endereço resolvido for local ou privado. */
 export const guardedLookup: LookupFunction = (hostname, options, callback) => {
-  dnsLookup(hostname, { all: true }, (error, addresses) => {
+  dnsLookup(hostname, { ...options, all: true }, (error, addresses) => {
     if (error !== null) return callback(error, []);
     const first = addresses[0];
     if (first === undefined || addresses.some(({ address }) => isBlockedAddress(address))) return callback(new Error("endereço local ou privado"), []);
@@ -72,7 +72,8 @@ export function requestPage(url: URL, init: RequestInit): Promise<Response> {
   return new Promise((resolve, reject) => {
     const req = request(url, { method: "GET", headers: init.headers, signal: init.signal, lookup: guardedLookup }, (res) => {
       const status = res.statusCode ?? 0;
-      const headers = Object.entries(res.headers).flatMap(([name, value]): [string, string][] => (value === undefined ? [] : [[name, Array.isArray(value) ? value.join(", ") : value]]));
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(res.headers)) if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
       // `new Response` lança com status fora de 200–599; dentro deste callback isso derrubaria o processo.
       try {
         resolve(new Response(status === 204 || status === 304 ? null : (Readable.toWeb(res) as ReadableStream), { status, headers }));
