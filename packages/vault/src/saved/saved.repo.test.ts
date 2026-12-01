@@ -1,0 +1,63 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { SavedDraft } from "@tino/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { createFileVault } from "../create-file-vault.ts";
+import { createTempRoots } from "../testing/vault.test-data.ts";
+
+const roots = createTempRoots();
+afterEach(() => roots.cleanup());
+
+const draft = (title: string, savedAt: string): SavedDraft => ({
+  kind: "note",
+  url: null,
+  title,
+  savedAt,
+  courseId: null,
+  status: "open",
+  resolvedAt: null,
+  ref: null,
+});
+const noon = new Date(2026, 10, 30, 12).toISOString();
+
+describe("saved.repo", () => {
+  it("add grava entrada/<data>-<slug>.json e devolve o item", async () => {
+    const vault = createFileVault({ root: await roots.make() });
+    const item = await vault.addSaved(draft("Ownership em Rust", noon));
+    expect(item.id).toBe("2026-11-30-ownership-em-rust");
+    expect(await vault.listSaved()).toEqual([item]);
+  });
+
+  it("segundo add com o mesmo título ganha sufixo -2", async () => {
+    const vault = createFileVault({ root: await roots.make() });
+    await vault.addSaved(draft("Monads", noon));
+    expect((await vault.addSaved(draft("Monads", noon))).id).toBe("2026-11-30-monads-2");
+  });
+
+  it("list devolve os válidos por savedAt e registra issue para JSON inválido", async () => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    const newer = await vault.addSaved(draft("Novo", new Date(2026, 10, 30, 15).toISOString()));
+    const older = await vault.addSaved(draft("Antigo", new Date(2026, 10, 30, 9).toISOString()));
+    await writeFile(join(root, "entrada", "2026-11-30-quebrado.json"), "{ não é json");
+    expect(await vault.listSaved()).toEqual([older, newer]);
+    expect(vault.issues().map((i) => i.path)).toEqual(["entrada/2026-11-30-quebrado.json"]);
+  });
+
+  it("list sem a pasta entrada/ devolve vazio", async () => {
+    expect(await createFileVault({ root: await roots.make() }).listSaved()).toEqual([]);
+  });
+
+  it("write troca o status do item", async () => {
+    const vault = createFileVault({ root: await roots.make() });
+    const item = await vault.addSaved(draft("Monads", noon));
+    await vault.writeSaved({ ...item, status: "discarded", resolvedAt: noon });
+    expect((await vault.listSaved())[0]?.status).toBe("discarded");
+  });
+
+  it("write rejeita item inválido", async () => {
+    const vault = createFileVault({ root: await roots.make() });
+    const item = await vault.addSaved(draft("Monads", noon));
+    await expect(vault.writeSaved({ ...item, status: "lesson" })).rejects.toThrow();
+  });
+});

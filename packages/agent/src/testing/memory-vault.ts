@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { discoveryFileName, emptyProgress, emptyReviewState, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
-import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import { discoveryFileName, savedFileName, emptyProgress, emptyReviewState, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
+import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -13,6 +13,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let review: ReviewState = emptyReviewState();
   const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
+  const saved = new Map<string, SavedItem>();
   const writes: string[] = [];
 
   const vault: VaultPort = {
@@ -74,6 +75,20 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     async readDiscovery(path) {
       const entry = discoveries.get(path);
       return entry ? { ok: true, value: entry } : { ok: false, error: { message: `Descoberta "${path}" não existe.` } };
+    },
+    listSaved: async () => [...saved.values()].sort((a, b) => (a.savedAt < b.savedAt ? -1 : a.savedAt > b.savedAt ? 1 : 0)),
+    async addSaved(draft) {
+      const base = savedFileName(draft);
+      let id = base;
+      for (let n = 2; saved.has(id); n++) id = `${base}-${n}`;
+      const item = { ...draft, id };
+      saved.set(id, item);
+      writes.push(`entrada/${id}.json`);
+      return item;
+    },
+    async writeSaved(item) {
+      saved.set(item.id, item);
+      writes.push(`entrada/${item.id}.json`);
     },
     readConversation: async (): Promise<ConversationEntry[]> => [],
     appendConversation: async () => {},

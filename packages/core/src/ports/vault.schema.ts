@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const vaultTopicSchema = z.enum(["today", "sessions", "courses", "progress", "profile", "plan", "conversation", "discoveries", "assessments", "reviews"]);
+export const vaultTopicSchema = z.enum(["today", "sessions", "courses", "progress", "profile", "plan", "conversation", "discoveries", "assessments", "reviews", "saved"]);
 
 export const vaultIssueSchema = z.object({ path: z.string(), message: z.string() });
 

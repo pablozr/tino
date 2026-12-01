@@ -22,6 +22,7 @@ export const topicKeys: Record<VaultTopic, string[][]> = {
   discoveries: [],
   assessments: [queryKeys.today, queryKeys.lesson, queryKeys.reviewAssessments],
   reviews: [queryKeys.today, queryKeys.reviewAssessments],
+  saved: [queryKeys.board, queryKeys.overview],
 };
 
 export function keysForTopics(topics: readonly VaultTopic[]): QueryKey[] {

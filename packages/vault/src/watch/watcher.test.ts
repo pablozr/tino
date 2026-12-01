@@ -77,6 +77,14 @@ describe("watcher", () => {
     expect(calls).toEqual([]);
   });
 
+  it("avisa [saved] quando um guardado é gravado em entrada/", async () => {
+    const vault = createFileVault({ root: await roots.make() });
+    const calls = collect(vault.watch);
+    await vault.addSaved({ kind: "note", url: null, title: "Monads", savedAt: new Date().toISOString(), courseId: null, status: "open", resolvedAt: null, ref: null });
+    await waitFor(() => calls.length > 0);
+    expect(calls.flat()).toContain("saved");
+  });
+
   it("cria a pasta quando ela ainda não existe", async () => {
     const parent = await roots.make();
     const root = join(parent, "ainda", "nao-existe");

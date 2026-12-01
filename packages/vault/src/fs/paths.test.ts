@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { conversationFile, courseDir, discoveryFile, lessonFile, sessionFile, todayFile, topicForPath } from "./paths.ts";
+import { conversationFile, courseDir, discoveryFile, lessonFile, savedFile, sessionFile, todayFile, topicForPath } from "./paths.ts";
 
 const root = resolve("pasta-de-dados");
 
@@ -10,6 +10,7 @@ describe("paths", () => {
     expect(sessionFile(root, "2026-11-30")).toBe(join(root, "sessoes", "2026-11-30.json"));
     expect(lessonFile(root, "sistemas-distribuidos", "03b-outbox")).toBe(join(root, "cursos", "sistemas-distribuidos", "03b-outbox.md"));
     expect(conversationFile(root, "2026-11-30")).toBe(join(root, "conversas", "2026-11-30.jsonl"));
+    expect(savedFile(root, "2026-11-30-monads")).toBe(join(root, "entrada", "2026-11-30-monads.json"));
   });
 
   it("recusa ids e datas que escapariam da raiz", () => {
@@ -22,6 +23,7 @@ describe("paths", () => {
     expect(() => sessionFile(root, "../../2026-11-30")).toThrow();
     expect(() => conversationFile(root, "2026-11-30/../../x")).toThrow();
     expect(() => discoveryFile(root, "2026-11-30-../../x")).toThrow();
+    expect(() => savedFile(root, "2026-11-30-../../x")).toThrow();
   });
 
   it("classifica caminhos em tópicos e ignora temporários", () => {
@@ -35,6 +37,8 @@ describe("paths", () => {
     expect(topicForPath("descobertas/2026-11-30-x.md")).toBe("discoveries");
     expect(topicForPath("avaliacoes/2026-11-30.json")).toBe("assessments");
     expect(topicForPath("revisao.json")).toBe("reviews");
+    expect(topicForPath("entrada/2026-11-30-x.json")).toBe("saved");
+    expect(topicForPath("entrada/x.md")).toBeNull();
     expect(topicForPath("hoje.json.tmp-ab12")).toBeNull();
     expect(topicForPath("cursos/a/03-x.md.tmp-ab12")).toBeNull();
     expect(topicForPath("outra-coisa.txt")).toBeNull();

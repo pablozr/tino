@@ -7,6 +7,7 @@ import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Plan, Profile } from "../profile/profile.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
+import type { SavedDraft, SavedItem } from "../saved/saved.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { TodaySession } from "../session/session.types.ts";
 import type { vaultIssueSchema, vaultTopicSchema } from "./vault.schema.ts";
@@ -60,6 +61,12 @@ export interface VaultPort {
   /** Grava em descobertas/ e devolve o caminho relativo; nome já usado ganha sufixo -2, -3... */
   writeDiscovery(entry: DiscoveryEntry): Promise<string>;
   readDiscovery(path: string): Promise<Result<DiscoveryEntry>>;
+  /** Guardados de entrada/ (todos os status), do mais antigo ao mais novo; arquivo inválido vira issue e é pulado. */
+  listSaved(): Promise<SavedItem[]>;
+  /** Grava entrada/<id>.json; nome já usado ganha sufixo -2, -3... */
+  addSaved(draft: SavedDraft): Promise<SavedItem>;
+  /** Sobrescreve entrada/<id>.json; rejeita item inválido. */
+  writeSaved(item: SavedItem): Promise<void>;
   readConversation(date: string): Promise<ConversationEntry[]>;
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
   /**
