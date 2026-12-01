@@ -88,6 +88,23 @@ describe("author_lesson", () => {
     expect(fake.calls).toHaveLength(1);
   });
 
+  it("acrescenta ao fim do outline uma aula que não estava nele", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call({ ...lessonInput, lessonId: "04-novo" }, ctx);
+    const course = await ctx.vault.readCourse("backend");
+    expect(course.ok && course.value.outline.at(-1)).toEqual({ id: "04-novo", title: lessonDraft.title, minutes: lessonDraft.minutes });
+    expect(course.ok && course.value.outline).toHaveLength(4);
+    expect(writes).toEqual(["cursos/backend/04-novo.md", "cursos/backend/COURSE.md"]);
+  });
+
+  it("não reescreve o curso quando a aula já está no outline", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+
   it("recusa curso inexistente e aula já escrita antes de chamar o modelo", async () => {
     const fake = createFakeQuery([]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
