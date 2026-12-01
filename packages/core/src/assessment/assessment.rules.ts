@@ -1,6 +1,7 @@
-import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import { lessonRefKey, revealRubric } from "../lesson/lesson.rules.ts";
+import type { Lesson } from "../lesson/lesson.types.ts";
 import type { Result } from "../shared/result.types.ts";
-import type { Answer, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck } from "./assessment.types.ts";
+import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck } from "./assessment.types.ts";
 
 const VERDICT_WEIGHT = { atendido: 1, parcial: 0.5, nao_atendido: 0 } as const;
 
@@ -26,6 +27,15 @@ export function combineScore(optionCorrect: boolean | null, criteriaScore: numbe
   if (optionCorrect !== null && criteriaScore !== null) return Math.round(((optionCorrect ? 100 : 0) + criteriaScore) / 2);
   if (optionCorrect !== null) return optionCorrect ? 100 : 0;
   return criteriaScore ?? 0;
+}
+
+/** O que vai ao corretor de um exercício: enunciado, contexto com a opção escolhida, critérios da régua e a resposta, nada além. */
+export function exerciseGradeItem(lesson: Lesson, assessment: Pick<Assessment, "id" | "answer">): GradeItem {
+  const { prompt, options, context: exerciseContext } = lesson.exercise;
+  const { option, text } = assessment.answer;
+  const chosen = option === undefined || options === undefined ? undefined : `Opção escolhida: ${options[option - 1]}`;
+  const context = [exerciseContext, chosen].filter((part) => part !== undefined).join("\n\n");
+  return { id: assessment.id, prompt, ...(context === "" ? {} : { context }), criteria: revealRubric(lesson).criteria, answer: text };
 }
 
 export function normalizeSpaces(s: string): string {

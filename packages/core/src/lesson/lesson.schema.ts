@@ -48,6 +48,8 @@ export const checkSchema = z.object({
   answer: z.string().min(1),
 });
 
+export const cardKindSchema = z.enum(["selecao", "texto"]);
+
 export const cardSchema = z
   .object({
     id: z
@@ -55,7 +57,7 @@ export const cardSchema = z
       .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "id do cartão deve usar letras minúsculas, números e hífens")
       .max(32)
       .refine((id) => id !== "check", 'o id "check" é reservado ao cartão derivado do check'),
-    kind: z.enum(["selecao", "texto"]),
+    kind: cardKindSchema,
     prompt: z.string().min(1),
     options: z.array(z.string().min(1)).min(2).max(6).optional(),
     rubric: rubricSchema,

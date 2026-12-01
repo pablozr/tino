@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
-import { lessonIdSchema } from "../lesson/lesson.schema.ts";
+import { isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
+import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 
 export const criterionVerdictSchema = z.enum(["atendido", "parcial", "nao_atendido"]);
 
@@ -16,11 +16,9 @@ export const criterionResultSchema = z
     message: "evidência só pode ficar vazia quando o critério não foi atendido",
   });
 
-const lessonRefShape = { courseId: courseIdSchema, lessonId: lessonIdSchema };
-
 export const assessmentItemRefSchema = z.discriminatedUnion("target", [
-  z.object({ target: z.literal("exercise"), ...lessonRefShape }),
-  z.object({ target: z.literal("card"), ...lessonRefShape, cardId: z.string().min(1) }),
+  z.object({ target: z.literal("exercise"), ...lessonRefSchema.shape }),
+  z.object({ target: z.literal("card"), ...lessonRefSchema.shape, cardId: z.string().min(1) }),
 ]);
 
 export const answerSchema = z.object({

@@ -1,4 +1,4 @@
-import { assessmentId, checkOption, combineScore, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards } from "@tino/core";
+import { assessmentId, checkOption, combineScore, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -54,12 +54,7 @@ export async function submitExercise(
   } else {
     await vault.saveAssessment(base);
     assessment = base;
-    const context = [lesson.exercise.context, body.option === undefined || options === undefined ? undefined : `Opção escolhida: ${options[body.option - 1]}`]
-      .filter((part) => part !== undefined)
-      .join("\n\n");
-    const graded = await grader.grade({
-      items: [{ id: base.id, prompt: lesson.exercise.prompt, ...(context === "" ? {} : { context }), criteria: rubric.criteria, answer: answer.text }],
-    });
+    const graded = await grader.grade({ items: [exerciseGradeItem(lesson, base)] });
     const result = graded.ok ? graded.value.results.find((r) => r.id === base.id) : undefined;
     if (graded.ok && result?.status === "graded") {
       assessment = {

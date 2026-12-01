@@ -1,4 +1,4 @@
-import { applyRating, combineScore, lessonCards, lessonRefKey, ratingFor, revealRubric, scoreFromCriteria, seedCards } from "@tino/core";
+import { applyRating, combineScore, exerciseGradeItem, lessonCards, lessonRefKey, ratingFor, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GradeItem, GraderPort, Lesson, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
@@ -28,10 +28,7 @@ export function createGradePending(deps: {
       if (lesson === undefined) continue;
       lessons.set(lessonRefKey(ref), lesson);
       if (a.item.target === "exercise") {
-        const { prompt, options, context: exerciseContext } = lesson.exercise;
-        const chosen = a.answer.option === undefined || options === undefined ? undefined : `Opção escolhida: ${options[a.answer.option - 1]}`;
-        const context = [exerciseContext, chosen].filter((part) => part !== undefined).join("\n\n");
-        items.push({ id: a.id, prompt, ...(context === "" ? {} : { context }), criteria: revealRubric(lesson).criteria, answer: a.answer.text });
+        items.push(exerciseGradeItem(lesson, a));
         continue;
       }
       const { cardId } = a.item;
@@ -68,7 +65,7 @@ export function createGradePending(deps: {
         if (a.item.target === "exercise") {
           state = seedCards(state, lesson, a.item.courseId, score, at);
         } else {
-          const key = `${lessonRefKey(a.item)}#${a.item.cardId}`;
+          const key = reviewCardKey(a.item, a.item.cardId);
           const card = state.cards[key];
           if (card !== undefined) {
             const rating = ratingFor({ score, kind: card.kind, elapsedMs: a.elapsedMs });

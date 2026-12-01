@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
-import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { cardKindSchema, lessonRefSchema } from "../lesson/lesson.schema.ts";
 
 export const itemStatusSchema = z.enum(["pending", "done", "skipped"]);
 
@@ -33,7 +33,7 @@ export const reviewItemSchema = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        kind: z.enum(["selecao", "texto"]),
+        kind: cardKindSchema,
         prompt: z.string().min(1),
         options: z.array(z.string().min(1)).min(2).max(6).optional(),
         status: z.enum(["pending", "answered"]),

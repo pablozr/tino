@@ -1,4 +1,4 @@
-import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lessonCards, lessonRefKey, ratingFor, setItemStatus } from "@tino/core";
+import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -33,7 +33,7 @@ export async function answerCard(
   }
 
   const state = await vault.readReviewState();
-  const key = `${lessonRefKey(ref)}#${card.id}`;
+  const key = reviewCardKey(ref, card.id);
   const reviewCard = state.cards[key];
   if (reviewCard === undefined) throw new HttpError(409, "conflict", "O cartão ainda não entrou no estado da revisão.");
 

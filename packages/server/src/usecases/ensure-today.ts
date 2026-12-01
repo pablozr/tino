@@ -1,4 +1,4 @@
-import { buildFallbackSession, canReplaceSession, dueCards, lessonCards, materializeDraft, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
+import { buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
 import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
 
 const STALE_RUNNING_MS = 5 * 60 * 1000;
@@ -34,23 +34,25 @@ export function createEnsureToday(deps: { vault: VaultPort; tutor: TutorPort; no
     const progress = await vault.readProgress();
     let state = await vault.readReviewState();
     const seededBefore = Object.keys(state.cards).length;
+    const seededLessons = new Set(Object.keys(state.cards).map((cardKey) => lessonRefKey(parseReviewCardKey(cardKey))));
     for (const key of Object.keys(progress.lessons)) {
-      if (Object.keys(state.cards).some((cardKey) => cardKey.startsWith(`${key}#`))) continue;
+      if (seededLessons.has(key)) continue;
       const [courseId = "", lessonId = ""] = key.split("/");
       const lesson = await vault.readLesson({ courseId, lessonId });
       if (lesson.ok) state = seedCards(state, lesson.value, courseId, null, at);
     }
     if (Object.keys(state.cards).length !== seededBefore) await vault.writeReviewState(state);
 
-    const byLesson = new Map<string, string[]>();
+    const byLesson = new Map<string, { courseId: string; lessonId: string; cardIds: string[] }>();
     for (const key of dueCards(state, at, MAX_REVIEW_CARDS)) {
-      const [lessonKey = "", cardId = ""] = key.split("#");
-      byLesson.set(lessonKey, [...(byLesson.get(lessonKey) ?? []), cardId]);
+      const { courseId, lessonId, cardId } = parseReviewCardKey(key);
+      const lessonKey = lessonRefKey({ courseId, lessonId });
+      const group = byLesson.get(lessonKey) ?? { courseId, lessonId, cardIds: [] };
+      byLesson.set(lessonKey, { ...group, cardIds: [...group.cardIds, cardId] });
     }
 
     const reviews: ReviewItem[] = [];
-    for (const [lessonKey, cardIds] of byLesson) {
-      const [courseId = "", lessonId = ""] = lessonKey.split("/");
+    for (const { courseId, lessonId, cardIds } of byLesson.values()) {
       const lesson = await vault.readLesson({ courseId, lessonId });
       if (!lesson.ok) continue;
       const cards = lessonCards(lesson.value).filter((card) => cardIds.includes(card.id));

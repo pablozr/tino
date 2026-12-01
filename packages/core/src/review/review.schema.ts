@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isoDateTimeSchema } from "../shared/id.schema.ts";
+import { cardKindSchema } from "../lesson/lesson.schema.ts";
 
 // "curso/aula#cartao"
 const cardKeySchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*\/\d{2}[a-z]?-[a-z0-9-]+#[a-z0-9]+(-[a-z0-9]+)*$/, "chave deve ser curso/aula#cartao");
@@ -18,7 +19,7 @@ export const fsrsCardStateSchema = z.object({
 });
 
 export const reviewCardSchema = z.object({
-  kind: z.enum(["selecao", "texto"]),
+  kind: cardKindSchema,
   fsrs: fsrsCardStateSchema,
   pendingAssessmentId: z.string().min(1).nullable(),
   log: z.array(

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, summarizeSession } from "@tino/core";
+import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, parseReviewCardKey, summarizeSession } from "@tino/core";
 import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
 
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson; discovery?: DiscoveryEntry };
@@ -170,8 +170,7 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       db.exec("DELETE FROM review_cards");
       const insertReviewCard = db.prepare("INSERT INTO review_cards (key, course_id, lesson_id, card_id, kind, due, pending) VALUES (?, ?, ?, ?, ?, ?, ?)");
       for (const [key, card] of Object.entries(reviewState.cards)) {
-        const [lessonKey = "", cardId = ""] = key.split("#");
-        const [courseId = "", lessonId = ""] = lessonKey.split("/");
+        const { courseId, lessonId, cardId } = parseReviewCardKey(key);
         insertReviewCard.run(key, courseId, lessonId, cardId, card.kind, card.fsrs.due, card.pendingAssessmentId === null ? 0 : 1);
       }
     }

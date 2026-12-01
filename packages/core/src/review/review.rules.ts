@@ -1,13 +1,24 @@
 import { Rating, State, createEmptyCard, fsrs, generatorParameters } from "ts-fsrs";
 import type { Card as FsrsCard } from "ts-fsrs";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
-import type { Lesson } from "../lesson/lesson.types.ts";
+import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { FsrsCardState, ReviewCard, ReviewState } from "./review.types.ts";
 
 // Sem passos de minutos: numa sessão diária, um cartão novo avaliado Good não pode vencer em 10 min.
 const scheduler = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz: false }));
 
 export const REVIEW_TIME_LIMIT_MS = { selecao: 20_000, texto: 90_000 } as const;
+
+/** Chave do cartão em `revisao.json`: `curso/aula#cartao`. */
+export function reviewCardKey(ref: LessonRef, cardId: string): string {
+  return `${lessonRefKey(ref)}#${cardId}`;
+}
+
+export function parseReviewCardKey(key: string): LessonRef & { cardId: string } {
+  const [lessonKey = "", cardId = ""] = key.split("#");
+  const [courseId = "", lessonId = ""] = lessonKey.split("/");
+  return { courseId, lessonId, cardId };
+}
 
 export function emptyReviewState(): ReviewState {
   return { version: 1, cards: {} };
@@ -68,7 +79,7 @@ export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, 
 export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, firstScore: number | null, now: Date): ReviewState {
   const cards = { ...state.cards };
   for (const card of lessonCards(lesson)) {
-    const key = `${lessonRefKey({ courseId, lessonId: lesson.id })}#${card.id}`;
+    const key = reviewCardKey({ courseId, lessonId: lesson.id }, card.id);
     if (cards[key] !== undefined) continue;
     const fresh = newReviewCard(card.kind, now);
     cards[key] = firstScore === null ? fresh : applyRating(fresh, ratingFor({ score: firstScore, kind: card.kind, elapsedMs: null }), now, null);
