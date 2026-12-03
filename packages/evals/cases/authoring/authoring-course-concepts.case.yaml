@@ -1,0 +1,22 @@
+id: authoring-course-concepts
+suite: authoring
+description: Pedido de um curso novo de seis aulas. O plano criado traz de 1 a 5 conceitos por aula e dependências que bifurcam, não uma fila reta.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: onboarded-empty
+turns:
+  - "Crie um curso de seis aulas sobre filas, idempotência e consistência em sistemas distribuídos, 20 minutos por dia. Só o plano, sem escrever as aulas."
+budget: { authorCalls: 1 }
+limits: { maxDurationMs: 300000, maxToolRounds: 10 }
+expect:
+  code:
+    - grader: tool-called
+      name: author_course
+      max: 1
+    - grader: course-created
+      minOutline: 5
+    - grader: outline-concepts-valid
+    - grader: concept-graph-branches
+  judge: []

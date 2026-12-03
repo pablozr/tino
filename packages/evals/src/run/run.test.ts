@@ -53,6 +53,28 @@ describe("runTrial", () => {
     expect(observation.draft).toBeNull();
   });
 
+  it("no modo map monta o mapa do curso e grava o COURSE.md com os conceitos", async () => {
+    const kase = sampleCase({ suite: "authoring", mode: "map", turns: undefined, map: { courseId: "sistemas-distribuidos" }, vault: "tiny" });
+    const outline = [
+      { id: "01-intro", concepts: [{ id: "intro", label: "Intro" }] },
+      { id: "02-consistencia", concepts: [{ id: "consistencia", label: "Consistência", requires: ["intro"] }] },
+      { id: "03-filas", concepts: [{ id: "filas", label: "Filas" }] },
+    ];
+    const queryFn = createFakeQueryFn([[{ result: "success", structured: { outline } }]]);
+    const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });
+    expect(observation.mode).toBe("map");
+    expect(observation.error).toBeNull();
+    expect(observation.changes.modified).toEqual(["cursos/sistemas-distribuidos/COURSE.md"]);
+    expect(observation.filesAfter["cursos/sistemas-distribuidos/COURSE.md"]?.content).toContain("requires");
+  });
+
+  it("no modo map registra o erro quando o curso não existe", async () => {
+    const kase = sampleCase({ suite: "authoring", mode: "map", turns: undefined, map: { courseId: "inexistente" }, vault: "tiny" });
+    const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn: createFakeQueryFn([]), env: {} });
+    expect(observation.error).not.toBeNull();
+    expect(observation.changes.modified).toEqual([]);
+  });
+
   it("registra o erro do orientador na observação", async () => {
     const queryFn = createFakeQueryFn([[{ result: "error_during_execution" }]]);
     const { observation } = await runTrial({ kase: sessionCase(), trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });

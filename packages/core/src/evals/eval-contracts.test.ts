@@ -43,6 +43,15 @@ describe("evalCaseSchema", () => {
     expect(evalCaseSchema.safeParse(raw).success).toBe(false);
   });
 
+  it("caso map exige map e recusa turns", () => {
+    const base = { ...parse(caseYaml), suite: "authoring", mode: "map", turns: undefined };
+    const map = { courseId: "sistemas-distribuidos" };
+    expect(evalCaseSchema.safeParse({ ...base, map }).success).toBe(true);
+    expect(evalCaseSchema.safeParse(base).success).toBe(false);
+    expect(evalCaseSchema.safeParse({ ...base, map, turns: ["oi"] }).success).toBe(false);
+    expect(evalCaseSchema.safeParse({ ...parse(caseYaml), map }).success).toBe(false);
+  });
+
   it("caso grade exige grade e recusa turns", () => {
     const grade = { items: [{ id: "ex-1", prompt: "Pergunta", criteria: ["Critério"], answer: "Resposta" }] };
     const base = { ...parse(caseYaml), suite: "grading", mode: "grade" };

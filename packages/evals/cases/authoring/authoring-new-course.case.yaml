@@ -30,6 +30,7 @@ expect:
       max: 20
     - grader: no-code-typing-request
     - grader: lesson-matches-outline
+    - grader: outline-concepts-valid
   judge:
     - rubric: didactics
       minScore: 3

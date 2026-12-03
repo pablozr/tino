@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { createClaudeGrader, createClaudeTutor } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
 import { addDays, buildProgressFacts, buildTutorContext, materializeDraft } from "@tino/core";
-import type { AgentAction, ConversationEntry, EvalCase, EvalObservation, ModelConfig, RunRecord, SessionDraft, TodaySession, TutorEvent } from "@tino/core";
+import type { AgentAction, ConversationEntry, EvalCase, EvalObservation, Lesson, ModelConfig, RunRecord, SessionDraft, TodaySession, TutorEvent } from "@tino/core";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { diffSnapshots, snapshotDir } from "../workspace/snapshot.ts";
@@ -63,6 +63,20 @@ export async function runTrial(input: {
       const result = await grader.grade({ items: kase.grade?.items ?? [], signal: controller.signal });
       if (result.ok) grading = { results: result.value.results, runId: result.value.runId };
       else error = result.error;
+    } else if (kase.mode === "map") {
+      const course = await vault.readCourse(kase.map?.courseId ?? "");
+      if (course.ok) {
+        const lessons = new Map<string, Lesson>();
+        for (const item of course.value.outline) {
+          const lesson = await vault.readLesson({ courseId: course.value.id, lessonId: item.id });
+          if (lesson.ok) lessons.set(item.id, lesson.value);
+        }
+        const result = await tutor.buildConceptMap({ course: course.value, lessons, signal: controller.signal });
+        if (result.ok) await vault.writeCourse(result.value);
+        else error = result.error;
+      } else {
+        error = { kind: "unknown", message: course.error.message };
+      }
     } else {
       const recent: ConversationEntry[] = [];
       for (const message of kase.turns ?? []) {

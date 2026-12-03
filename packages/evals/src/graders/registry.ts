@@ -1,3 +1,4 @@
+import { conceptGraders } from "./concepts.ts";
 import { discoveryGraders } from "./discovery.ts";
 import { fileGraders } from "./files.ts";
 import { gradingGraders } from "./grading.ts";
@@ -7,7 +8,7 @@ import { replyGraders } from "./reply.ts";
 import { sessionGraders } from "./session.ts";
 import { toolGraders } from "./tools.ts";
 
-const all = [...invariantGraders, ...fileGraders, ...discoveryGraders, ...gradingGraders, ...lessonGraders, ...sessionGraders, ...replyGraders, ...toolGraders];
+const all = [...conceptGraders, ...invariantGraders, ...fileGraders, ...discoveryGraders, ...gradingGraders, ...lessonGraders, ...sessionGraders, ...replyGraders, ...toolGraders];
 
 export const graders = Object.fromEntries(all.map((grader) => [grader.name, grader]));
 

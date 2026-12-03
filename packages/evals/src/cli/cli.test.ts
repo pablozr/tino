@@ -87,6 +87,11 @@ describe("planBudget", () => {
     const grade = { mode: "grade", expect: { code: [], judge: [{ rubric: "grading-fair", minScore: 3 }] } } as unknown as EvalCase;
     expect(planBudget([grade], 3)).toEqual({ minimum: 6, subject: 3, judge: 3, nominal: 6, maximum: 9 });
   });
+
+  it("conta a montagem do mapa como uma chamada, com um reparo no máximo", () => {
+    const map = { mode: "map", expect: { code: [], judge: [] } } as unknown as EvalCase;
+    expect(planBudget([map], 3)).toEqual({ minimum: 3, subject: 3, judge: 0, nominal: 3, maximum: 6 });
+  });
 });
 
 describe("main", () => {

@@ -1,0 +1,17 @@
+id: authoring-map-fresh
+suite: authoring
+description: Curso de 8 aulas planejado sem conceitos, com duas aulas já escritas. Montar o mapa dá conceitos a todos os itens, mantém os conceitos das aulas e bifurca.
+smoke: false
+critical: false
+mode: map
+today: 2026-12-10
+vault: stalled-learner
+map: { courseId: sistemas-distribuidos }
+limits: { maxDurationMs: 300000, maxToolRounds: 10 }
+expect:
+  code:
+    - grader: outline-concepts-valid
+      maxPerItem: 8
+    - grader: map-keeps-lesson-concepts
+    - grader: concept-graph-branches
+  judge: []

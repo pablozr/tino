@@ -14,13 +14,14 @@ export const evalCaseSchema = z
     description: z.string().min(1),
     smoke: z.boolean().default(false),
     critical: z.boolean().default(false),
-    mode: z.enum(["chat", "session", "grade"]),
+    mode: z.enum(["chat", "session", "grade", "map"]),
     today: isoDateSchema,
     vault: kebabSchema,
     files: z.record(z.string(), z.string()).default({}),
     env: z.record(z.string(), z.string()).default({}),
     turns: z.array(z.string().min(1)).min(1).max(4).optional(),
     grade: z.object({ items: z.array(gradeItemSchema).min(1).max(20) }).optional(),
+    map: z.object({ courseId: kebabSchema }).optional(),
     limits: z.object({ maxDurationMs: z.number().int().min(1), maxToolRounds: z.number().int().min(1) }).optional(),
     replay: z.boolean().default(false),
     expectError: tutorErrorKindSchema.optional(),
@@ -42,5 +43,11 @@ export const evalCaseSchema = z
     }
     if (kase.mode !== "grade" && kase.grade) {
       ctx.addIssue({ code: "custom", path: ["grade"], message: 'só casos do modo "grade" têm grade' });
+    }
+    if (kase.mode === "map" && !kase.map) {
+      ctx.addIssue({ code: "custom", path: ["map"], message: 'casos do modo "map" exigem map' });
+    }
+    if (kase.mode !== "map" && kase.map) {
+      ctx.addIssue({ code: "custom", path: ["map"], message: 'só casos do modo "map" têm map' });
     }
   });

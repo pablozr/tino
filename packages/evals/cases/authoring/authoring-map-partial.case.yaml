@@ -1,0 +1,58 @@
+id: authoring-map-partial
+suite: authoring
+description: Os itens 01 e 02 já têm conceitos no plano. Montar o mapa completa os demais sem mexer em ids, títulos nem nos conceitos que já existiam.
+smoke: false
+critical: false
+mode: map
+today: 2026-12-10
+vault: stalled-learner
+map: { courseId: sistemas-distribuidos }
+files:
+  cursos/sistemas-distribuidos/COURSE.md: |
+    ---
+    title: Sistemas distribuídos
+    goal: Projetar serviços que toleram falhas, reentrega e réplicas atrasadas.
+    createdAt: 2026-11-19
+    outline:
+      - id: 01-intro
+        title: Introdução
+        concepts:
+          - id: sistemas-distribuidos
+            label: Sistemas distribuídos
+          - id: falhas-parciais
+            label: Falhas parciais
+            requires:
+              - sistemas-distribuidos
+      - id: 02-consistencia
+        title: Consistência
+        concepts:
+          - id: consistencia
+            label: Consistência
+            requires:
+              - falhas-parciais
+          - id: replicas
+            label: Réplicas
+            requires:
+              - consistencia
+      - id: 03-filas
+        title: Filas e idempotência
+      - id: 04-replicacao
+        title: Replicação
+      - id: 05-consenso
+        title: Consenso
+      - id: 06-particionamento
+        title: Particionamento
+      - id: 07-transacoes
+        title: Transações distribuídas
+      - id: 08-observabilidade
+        title: Observabilidade
+    ---
+limits: { maxDurationMs: 300000, maxToolRounds: 10 }
+expect:
+  code:
+    - grader: outline-concepts-valid
+      maxPerItem: 8
+    - grader: map-keeps-lesson-concepts
+    - grader: map-keeps-outline
+    - grader: concept-graph-branches
+  judge: []

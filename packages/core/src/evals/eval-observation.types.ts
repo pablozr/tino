@@ -9,7 +9,7 @@ import type { ProgressFacts, TutorEvent, TutorStatus } from "../tutor/tutor.type
 export type EvalObservation = {
   caseId: string;
   trialIndex: number;
-  mode: "chat" | "session" | "grade";
+  mode: "chat" | "session" | "grade" | "map";
   startedAt: string;
   durationMs: number;
   replyText: string;
