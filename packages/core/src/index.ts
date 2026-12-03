@@ -72,3 +72,5 @@ export * from "./evals/judge.types.ts";
 export * from "./evals/eval-observation.types.ts";
 export * from "./evals/eval-report.schema.ts";
 export * from "./evals/eval-report.types.ts";
+export * from "./evals/subagent-recording.schema.ts";
+export * from "./evals/subagent-recording.types.ts";

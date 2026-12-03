@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
+import { subagentRecordingSchema } from "@tino/core";
+import type { SubagentRecording } from "@tino/core";
 import { loadCases } from "../cases/load-cases.ts";
 import { runCase } from "../run/run-case.ts";
 import { sampleLesson } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
-import { SUBAGENT_PROMPTS, subagentRecordingSchema, withSubagentRecording } from "./subagent-recording.ts";
-import type { SubagentRecording } from "./subagent-recording.ts";
+import { SUBAGENT_PROMPTS, withSubagentRecording } from "./subagent-recording.ts";
 
 const evalsDir = join(import.meta.dirname, "..", "..");
 const systemPrompts = { "author-course": "SISTEMA CURSO", "author-lesson": "SISTEMA AULA", "discover-topics": "SISTEMA PESQUISA" };

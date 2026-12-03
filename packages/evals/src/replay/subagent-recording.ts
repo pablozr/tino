@@ -1,30 +1,14 @@
 import { homedir } from "node:os";
 import type { QueryFn } from "@tino/agent";
-import { modelNameSchema } from "@tino/core";
-import type { ModelConfig } from "@tino/core";
-import { z } from "zod";
+import { subagentPromptSchema } from "@tino/core";
+import type { ModelConfig, SubagentPrompt, SubagentRecording } from "@tino/core";
 import { sanitizeMessage } from "./sanitize-transcript.ts";
 
-export const SUBAGENT_PROMPTS = ["author-course", "author-lesson", "discover-topics"] as const;
+export const SUBAGENT_PROMPTS = subagentPromptSchema.options;
 /** Rubricas que avaliam o conteúdo escrito pelos subagentes; ficam de fora quando a saída é reproduzida. */
 export const SUBAGENT_RUBRICS = ["didactics", "level-fit", "discovery-fit"];
 
-type SubagentPrompt = (typeof SUBAGENT_PROMPTS)[number];
 type Message = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
-
-export const subagentRecordingSchema = z.object({
-  caseId: z.string().min(1),
-  recordedAt: z.string().min(1),
-  calls: z.array(
-    z.object({
-      prompt: z.enum(SUBAGENT_PROMPTS),
-      fingerprint: z.string().min(1),
-      model: modelNameSchema,
-      messages: z.array(z.record(z.string(), z.unknown())).min(1),
-    }),
-  ),
-});
-export type SubagentRecording = z.infer<typeof subagentRecordingSchema>;
 
 /**
  * Envolve o `queryFn` de uma tentativa. Chamadas do autor e da pesquisa (identificadas pelo prompt de sistema) são
