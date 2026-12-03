@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
-import { BEHAVIOR_INPUTS, listInputFiles } from "./behavior-inputs.ts";
+import { AUTHOR_INPUTS, BEHAVIOR_INPUTS, RESEARCH_INPUTS, listInputFiles } from "./behavior-inputs.ts";
 import { main } from "./check-fingerprint.ts";
 import { computeCaseHashes, computeFingerprint } from "./compute.ts";
 
@@ -61,6 +61,26 @@ describe("entradas de comportamento", () => {
   it("não inclui testes", async () => {
     const files = (await Promise.all(BEHAVIOR_INPUTS.map((entry) => listInputFiles(repoRoot, entry)))).flat();
     expect(files.filter((file) => /\.test(?:-data)?\./.test(file))).toEqual([]);
+  });
+});
+
+describe("entradas por papel", () => {
+  it("cada entrada casa um arquivo e tudo que casam já está em BEHAVIOR_INPUTS", async () => {
+    const all = new Set((await Promise.all(BEHAVIOR_INPUTS.map((entry) => listInputFiles(repoRoot, entry)))).flat());
+    for (const entry of [...AUTHOR_INPUTS, ...RESEARCH_INPUTS]) {
+      const files = await listInputFiles(repoRoot, entry);
+      expect(files, `${entry.dir} ${entry.pattern}`).not.toHaveLength(0);
+      for (const file of files) expect(all.has(file), file).toBe(true);
+    }
+  });
+
+  it("mudar o prompt do autor muda só o fingerprint do autor", async () => {
+    const files = await copyInputs();
+    expect(files).toContain("packages/agent/src/prompts/author-lesson.system.md");
+    const before = { author: await computeFingerprint(tmp, AUTHOR_INPUTS), research: await computeFingerprint(tmp, RESEARCH_INPUTS) };
+    await writeFile(join(tmp, "packages/agent/src/prompts/author-lesson.system.md"), "outro prompt\n");
+    expect((await computeFingerprint(tmp, AUTHOR_INPUTS)).combined).not.toBe(before.author.combined);
+    expect((await computeFingerprint(tmp, RESEARCH_INPUTS)).combined).toBe(before.research.combined);
   });
 });
 

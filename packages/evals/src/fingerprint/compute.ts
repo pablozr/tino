@@ -19,9 +19,9 @@ export async function readSdkVersion(repoRoot: string): Promise<string> {
 }
 
 /** Hash por entrada de comportamento (12 hex) e `combined` (16 hex) dos pares `caminho:hash` ordenados. */
-export async function computeFingerprint(repoRoot: string) {
+export async function computeFingerprint(repoRoot: string, inputs: Parameters<typeof listInputFiles>[1][] = BEHAVIOR_INPUTS) {
   const files: Record<string, string> = {};
-  for (const entry of BEHAVIOR_INPUTS) {
+  for (const entry of inputs) {
     for (const path of await listInputFiles(repoRoot, entry)) files[path] = sha256(await readFile(join(repoRoot, path), "utf8"), 12);
   }
   const sdk = await readSdkVersion(repoRoot);

@@ -34,6 +34,30 @@ export const BEHAVIOR_INPUTS = [
   { dir: "packages/evals/judge/rubrics", pattern: /^[^/]+\.md$/ },
 ];
 
+const SUBAGENT_CONFIG = { dir: "packages/agent/src/config", pattern: /^(?:agent-options|limits|models\.config)\.ts$/ };
+const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ };
+
+/** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída do autor (curso e aula). */
+export const AUTHOR_INPUTS = [
+  { dir: "packages/agent/src/prompts", pattern: /^(?:author-(?:lesson|course)\.(?:system|user)|structured-repair\.user)\.md$/ },
+  { dir: "packages/agent/src/authoring", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  SUBAGENT_STRUCTURED,
+  SUBAGENT_CONFIG,
+  { dir: "packages/agent/src/tools", pattern: /^author-(?:lesson|course)\.tool\.ts$/ },
+  core("lesson", "lesson.schema.ts"),
+  core("course", "course.schema.ts"),
+];
+
+/** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída da pesquisa de tópicos. */
+export const RESEARCH_INPUTS = [
+  { dir: "packages/agent/src/prompts", pattern: /^(?:discover-topics\.(?:system|user)|structured-repair\.user)\.md$/ },
+  { dir: "packages/agent/src/discovery", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  SUBAGENT_STRUCTURED,
+  SUBAGENT_CONFIG,
+  { dir: "packages/agent/src/tools", pattern: /^discover-topics\.tool\.ts$/ },
+  core("discovery", "discovery.schema.ts"),
+];
+
 /** Caminhos (relativos à raiz do repositório, com `/`) que uma entrada casa hoje, em ordem. */
 export async function listInputFiles(repoRoot: string, entry: (typeof BEHAVIOR_INPUTS)[number]): Promise<string[]> {
   const names = await readdir(join(repoRoot, entry.dir), { withFileTypes: true });
