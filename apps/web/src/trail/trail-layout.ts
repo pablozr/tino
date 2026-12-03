@@ -5,11 +5,35 @@ const RADIUS = 28;
 const BAND_HEIGHT = 56;
 const FIRST_ROW = 70;
 const ROW_GAP = 110;
-const BALLOON_GAP = 40;
+const BALLOON_GAP = 48;
 const UNIT_TAIL = 80;
 const ZIGZAG = [180, 236, 180, 124];
 const PAIR = [115, 245];
 const TRIPLE = [80, 180, 280];
+const CHAR_WIDTH = 6.4;
+const BAND_TITLE_CHARS = 33;
+
+/** Quebra o texto em até `maxLines` linhas de `maxChars` letras, com reticências no que sobrar. */
+export function fitLines(text: string, maxChars: number, maxLines: number): string[] {
+  const lines: string[] = [];
+  let rest = text.trim();
+  while (rest.length > 0 && lines.length < maxLines) {
+    if (rest.length <= maxChars) {
+      lines.push(rest);
+      rest = "";
+      break;
+    }
+    const cut = rest.lastIndexOf(" ", maxChars);
+    const end = cut > 0 ? cut : maxChars;
+    lines.push(rest.slice(0, end));
+    rest = rest.slice(end).trim();
+  }
+  if (rest.length > 0) {
+    const last = lines.pop() ?? "";
+    lines.push(`${last.slice(0, maxChars - 1).trimEnd()}…`);
+  }
+  return lines;
+}
 
 function localDepths(unit: TrailUnit): Map<string, number> {
   const ids = new Set(unit.nodes.map((node) => node.id));
@@ -37,14 +61,14 @@ export function layoutTrail(trail: Trail) {
     lessonId: string;
     index: number;
     title: string;
+    shortTitle: string;
     y: number;
     tone: "firm" | "next" | "neutral";
     firmCount: number;
     total: number;
   }[] = [];
-  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean }[] = [];
+  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean; label: string; lines: string[] }[] = [];
   let cursor = 14;
-  let singles = 0;
 
   trail.units.forEach((unit, index) => {
     const bandY = cursor;
@@ -54,6 +78,7 @@ export function layoutTrail(trail: Trail) {
       lessonId: unit.lessonId,
       index,
       title: unit.title,
+      shortTitle: fitLines(unit.title, BAND_TITLE_CHARS, 1)[0] ?? "",
       y: bandY,
       tone: firmCount === unit.nodes.length ? "firm" : hasNext ? "next" : "neutral",
       firmCount,
@@ -61,14 +86,18 @@ export function layoutTrail(trail: Trail) {
     });
     let y = bandY + BAND_HEIGHT + FIRST_ROW;
     let first = true;
+    let singles = 0;
     for (const row of rowsOf(unit)) {
       const carriesNext = row.some((node) => hasNext && node.id === trail.next?.nodeId);
       if (!first) y += ROW_GAP;
       if (carriesNext) y += BALLOON_GAP;
       first = false;
+      const slot = row.length === 1 ? 220 : row.length === 2 ? 130 : 100;
       const xs = row.length === 1 ? [ZIGZAG[singles++ % ZIGZAG.length] ?? 180] : row.length === 2 ? PAIR : TRIPLE;
       row.forEach((node, i) => {
-        nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId });
+        const label = node.state === "fragil" ? `${node.label} · revisar` : node.label;
+        const lines = fitLines(label, Math.floor((slot - 8) / CHAR_WIDTH), 2);
+        nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId, label, lines });
       });
     }
     cursor = y + UNIT_TAIL;

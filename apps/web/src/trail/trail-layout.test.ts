@@ -1,6 +1,6 @@
 import type { Trail, TrailNode } from "@tino/core";
 import { describe, expect, it } from "vitest";
-import { layoutTrail } from "./trail-layout.ts";
+import { fitLines, layoutTrail } from "./trail-layout.ts";
 
 const node = (id: string, state: TrailNode["state"], requires: string[] = []): TrailNode => ({
   id,
@@ -102,7 +102,29 @@ describe("layoutTrail", () => {
     const units = [unit("01", [node("a", "liberado")])];
     const without = layoutTrail(trail(units));
     const withNext = layoutTrail(trail(units, { lessonId: "01", nodeId: "a" }));
-    expect(withNext.height - without.height).toBe(40);
+    expect(withNext.height - without.height).toBe(48);
     expect(at(withNext, "a").isNext).toBe(true);
+  });
+
+  it("recomeca o zigue-zague no centro a cada unidade", () => {
+    const layout = layoutTrail(trail([unit("01", [node("a", "firme")]), unit("02", [node("b", "liberado", ["a"])])]));
+    expect([at(layout, "a").x, at(layout, "b").x]).toEqual([180, 180]);
+  });
+
+  it("encurta o titulo da faixa e quebra o rotulo longo", () => {
+    const long = { ...node("a", "liberado"), label: "regressão linear múltipla com interações" };
+    const layout = layoutTrail(
+      trail([{ ...unit("01", [long, node("b", "liberado")]), title: "Uma unidade com um título comprido demais para a faixa" }]),
+    );
+    expect(layout.bands[0]?.shortTitle.endsWith("…")).toBe(true);
+    expect(at(layout, "a").lines).toEqual(["regressão linear", "múltipla com…"]);
+  });
+});
+
+describe("fitLines", () => {
+  it("quebra nas palavras e corta o resto com reticencias", () => {
+    expect(fitLines("curto", 10, 2)).toEqual(["curto"]);
+    expect(fitLines("um dois tres quatro", 8, 2)).toEqual(["um dois", "tres…"]);
+    expect(fitLines("palavragrandedemais", 8, 1)).toEqual(["palavra…"]);
   });
 });

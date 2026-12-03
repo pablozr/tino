@@ -1,5 +1,5 @@
 import type { Trail, TrailNode, TrailNodeState, TrailUnit } from "@tino/core";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { layoutTrail } from "./trail-layout.ts";
 import styles from "./TrailMap.module.css";
 
@@ -61,7 +61,7 @@ function Disc({ state, next }: { state: TrailNodeState; next: boolean }) {
       )}
       {colors ? <Highlight /> : null}
       {state === "andamento" && !next ? (
-        <path d="M0-33A33 33 0 0 1 0 33" style={{ ...stroked, stroke: "var(--accent)", strokeWidth: 3 }} />
+        <circle r={34} style={{ ...none, stroke: "var(--accent)", strokeOpacity: 0.6, strokeWidth: 2.5 }} />
       ) : null}
       <Glyph state={state} next={next} />
     </>
@@ -97,6 +97,10 @@ export function TrailMap({
   onLocked: (node: TrailNode) => void;
 }) {
   const layout = layoutTrail(trail);
+  const nextRef = useRef<SVGGElement>(null);
+  useEffect(() => {
+    nextRef.current?.scrollIntoView({ block: "center" });
+  }, [trail.courseId]);
   return (
     <div className={styles.column}>
       <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className={styles.svg} role="group" aria-label={`Trilha de ${trail.title}`}>
@@ -110,12 +114,13 @@ export function TrailMap({
           const muted = band.tone === "neutral";
           return (
             <g key={band.lessonId}>
+              <title>{band.title}</title>
               <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
               <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
                 UNIDADE {band.index + 1}
               </text>
               <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
-                {band.title}
+                {band.shortTitle}
               </text>
               <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
                 {band.firmCount} de {band.total}
@@ -123,16 +128,20 @@ export function TrailMap({
             </g>
           );
         })}
-        {layout.nodes.map(({ node, unit, x, y, isNext }) => {
-          const label = node.state === "fragil" ? `${node.label} · revisar` : node.label;
+        {layout.nodes.map(({ node, unit, x, y, isNext, label, lines }) => {
           const body: ReactNode = (
-            <>
+            <g ref={isNext ? nextRef : undefined}>
+              <title>{label}</title>
               <Disc state={node.state} next={isNext} />
               {isNext ? <Balloon /> : null}
               <text y={isNext ? 55 : 50} className={styles.label} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
-                {label}
+                {lines.map((line, i) => (
+                  <tspan key={i} x={0} dy={i === 0 ? 0 : 14}>
+                    {line}
+                  </tspan>
+                ))}
               </text>
-            </>
+            </g>
           );
           if (node.state === "trancado") {
             return (
