@@ -22,6 +22,7 @@ export function buildReport(input: {
   config: { suite: string; trials: number; concurrency: number; adaptive: boolean; models: ModelConfig };
   versions: EvalReport["versions"];
   cases: CaseResult[];
+  replayedSubagents: EvalReport["replayedSubagents"];
   baseline: { path: string; value: EvalBaseline } | null;
   tolerance: number;
 }): EvalReport {
@@ -74,6 +75,7 @@ export function buildReport(input: {
     },
     suites,
     cases: input.cases.map(({ id, suite, critical, passRate, trials: caseTrials }) => ({ id, suite, critical, passRate, trials: caseTrials })),
+    replayedSubagents: input.replayedSubagents,
     baseline: input.baseline ? { path: input.baseline.path, regressions: comparison.regressions.map(({ caseId, from, to }) => ({ caseId, from, to })), improvements: comparison.improvements } : null,
     exitCode: regressed ? 1 : infra ? 2 : 0,
   };

@@ -37,6 +37,18 @@ By default each case runs one trial. It runs up to `--trials` only when the firs
 
 With one trial a passing case reports a 100% pass rate, which says less than 3 of 3: use `--fixed-trials` when you need the variance (for example before a new baseline you want to trust). The report records `adaptive` in its config and the summary lists the escalated cases.
 
+## Reusing author and research outputs
+
+A live run saves what the course author, lesson author and topic research subagents produced, per case, in `recordings/subagents/<case-id>.json`. The folder is local and ignored by git. Only a passing trial with at least one live subagent call is saved.
+
+A recording is valid while the fingerprint of that role (author or research inputs, see `behavior-inputs.ts`) and the model are the same. Editing the tutor prompt does not invalidate it; editing an author or research prompt does. The first run after a change pays for the subagents once, the following ones replay them for free. The dry run lists each case as `gravação válida`, `gravação vencida` or `sem gravação`.
+
+- Critical cases always run their subagents live.
+- While a case replays, the judge skips `didactics`, `level-fit` and `discovery-fit`, since they grade content that was not regenerated. The summary lists the replayed calls.
+- `--live-subagents` ignores the recordings for that run, and so does `--record`.
+- The recorded content does not follow the current brief: if the orientador asks for something else, delete the file or use `--live-subagents`.
+- A recording that fails schema validation stops the run with exit 2; delete it or use `--live-subagents`.
+
 ## Reading the report
 
 Each run writes `reports/<runId>/report.json` and `summary.md` (git-ignored) and prints a summary: per case, the pass rate over trials, failed graders with their detail, tokens and estimated cost. A critical case or an invariant failing in any trial is a regression with no tolerance. Other cases are compared with the baseline using `--tolerance`.

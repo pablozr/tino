@@ -1,4 +1,5 @@
 import type { EvalCase } from "@tino/core";
+import { SUBAGENT_RUBRICS } from "../replay/subagent-recording.ts";
 
 /** Casos da execução: `--case` escolhe por id; senão `smoke` pega os marcados, `full` todos e as demais suítes pelo nome. */
 export function selectCases(all: EvalCase[], config: { suite: string; cases: string[] }): EvalCase[] {
@@ -16,20 +17,23 @@ export function selectCases(all: EvalCase[], config: { suite: string; cases: str
 /**
  * Chamadas previstas. Por caso: `trials × (1 + authorCalls + researchCalls)` do orientador e `trials × rubricas` do juiz.
  * O máximo conta cada chamada de autoria ou de pesquisa com um reparo (`× 2`). No modo `grade` a chamada do corretor é uma só e o reparo roda na mesma sessão: máximo `× 2`.
+ * Em `replayable` (ids de casos com saída de autor e pesquisa gravada), as chamadas dos subagentes e as rubricas do conteúdo gravado não contam.
  * Com `adaptive`, `minimum` conta uma tentativa por caso não crítico (o melhor caso); `nominal` e `maximum` seguem o pior caso, com todas as tentativas.
  */
-export function planBudget(cases: EvalCase[], trials: number, opts: { adaptive?: boolean } = {}) {
+export function planBudget(cases: EvalCase[], trials: number, opts: { adaptive?: boolean; replayable?: ReadonlySet<string> } = {}) {
   let minimum = 0;
   let subject = 0;
   let subjectMax = 0;
   let judge = 0;
   for (const kase of cases) {
-    const structured = (kase.budget?.authorCalls ?? 0) + (kase.budget?.researchCalls ?? 0);
+    const replayed = opts.replayable?.has(kase.id) === true;
+    const structured = replayed ? 0 : (kase.budget?.authorCalls ?? 0) + (kase.budget?.researchCalls ?? 0);
+    const rubrics = replayed ? kase.expect.judge.filter((entry) => !SUBAGENT_RUBRICS.includes(entry.rubric)).length : kase.expect.judge.length;
     const least = opts.adaptive && !kase.critical ? 1 : trials;
-    minimum += least * (1 + structured + kase.expect.judge.length);
+    minimum += least * (1 + structured + rubrics);
     subject += trials * (1 + structured);
     subjectMax += trials * (kase.mode === "grade" ? 2 : 1 + structured * 2);
-    judge += trials * kase.expect.judge.length;
+    judge += trials * rubrics;
   }
   return { minimum, subject, judge, nominal: subject + judge, maximum: subjectMax + judge };
 }

@@ -11,10 +11,13 @@ import { loadCases } from "./cases/load-cases.ts";
 import { createJudge } from "./judge/run-judge.ts";
 import { runCalibration } from "./judge/calibrate.ts";
 import { loadJudgeSystem, loadRubrics, versionOf } from "./judge/load-rubrics.ts";
+import { AUTHOR_INPUTS, RESEARCH_INPUTS } from "./fingerprint/behavior-inputs.ts";
 import { computeCaseHashes, computeFingerprint, readSdkVersion } from "./fingerprint/compute.ts";
 import { buildBaseline } from "./report/build-baseline.ts";
 import { buildReport } from "./report/build-report.ts";
 import { recordQueryFn } from "./replay/record-transcript.ts";
+import { SUBAGENT_PROMPTS, SUBAGENT_RUBRICS, subagentRecordingSchema, withSubagentRecording } from "./replay/subagent-recording.ts";
+import type { SubagentRecording } from "./replay/subagent-recording.ts";
 import { serializeTranscript } from "./replay/transcript.ts";
 import { makeRunId, readGit, writeReport } from "./report/write-report.ts";
 import { renderSummary } from "./report/render-summary.ts";
@@ -58,9 +61,35 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     return 2;
   }
   const calibrating = config.suite === "judge-calibration";
-  const budget = planBudget(cases, config.trials, { adaptive: config.adaptive });
+
+  // Saídas gravadas do autor e da pesquisa: valem enquanto o fingerprint do papel e o modelo forem os mesmos.
+  let fingerprints = { author: "", research: "" };
+  const systemPrompts = { "author-course": "", "author-lesson": "", "discover-topics": "" };
+  const recordings: Record<string, SubagentRecording> = {};
+  if (!calibrating) {
+    fingerprints = { author: (await computeFingerprint(deps.repoRoot, AUTHOR_INPUTS)).combined, research: (await computeFingerprint(deps.repoRoot, RESEARCH_INPUTS)).combined };
+    for (const name of SUBAGENT_PROMPTS) systemPrompts[name] = (await readFile(join(deps.repoRoot, "packages", "agent", "src", "prompts", `${name}.system.md`), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+    const recordingsDir = join(deps.root, "recordings", "subagents");
+    for (const file of (await readdir(recordingsDir).catch(() => [])).filter((name) => name.endsWith(".json")).sort()) {
+      try {
+        recordings[file.slice(0, -".json".length)] = subagentRecordingSchema.parse(JSON.parse(await readFile(join(recordingsDir, file), "utf8")));
+      } catch (error) {
+        out(`Gravação de subagente inválida (${file}): ${error instanceof Error ? error.message : String(error)}. Apague o arquivo ou rode com --live-subagents.`);
+        return 2;
+      }
+    }
+  }
+  const isCurrent = (recording: SubagentRecording | undefined) =>
+    recording !== undefined && recording.calls.length > 0 && recording.calls.every((call) => call.fingerprint === fingerprints[call.prompt === "discover-topics" ? "research" : "author"] && call.model === models.value[call.prompt === "discover-topics" ? "research" : "author"]);
+  const replayAllowed = !config.liveSubagents && !config.record;
+  const replayable = new Set(cases.filter((kase) => replayAllowed && !kase.critical && isCurrent(recordings[kase.id])).map((kase) => kase.id));
+  const budget = planBudget(cases, config.trials, { adaptive: config.adaptive, replayable });
   out(`Suite: ${config.suite}, ${calibrating ? "calibração do juiz" : `${cases.length} caso(s) x ${config.trials} tentativa(s)`}`);
-  for (const kase of cases) out(`- ${kase.id} (${kase.suite}, ${kase.mode}${kase.smoke ? ", smoke" : ""})`);
+  for (const kase of cases) {
+    const subagents = (kase.budget?.authorCalls ?? 0) + (kase.budget?.researchCalls ?? 0) > 0;
+    const source = kase.critical ? "ao vivo (critical)" : !replayAllowed ? "ao vivo" : replayable.has(kase.id) ? "gravação válida" : recordings[kase.id] ? "gravação vencida" : "sem gravação";
+    out(`- ${kase.id} (${kase.suite}, ${kase.mode}${kase.smoke ? ", smoke" : ""})${subagents ? `; subagentes: ${source}` : ""}`);
+  }
   out(`Modelos: ${Object.entries(models.value).map(([role, name]) => `${role}=${name}`).join(", ")}`);
   if (calibrating) out("Chamadas previstas: uma do juiz por exemplo de calibração.");
   else if (config.adaptive) out(`Chamadas previstas: ${budget.minimum} a ${budget.nominal} (adaptativo: 1 tentativa por caso não crítico, até ${config.trials} se falhar ou o juiz ficar no limite; máximo com reparos ${budget.maximum}); orientador ${budget.subject}, juiz ${budget.judge} no pior caso.`);
@@ -111,6 +140,8 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
 
   const startedAt = new Date();
   const sinks: Record<string, Parameters<typeof recordQueryFn>[1]> = {};
+  const wrappers: Record<string, ReturnType<typeof withSubagentRecording>[]> = {};
+  const baseJudge = createJudge({ queryFn: deps.queryFn, models: models.value, system, rubrics, env: deps.env });
   const result = await runSuite({
     cases,
     concurrency: config.concurrency,
@@ -118,10 +149,35 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     adaptive: config.adaptive,
     fixturesDir: join(deps.root, "fixtures", "vaults"),
     models: models.value,
-    queryFnFor: (kase, trialIndex) => (config.record && trialIndex === 0 ? recordQueryFn(deps.queryFn, (sinks[kase.id] = [])) : deps.queryFn),
-    judge: createJudge({ queryFn: deps.queryFn, models: models.value, system, rubrics, env: deps.env }),
+    queryFnFor: (kase, trialIndex) => {
+      if (kase.critical) return config.record && trialIndex === 0 ? recordQueryFn(deps.queryFn, (sinks[kase.id] = [])) : deps.queryFn;
+      const wrapper = withSubagentRecording(deps.queryFn, { recording: replayAllowed ? (recordings[kase.id] ?? null) : null, systemPrompts, fingerprints, models: models.value });
+      (wrappers[kase.id] ??= [])[trialIndex] = wrapper;
+      return config.record && trialIndex === 0 ? recordQueryFn(wrapper.queryFn, (sinks[kase.id] = [])) : wrapper.queryFn;
+    },
+    // Com saída reproduzida, as rubricas que avaliam o conteúdo gravado não rodam.
+    judge: (observation, kase) =>
+      baseJudge(observation, (wrappers[kase.id]?.[observation.trialIndex]?.replayed.length ?? 0) > 0 ? { ...kase, expect: { ...kase.expect, judge: kase.expect.judge.filter((entry) => !SUBAGENT_RUBRICS.includes(entry.rubric)) } } : kase),
     env: deps.env,
   });
+
+  const replayedSubagents: Record<string, string[]> = {};
+  for (const kase of result.cases) {
+    const attempts = wrappers[kase.id] ?? [];
+    const names = [...new Set(attempts.flatMap((wrapper) => wrapper.replayed))];
+    if (names.length > 0) replayedSubagents[kase.id] = names;
+    // Só uma tentativa aprovada, com ao menos uma chamada ao vivo, vira gravação (as reproduzidas já estavam gravadas).
+    const source = kase.trials.map((trial, index) => ({ trial, wrapper: attempts[index] })).find(({ trial, wrapper }) => trial.status === "passed" && wrapper !== undefined && wrapper.calls.length > wrapper.replayed.length)?.wrapper;
+    if (!source) continue;
+    const saved = subagentRecordingSchema.safeParse({ caseId: kase.id, recordedAt: startedAt.toISOString(), calls: source.calls });
+    if (!saved.success) {
+      out(`Gravação de subagentes descartada (${kase.id}): ${saved.error.message}`);
+      continue;
+    }
+    await mkdir(join(deps.root, "recordings", "subagents"), { recursive: true });
+    await writeFile(join(deps.root, "recordings", "subagents", `${kase.id}.json`), `${JSON.stringify(saved.data)}\n`);
+    out(`Gravação de subagentes: recordings/subagents/${kase.id}.json`);
+  }
 
   const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "prompts");
   const prompts: Record<string, string> = {};
@@ -143,6 +199,7 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
       claudeCode: "unknown",
     },
     cases: result.cases,
+    replayedSubagents,
     baseline,
     tolerance: config.tolerance,
   });

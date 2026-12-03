@@ -18,4 +18,6 @@ dados/
 .cache/
 # execuções de avaliação do agente
 packages/evals/reports/
+# saídas gravadas do autor e da pesquisa (locais)
+packages/evals/recordings/
 .logs/

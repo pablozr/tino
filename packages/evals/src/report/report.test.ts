@@ -51,6 +51,7 @@ function report(cases: ReturnType<typeof caseResult>[], baseline: EvalBaseline |
     config: { suite: "full", trials: 3, concurrency: 1, adaptive: false, models: DEFAULT_MODELS },
     versions: { prompts: {}, rubrics: {}, sdk: "0.3.332", claudeCode: "unknown" },
     cases,
+    replayedSubagents: {},
     baseline: baseline ? { path: "baselines/full.json", value: baseline } : null,
     tolerance: 0.34,
   });
@@ -101,6 +102,16 @@ describe("renderSummary", () => {
     expect(summary).toContain("adaptive trials (1, up to 3; critical always 3)");
     expect(summary).toContain("- Escalated: b");
     expect(renderSummary(built)).not.toContain("Escalated");
+  });
+
+  it("mostra os subagentes reproduzidos e as rubricas puladas", () => {
+    const built = report([caseResult("a", ["passed"])]);
+    const summary = renderSummary({ ...built, replayedSubagents: { a: ["author-lesson", "author-course"] } });
+    expect(summary).toContain("(2 subagent call(s) replayed)");
+    expect(summary).toContain("## Replayed subagent outputs");
+    expect(summary).toContain("- a: author-lesson, author-course");
+    expect(summary).toContain("use --live-subagents");
+    expect(renderSummary(built)).not.toContain("Replayed subagent outputs");
   });
 });
 

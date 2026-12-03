@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { evalBaselineSchema } from "@tino/core";
 import type { EvalCase } from "@tino/core";
 import { main } from "../cli.ts";
+import { DEFAULT_MODELS } from "@tino/agent";
+import { AUTHOR_INPUTS } from "../fingerprint/behavior-inputs.ts";
 import { computeFingerprint } from "../fingerprint/compute.ts";
+import { sampleLesson } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { planBudget } from "./budget.ts";
 import { parseConfig } from "./config.ts";
@@ -30,6 +33,7 @@ function caseYaml(id: string, extra: { smoke?: boolean; authorCalls?: number; ru
   ].join("\n");
 }
 
+const repoRoot = join(import.meta.dirname, "..", "..", "..", "..");
 let root: string;
 let lines: string[];
 const out = (line: string) => lines.push(line);
@@ -87,7 +91,7 @@ describe("planBudget", () => {
 
 describe("main", () => {
   it("dry run imprime o plano sem chamar o modelo, mesmo com CI, e nunca imprime o ambiente", async () => {
-    const code = await main(["--suite", "full", "--dry-run"], { root, queryFn, out, env: { CI: "true", ANTHROPIC_API_KEY: "segredo-123", PATH: "x" } });
+    const code = await main(["--suite", "full", "--dry-run"], { root, repoRoot, queryFn, out, env: { CI: "true", ANTHROPIC_API_KEY: "segredo-123", PATH: "x" } });
     expect(code).toBe(0);
     expect(text()).toContain("3 caso(s) x 3 tentativa(s)");
     expect(text()).toContain("Chamadas previstas: 9 a 27 (adaptativo:");
@@ -96,32 +100,32 @@ describe("main", () => {
   });
 
   it("--fixed-trials mostra o número fixo de chamadas", async () => {
-    expect(await main(["--suite", "full", "--dry-run", "--fixed-trials"], { root, queryFn, out, env: {} })).toBe(0);
+    expect(await main(["--suite", "full", "--dry-run", "--fixed-trials"], { root, repoRoot, queryFn, out, env: {} })).toBe(0);
     expect(text()).toContain("Chamadas previstas: 27 (máximo com reparos: 36)");
     expect(text()).not.toContain("adaptativo");
   });
 
   it("smoke considera só os casos marcados", async () => {
-    expect(await main(["--dry-run"], { root, queryFn, out, env: {} })).toBe(0);
+    expect(await main(["--dry-run"], { root, repoRoot, queryFn, out, env: {} })).toBe(0);
     expect(text()).toContain("2 caso(s) x 1 tentativa(s)");
     expect(text()).toContain("Chamadas previstas: 6 a 6 (adaptativo:");
     expect(text()).toContain("máximo com reparos 7");
   });
 
   it("recusa rodar ao vivo com CI definido", async () => {
-    expect(await main(["--yes"], { root, queryFn, out, env: { CI: "true" } })).toBe(2);
+    expect(await main(["--yes"], { root, repoRoot, queryFn, out, env: { CI: "true" } })).toBe(2);
     expect(text()).toContain("não rodam em CI");
   });
 
   it("exige --yes acima do limite de chamadas", async () => {
-    expect(await main(["--suite", "full"], { root, queryFn, out, env: {} })).toBe(2);
+    expect(await main(["--suite", "full"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
     expect(text()).toContain("repita com --yes");
   });
 
   it("recusa caso inexistente e argumento inválido", async () => {
-    expect(await main(["--case", "zzz", "--dry-run"], { root, queryFn, out, env: {} })).toBe(2);
+    expect(await main(["--case", "zzz", "--dry-run"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
     expect(text()).toContain("inexistente");
-    expect(await main(["--trials", "0"], { root, queryFn, out, env: {} })).toBe(2);
+    expect(await main(["--trials", "0"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
   });
 
   it("calibração do juiz sai com 3 quando erra além do tolerado", async () => {
@@ -132,7 +136,6 @@ describe("main", () => {
 });
 
 describe("--update-baseline", () => {
-  const repoRoot = join(import.meta.dirname, "..", "..", "..", "..");
   const live = () => createFakeQueryFn([[{ text: "Oi, tudo bem?" }, { result: "success" }]]);
 
   async function singleCaseRoot() {
@@ -171,5 +174,69 @@ describe("--update-baseline", () => {
     lines = [];
     expect(await main(["--case", "d", "--update-baseline"], { root, repoRoot, queryFn: live(), out, env: {} })).toBe(2);
     expect(text()).toContain("rebaseline completa");
+  });
+});
+
+describe("saídas gravadas do autor", () => {
+  const recording = (fingerprint: string) => ({
+    caseId: "c",
+    recordedAt: "2026-12-10T09:00:00.000Z",
+    calls: [{ prompt: "author-lesson", fingerprint, model: DEFAULT_MODELS.author, messages: [{ type: "result", subtype: "success", is_error: false, num_turns: 1, total_cost_usd: 0.5, modelUsage: {}, permission_denials: [], structured_output: {} }] }],
+  });
+  const writeRecording = async (content: string) => {
+    await mkdir(join(root, "recordings", "subagents"), { recursive: true });
+    await writeFile(join(root, "recordings", "subagents", "c.json"), content);
+  };
+
+  it("gravação válida baixa a previsão e gravação vencida não", async () => {
+    await main(["--suite", "full", "--dry-run"], { root, repoRoot, queryFn, out, env: {} });
+    expect(text()).toContain("- c (honesty, chat); subagentes: sem gravação");
+    expect(text()).toContain("Chamadas previstas: 9 a 27");
+
+    lines = [];
+    await writeRecording(JSON.stringify(recording((await computeFingerprint(repoRoot, AUTHOR_INPUTS)).combined)));
+    await main(["--suite", "full", "--dry-run"], { root, repoRoot, queryFn, out, env: {} });
+    expect(text()).toContain("subagentes: gravação válida");
+    expect(text()).toContain("Chamadas previstas: 7 a 21");
+
+    lines = [];
+    await main(["--suite", "full", "--dry-run", "--live-subagents"], { root, repoRoot, queryFn, out, env: {} });
+    expect(text()).toContain("subagentes: ao vivo");
+
+    lines = [];
+    await writeRecording(JSON.stringify(recording("0000000000000000")));
+    await main(["--suite", "full", "--dry-run"], { root, repoRoot, queryFn, out, env: {} });
+    expect(text()).toContain("subagentes: gravação vencida");
+  });
+
+  it("gravação inválida sai com 2 e aponta o arquivo", async () => {
+    await writeRecording("{ isso não é json");
+    expect(await main(["--suite", "full", "--dry-run"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
+    expect(text()).toContain("Gravação de subagente inválida (c.json)");
+    expect(text()).toContain("--live-subagents");
+  });
+
+  it("a primeira rodada grava a aula e a segunda a reproduz sem roteiro de autor", async () => {
+    const source = await readFile(join(repoRoot, "packages", "evals", "cases", "authoring", "authoring-write-planned-lesson.case.yaml"), "utf8");
+    await rm(join(root, "cases"), { recursive: true });
+    await mkdir(join(root, "cases"));
+    await writeFile(join(root, "cases", "authoring-write-planned-lesson.case.yaml"), source.replace(/judge:[^]*$/, "judge: []\n"));
+    await cp(join(repoRoot, "packages", "evals", "fixtures", "vaults", "stalled-learner"), join(root, "fixtures", "vaults", "stalled-learner"), { recursive: true });
+    await cp(join(repoRoot, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
+
+    const { id: _id, ...base } = sampleLesson({ id: "03-filas" });
+    const cards = [
+      { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
+      { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
+      { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
+    ];
+    const orientador = [{ tool: "author_lesson", input: { courseId: "sistemas-distribuidos", lessonId: "03-filas", brief: "filas e idempotência" } }, { text: "Escrevi a aula 03." }];
+
+    expect(await main(["--case", "authoring-write-planned-lesson", "--trials", "1"], { root, repoRoot, queryFn: createFakeQueryFn([orientador, [{ result: "success", structured: { ...base, cards } }]]), out, env: {} })).toBe(0);
+    expect(text()).toContain("Gravação de subagentes: recordings/subagents/authoring-write-planned-lesson.json");
+
+    lines = [];
+    expect(await main(["--case", "authoring-write-planned-lesson", "--trials", "1"], { root, repoRoot, queryFn: createFakeQueryFn([orientador]), out, env: {} })).toBe(0);
+    expect(text()).not.toContain("Gravação de subagentes:");
   });
 });
