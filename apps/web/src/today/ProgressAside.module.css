@@ -27,6 +27,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+.trail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.trail:hover {
+  border-color: var(--card-hover-border);
+}
+
+.trailIcon {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
 .history {
   display: flex;
   flex-direction: column;

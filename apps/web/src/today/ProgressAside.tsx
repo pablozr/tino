@@ -1,8 +1,10 @@
 import type { TodayAndamento } from "@tino/core";
+import { routeHref } from "../app/routes.ts";
+import { Icon } from "../ui/Icon.tsx";
 import styles from "./ProgressAside.module.css";
 
 export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
-  const { plan, course, last14, sessions14, streakNote } = andamento;
+  const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (
     <aside aria-label="Andamento" className={styles.aside}>
@@ -26,6 +28,14 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
           </>
         ) : null}
       </dl>
+      {trail ? (
+        <a href={routeHref({ screen: "trail", courseId: trail.courseId })} className={styles.trail}>
+          <Icon name="play" className={styles.trailIcon} />
+          <span>
+            Próximo na trilha: {trail.label} · {trail.courseTitle}
+          </span>
+        </a>
+      ) : null}
       <div className={styles.history}>
         <div className={styles.historyHeader}>
           <span className={styles.label}>Últimos 14 dias</span>

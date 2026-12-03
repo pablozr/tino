@@ -36,4 +36,28 @@ describe("ProgressAside", () => {
     expect(html).not.toContain("Curso");
     expect(html).toContain("0 sessões");
   });
+
+  it("liga ao próximo passo da trilha quando existe", () => {
+    const html = renderToStaticMarkup(
+      <ProgressAside
+        andamento={{
+          plan: null,
+          course: null,
+          last14: [],
+          sessions14: 0,
+          streakNote: null,
+          trail: { courseId: "sd", courseTitle: "Sistemas distribuídos", label: "Quórum" },
+        }}
+      />,
+    );
+    expect(html).toContain('href="#/trilha/sd"');
+    expect(html).toContain("Próximo na trilha: Quórum · Sistemas distribuídos");
+  });
+
+  it("não mostra o cartão da trilha sem próximo passo", () => {
+    const html = renderToStaticMarkup(
+      <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null }} />,
+    );
+    expect(html).not.toContain("Próximo na trilha");
+  });
 });
