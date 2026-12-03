@@ -8,7 +8,7 @@ import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 
 const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
 const lessonDraft = { ...lessonBase, cards: sampleCards };
-const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A" }, { id: "02-b", title: "B" }, { id: "03-c", title: "C" }] };
+const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A", concepts: [{ id: "a", label: "A" }] }, { id: "02-b", title: "B", concepts: [{ id: "b", label: "B", requires: ["a"] }] }, { id: "03-c", title: "C", concepts: [{ id: "c", label: "C" }] }] };
 const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
 const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
 
@@ -18,6 +18,14 @@ describe("schemas de rascunho", () => {
     expect(courseDraftSchema.safeParse(courseDraft).success).toBe(true);
     expect(courseDraftSchema.safeParse({ ...courseDraft, outline: courseDraft.outline.slice(0, 2) }).success).toBe(false);
     expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [courseDraft.outline[0], courseDraft.outline[0], courseDraft.outline[1]] }).success).toBe(false);
+  });
+
+  it("recusa item do plano sem conceitos e requires para conceito declarado depois", () => {
+    const [first, second, third] = courseDraft.outline;
+    const { concepts: _concepts, ...semConceitos } = first!;
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [semConceitos, second, third] }).success).toBe(false);
+    const paraFrente = { ...first!, concepts: [{ id: "a", label: "A", requires: ["b"] }] };
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [paraFrente, second, third] }).success).toBe(false);
   });
 
   it("exigem de 3 a 5 cartões de revisão", () => {
@@ -41,6 +49,21 @@ describe("author_lesson", () => {
     expect(fake.calls[0]?.options.model).toBe("opus");
     expect(fake.received[0]).toContain("foco em invalidação");
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
+  });
+
+  it("envia ao modelo os conceitos que o plano define para a aula", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const outline = [{ id: "02-cache", title: "Cache", concepts: [{ id: "ttl", label: "Tempo de vida" }, { id: "invalidacao", label: "Invalidação", requires: ["ttl"] }] }];
+    const { ctx } = createTestContext({ seed: { ...seed, courses: [sampleCourse({ outline })] }, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("- ttl: Tempo de vida\n- invalidacao: Invalidação (depende de: ttl)");
+  });
+
+  it("avisa o modelo quando o plano não define conceitos para a aula", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("(o plano não define conceitos para esta aula)");
   });
 
   it("grava os cartões no frontmatter e a aula relê com eles", async () => {

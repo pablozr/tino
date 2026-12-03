@@ -8,5 +8,8 @@ Outline do curso:
 Aulas já escritas (possíveis pré-requisitos):
 {{written}}
 
+Conceitos desta aula no plano:
+{{planConcepts}}
+
 Pedido do aluno:
 {{brief}}

@@ -36,8 +36,10 @@ describe("renderTemplate", () => {
   });
 
   it("exige todas as chaves dos prompts de autoria", () => {
-    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", brief: "b" };
-    expect(renderTemplate(loadPrompt("author-lesson.user").text, lesson)).toContain("Aula a escrever: 01-a");
+    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", brief: "b" };
+    const rendered = renderTemplate(loadPrompt("author-lesson.user").text, lesson);
+    expect(rendered).toContain("Aula a escrever: 01-a");
+    expect(rendered).toContain("Conceitos desta aula no plano:\n- cache: Cache");
     expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b" })).toContain("Id do curso: c");
   });
 });

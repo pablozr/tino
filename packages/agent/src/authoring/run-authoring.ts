@@ -1,4 +1,4 @@
-import type { Issue, Result } from "@tino/core";
+import type { Issue, OutlineConcept, Result } from "@tino/core";
 import type { z } from "zod";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
 import { runStructuredQuery } from "../structured/structured-query.ts";
@@ -45,6 +45,9 @@ async function draftWithRepair<D, R>(
   return { ok: false, error: `o rascunho continuou inválido depois do reparo:\n${drafted.error.message}` };
 }
 
+const planConcepts = (concepts: OutlineConcept[] | undefined) =>
+  concepts?.map((c) => `- ${c.id}: ${c.label}${c.requires?.length ? ` (depende de: ${c.requires.join(", ")})` : ""}`).join("\n") ?? "(o plano não define conceitos para esta aula)";
+
 const UPSTREAM_ACTION = "Avise o aluno que a escrita falhou e ofereça tentar de novo; não repita a chamada agora.";
 
 export async function authorLesson(ctx: ToolContext, input: { courseId: string; lessonId: string; brief: string }): Promise<ToolOutcome> {
@@ -67,6 +70,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       lessonId,
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
       written: written.map((l) => `- ${l.id}: ${l.title} (${l.summary})`).join("\n") || "(nenhuma ainda)",
+      planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
       brief,
     },
     validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft),
