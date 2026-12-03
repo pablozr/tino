@@ -8,15 +8,15 @@ export function createMainWindow(deps: { url: string; isQuitting: () => boolean 
     height: 800,
     minWidth: 960,
     minHeight: 600,
-    backgroundColor: "#08090A",
+    backgroundColor: "#0A0908",
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
   });
   win.removeMenu();
 
-  // A página não precisa de câmera, microfone, localização nem notificações: tudo negado.
-  win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  win.webContents.session.setPermissionCheckHandler(() => false);
+  // Só o botão copiar (navigator.clipboard.writeText) precisa de permissão; câmera, microfone, localização e o resto: negado.
+  win.webContents.session.setPermissionRequestHandler((_contents, permission, callback) => callback(permission === "clipboard-sanitized-write"));
+  win.webContents.session.setPermissionCheckHandler((_contents, permission) => permission === "clipboard-sanitized-write");
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isOpenableExternally(url)) void shell.openExternal(url);
