@@ -55,6 +55,7 @@ export const evalReportSchema = z.object({
     suite: z.string().min(1),
     trials: z.number().int().min(1),
     concurrency: z.number().int().min(1),
+    adaptive: z.boolean().default(false),
     models: modelConfigSchema,
   }),
   versions: z.object({

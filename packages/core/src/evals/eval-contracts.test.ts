@@ -144,5 +144,7 @@ describe("relatório e baseline", () => {
     const parsed = evalReportSchema.parse(report);
     expect(evalReportSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
     expect(evalReportSchema.safeParse({ ...report, exitCode: 4 }).success).toBe(false);
+    expect(parsed.config.adaptive).toBe(false);
+    expect(evalReportSchema.parse({ ...report, config: { ...report.config, adaptive: true } }).config.adaptive).toBe(true);
   });
 });
