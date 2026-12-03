@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { QueryFn } from "@tino/agent";
 import type { EvalCase, EvalObservation, EvalReport, GraderResult, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { graders, invariantNames } from "../graders/registry.ts";
+import { MIN_CRITERION } from "../judge/run-judge.ts";
 import { runTrial } from "./run-trial.ts";
 
 type Trial = EvalReport["cases"][number]["trials"][number];
@@ -29,7 +30,25 @@ export function skippedCase(kase: EvalCase, trials: number) {
   return { id: kase.id, suite: kase.suite, critical: kase.critical, passRate: 0, trials: Array.from({ length: trials }, (_, index) => skippedTrial(index)), runs: [] as RunRecord[], stopped: null as TutorErrorKind | null };
 }
 
-/** Roda `trials` tentativas em série (cada uma com vault novo) e corrige cada uma. Para ao primeiro erro de limite ou autenticação. */
+/**
+ * Nota do juiz no limite: um único critério caindo 1 ponto reprovaria a rubrica
+ * (algum critério já no mínimo, ou a média menos 1/n abaixo de `minScore`).
+ */
+function isBorderline(results: GraderResult[], kase: EvalCase): boolean {
+  return results.some((result) => {
+    if (result.kind !== "judge" || !result.criteria || result.criteria.length === 0) return false;
+    const minScore = kase.expect.judge.find((entry) => `judge:${entry.rubric}` === result.name)?.minScore;
+    if (minScore === undefined) return false;
+    const scores = result.criteria.map((criterion) => criterion.score);
+    const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+    return scores.some((score) => score <= MIN_CRITERION) || mean - 1 / scores.length < minScore;
+  });
+}
+
+/**
+ * Roda até `trials` tentativas em série (cada uma com vault novo) e corrige cada uma. Para ao primeiro erro de limite ou autenticação.
+ * Com `adaptive`, um caso não crítico que passa na primeira tentativa, sem nota do juiz no limite, roda só ela.
+ */
 export async function runCase(input: {
   kase: EvalCase;
   trials: number;
@@ -37,6 +56,7 @@ export async function runCase(input: {
   models: ModelConfig;
   queryFnFor: (kase: EvalCase, trialIndex: number) => QueryFn;
   judge?: Judge;
+  adaptive?: boolean;
   env?: Record<string, string | undefined>;
 }) {
   const { kase } = input;
@@ -83,6 +103,8 @@ export async function runCase(input: {
         reply: observation.replyText,
       },
     });
+    const first = outcomes[0]?.trial;
+    if (index === 0 && input.adaptive && !kase.critical && first?.status === "passed" && !isBorderline(first.graders, kase)) break;
   }
   const scored = outcomes.filter(({ trial }) => trial.status !== "skipped");
   const passed = scored.filter(({ trial }) => trial.status === "passed").length;

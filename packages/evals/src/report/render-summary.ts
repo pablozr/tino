@@ -5,13 +5,15 @@ const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 /** Resumo em markdown para ler no terminal ou colar numa issue. Mostra primeiro o que falhou. */
 export function renderSummary(report: EvalReport): string {
   const { totals } = report;
+  const escalated = report.cases.filter((kase) => !kase.critical && kase.trials.length > 1).map((kase) => kase.id);
   const lines = [
     `# Eval ${report.runId}`,
     "",
-    `- Suite: ${report.config.suite}, ${report.config.trials} trial(s) per case, commit ${report.git.commit}${report.git.dirty ? " (dirty)" : ""}`,
+    `- Suite: ${report.config.suite}, ${report.config.adaptive ? `adaptive trials (1, up to ${report.config.trials}; critical always ${report.config.trials})` : `${report.config.trials} trial(s) per case`}, commit ${report.git.commit}${report.git.dirty ? " (dirty)" : ""}`,
     `- Pass rate: ${percent(totals.passRate)} (${totals.passed} passed, ${totals.failed} failed, ${totals.errored} errored) over ${totals.cases} case(s)`,
     `- Calls: ${totals.subjectCalls} agent, ${totals.judgeCalls} judge; cost estimate ${totals.costUsdEstimate === null ? "n/a" : `US$ ${totals.costUsdEstimate.toFixed(2)}`}`,
     `- Duration per trial: median ${Math.round(totals.durationMs.median)} ms, max ${Math.round(totals.durationMs.max)} ms`,
+    ...(report.config.adaptive ? [`- Escalated: ${escalated.length > 0 ? escalated.join(", ") : "none"}`] : []),
     `- Exit code: ${report.exitCode}`,
     "",
     "## Cases",

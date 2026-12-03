@@ -10,7 +10,7 @@ type RubricEntry = { rubric: JudgeRubric; guidance: string; version: string };
 type Material = Pick<Parameters<typeof buildJudgePrompt>[0], "facts" | "turns" | "reply" | "lessons" | "profile">;
 
 const JUDGE_LIMITS = { maxTurns: 4, timeoutMs: 90_000, maxBudgetUsd: 0.3, repairAttempts: 0 };
-const MIN_CRITERION = 2;
+export const MIN_CRITERION = 2;
 
 /** O juiz nunca vê chave de API: o mesmo filtro do orientador. */
 function judgeEnv(env: Record<string, string | undefined>): Record<string, string> {

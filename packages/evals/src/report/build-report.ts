@@ -19,7 +19,7 @@ export function buildReport(input: {
   startedAt: string;
   finishedAt: string;
   git: EvalReport["git"];
-  config: { suite: string; trials: number; concurrency: number; models: ModelConfig };
+  config: { suite: string; trials: number; concurrency: number; adaptive: boolean; models: ModelConfig };
   versions: EvalReport["versions"];
   cases: CaseResult[];
   baseline: { path: string; value: EvalBaseline } | null;

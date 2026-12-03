@@ -17,6 +17,7 @@ const configSchema = z.strictObject({
   "model-grader": modelNameSchema.optional(),
   concurrency: z.coerce.number().int().min(1).max(2).default(1),
   record: z.boolean().default(false),
+  "fixed-trials": z.boolean().default(false),
   "dry-run": z.boolean().default(false),
   baseline: z.string().min(1).optional(),
   "update-baseline": z.boolean().default(false),
@@ -32,6 +33,7 @@ type CliConfig = {
   overrides: Partial<ModelConfig>;
   concurrency: number;
   record: boolean;
+  adaptive: boolean;
   dryRun: boolean;
   baseline: string | undefined;
   updateBaseline: boolean;
@@ -59,6 +61,7 @@ export function parseConfig(argv: string[]): Result<CliConfig, Issue> {
         "model-grader": { type: "string" },
         concurrency: { type: "string" },
         record: { type: "boolean" },
+        "fixed-trials": { type: "boolean" },
         "dry-run": { type: "boolean" },
         baseline: { type: "string" },
         "update-baseline": { type: "boolean" },
@@ -88,6 +91,7 @@ export function parseConfig(argv: string[]): Result<CliConfig, Issue> {
       overrides,
       concurrency: data.concurrency,
       record: data.record,
+      adaptive: !data["fixed-trials"],
       dryRun: data["dry-run"],
       baseline: data.baseline,
       updateBaseline: data["update-baseline"],

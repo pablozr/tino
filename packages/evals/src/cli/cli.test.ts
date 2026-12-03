@@ -52,7 +52,8 @@ const queryFn = createFakeQueryFn([]);
 describe("parseConfig", () => {
   it("usa smoke com 1 tentativa por padrão e 3 nas demais suítes", () => {
     expect(parseConfig([])).toMatchObject({ ok: true, value: { suite: "smoke", trials: 1, concurrency: 1, tolerance: 0.34, yes: false } });
-    expect(parseConfig(["--suite", "full"])).toMatchObject({ ok: true, value: { trials: 3 } });
+    expect(parseConfig(["--suite", "full"])).toMatchObject({ ok: true, value: { trials: 3, adaptive: true } });
+    expect(parseConfig(["--fixed-trials"])).toMatchObject({ ok: true, value: { adaptive: false } });
     expect(parseConfig(["--case", "x", "--case", "y"])).toMatchObject({ ok: true, value: { suite: "full", cases: ["x", "y"] } });
   });
 
@@ -70,12 +71,17 @@ describe("parseConfig", () => {
 describe("planBudget", () => {
   it("conta orientador e juiz por tentativa, com reparos no máximo", () => {
     const kase = (authorCalls: number, rubrics: number) => ({ budget: { authorCalls }, expect: { code: [], judge: Array.from({ length: rubrics }, () => ({ rubric: "realism", minScore: 3 })) } }) as unknown as EvalCase;
-    expect(planBudget([kase(0, 0), kase(2, 1)], 3)).toEqual({ subject: 12, judge: 3, nominal: 15, maximum: 21 });
+    expect(planBudget([kase(0, 0), kase(2, 1)], 3)).toEqual({ minimum: 15, subject: 12, judge: 3, nominal: 15, maximum: 21 });
+  });
+
+  it("com adaptativo conta uma tentativa por caso não crítico no mínimo", () => {
+    const kase = (authorCalls: number, rubrics: number, critical = false) => ({ critical, budget: { authorCalls }, expect: { code: [], judge: Array.from({ length: rubrics }, () => ({ rubric: "realism", minScore: 3 })) } }) as unknown as EvalCase;
+    expect(planBudget([kase(0, 0), kase(2, 1), kase(0, 1, true)], 3, { adaptive: true })).toEqual({ minimum: 1 + 4 + 6, subject: 15, judge: 6, nominal: 21, maximum: 27 });
   });
 
   it("conta o corretor do modo grade como uma chamada, com um reparo no máximo", () => {
     const grade = { mode: "grade", expect: { code: [], judge: [{ rubric: "grading-fair", minScore: 3 }] } } as unknown as EvalCase;
-    expect(planBudget([grade], 3)).toEqual({ subject: 3, judge: 3, nominal: 6, maximum: 9 });
+    expect(planBudget([grade], 3)).toEqual({ minimum: 6, subject: 3, judge: 3, nominal: 6, maximum: 9 });
   });
 });
 
@@ -84,14 +90,22 @@ describe("main", () => {
     const code = await main(["--suite", "full", "--dry-run"], { root, queryFn, out, env: { CI: "true", ANTHROPIC_API_KEY: "segredo-123", PATH: "x" } });
     expect(code).toBe(0);
     expect(text()).toContain("3 caso(s) x 3 tentativa(s)");
-    expect(text()).toContain("Chamadas previstas: 27 (máximo com reparos: 36)");
+    expect(text()).toContain("Chamadas previstas: 9 a 27 (adaptativo:");
+    expect(text()).toContain("máximo com reparos 36");
     expect(text()).not.toContain("segredo-123");
+  });
+
+  it("--fixed-trials mostra o número fixo de chamadas", async () => {
+    expect(await main(["--suite", "full", "--dry-run", "--fixed-trials"], { root, queryFn, out, env: {} })).toBe(0);
+    expect(text()).toContain("Chamadas previstas: 27 (máximo com reparos: 36)");
+    expect(text()).not.toContain("adaptativo");
   });
 
   it("smoke considera só os casos marcados", async () => {
     expect(await main(["--dry-run"], { root, queryFn, out, env: {} })).toBe(0);
     expect(text()).toContain("2 caso(s) x 1 tentativa(s)");
-    expect(text()).toContain("Chamadas previstas: 6 (máximo com reparos: 7)");
+    expect(text()).toContain("Chamadas previstas: 6 a 6 (adaptativo:");
+    expect(text()).toContain("máximo com reparos 7");
   });
 
   it("recusa rodar ao vivo com CI definido", async () => {

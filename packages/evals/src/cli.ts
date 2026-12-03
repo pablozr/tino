@@ -58,11 +58,13 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     return 2;
   }
   const calibrating = config.suite === "judge-calibration";
-  const budget = planBudget(cases, config.trials);
+  const budget = planBudget(cases, config.trials, { adaptive: config.adaptive });
   out(`Suite: ${config.suite}, ${calibrating ? "calibração do juiz" : `${cases.length} caso(s) x ${config.trials} tentativa(s)`}`);
   for (const kase of cases) out(`- ${kase.id} (${kase.suite}, ${kase.mode}${kase.smoke ? ", smoke" : ""})`);
   out(`Modelos: ${Object.entries(models.value).map(([role, name]) => `${role}=${name}`).join(", ")}`);
-  out(calibrating ? "Chamadas previstas: uma do juiz por exemplo de calibração." : `Chamadas previstas: ${budget.nominal} (máximo com reparos: ${budget.maximum}); orientador ${budget.subject}, juiz ${budget.judge}.`);
+  if (calibrating) out("Chamadas previstas: uma do juiz por exemplo de calibração.");
+  else if (config.adaptive) out(`Chamadas previstas: ${budget.minimum} a ${budget.nominal} (adaptativo: 1 tentativa por caso não crítico, até ${config.trials} se falhar ou o juiz ficar no limite; máximo com reparos ${budget.maximum}); orientador ${budget.subject}, juiz ${budget.judge} no pior caso.`);
+  else out(`Chamadas previstas: ${budget.nominal} (máximo com reparos: ${budget.maximum}); orientador ${budget.subject}, juiz ${budget.judge}.`);
   if (config.dryRun) {
     out("Dry run: nenhuma chamada ao modelo foi feita.");
     return 0;
@@ -113,6 +115,7 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     cases,
     concurrency: config.concurrency,
     trials: config.trials,
+    adaptive: config.adaptive,
     fixturesDir: join(deps.root, "fixtures", "vaults"),
     models: models.value,
     queryFnFor: (kase, trialIndex) => (config.record && trialIndex === 0 ? recordQueryFn(deps.queryFn, (sinks[kase.id] = [])) : deps.queryFn),
@@ -132,7 +135,7 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     startedAt: startedAt.toISOString(),
     finishedAt: new Date().toISOString(),
     git: readGit(deps.root),
-    config: { suite: config.suite, trials: config.trials, concurrency: config.concurrency, models: models.value },
+    config: { suite: config.suite, trials: config.trials, concurrency: config.concurrency, adaptive: config.adaptive, models: models.value },
     versions: {
       prompts,
       rubrics: { [system.name]: system.version, ...Object.fromEntries(Object.entries(rubrics).map(([id, entry]) => [id, entry.version])) },

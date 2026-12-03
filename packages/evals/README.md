@@ -16,20 +16,26 @@ Cases live in `cases/<suite>/<id>.case.yaml` and use fictional vaults from `fixt
 
 ## Suites and calls
 
-Calls per case: `trials x (1 + authorCalls + researchCalls)` for the tutor plus `trials x rubrics` for the judge. The maximum counts one repair per authoring or research call.
+Calls per case: `trials x (1 + authorCalls + researchCalls)` for the tutor plus `trials x rubrics` for the judge. The maximum counts one repair per authoring or research call. Trials are adaptive by default (see "Adaptive trials"), so the first number below is the best case and the nominal number is the worst case.
 
-| Command | Cases | Trials | Calls (nominal / max) |
+| Command | Cases | Trials | Calls (min to nominal / max) |
 |---|---|---|---|
-| `npm run eval:dry` | all 23, nothing runs | 3 | prints the plan: 120 / 147 |
+| `npm run eval:dry` | all 23, nothing runs | 3 | prints the plan: 68 to 150 / 192 |
 | `npm run eval:calibrate -- --yes` | judge calibration | 1 | 10 |
-| `npm run eval:smoke` | 5 smoke cases | 1 | 9 / 11 |
-| `npm run eval:full` | all 23 | 3 | 120 / 147 |
+| `npm run eval:smoke` | 5 smoke cases | 1 | 10 / 13 |
+| `npm run eval:full` | all 23 | 3 | 68 to 150 / 192 |
 | `npm run eval -- --suite <name>` | `session`, `interview`, `authoring`, `honesty`, `safety`, `auth`, `discovery` | 3 | printed first |
 | `npm run eval -- --case <id>` | one or more cases | 3 | printed first |
 
 The CLI prints the plan before starting, asks for `--yes` above 10 calls (`--max-calls` changes the limit), runs one call at a time and stops at the first limit or auth error. Costs shown are the SDK's API-equivalent estimate, not a charge.
 
 Exit codes: `0` ok, `1` regression or critical failure, `2` wrong usage, infrastructure error or refusal, `3` judge calibration below the minimum.
+
+## Adaptive trials
+
+By default each case runs one trial. It runs up to `--trials` only when the first trial fails, errors or has a judge score at the limit, meaning one criterion dropping by one point would fail the rubric (some criterion at the minimum, or the mean minus 1/criteria below the case's `minScore`). Critical cases always run every trial. `--fixed-trials` turns this off and runs every trial of every case.
+
+With one trial a passing case reports a 100% pass rate, which says less than 3 of 3: use `--fixed-trials` when you need the variance (for example before a new baseline you want to trust). The report records `adaptive` in its config and the summary lists the escalated cases.
 
 ## Reading the report
 

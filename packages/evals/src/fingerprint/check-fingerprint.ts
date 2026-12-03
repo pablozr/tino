@@ -65,11 +65,11 @@ export async function main(
         ...Object.keys(current.files).filter((file) => before[file] === undefined).map((file) => `  + ${file}`),
         ...Object.keys(before).filter((file) => current.files[file] === undefined).map((file) => `  - ${file}`),
       ];
-      const calls = planBudget(selectCases(cases, { suite: baseline.suite, cases: [] }), baseline.trials).nominal;
+      const budget = planBudget(selectCases(cases, { suite: baseline.suite, cases: [] }), baseline.trials, { adaptive: true });
       out(`eval-fingerprint: agent behavior changed since baseline ${label} (commit ${baseline.commit}).`);
       out("Changed inputs:");
       for (const line of changed) out(line);
-      out(`Re-run the live evals and commit the new baseline (spends your Claude subscription, ~${calls} calls):`);
+      out(`Re-run the live evals and commit the new baseline (spends your Claude subscription, ~${budget.minimum}–${budget.nominal} calls):`);
       out(`  npm run eval -- --suite ${baseline.suite} --trials ${baseline.trials} --update-baseline --yes`);
       out("If the change cannot affect the agent (comment, rename), record it instead (ask the project owner first):");
       out('  npm run eval:fingerprint -- --accept "<reason>"');

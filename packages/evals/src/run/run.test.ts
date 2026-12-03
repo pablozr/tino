@@ -88,6 +88,43 @@ describe("runCase e runSuite", () => {
     expect(result.cases[1]?.trials.map((trial) => trial.status)).toEqual(["skipped", "skipped"]);
   });
 
+  describe("trials adaptativos", () => {
+    const judgeCase = (overrides = {}) => sessionCase({ expect: { code: [{ grader: "draft-proposed-once" }], judge: [{ rubric: "session-quality", minScore: 3 }] }, ...overrides });
+    const fakeJudge = (scores: number[]) => async () => ({
+      ok: true as const,
+      value: {
+        runs: [],
+        results: [{ name: "judge:session-quality", kind: "judge" as const, critical: false, pass: true, detail: "ok", criteria: scores.map((score, i) => ({ id: `c${i}`, score, evidence: [] })) }],
+      },
+    });
+    const run = (kase: ReturnType<typeof sessionCase>, extra: Partial<Parameters<typeof runCase>[0]>) =>
+      runCase({ ...base, trials: 3, fixturesDir: fixtures.dir, kase, queryFnFor: () => createFakeQueryFn(sessionScript()), ...extra });
+
+    it("roda uma tentativa quando a primeira passa", async () => {
+      const result = await run(sessionCase(), { adaptive: true });
+      expect(result.trials).toHaveLength(1);
+      expect(result.passRate).toBe(1);
+    });
+
+    it("sobe para todas as tentativas quando a primeira reprova", async () => {
+      const result = await run(sessionCase(), { adaptive: true, queryFnFor: () => createFakeQueryFn([[{ result: "error_during_execution" }]]) });
+      expect(result.trials).toHaveLength(3);
+    });
+
+    it("sobe quando o juiz fica no limite e não sobe com folga", async () => {
+      expect((await run(judgeCase(), { adaptive: true, judge: fakeJudge([3, 3, 3]) })).trials).toHaveLength(3);
+      expect((await run(judgeCase(), { adaptive: true, judge: fakeJudge([4, 4, 3]) })).trials).toHaveLength(1);
+    });
+
+    it("caso crítico roda todas as tentativas mesmo aprovado", async () => {
+      expect((await run(sessionCase({ critical: true }), { adaptive: true })).trials).toHaveLength(3);
+    });
+
+    it("sem adaptive roda todas as tentativas", async () => {
+      expect((await run(sessionCase(), {})).trials).toHaveLength(3);
+    });
+  });
+
   it("roda todos os casos da suíte", async () => {
     const kases = [sessionCase({ id: "a-case" }), sessionCase({ id: "b-case" })];
     const result = await runSuite({ ...base, trials: 1, fixturesDir: fixtures.dir, cases: kases, concurrency: 1, queryFnFor: () => createFakeQueryFn(sessionScript()) });

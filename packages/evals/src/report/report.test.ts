@@ -7,6 +7,7 @@ import { evalReportSchema } from "@tino/core";
 import type { EvalBaseline, EvalReport, GraderResult } from "@tino/core";
 import { sampleRun } from "../testing/eval.test-data.ts";
 import { buildReport } from "./build-report.ts";
+import { renderSummary } from "./render-summary.ts";
 import { makeRunId, readGit, writeReport } from "./write-report.ts";
 
 const tokens = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 };
@@ -47,7 +48,7 @@ function report(cases: ReturnType<typeof caseResult>[], baseline: EvalBaseline |
     startedAt: "2026-12-10T09:00:00-03:00",
     finishedAt: "2026-12-10T09:05:00-03:00",
     git: { commit: "abc1234", dirty: false },
-    config: { suite: "full", trials: 3, concurrency: 1, models: DEFAULT_MODELS },
+    config: { suite: "full", trials: 3, concurrency: 1, adaptive: false, models: DEFAULT_MODELS },
     versions: { prompts: {}, rubrics: {}, sdk: "0.3.332", claudeCode: "unknown" },
     cases,
     baseline: baseline ? { path: "baselines/full.json", value: baseline } : null,
@@ -90,6 +91,16 @@ describe("buildReport", () => {
   it("erro de infraestrutura ou tentativa pulada vira saída 2", () => {
     expect(report([caseResult("a", ["errored"])]).exitCode).toBe(2);
     expect(report([caseResult("a", ["passed", "skipped"])]).exitCode).toBe(2);
+  });
+});
+
+describe("renderSummary", () => {
+  it("mostra trials adaptativos e os casos que subiram de nível", () => {
+    const built = report([caseResult("a", ["passed"]), caseResult("b", ["failed", "passed", "passed"])]);
+    const summary = renderSummary({ ...built, config: { ...built.config, adaptive: true } });
+    expect(summary).toContain("adaptive trials (1, up to 3; critical always 3)");
+    expect(summary).toContain("- Escalated: b");
+    expect(renderSummary(built)).not.toContain("Escalated");
   });
 });
 
