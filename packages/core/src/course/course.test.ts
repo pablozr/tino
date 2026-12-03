@@ -48,4 +48,60 @@ describe("curso", () => {
     const summary = summarizeCourse({ ...course, outline: [] }, [sampleLesson({ id: "03b-outbox" }), sampleLesson({ id: "03-filas" })]);
     expect(summary.lessons.map((l) => l.id)).toEqual(["03-filas", "03b-outbox"]);
   });
+
+  describe("conceitos no plano", () => {
+    const withConcepts: Course = {
+      ...course,
+      outline: [
+        { id: "01-introducao", title: "Introdução", concepts: [{ id: "replicacao", label: "Replicação" }] },
+        {
+          id: "02-consistencia",
+          title: "Consistência",
+          concepts: [
+            { id: "quorum", label: "Quórum", requires: ["replicacao"] },
+            { id: "leitura-quorum", label: "Leitura por quórum", requires: ["quorum"] },
+          ],
+        },
+        { id: "03-filas", title: "Filas" },
+      ],
+    };
+    const parse = (outline: Course["outline"]) => parseCourseMarkdown(course.id, formatCourseMarkdown({ ...course, outline }));
+
+    it("faz ida e volta com concepts", () => {
+      expect(parseCourseMarkdown(course.id, formatCourseMarkdown(withConcepts))).toEqual({ ok: true, value: withConcepts });
+    });
+
+    it("recusa conceito repetido entre itens", () => {
+      const outline = [withConcepts.outline[0]!, { id: "02-consistencia", title: "Consistência", concepts: [{ id: "replicacao", label: "Outra" }] }];
+      const parsed = parse(outline);
+      expect(!parsed.ok && parsed.error.message).toContain("replicacao");
+    });
+
+    it("recusa requires para frente ou inexistente", () => {
+      const forward = parse([
+        { id: "01-introducao", title: "Introdução", concepts: [{ id: "a", label: "A", requires: ["b"] }] },
+        { id: "02-consistencia", title: "Consistência", concepts: [{ id: "b", label: "B" }] },
+      ]);
+      expect(!forward.ok && forward.error.message).toContain("b precisa ser declarado antes de a");
+      const missing = parse([{ id: "01-introducao", title: "Introdução", concepts: [{ id: "a", label: "A", requires: ["zzz"] }] }]);
+      expect(missing.ok).toBe(false);
+    });
+
+    it("recusa requires repetido e conceito repetido no mesmo item", () => {
+      const dupRequires = parse([
+        { id: "01-introducao", title: "Introdução", concepts: [{ id: "a", label: "A" }] },
+        { id: "02-consistencia", title: "Consistência", concepts: [{ id: "b", label: "B", requires: ["a", "a"] }] },
+      ]);
+      expect(dupRequires.ok).toBe(false);
+      const dupInItem = parse([
+        { id: "01-introducao", title: "Introdução", concepts: [{ id: "a", label: "A" }, { id: "a", label: "A2" }] },
+      ]);
+      expect(dupInItem.ok).toBe(false);
+    });
+
+    it("aceita requires para id anterior no mesmo item e curso sem concepts", () => {
+      expect(parseCourseMarkdown(course.id, formatCourseMarkdown(withConcepts)).ok).toBe(true);
+      expect(parseCourseMarkdown(course.id, formatCourseMarkdown(course)).ok).toBe(true);
+    });
+  });
 });

@@ -6,9 +6,9 @@ import type { ConceptStat } from "./profile.types.ts";
 const START = "<!-- tino:avaliacoes:inicio -->";
 const END = "<!-- tino:avaliacoes:fim -->";
 
-const FIRM_MIN_AVERAGE = 80;
-const FIRM_MIN_COUNT = 2;
-const FRAGILE_MAX_AVERAGE = 60;
+export const FIRM_MIN_AVERAGE = 80;
+export const FIRM_MIN_COUNT = 2;
+export const FRAGILE_MAX_AVERAGE = 60;
 
 /**
  * Média das notas corrigidas por conceito. A nota de uma avaliação conta igual para todos os conceitos da aula;
