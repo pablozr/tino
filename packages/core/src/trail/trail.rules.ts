@@ -1,19 +1,8 @@
-import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Course } from "../course/course.types.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
-import { conceptStats, FIRM_MIN_AVERAGE, FIRM_MIN_COUNT, FRAGILE_MAX_AVERAGE } from "../profile/profile-assessments.rules.ts";
-import type { Trail, TrailNode, TrailNodeState, TrailUnit } from "./trail.types.ts";
-
-export type BuildTrailInput = {
-  course: Course;
-  /** Aulas escritas deste curso, por lessonId. */
-  lessons: ReadonlyMap<string, Lesson>;
-  /** Aulas avaliadas de outros cursos, por lessonRefKey. */
-  otherLessons: ReadonlyMap<string, Pick<Lesson, "title" | "concepts">>;
-  assessments: Assessment[];
-  completedLessonIds: ReadonlySet<string>;
-};
+import { conceptLevel, conceptStats } from "../profile/profile-assessments.rules.ts";
+import type { BuildTrailInput, Trail, TrailNode, TrailNodeState, TrailUnit } from "./trail.types.ts";
 
 /**
  * Trilha de conceitos de um curso: o plano declara os conceitos e suas dependências, a aula escrita pode
@@ -26,7 +15,7 @@ export function buildTrail({ course, lessons, otherLessons, assessments, complet
   }
 
   const seen = new Set<string>();
-  const units: { item: Course["outline"][number]; ids: string[]; lessonOnly: boolean; nodes: Omit<TrailNode, "state">[] }[] = [];
+  const units: { item: Course["outline"][number]; nodes: Omit<TrailNode, "state">[] }[] = [];
   for (const item of course.outline) {
     const ids = lessons.get(item.id)?.concepts ?? item.concepts?.map((c) => c.id) ?? [];
     const itemRequires = [...new Set((item.concepts ?? []).flatMap((c) => c.requires ?? []))];
@@ -37,9 +26,8 @@ export function buildTrail({ course, lessons, otherLessons, assessments, complet
       const known = planned.get(id);
       nodes.push({ id, label: known?.label ?? id.replaceAll("-", " "), requires: known?.requires ?? itemRequires, lessonOnly: false });
     }
-    const lessonOnly = nodes.length === 0;
-    if (lessonOnly) nodes.push({ id: item.id, label: item.title, requires: [], lessonOnly: true });
-    units.push({ item, ids, lessonOnly, nodes });
+    if (nodes.length === 0) nodes.push({ id: item.id, label: item.title, requires: [], lessonOnly: true });
+    units.push({ item, nodes });
   }
 
   const exists = new Set(units.flatMap((u) => u.nodes.map((n) => n.id)));
@@ -74,9 +62,7 @@ export function buildTrail({ course, lessons, otherLessons, assessments, complet
     const stat = stats.get(node.lessonOnly ? title : id);
     let state: TrailNodeState;
     if (stat !== undefined) {
-      if (stat.average >= FIRM_MIN_AVERAGE && stat.count >= FIRM_MIN_COUNT) state = "firme";
-      else if (stat.average < FRAGILE_MAX_AVERAGE) state = "fragil";
-      else state = "andamento";
+      state = conceptLevel(stat);
     } else if (completed.has(id)) {
       state = "andamento";
     } else if (visiting.has(id)) {

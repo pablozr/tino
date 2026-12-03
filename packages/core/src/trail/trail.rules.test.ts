@@ -5,7 +5,7 @@ import { sampleLesson } from "../lesson/lesson.test-data.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { trailSchema } from "./trail.schema.ts";
 import { buildTrail } from "./trail.rules.ts";
-import type { BuildTrailInput } from "./trail.rules.ts";
+import type { BuildTrailInput } from "./trail.types.ts";
 
 function assessment(courseId: string, lessonId: string, score: number): Assessment {
   return {

@@ -6,9 +6,16 @@ import type { ConceptStat } from "./profile.types.ts";
 const START = "<!-- tino:avaliacoes:inicio -->";
 const END = "<!-- tino:avaliacoes:fim -->";
 
-export const FIRM_MIN_AVERAGE = 80;
-export const FIRM_MIN_COUNT = 2;
-export const FRAGILE_MAX_AVERAGE = 60;
+const FIRM_MIN_AVERAGE = 80;
+const FIRM_MIN_COUNT = 2;
+const FRAGILE_MAX_AVERAGE = 60;
+
+/** Nível de domínio de um conceito: firme com nota alta e avaliações suficientes, frágil com nota baixa. */
+export function conceptLevel(stat: ConceptStat): "firme" | "fragil" | "andamento" {
+  if (stat.average >= FIRM_MIN_AVERAGE && stat.count >= FIRM_MIN_COUNT) return "firme";
+  if (stat.average < FRAGILE_MAX_AVERAGE) return "fragil";
+  return "andamento";
+}
 
 /**
  * Média das notas corrigidas por conceito. A nota de uma avaliação conta igual para todos os conceitos da aula;
@@ -35,8 +42,8 @@ function lines(stats: ConceptStat[]): string {
 /** Bloco entre marcadores com os conceitos firmes e frágeis; vazio quando não há nenhum dos dois. */
 export function renderAssessmentsSection(stats: ConceptStat[]): string {
   const byName = (a: ConceptStat, b: ConceptStat) => a.concept.localeCompare(b.concept);
-  const firm = stats.filter((s) => s.average >= FIRM_MIN_AVERAGE && s.count >= FIRM_MIN_COUNT).sort((a, b) => b.average - a.average || byName(a, b));
-  const fragile = stats.filter((s) => s.average < FRAGILE_MAX_AVERAGE).sort((a, b) => a.average - b.average || byName(a, b));
+  const firm = stats.filter((s) => conceptLevel(s) === "firme").sort((a, b) => b.average - a.average || byName(a, b));
+  const fragile = stats.filter((s) => conceptLevel(s) === "fragil").sort((a, b) => a.average - b.average || byName(a, b));
   if (firm.length === 0 && fragile.length === 0) return "";
   const parts = ["## Avaliações", "Gerada pelo Tino a partir das notas das avaliações; não edite esta seção."];
   if (firm.length > 0) parts.push(`### Firmes\n${lines(firm)}`);
