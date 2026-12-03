@@ -62,6 +62,12 @@ body::before {
   z-index: 1;
 }
 
+a {
+  color: var(--text);
+  text-decoration-color: var(--icon-tertiary);
+  text-underline-offset: 3px;
+}
+
 button,
 input,
 textarea {
