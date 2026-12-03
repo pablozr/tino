@@ -21,6 +21,7 @@ import { reviewRoutes } from "./routes/review.routes.ts";
 import { savedRoutes } from "./routes/saved.routes.ts";
 import { studyRoutes } from "./routes/study.routes.ts";
 import { todayRoutes } from "./routes/today.routes.ts";
+import { trailRoutes } from "./routes/trail.routes.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { fetchPageTitle } from "./saved/fetch-page-title.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
@@ -64,6 +65,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       lessonRoutes({ vault, grader, now, serialize }),
       progressRoutes({ vault, now, serialize }),
       studyRoutes({ vault, serialize }),
+      trailRoutes({ vault, tutor, serialize }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
       boardRoutes({ vault, now }),
       savedRoutes({ vault, now, serialize, fetchTitle, log }),

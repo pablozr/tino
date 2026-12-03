@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, conversationResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, conversationResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 
 const PORT = 47899;
@@ -62,6 +62,12 @@ try {
   check(resent.assessment.id === answer.data?.assessment.id, "reenviar o cartão não devolveu a mesma avaliação");
   const reviewList = await send(PORT, { path: `/api/reviews/assessments?courseId=${review.lessonRef.courseId}&lessonId=${review.lessonRef.lessonId}` });
   check(reviewAssessmentsResponseSchema.parse(reviewList.json).assessments.some((a) => a.id === answer.data?.assessment.id), "o GET das avaliações da revisão não trouxe a avaliação do cartão");
+
+  const trailBefore = trailResponseSchema.parse((await send(PORT, { path: "/api/courses/exemplo/trail" })).json);
+  check(trailBefore.mapped === "none", "a trilha do curso sem conceitos não veio sem mapa");
+  check((await send(PORT, { method: "POST", path: "/api/courses/exemplo/trail/build", headers: json, body: "{}" })).status === 204, "POST da trilha não deu 204");
+  const trailAfter = trailResponseSchema.parse((await send(PORT, { path: "/api/courses/exemplo/trail" })).json);
+  check(trailAfter.mapped === "full" && trailAfter.next !== null, "a trilha montada não veio completa com próximo passo");
 
   const chat = await send(PORT, { method: "POST", path: "/api/chat", headers: json, body: '{"message":"oi"}' });
   const events = chat.text.split("\n").filter(Boolean).map((line) => chatStreamEventSchema.parse(JSON.parse(line)));

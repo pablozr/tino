@@ -10,8 +10,9 @@ import {
   savedResponseSchema,
   submitExerciseResponseSchema,
   todayResponseSchema,
+  trailResponseSchema,
 } from "@tino/core";
-import type { SessionDraft } from "@tino/core";
+import type { Course, SessionDraft, TutorErrorKind } from "@tino/core";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -37,6 +38,7 @@ import { studyRoutes } from "./study.routes.ts";
 import { reviewRoutes } from "./review.routes.ts";
 import { savedRoutes } from "./saved.routes.ts";
 import { todayRoutes } from "./today.routes.ts";
+import { trailRoutes } from "./trail.routes.ts";
 
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
@@ -58,13 +60,28 @@ const draft: SessionDraft = {
   rationale: "Revisar e avançar.",
   items: [{ kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }],
 };
+const mapped: Course = {
+  id: "exemplo",
+  title: "Curso de exemplo",
+  goal: "Exercitar o app.",
+  description: "",
+  createdAt: "2026-11-01",
+  outline: [
+    { id: "01-primeira", title: "Primeira", minutes: 10, concepts: [{ id: "base", label: "Base" }] },
+    { id: "02-segunda", title: "Segunda", minutes: 10, concepts: [{ id: "meio", label: "Meio", requires: ["base"] }] },
+    { id: "03-terceira", title: "Terceira", minutes: 10, concepts: [{ id: "topo", label: "Topo", requires: ["meio"] }] },
+  ],
+};
 const models = { session: "haiku", chat: "sonnet", research: "sonnet", author: "opus", grader: "sonnet", judge: "opus" } as const;
 
-async function boot(fetchTitle: (url: string) => Promise<string | null> = async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null)): Promise<number> {
+async function boot(
+  fetchTitle: (url: string) => Promise<string | null> = async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null),
+  map?: Course | { error: TutorErrorKind },
+): Promise<number> {
   const { vault, root } = await vaults.make();
   vaultRoot = root;
   const index = createFakeIndex();
-  const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }] });
+  const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }], map });
   const serialize = createSerialQueue();
   ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {}, serialize }).ensure);
   const ensureToday = { ensure };
@@ -84,6 +101,7 @@ async function boot(fetchTitle: (url: string) => Promise<string | null> = async 
         lessonRoutes({ vault, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
+        trailRoutes({ vault, tutor, serialize }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
@@ -328,5 +346,33 @@ describe("rotas", () => {
     const port = await boot();
     const res = await send(port, { method: "POST", path: "/api/chat", headers: json, body: '{"message":""}' });
     expect(res.status).toBe(400);
+  });
+
+  it("GET /api/courses/:course/trail devolve a trilha e recusa curso ausente ou id inválido", async () => {
+    const port = await boot();
+    const trail = trailResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/trail" })).json);
+    expect(trail).toMatchObject({ courseId: "exemplo", mapped: "none" });
+    expect(trail.units.map((u) => u.nodes[0]?.state)).toEqual(["andamento", "liberado", "liberado"]);
+    expect((await send(port, { path: "/api/courses/nada/trail" })).status).toBe(404);
+    expect((await send(port, { path: "/api/courses/NADA!/trail" })).status).toBe(400);
+  });
+
+  it("POST /api/courses/:course/trail/build grava o mapa, e um segundo pedido dá 409", async () => {
+    const port = await boot(undefined, mapped);
+    const build = () => send(port, { method: "POST", path: "/api/courses/exemplo/trail/build", headers: json, body: "{}" });
+    expect((await build()).status).toBe(204);
+    const trail = trailResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/trail" })).json);
+    expect(trail.mapped).toBe("full");
+    const saved = await readFile(join(vaultRoot, "cursos", "exemplo", "COURSE.md"), "utf8");
+    expect(saved).toContain("id: meio");
+    expect((await build()).status).toBe(409);
+  });
+
+  it("POST /api/courses/:course/trail/build responde 502 upstream_failed quando o orientador falha e 404 sem o curso", async () => {
+    const port = await boot(undefined, { error: "timeout" });
+    const res = await send(port, { method: "POST", path: "/api/courses/exemplo/trail/build", headers: json, body: "{}" });
+    expect(res.status).toBe(502);
+    expect(res.json).toMatchObject({ error: { code: "upstream_failed" } });
+    expect((await send(port, { method: "POST", path: "/api/courses/nada/trail/build", headers: json, body: "{}" })).status).toBe(404);
   });
 });
