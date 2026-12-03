@@ -67,7 +67,7 @@ export function layoutTrail(trail: Trail) {
     firmCount: number;
     total: number;
   }[] = [];
-  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean; label: string; lines: string[] }[] = [];
+  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean; label: string; lines: string[]; row: number }[] = [];
   let cursor = 14;
 
   trail.units.forEach((unit, index) => {
@@ -85,21 +85,19 @@ export function layoutTrail(trail: Trail) {
       total: unit.nodes.length,
     });
     let y = bandY + BAND_HEIGHT + FIRST_ROW;
-    let first = true;
     let singles = 0;
-    for (const row of rowsOf(unit)) {
+    rowsOf(unit).forEach((row, rowIndex) => {
       const carriesNext = row.some((node) => hasNext && node.id === trail.next?.nodeId);
-      if (!first) y += ROW_GAP;
+      if (rowIndex > 0) y += ROW_GAP;
       if (carriesNext) y += BALLOON_GAP;
-      first = false;
       const slot = row.length === 1 ? 220 : row.length === 2 ? 130 : 100;
       const xs = row.length === 1 ? [ZIGZAG[singles++ % ZIGZAG.length] ?? 180] : row.length === 2 ? PAIR : TRIPLE;
       row.forEach((node, i) => {
         const label = node.state === "fragil" ? `${node.label} · revisar` : node.label;
         const lines = fitLines(label, Math.floor((slot - 8) / CHAR_WIDTH), 2);
-        nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId, label, lines });
+        nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId, label, lines, row: rowIndex });
       });
-    }
+    });
     cursor = y + UNIT_TAIL;
   });
 
@@ -108,7 +106,8 @@ export function layoutTrail(trail: Trail) {
   for (const target of nodes) {
     for (const required of target.node.requires) {
       const source = byId.get(required);
-      if (!source) continue;
+      // Só fileiras vizinhas da mesma unidade: linha mais longa atravessaria outros nós.
+      if (!source || source.unit !== target.unit || target.row !== source.row + 1) continue;
       const mid = (source.y + target.y) / 2;
       const open = target.node.state === "liberado" || target.node.state === "andamento" || target.isNext;
       edges.push({

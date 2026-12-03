@@ -76,9 +76,14 @@ describe("layoutTrail", () => {
     expect(kinds["d>f"]).toBe("muted");
   });
 
-  it("liga nos de unidades diferentes", () => {
-    const layout = layoutTrail(trail([unit("01", [node("a", "firme")]), unit("02", [node("b", "liberado", ["a"])])]));
-    expect(layout.edges).toHaveLength(1);
+  it("nao desenha linha entre unidades nem que pule fileira", () => {
+    const layout = layoutTrail(
+      trail([
+        unit("01", [node("a", "firme")]),
+        unit("02", [node("b", "liberado", ["a"]), node("c", "liberado", ["b"]), node("d", "liberado", ["b", "c"])]),
+      ]),
+    );
+    expect(layout.edges.map((e) => e.key)).toEqual(["b>c", "c>d"]);
     expect(at(layout, "b").y).toBeGreaterThan(at(layout, "a").y + 56);
   });
 
