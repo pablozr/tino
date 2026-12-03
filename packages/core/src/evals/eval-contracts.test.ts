@@ -145,6 +145,8 @@ describe("relatório e baseline", () => {
     expect(evalReportSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
     expect(evalReportSchema.safeParse({ ...report, exitCode: 4 }).success).toBe(false);
     expect(parsed.config.adaptive).toBe(false);
+    expect(parsed.replayedSubagents).toEqual({});
+    expect(evalReportSchema.parse({ ...report, replayedSubagents: { c: ["author-lesson"] } }).replayedSubagents).toEqual({ c: ["author-lesson"] });
     expect(evalReportSchema.parse({ ...report, config: { ...report.config, adaptive: true } }).config.adaptive).toBe(true);
   });
 });

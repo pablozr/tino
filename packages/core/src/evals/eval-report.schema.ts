@@ -79,6 +79,7 @@ export const evalReportSchema = z.object({
   }),
   suites: z.record(z.string(), z.object({ passRate: rateSchema, trials: countSchema })),
   cases: z.array(caseResultSchema),
+  replayedSubagents: z.record(z.string(), z.array(z.string())).default({}),
   baseline: z
     .object({
       path: z.string().min(1),
