@@ -32,7 +32,7 @@
   height: var(--h-btn-lg);
   padding: 0 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .primary:hover {

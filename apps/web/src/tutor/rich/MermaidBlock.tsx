@@ -17,14 +17,14 @@ function loadMermaid() {
       fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
       themeVariables: {
         darkMode: true,
-        background: "#131417",
-        primaryColor: "#1b1d2e",
-        primaryTextColor: "#f7f8f8",
-        primaryBorderColor: "#5e6ad2",
-        lineColor: "#8a8f98",
-        secondaryColor: "#1c1d21",
-        tertiaryColor: "#0f1011",
-        textColor: "#d0d2d6",
+        background: "#171412",
+        primaryColor: "#2A1B14",
+        primaryTextColor: "#EDE7DF",
+        primaryBorderColor: "#D4895A",
+        lineColor: "#9A8E81",
+        secondaryColor: "#1F1B18",
+        tertiaryColor: "#12100E",
+        textColor: "#C9C0B4",
       },
     });
     return mermaid;
