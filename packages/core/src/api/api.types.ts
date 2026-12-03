@@ -15,6 +15,7 @@ import type {
   submitExerciseResponseSchema,
   todayAndamentoSchema,
   todayResponseSchema,
+  trailResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
 import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, itemStatusRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
@@ -29,6 +30,7 @@ export type ArchiveCourseRequest = z.infer<typeof archiveCourseRequestSchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
 export type OverviewCourse = z.infer<typeof overviewCourseSchema>;
+export type TrailResponse = z.infer<typeof trailResponseSchema>;
 export type OverviewResponse = z.infer<typeof overviewResponseSchema>;
 export type TodayAndamento = z.infer<typeof todayAndamentoSchema>;
 export type TodayResponse = z.infer<typeof todayResponseSchema>;

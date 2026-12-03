@@ -14,6 +14,7 @@ describe("ProgressAside", () => {
           last14,
           sessions14: 8,
           streakNote: "Você faltou 3 dias seguidos na semana retrasada.",
+          trail: null,
         }}
       />,
     );
@@ -29,7 +30,7 @@ describe("ProgressAside", () => {
 
   it("omite plano e curso quando não existem", () => {
     const html = renderToStaticMarkup(
-      <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 0, streakNote: null }} />,
+      <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null }} />,
     );
     expect(html).not.toContain("Plano");
     expect(html).not.toContain("Curso");

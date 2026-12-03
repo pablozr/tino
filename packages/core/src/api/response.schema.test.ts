@@ -16,7 +16,7 @@ describe("esquemas de resposta da API", () => {
   });
 
   it("aceita a sessão do dia nula e recusa andamento incompleto", () => {
-    const andamento = { plan: null, course: null, last14: [true, false], sessions14: 1, streakNote: null };
+    const andamento = { plan: null, course: null, last14: [true, false], sessions14: 1, streakNote: null, trail: null };
     expect(todayResponseSchema.parse({ session: null, needsInterview: true, andamento }).needsInterview).toBe(true);
     expect(todayResponseSchema.safeParse({ session: null, needsInterview: true, andamento: { plan: null } }).success).toBe(false);
   });

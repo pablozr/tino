@@ -29,6 +29,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       last14,
       sessions14: last14.filter(Boolean).length,
       streakNote: streakNote(last14),
+      trail: null,
     },
   };
 }
