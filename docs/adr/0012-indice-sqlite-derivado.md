@@ -1,6 +1,6 @@
 # 0012 — Índice SQLite derivado e reconstruível
 
-- **Status:** Aceito
+- **Status:** Aceito (o grafo de conceitos foi revisto pelo [0019](0019-grafo-de-conceitos-no-plano.md))
 - **Data:** 2026-11-30
 - **Decidido por:** Pablo pediu SQLite já na Fase 1, como índice; os arquivos continuam fonte da verdade
 
