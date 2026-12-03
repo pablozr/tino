@@ -24,9 +24,9 @@ async function copyInputs() {
   return files;
 }
 
-async function runCheck(args: string[]) {
+async function runCheck(args: string[], env: Record<string, string | undefined> = {}) {
   const lines: string[] = [];
-  const code = await main(args, { out: (line) => lines.push(line) });
+  const code = await main(args, { out: (line) => lines.push(line), env });
   return { code, text: lines.join("\n") };
 }
 
@@ -97,15 +97,33 @@ describe("check-fingerprint", () => {
 
   it("comportamento diferente sai com 1 e mostra o comando exato", async () => {
     await writeBaseline(tmp, { combined: "0000000000000000" });
-    const result = await runCheck(["--baselines", tmp]);
+    const result = await runCheck(["--baselines", tmp, "--strict"]);
     expect(result.code).toBe(1);
     expect(result.text).toContain("npm run eval -- --suite smoke --trials 1 --update-baseline --yes");
     expect(result.text).toContain("eval:fingerprint -- --accept");
   });
 
+  it("comportamento diferente sem strict só avisa e sai com 0", async () => {
+    await writeBaseline(tmp, { combined: "0000000000000000" });
+    const result = await runCheck(["--baselines", tmp]);
+    expect(result.code).toBe(0);
+    expect(result.text).toContain("warning only");
+    expect(result.text).toContain("--update-baseline");
+  });
+
+  it("comportamento diferente com CI definido sai com 1", async () => {
+    await writeBaseline(tmp, { combined: "0000000000000000" });
+    expect((await runCheck(["--baselines", tmp], { CI: "true" })).code).toBe(1);
+  });
+
+  it("caso alterado sem strict sai com 0", async () => {
+    await writeBaseline(tmp, { caseHash: "0000000000000000" });
+    expect((await runCheck(["--baselines", tmp])).code).toBe(0);
+  });
+
   it("caso alterado sai com 1 e aponta o caso", async () => {
     await writeBaseline(tmp, { caseHash: "0000000000000000" });
-    const result = await runCheck(["--baselines", tmp]);
+    const result = await runCheck(["--baselines", tmp, "--strict"]);
     expect(result.code).toBe(1);
     expect(result.text).toContain("npm run eval -- --case session-basic --trials 1 --update-baseline --yes");
   });

@@ -4,7 +4,7 @@ Evaluation harness for the Tino tutor. Decisions and costs: [ADR 0010](../../doc
 
 Live runs spend the owner's Claude subscription. Nothing here calls the real SDK unless you run `npm run eval` yourself, and the CLI refuses to run live when `CI` is set.
 
-**Do you need this?** Probably not. The tutor ships calibrated, with a baseline recorded on the maintainer's machine, so using Tino never requires running evals. You only need them if you change what shapes the agent: prompts, tools, SDK options, limits or models. Then `npm run check:evals` fails until a new baseline exists. Live runs are local only and bill your own Claude subscription. There is no API-key or CI path, on purpose.
+**Do you need this?** Probably not. The tutor ships calibrated, with a baseline recorded on the maintainer's machine, so using Tino never requires running evals. You only need them if you change what shapes the agent: prompts, tools, SDK options, limits or models. Then `npm run check:evals` warns locally until a new baseline exists, and fails in CI or with `npm run check:evals:strict`. Live runs are local only and bill your own Claude subscription. There is no API-key or CI path, on purpose.
 
 ## Layers
 
@@ -54,7 +54,7 @@ The baseline in `baselines/` stores the pass rates, the models, the behavior fin
 
 ## Behavior fingerprint
 
-`npm run check:evals` (part of `npm run verify`) hashes a fixed list of behavior inputs: prompts, tools, SDK options, limits, models, the `core` schemas the model reads, the judge and its rubrics, and the SDK version. Comments in code, tests, the server, the vault and the apps are not inputs. If the fingerprint differs from the baseline, the check fails and prints the exact command to re-run. Before the first live baseline it passes with a warning.
+`npm run check:evals` (part of `npm run verify`) hashes a fixed list of behavior inputs: prompts, tools, SDK options, limits, models, the `core` schemas the model reads, the judge and its rubrics, and the SDK version. Comments in code, tests, the server, the vault and the apps are not inputs. If the fingerprint differs from the baseline, the check prints the exact command to re-run. Locally it only warns (exit 0); it fails (exit 1) in CI (`CI` set) and with `npm run check:evals:strict`. Run the strict check before pushing: a direct push to main with a stale baseline turns CI red but is not blocked. Before the first live baseline it passes with a warning.
 
 If a change cannot affect the agent (a comment, a rename), record it without spending:
 

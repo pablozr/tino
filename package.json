@@ -9,6 +9,7 @@
     "test": "npm run test --workspaces --if-present",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
     "check:evals": "node packages/evals/scripts/check-fingerprint.ts",
+    "check:evals:strict": "node packages/evals/scripts/check-fingerprint.ts --strict",
     "build": "npm run build --workspaces --if-present",
     "dev": "concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir dados --log-dir .logs --index-file .cache/index.sqlite --dev-origins\" \"npm run dev -w @tino/web\"",
     "dev:fake": "concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir dados --log-dir .logs --index-file .cache/index.sqlite --tutor fake --dev-origins\" \"npm run dev -w @tino/web\"",

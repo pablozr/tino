@@ -10,14 +10,20 @@ import { computeCaseHashes, computeFingerprint } from "./compute.ts";
 const MIN_REASON = 10;
 
 /**
- * Compara o comportamento atual do orientador com cada baseline ao vivo. Saída: 0 tudo igual ou sem baseline,
- * 1 comportamento ou caso mudou sem nova baseline, 2 uso incorreto.
+ * Compara o comportamento atual do orientador com cada baseline ao vivo. Saída: 0 tudo igual, sem baseline, ou
+ * mudança em execução local (só avisa); 1 comportamento ou caso mudou sem nova baseline com `--strict` ou `CI`
+ * definido; 2 uso incorreto.
  */
-export async function main(argv: string[], overrides: { evalsDir?: string; out?: (line: string) => void } = {}): Promise<number> {
+export async function main(
+  argv: string[],
+  overrides: { evalsDir?: string; out?: (line: string) => void; env?: Record<string, string | undefined> } = {},
+): Promise<number> {
   const evalsDir = overrides.evalsDir ?? join(import.meta.dirname, "..", "..");
   const repoRoot = join(evalsDir, "..", "..");
   const out = overrides.out ?? console.log;
-  const { values } = parseArgs({ args: argv, options: { baselines: { type: "string" }, print: { type: "boolean" }, accept: { type: "string" } } });
+  const env = overrides.env ?? process.env;
+  const { values } = parseArgs({ args: argv, options: { baselines: { type: "string" }, print: { type: "boolean" }, accept: { type: "string" }, strict: { type: "boolean" } } });
+  const strict = values.strict === true || env.CI !== undefined;
   const baselinesDir = values.baselines ?? join(evalsDir, "baselines");
   if (values.accept !== undefined && values.accept.trim().length < MIN_REASON) {
     out(`--accept pede um motivo com pelo menos ${MIN_REASON} caracteres.`);
@@ -38,7 +44,7 @@ export async function main(argv: string[], overrides: { evalsDir?: string; out?:
 
   const caseHashes = await computeCaseHashes(evalsDir);
   const cases = await loadCases({ casesDir: join(evalsDir, "cases"), fixturesDir: join(evalsDir, "fixtures", "vaults") });
-  let exitCode = 0;
+  let drift = false;
   for (const name of names) {
     const path = join(baselinesDir, name);
     const baseline = evalBaselineSchema.parse(JSON.parse(await readFile(path, "utf8")));
@@ -52,7 +58,7 @@ export async function main(argv: string[], overrides: { evalsDir?: string; out?:
         out(`eval-fingerprint: change accepted in ${label}: ${values.accept.trim()}`);
         continue;
       }
-      exitCode = 1;
+      drift = true;
       const before = baseline.fingerprint.files;
       const changed = [
         ...Object.keys(current.files).filter((file) => before[file] !== undefined && before[file] !== current.files[file]).map((file) => `  ~ ${file}`),
@@ -73,7 +79,7 @@ export async function main(argv: string[], overrides: { evalsDir?: string; out?:
       const hash = caseHashes[id];
       if (hash === undefined) out(`eval-fingerprint: case ${id} was removed since ${label}`);
       else if (hash !== saved.caseHash) {
-        exitCode = 1;
+        drift = true;
         out(`eval-fingerprint: case ${id} (or its vault fixture) changed since ${label}.`);
         out(`  npm run eval -- --case ${id} --trials ${baseline.trials} --update-baseline --yes`);
       }
@@ -82,6 +88,11 @@ export async function main(argv: string[], overrides: { evalsDir?: string; out?:
       if (baseline.cases[kase.id] === undefined) out(`eval-fingerprint: new case ${kase.id} has no live baseline yet (free checks still run)`);
     }
   }
-  if (exitCode === 0) out("eval-fingerprint: ok");
-  return exitCode;
+  if (!drift) {
+    out("eval-fingerprint: ok");
+    return 0;
+  }
+  if (strict) return 1;
+  out("eval-fingerprint: warning only (local run). CI fails until the baseline is updated; run `npm run check:evals:strict` to fail here too.");
+  return 0;
 }
