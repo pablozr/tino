@@ -32,6 +32,8 @@ export const icons = {
   copy: `<rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>`,
   expand: `<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/>`,
   retry: `<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/>`,
+  lock: `<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/>`,
+  play: `<path d="M5.5 3.5l7 4.5-7 4.5z" style="fill:currentColor"/>`,
   info: `<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/>`,
   think: `<path d="M8 2v2M8 12v2M2 8h2M12 8h2M4 4l1.4 1.4M10.6 10.6 12 12M4 12l1.4-1.4M10.6 5.4 12 4"/>`,
 };
