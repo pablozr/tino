@@ -1,6 +1,7 @@
 import type { IndexPort, ModelConfig, RunRecord, TutorPort, VaultPort } from "@tino/core";
 import { DEFAULT_LIMITS } from "./config/limits.ts";
 import type { Limits } from "./config/limits.ts";
+import { authorConceptMap } from "./authoring/run-authoring.ts";
 import { cleanAgentEnv } from "./env/clean-env.ts";
 import { defaultQueryFn } from "./run/query-fn.ts";
 import type { QueryFn } from "./run/query-fn.ts";
@@ -41,6 +42,7 @@ export function createClaudeTutor(opts: {
   return {
     chat: (input) => conversation.chat(input),
     generateSession: (input) => generateSession(deps, input),
+    buildConceptMap: (input) => authorConceptMap(deps, input),
     status: () => ({ apiKeyWasSet: cleaned.hadApiKey, authTokenWasSet: cleaned.hadAuthToken, lastApiKeySource: status.lastApiKeySource }),
     async close() {
       conversation.close();

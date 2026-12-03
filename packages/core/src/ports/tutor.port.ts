@@ -1,3 +1,5 @@
+import type { Course } from "../course/course.types.ts";
+import type { Lesson } from "../lesson/lesson.types.ts";
 import type { AbortSignalLike } from "../shared/abort.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { SessionDraft, TutorErrorKind } from "../session/session.types.ts";
@@ -10,6 +12,12 @@ export interface TutorPort {
     dailyMinutes: number;
     signal: AbortSignalLike;
   }): Promise<Result<SessionDraft, { kind: TutorErrorKind; message: string }>>;
+  /** Monta os conceitos dos itens do plano que ainda não têm; devolve o curso com o mapa, sem gravar. */
+  buildConceptMap(input: {
+    course: Course;
+    lessons: ReadonlyMap<string, Lesson>;
+    signal: AbortSignalLike;
+  }): Promise<Result<Course, { kind: TutorErrorKind; message: string }>>;
   status(): TutorStatus;
   close(): Promise<void>;
 }

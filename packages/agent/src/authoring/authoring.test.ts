@@ -3,6 +3,7 @@ import { createFakeQuery } from "../testing/fake-query.ts";
 import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
 import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { authorCourseTool } from "../tools/author-course.tool.ts";
+import { authorConceptMap } from "./run-authoring.ts";
 import { authorLessonTool } from "../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 
@@ -160,5 +161,36 @@ describe("author_course", () => {
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorCourseTool.call({ courseId: "backend", brief: "x" }, ctx)).toMatchObject({ ok: false, code: "conflict" });
     expect(fake.calls).toHaveLength(0);
+  });
+});
+
+describe("authorConceptMap", () => {
+  const mapDraft = {
+    outline: [
+      { id: "01-filas", concepts: [{ id: "fila", label: "Fila" }] },
+      { id: "02-cache", concepts: [{ id: "cache", label: "Cache", requires: ["fila"] }] },
+      { id: "03-retries", concepts: [{ id: "retry", label: "Retry" }] },
+    ],
+  };
+  const input = { course: sampleCourse(), lessons: new Map(), signal: new AbortController().signal };
+
+  it("devolve o curso com os conceitos mesclados, sem gravar", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: mapDraft })]]);
+    const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input);
+    expect(result.ok && result.value.outline.map((o) => o.concepts?.[0]?.id)).toEqual(["fila", "cache", "retry"]);
+    expect(result.ok && result.value.outline.map((o) => o.title)).toEqual(["Filas", "Cache", "Retries"]);
+    expect(fake.received[0]).toContain("- 01-filas: Filas");
+    expect(writes).toEqual([]);
+  });
+
+  it("repara uma vez um rascunho que altera os alvos e falha com kind invalid", async () => {
+    const bad = { outline: [{ id: "01-outro", concepts: [{ id: "x", label: "X" }] }] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    const { ctx } = createTestContext({ queryFn: fake.queryFn });
+    const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input);
+    expect(result).toMatchObject({ ok: false, error: { kind: "invalid" } });
+    expect(fake.received).toHaveLength(2);
+    expect(fake.received[1]).toContain("01-filas");
   });
 });

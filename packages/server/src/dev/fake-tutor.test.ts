@@ -1,3 +1,4 @@
+import { courseSchema } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createFakeTutor } from "./fake-tutor.ts";
@@ -35,5 +36,21 @@ describe("createFakeTutor", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.items.map((i) => [i.kind, i.lessonRef.lessonId])).toEqual([["lesson", "02-segunda"]]);
+  });
+
+  it("monta o mapa dos itens sem conceitos, encadeando cada item ao anterior", async () => {
+    const { vault } = await vaults.make();
+    const course = await vault.readCourse("exemplo");
+    if (!course.ok) throw new Error(course.error.message);
+    const result = await createFakeTutor({ vault, delayMs: 0 }).buildConceptMap({ course: course.value, lessons: new Map(), signal: new AbortController().signal });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(courseSchema.safeParse(result.value).success).toBe(true);
+    expect(result.value.outline.map((o) => o.concepts)).toEqual([
+      [{ id: "01-primeira", label: "Primeira" }],
+      [{ id: "02-segunda", label: "Segunda", requires: ["01-primeira"] }],
+      [{ id: "03-terceira", label: "Terceira", requires: ["02-segunda"] }],
+    ]);
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./context.prompt.ts";
 import { loadPrompt, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user"];
+const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user"];
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
@@ -41,6 +41,8 @@ describe("renderTemplate", () => {
     expect(rendered).toContain("Aula a escrever: 01-a");
     expect(rendered).toContain("Conceitos desta aula no plano:\n- cache: Cache");
     expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b" })).toContain("Id do curso: c");
+    const map = { courseTitle: "t", courseGoal: "g", fixed: "(nenhum)", targets: "- 01-a: A" };
+    expect(renderTemplate(loadPrompt("author-map.user").text, map)).toContain("- 01-a: A");
   });
 });
 

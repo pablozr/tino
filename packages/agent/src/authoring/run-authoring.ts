@@ -1,10 +1,12 @@
-import type { Issue, OutlineConcept, Result } from "@tino/core";
+import { applyConceptMap, conceptMapDraftSchema, conceptMapTargets } from "@tino/core";
+import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
 import { runStructuredQuery } from "../structured/structured-query.ts";
 import type { ToolContext } from "../tools/tool-context.ts";
 import { toolError, toolOk } from "../tools/tool-result.ts";
 import type { ToolOutcome } from "../tools/tool-result.ts";
+import type { AgentDeps } from "../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
@@ -15,9 +17,9 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  * (até `limits.author.repairAttempts` vezes). Falha de infraestrutura não é repetida.
  */
 async function draftWithRepair<D, R>(
-  ctx: ToolContext,
+  ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
   opts: { schema: z.ZodType<D>; system: string; user: string; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
-): Promise<Result<R, string>> {
+): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
   const drafted = await runStructuredQuery({
@@ -41,8 +43,8 @@ async function draftWithRepair<D, R>(
     onRun: ctx.onRun,
   });
   if (drafted.ok) return drafted;
-  if (drafted.error.kind !== "invalid") return { ok: false, error: `a geração falhou (${drafted.error.kind})` };
-  return { ok: false, error: `o rascunho continuou inválido depois do reparo:\n${drafted.error.message}` };
+  if (drafted.error.kind !== "invalid") return { ok: false, error: { kind: drafted.error.kind, message: `a geração falhou (${drafted.error.kind})` } };
+  return { ok: false, error: { kind: "invalid", message: `o rascunho continuou inválido depois do reparo:\n${drafted.error.message}` } };
 }
 
 const planConcepts = (concepts: OutlineConcept[] | undefined) =>
@@ -75,7 +77,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     },
     validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft),
   });
-  if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error }]);
+  if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
   await ctx.vault.writeLesson(courseId, drafted.value);
   // Relê o curso dentro da fila: a escrita da aula leva minutos e outra escrita pode ter mudado o outline.
@@ -104,11 +106,27 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
     vars: { courseId, profile: profile?.body ?? "(o aluno ainda não tem perfil)", brief },
     validate: (draft) => buildCourse(courseId, ctx.now(), draft),
   });
-  if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error }]);
+  if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
   await ctx.vault.writeCourse(drafted.value);
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "course", label: drafted.value.title, link: { screen: "study", courseId } } });
   const outline = drafted.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n");
   return toolOk(`OK curso criado em cursos/${courseId}/COURSE.md: "${drafted.value.title}". Aulas planejadas (ainda não escritas):\n${outline}`);
+}
+
+const conceptLines = (concepts: OutlineConcept[]) => concepts.map((c) => `${c.id} (${c.label}${c.requires?.length ? `; depende de: ${c.requires.join(", ")}` : ""})`).join(", ");
+
+/** Pede ao modelo os conceitos dos itens do plano que não têm; não grava, quem chama decide. */
+export function authorConceptMap(deps: AgentDeps, input: { course: Course; lessons: ReadonlyMap<string, Lesson>; signal: AbortSignalLike }): Promise<Result<Course, { kind: TutorErrorKind; message: string }>> {
+  const { course, lessons } = input;
+  const fixed = course.outline.flatMap((o) => (o.concepts ? [`- ${o.id}: ${o.title} -> ${conceptLines(o.concepts)}`] : []));
+  const targets = conceptMapTargets(course, lessons).map((t) => `- ${t.id}: ${t.title}${t.mustInclude.length ? ` (use obrigatoriamente: ${t.mustInclude.join(", ")})` : ""}`);
+  return draftWithRepair({ ...deps, signal: input.signal, parentRunId: null }, {
+    schema: conceptMapDraftSchema,
+    system: "author-map.system",
+    user: "author-map.user",
+    vars: { courseTitle: course.title, courseGoal: course.goal, fixed: fixed.join("\n") || "(nenhum)", targets: targets.join("\n") },
+    validate: (draft) => applyConceptMap(course, lessons, draft),
+  });
 }
