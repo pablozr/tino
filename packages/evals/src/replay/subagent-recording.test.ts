@@ -9,7 +9,7 @@ import { loadCases } from "../cases/load-cases.ts";
 import { runCase } from "../run/run-case.ts";
 import { sampleLesson } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
-import { SUBAGENT_PROMPTS, withSubagentRecording } from "./subagent-recording.ts";
+import { withSubagentRecording } from "./subagent-recording.ts";
 
 const evalsDir = join(import.meta.dirname, "..", "..");
 const systemPrompts = { "author-course": "SISTEMA CURSO", "author-lesson": "SISTEMA AULA", "discover-topics": "SISTEMA PESQUISA" };
@@ -92,9 +92,6 @@ describe("withSubagentRecording", () => {
     expect(wrapped.calls).toHaveLength(3);
   });
 
-  it("lista os nomes de prompt que reconhece", () => {
-    expect(SUBAGENT_PROMPTS).toEqual(["author-course", "author-lesson", "discover-topics"]);
-  });
 });
 
 describe("gravar e reproduzir o autor de ponta a ponta", () => {

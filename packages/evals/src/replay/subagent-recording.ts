@@ -10,6 +10,9 @@ export const SUBAGENT_RUBRICS = ["didactics", "level-fit", "discovery-fit"];
 
 type Message = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
 
+/** Papel cujo fingerprint e modelo decidem se a chamada gravada ainda vale. */
+export const roleOf = (prompt: SubagentPrompt) => (prompt === "discover-topics" ? "research" : "author");
+
 /**
  * Envolve o `queryFn` de uma tentativa. Chamadas do autor e da pesquisa (identificadas pelo prompt de sistema) são
  * reproduzidas da gravação quando o fingerprint do papel e o modelo batem; senão vão ao vivo e ficam em `calls`.
@@ -25,7 +28,7 @@ export function withSubagentRecording(
   const queryFn: QueryFn = (args) => {
     const prompt = SUBAGENT_PROMPTS.find((name) => args.options.systemPrompt === input.systemPrompts[name]);
     if (!prompt) return inner(args);
-    const role = prompt === "discover-topics" ? "research" : "author";
+    const role = roleOf(prompt);
     const fingerprint = input.fingerprints[role];
     const model = input.models[role];
 
@@ -46,9 +49,10 @@ export function withSubagentRecording(
     const live = inner(args);
     const entry: SubagentRecording["calls"][number] = { prompt, fingerprint, model, messages: [] };
     calls.push(entry);
+    const scrub = { vault: args.options.cwd ?? "", home: homedir() };
     async function* record(): AsyncGenerator<Message> {
       for await (const message of live) {
-        const clean = sanitizeMessage(message, { vault: args.options.cwd ?? "", home: homedir() });
+        const clean = sanitizeMessage(message, scrub);
         if (clean) entry.messages.push(clean);
         yield message;
       }

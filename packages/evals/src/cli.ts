@@ -16,7 +16,7 @@ import { computeCaseHashes, computeFingerprint, readSdkVersion } from "./fingerp
 import { buildBaseline } from "./report/build-baseline.ts";
 import { buildReport } from "./report/build-report.ts";
 import { recordQueryFn } from "./replay/record-transcript.ts";
-import { SUBAGENT_PROMPTS, SUBAGENT_RUBRICS, withSubagentRecording } from "./replay/subagent-recording.ts";
+import { SUBAGENT_PROMPTS, SUBAGENT_RUBRICS, roleOf, withSubagentRecording } from "./replay/subagent-recording.ts";
 import { serializeTranscript } from "./replay/transcript.ts";
 import { makeRunId, readGit, writeReport } from "./report/write-report.ts";
 import { renderSummary } from "./report/render-summary.ts";
@@ -65,11 +65,18 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
   let fingerprints = { author: "", research: "" };
   const systemPrompts = { "author-course": "", "author-lesson": "", "discover-topics": "" };
   const recordings: Record<string, SubagentRecording> = {};
+  // Texto de cada prompt, com a mesma normalização e a mesma chave do `loadPrompt` do agente.
+  const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "prompts");
+  const promptTexts: Record<string, string> = {};
   if (!calibrating) {
+    for (const file of (await readdir(promptsDir)).filter((name) => name.endsWith(".md")).sort()) {
+      promptTexts[file.slice(0, -3)] = (await readFile(join(promptsDir, file), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+    }
     fingerprints = { author: (await computeFingerprint(deps.repoRoot, AUTHOR_INPUTS)).combined, research: (await computeFingerprint(deps.repoRoot, RESEARCH_INPUTS)).combined };
-    for (const name of SUBAGENT_PROMPTS) systemPrompts[name] = (await readFile(join(deps.repoRoot, "packages", "agent", "src", "prompts", `${name}.system.md`), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+    for (const name of SUBAGENT_PROMPTS) systemPrompts[name] = promptTexts[`${name}.system`] ?? "";
+    const wanted = new Set(cases.map((kase) => kase.id));
     const recordingsDir = join(deps.root, "recordings", "subagents");
-    for (const file of (await readdir(recordingsDir).catch(() => [])).filter((name) => name.endsWith(".json")).sort()) {
+    for (const file of (await readdir(recordingsDir).catch(() => [])).filter((name) => name.endsWith(".json") && wanted.has(name.slice(0, -".json".length))).sort()) {
       try {
         recordings[file.slice(0, -".json".length)] = subagentRecordingSchema.parse(JSON.parse(await readFile(join(recordingsDir, file), "utf8")));
       } catch (error) {
@@ -79,7 +86,7 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     }
   }
   const isCurrent = (recording: SubagentRecording | undefined) =>
-    recording !== undefined && recording.calls.length > 0 && recording.calls.every((call) => call.fingerprint === fingerprints[call.prompt === "discover-topics" ? "research" : "author"] && call.model === models.value[call.prompt === "discover-topics" ? "research" : "author"]);
+    recording !== undefined && recording.calls.length > 0 && recording.calls.every((call) => call.fingerprint === fingerprints[roleOf(call.prompt)] && call.model === models.value[roleOf(call.prompt)]);
   const replayAllowed = !config.liveSubagents && !config.record;
   const replayable = new Set(cases.filter((kase) => replayAllowed && !kase.critical && isCurrent(recordings[kase.id])).map((kase) => kase.id));
   const budget = planBudget(cases, config.trials, { adaptive: config.adaptive, replayable });
@@ -178,12 +185,8 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     out(`Gravação de subagentes: recordings/subagents/${kase.id}.json`);
   }
 
-  const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "prompts");
-  const prompts: Record<string, string> = {};
-  for (const file of (await readdir(promptsDir)).filter((name) => name.endsWith(".md")).sort()) {
-    // Mesma normalização e mesma chave do `loadPrompt` do agente, para a versão bater com a do RunRecord.
-    prompts[file.slice(0, -3)] = versionOf((await readFile(join(promptsDir, file), "utf8")).replace(/\r\n/g, "\n").trimEnd());
-  }
+  // A versão bate com a do RunRecord porque o texto foi normalizado como no `loadPrompt`.
+  const prompts = Object.fromEntries(Object.entries(promptTexts).map(([name, text]) => [name, versionOf(text)]));
   const sdk = await readSdkVersion(deps.repoRoot);
   const report = buildReport({
     runId: makeRunId(startedAt, config.suite),
