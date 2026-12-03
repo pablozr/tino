@@ -8,6 +8,7 @@ type Route =
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   | { screen: "review"; courseId: string; lessonId: string }
   | { screen: "study"; courseId: string; lesson?: string }
+  | { screen: "trail"; courseId: string }
   | { screen: "tutor"; ask?: string; draft?: string; saved?: string };
 
 export function parseRoute(hash: string): Route {
@@ -24,6 +25,10 @@ export function parseRoute(hash: string): Route {
       const lesson = lessonIdSchema.safeParse(params.get("lesson"));
       return { screen: "study", courseId: study.data, ...(lesson.success ? { lesson: lesson.data } : {}) };
     }
+  }
+  if (screen === "trilha") {
+    const trail = courseIdSchema.safeParse(courseId);
+    if (trail.success) return { screen: "trail", courseId: trail.data };
   }
   if (screen === "orientador") {
     const ask = params.get("ask");
@@ -53,6 +58,8 @@ export function routeHref(route: Route): string {
       return `#/revisao/${route.courseId}/${route.lessonId}`;
     case "study":
       return `#/estudo/${route.courseId}${route.lesson ? `?lesson=${route.lesson}` : ""}`;
+    case "trail":
+      return `#/trilha/${route.courseId}`;
     case "tutor": {
       const params = new URLSearchParams();
       if (route.ask) params.set("ask", route.ask);

@@ -6,9 +6,9 @@ describe("keysForTopics", () => {
     const keys = keysForTopics(["progress", "today"]);
     expect(keys).toHaveLength(new Set(keys.map((key) => JSON.stringify(key))).size);
     expect(keys).toEqual(
-      expect.arrayContaining([queryKeys.overview, queryKeys.today, queryKeys.lesson, queryKeys.board]),
+      expect.arrayContaining([queryKeys.overview, queryKeys.today, queryKeys.lesson, queryKeys.board, queryKeys.trail]),
     );
-    expect(keys).toHaveLength(4);
+    expect(keys).toHaveLength(5);
   });
 
   it("returns no keys for no topics", () => {

@@ -1,0 +1,54 @@
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.secondary {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.back {
+  margin-left: auto;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--accent);
+}
+
+.hint {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--active);
+  color: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}

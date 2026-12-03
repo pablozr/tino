@@ -1,0 +1,169 @@
+import type { Trail, TrailNode, TrailNodeState, TrailUnit } from "@tino/core";
+import type { ReactNode } from "react";
+import { layoutTrail } from "./trail-layout.ts";
+import styles from "./TrailMap.module.css";
+
+const none = { fill: "none" } as const;
+const stroked = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+const edgeStyle = {
+  locked: { stroke: "var(--border-strong)", strokeDasharray: "1 10" },
+  firm: { stroke: "var(--ok)", strokeOpacity: 0.5 },
+  open: { stroke: "var(--accent)", strokeOpacity: 0.55 },
+  muted: { stroke: "var(--border-strong)" },
+} as const;
+
+const bandStyle = {
+  firm: { fill: "var(--ok)", stroke: "none", ink: "var(--on-accent)" },
+  next: { fill: "var(--accent)", stroke: "none", ink: "var(--on-accent)" },
+  neutral: { fill: "var(--active)", stroke: "var(--border-strong)", ink: "var(--text-body)" },
+} as const;
+
+const solid = {
+  firme: { face: "var(--ok)", shadow: "var(--node-ok-shadow)" },
+  fragil: { face: "var(--partial)", shadow: "var(--node-partial-shadow)" },
+  next: { face: "var(--accent)", shadow: "var(--node-accent-shadow)" },
+} as const;
+
+function Highlight() {
+  return <ellipse cy={-13} rx={15} ry={5} style={{ fill: "#fff", opacity: 0.2 }} />;
+}
+
+function Glyph({ state, next }: { state: TrailNodeState; next: boolean }) {
+  if (next) return <path d="M-4-7.5L8 0-4 7.5z" style={{ fill: "var(--on-accent)", stroke: "var(--on-accent)", strokeWidth: 2, strokeLinejoin: "round" }} />;
+  if (state === "firme") return <path d="M-7 0l4.5 4.5L8-6" style={{ ...stroked, stroke: "var(--on-accent)", strokeWidth: 3.2 }} />;
+  if (state === "fragil") return <path d="M7 1A7 7 0 1 1 4.5-5.4M5-10v5h-5" style={{ ...stroked, stroke: "var(--on-accent)", strokeWidth: 2.8 }} />;
+  if (state === "trancado") {
+    return (
+      <>
+        <rect x={-6.5} y={-1.5} width={13} height={10} rx={2} style={{ fill: "var(--node-lock)" }} />
+        <path d="M-4-1.5v-3a4 4 0 0 1 8 0v3" style={{ ...stroked, stroke: "var(--node-lock)", strokeWidth: 2.4 }} />
+      </>
+    );
+  }
+  return <path d="M0-5c-1.8-1.3-4.2-1.8-7.5-1.8v12c3.3 0 5.7.5 7.5 1.8 1.8-1.3 4.2-1.8 7.5-1.8v-12c-3.3 0-5.7.5-7.5 1.8zM0-5v12" style={{ ...stroked, stroke: "var(--accent)", strokeWidth: 2 }} />;
+}
+
+function Disc({ state, next }: { state: TrailNodeState; next: boolean }) {
+  const kind = next ? "next" : state === "firme" || state === "fragil" ? state : null;
+  const colors = kind ? solid[kind] : null;
+  const shadow = colors?.shadow ?? "var(--canvas)";
+  return (
+    <>
+      {next ? <circle r={39} style={{ ...none, stroke: "var(--accent)", strokeOpacity: 0.28, strokeWidth: 6 }} /> : null}
+      <circle cy={6} r={28} style={{ fill: shadow }} />
+      {colors ? (
+        <circle className={styles.face} r={28} style={{ fill: colors.face }} />
+      ) : state === "trancado" ? (
+        <circle className={styles.face} r={28} style={{ fill: "var(--border)" }} />
+      ) : (
+        <circle className={styles.face} r={27} style={{ fill: "var(--surface-2)", stroke: "var(--accent)", strokeWidth: 2.5 }} />
+      )}
+      {colors ? <Highlight /> : null}
+      {state === "andamento" && !next ? (
+        <path d="M0-33A33 33 0 0 1 0 33" style={{ ...stroked, stroke: "var(--accent)", strokeWidth: 3 }} />
+      ) : null}
+      <Glyph state={state} next={next} />
+    </>
+  );
+}
+
+function Balloon() {
+  return (
+    <g transform="translate(0 -72)">
+      <rect x={-40} y={-14} width={80} height={26} rx={8} style={{ fill: "var(--text)" }} />
+      <path d="M-6 11L0 18 6 11z" style={{ fill: "var(--text)" }} />
+      <text y={4} className={styles.balloon} style={{ fill: "var(--on-accent)" }}>
+        Começar
+      </text>
+    </g>
+  );
+}
+
+function inkFor(state: TrailNodeState, next: boolean): string {
+  if (next) return "var(--text)";
+  if (state === "fragil") return "var(--partial)";
+  if (state === "trancado") return "var(--icon-tertiary)";
+  return "var(--text-body)";
+}
+
+export function TrailMap({
+  trail,
+  hrefFor,
+  onLocked,
+}: {
+  trail: Trail;
+  hrefFor: (node: TrailNode, unit: TrailUnit) => string | null;
+  onLocked: (node: TrailNode) => void;
+}) {
+  const layout = layoutTrail(trail);
+  return (
+    <div className={styles.column}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className={styles.svg} role="group" aria-label={`Trilha de ${trail.title}`}>
+        <g style={{ ...none, strokeWidth: 4, strokeLinecap: "round" }}>
+          {layout.edges.map((edge) => (
+            <path key={edge.key} d={edge.d} style={edgeStyle[edge.kind]} />
+          ))}
+        </g>
+        {layout.bands.map((band) => {
+          const look = bandStyle[band.tone];
+          const muted = band.tone === "neutral";
+          return (
+            <g key={band.lessonId}>
+              <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
+              <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
+                UNIDADE {band.index + 1}
+              </text>
+              <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
+                {band.title}
+              </text>
+              <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
+                {band.firmCount} de {band.total}
+              </text>
+            </g>
+          );
+        })}
+        {layout.nodes.map(({ node, unit, x, y, isNext }) => {
+          const label = node.state === "fragil" ? `${node.label} · revisar` : node.label;
+          const body: ReactNode = (
+            <>
+              <Disc state={node.state} next={isNext} />
+              {isNext ? <Balloon /> : null}
+              <text y={isNext ? 55 : 50} className={styles.label} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
+                {label}
+              </text>
+            </>
+          );
+          if (node.state === "trancado") {
+            return (
+              <g
+                key={node.id}
+                transform={`translate(${x} ${y})`}
+                role="button"
+                tabIndex={0}
+                aria-label={`${node.label}, trancado`}
+                className={styles.locked}
+                onClick={() => onLocked(node)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onLocked(node);
+                  }
+                }}
+              >
+                {body}
+              </g>
+            );
+          }
+          const href = hrefFor(node, unit);
+          if (href === null) return <g key={node.id} transform={`translate(${x} ${y})`}>{body}</g>;
+          return (
+            <a key={node.id} href={href} className={styles.link} aria-label={label}>
+              <g transform={`translate(${x} ${y})`}>{body}</g>
+            </a>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

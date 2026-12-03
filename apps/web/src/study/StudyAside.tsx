@@ -8,6 +8,9 @@ export function StudyAside({ course }: { course: OverviewCourse }) {
     <aside aria-label="Estudo" className={styles.aside}>
       <div className={styles.header}>
         <span className={styles.label}>Aulas</span>
+        <a href={routeHref({ screen: "trail", courseId: course.id })} className={styles.trail}>
+          Trilha
+        </a>
         <span className={styles.number}>
           {course.done} de {course.total}
         </span>

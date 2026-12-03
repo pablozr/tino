@@ -1,0 +1,107 @@
+import type { ReviewItem, TrailNode, TrailUnit } from "@tino/core";
+import { useState } from "react";
+import { routeHref } from "../app/routes.ts";
+import { TopBar } from "../layout/TopBar.tsx";
+import { Button } from "../ui/Button.tsx";
+import { useToday } from "../today/useToday.ts";
+import { TrailMap } from "./TrailMap.tsx";
+import styles from "./TrailScreen.module.css";
+import { useBuildTrail, useTrail } from "./useTrail.ts";
+
+export function TrailScreen({ courseId }: { courseId: string }) {
+  const trail = useTrail(courseId);
+  const build = useBuildTrail(courseId);
+  const { today } = useToday();
+  const [locked, setLocked] = useState<TrailNode>();
+  const data = trail.data;
+  const back = (
+    <a href={routeHref({ screen: "study", courseId })} className={styles.back}>
+      Voltar ao estudo
+    </a>
+  );
+
+  if (!data) {
+    return (
+      <>
+        <TopBar title={courseId}>{back}</TopBar>
+        <p className={styles.empty}>{trail.isError ? "Trilha não encontrada." : "Abrindo a trilha…"}</p>
+      </>
+    );
+  }
+
+  const reviewItems = (today.data?.session?.items ?? []).filter((item): item is ReviewItem => item.kind === "review");
+
+  function hrefFor(node: TrailNode, unit: TrailUnit): string | null {
+    if (node.state === "trancado") return null;
+    if (node.state === "fragil") {
+      const pending = reviewItems.some(
+        (item) =>
+          item.lessonRef.courseId === courseId &&
+          item.lessonRef.lessonId === unit.lessonId &&
+          item.cards.some((card) => card.status === "pending"),
+      );
+      if (pending) return routeHref({ screen: "review", courseId, lessonId: unit.lessonId });
+    }
+    return unit.written
+      ? routeHref({ screen: "lesson", courseId, lessonId: unit.lessonId })
+      : routeHref({ screen: "study", courseId, lesson: unit.lessonId });
+  }
+
+  const missing = locked
+    ? locked.requires
+        .map((id) => data.units.flatMap((unit) => unit.nodes).find((node) => node.id === id))
+        .filter((node): node is TrailNode => node !== undefined && node.state !== "firme" && node.state !== "andamento")
+        .map((node) => node.label)
+    : [];
+
+  const buildButton = (variant: "primary" | "outline", label: string) => (
+    <Button variant={variant} onClick={() => build.mutate()}>
+      {label}
+    </Button>
+  );
+
+  return (
+    <>
+      <TopBar title={data.title}>{back}</TopBar>
+      <div className={styles.scroll}>
+        {data.mapped === "none" ? (
+          <section aria-label="Mapa do curso" className={styles.empty}>
+            <p className={styles.secondary}>
+              Este curso ainda não tem mapa de conceitos. O orientador pode montar um a partir do plano e das aulas.
+            </p>
+            {build.isPending ? (
+              <p className={styles.secondary}>Montando o mapa. Isso leva de 30 segundos a 2 minutos.</p>
+            ) : (
+              <div className={styles.actions}>
+                {build.isError ? <p className={styles.secondary}>Não foi possível montar o mapa.</p> : null}
+                {buildButton("primary", build.isError ? "Tentar de novo" : "Montar o mapa")}
+              </div>
+            )}
+          </section>
+        ) : (
+          <div className={styles.content}>
+            {data.mapped === "partial" ? (
+              <section aria-label="Mapa incompleto">
+                <p className={styles.secondary}>Algumas aulas ainda estão fora do mapa.</p>
+                {build.isPending ? (
+                  <p className={styles.secondary}>Montando o mapa. Isso leva de 30 segundos a 2 minutos.</p>
+                ) : (
+                  <div className={styles.actions}>
+                    {build.isError ? <p className={styles.secondary}>Não foi possível montar o mapa.</p> : null}
+                    {buildButton("outline", build.isError ? "Tentar de novo" : "Montar o mapa")}
+                  </div>
+                )}
+              </section>
+            ) : null}
+            {locked ? (
+              <p role="status" className={styles.hint}>
+                {locked.label} precisa de: {missing.join(", ")}
+              </p>
+            ) : null}
+            <TrailMap trail={data} hrefFor={hrefFor} onLocked={setLocked} />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

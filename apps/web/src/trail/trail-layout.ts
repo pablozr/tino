@@ -1,0 +1,94 @@
+import type { Trail, TrailNode, TrailUnit } from "@tino/core";
+
+const WIDTH = 360;
+const RADIUS = 28;
+const BAND_HEIGHT = 56;
+const FIRST_ROW = 70;
+const ROW_GAP = 110;
+const BALLOON_GAP = 40;
+const UNIT_TAIL = 80;
+const ZIGZAG = [180, 236, 180, 124];
+const PAIR = [115, 245];
+const TRIPLE = [80, 180, 280];
+
+function localDepths(unit: TrailUnit): Map<string, number> {
+  const ids = new Set(unit.nodes.map((node) => node.id));
+  const depths = new Map<string, number>();
+  for (const node of unit.nodes) {
+    const inside = node.requires.filter((id) => ids.has(id) && depths.has(id));
+    depths.set(node.id, inside.length === 0 ? 0 : 1 + Math.max(...inside.map((id) => depths.get(id) ?? 0)));
+  }
+  return depths;
+}
+
+function rowsOf(unit: TrailUnit): TrailNode[][] {
+  const depths = localDepths(unit);
+  const rows: TrailNode[][] = [];
+  const levels = Math.max(...depths.values());
+  for (let level = 0; level <= levels; level++) {
+    const nodes = unit.nodes.filter((node) => depths.get(node.id) === level);
+    for (let i = 0; i < nodes.length; i += 3) rows.push(nodes.slice(i, i + 3));
+  }
+  return rows;
+}
+
+export function layoutTrail(trail: Trail) {
+  const bands: {
+    lessonId: string;
+    index: number;
+    title: string;
+    y: number;
+    tone: "firm" | "next" | "neutral";
+    firmCount: number;
+    total: number;
+  }[] = [];
+  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean }[] = [];
+  let cursor = 14;
+  let singles = 0;
+
+  trail.units.forEach((unit, index) => {
+    const bandY = cursor;
+    const hasNext = trail.next?.lessonId === unit.lessonId;
+    const firmCount = unit.nodes.filter((node) => node.state === "firme").length;
+    bands.push({
+      lessonId: unit.lessonId,
+      index,
+      title: unit.title,
+      y: bandY,
+      tone: firmCount === unit.nodes.length ? "firm" : hasNext ? "next" : "neutral",
+      firmCount,
+      total: unit.nodes.length,
+    });
+    let y = bandY + BAND_HEIGHT + FIRST_ROW;
+    let first = true;
+    for (const row of rowsOf(unit)) {
+      const carriesNext = row.some((node) => hasNext && node.id === trail.next?.nodeId);
+      if (!first) y += ROW_GAP;
+      if (carriesNext) y += BALLOON_GAP;
+      first = false;
+      const xs = row.length === 1 ? [ZIGZAG[singles++ % ZIGZAG.length] ?? 180] : row.length === 2 ? PAIR : TRIPLE;
+      row.forEach((node, i) => {
+        nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId });
+      });
+    }
+    cursor = y + UNIT_TAIL;
+  });
+
+  const byId = new Map(nodes.map((n) => [n.node.id, n]));
+  const edges: { key: string; d: string; kind: "locked" | "firm" | "open" | "muted" }[] = [];
+  for (const target of nodes) {
+    for (const required of target.node.requires) {
+      const source = byId.get(required);
+      if (!source) continue;
+      const mid = (source.y + target.y) / 2;
+      const open = target.node.state === "liberado" || target.node.state === "andamento" || target.isNext;
+      edges.push({
+        key: `${source.node.id}>${target.node.id}`,
+        d: `M${source.x} ${source.y + RADIUS}C${source.x} ${mid} ${target.x} ${mid} ${target.x} ${target.y - RADIUS}`,
+        kind: target.node.state === "trancado" ? "locked" : source.node.state === "firme" ? "firm" : open ? "open" : "muted",
+      });
+    }
+  }
+
+  return { width: WIDTH, height: cursor, bands, nodes, edges };
+}

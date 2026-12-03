@@ -1,0 +1,52 @@
+import type { Trail } from "@tino/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { TrailMap } from "./TrailMap.tsx";
+
+const trail: Trail = {
+  courseId: "sd",
+  title: "Sistemas distribuídos",
+  mapped: "full",
+  next: { lessonId: "02-filas", nodeId: "fila" },
+  units: [
+    {
+      lessonId: "01-intro",
+      title: "Introdução",
+      written: true,
+      nodes: [
+        { id: "rede", label: "rede", state: "firme", requires: [], lessonOnly: false },
+        { id: "latencia", label: "latência", state: "fragil", requires: ["rede"], lessonOnly: false },
+      ],
+    },
+    {
+      lessonId: "02-filas",
+      title: "Filas",
+      written: true,
+      nodes: [
+        { id: "fila", label: "fila", state: "liberado", requires: ["rede"], lessonOnly: false },
+        { id: "backpressure", label: "backpressure", state: "trancado", requires: ["fila"], lessonOnly: false },
+      ],
+    },
+  ],
+};
+
+const html = renderToStaticMarkup(
+  <TrailMap trail={trail} hrefFor={(node, unit) => `#/aula/sd/${unit.lessonId}?n=${node.id}`} onLocked={() => {}} />,
+);
+
+describe("TrailMap", () => {
+  it("mostra faixas, rotulos e o balao do proximo passo", () => {
+    expect(html).toContain("UNIDADE 1");
+    expect(html).toContain("Filas");
+    expect(html).toContain("1 de 2");
+    expect(html).toContain("latência · revisar");
+    expect(html).toContain("Começar");
+  });
+
+  it("liga os nos abertos e deixa o trancado sem link", () => {
+    expect(html).toContain('href="#/aula/sd/02-filas?n=fila"');
+    expect(html).not.toContain("n=backpressure");
+    expect(html).toContain('role="button"');
+    expect(html).toContain('aria-label="backpressure, trancado"');
+  });
+});

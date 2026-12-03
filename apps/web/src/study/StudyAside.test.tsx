@@ -27,6 +27,10 @@ describe("StudyAside", () => {
     expect(html).toContain('href="#/aula/sd/02-filas"');
   });
 
+  it("liga a trilha do curso", () => {
+    expect(renderToStaticMarkup(<StudyAside course={course} />)).toContain('href="#/trilha/sd"');
+  });
+
   it("deixa a aula planejada sem link e marcada", () => {
     const html = renderToStaticMarkup(<StudyAside course={course} />);
     expect(html).toContain("Cache");

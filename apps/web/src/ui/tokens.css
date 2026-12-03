@@ -26,6 +26,10 @@
   --miss: #D7705F;
   --miss-bg: rgba(215, 112, 95, 0.12);
   --on-accent: #0A0908;
+  --node-ok-shadow: #4C7559;
+  --node-partial-shadow: #8C6A36;
+  --node-accent-shadow: #8A5536;
+  --node-lock: #5A4F45;
 
   --radius-sm: 4px;
   --radius: 6px;
