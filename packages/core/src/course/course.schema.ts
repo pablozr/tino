@@ -64,3 +64,8 @@ export const courseSummarySchema = z.object({
   planned: z.array(outlineItemSchema),
   total: z.number().int().min(0),
 });
+
+/** Conceitos que o modelo devolve para os itens do plano que ainda não os tinham. */
+export const conceptMapDraftSchema = z.object({
+  outline: z.array(z.object({ id: lessonIdSchema, concepts: outlineConceptsSchema })),
+});

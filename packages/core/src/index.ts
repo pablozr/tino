@@ -18,6 +18,7 @@ export * from "./course/studies.schema.ts";
 export * from "./course/studies.types.ts";
 export * from "./course/course.format.ts";
 export * from "./course/course.rules.ts";
+export * from "./course/concept-map.rules.ts";
 export * from "./discovery/discovery.schema.ts";
 export * from "./discovery/discovery.types.ts";
 export * from "./discovery/discovery.format.ts";
