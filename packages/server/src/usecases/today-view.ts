@@ -1,5 +1,6 @@
 import { addDays, courseProgress, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
 import type { IndexPort, TodayResponse, VaultPort } from "@tino/core";
+import { buildTrailView } from "./trail-view.ts";
 
 export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date }): Promise<TodayResponse> {
   const { vault, index } = deps;
@@ -19,6 +20,8 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const last14 = sessionDays(days, today);
 
   const current = courses.find((c) => c.id === plan?.currentCourse);
+  const trail = current ? await buildTrailView(vault, current.id) : null;
+  const nextNode = trail?.next ? trail.units.flatMap((u) => u.nodes).find((n) => n.id === trail.next?.nodeId) : undefined;
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: session?.date === today ? session : null,
@@ -29,7 +32,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       last14,
       sessions14: last14.filter(Boolean).length,
       streakNote: streakNote(last14),
-      trail: null,
+      trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
   };
 }

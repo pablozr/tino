@@ -47,4 +47,22 @@ describe("buildTodayView", () => {
     const view = await buildTodayView({ vault, index: createFakeIndex(), now: tomorrow });
     expect(view.session).toBeNull();
   });
+
+  it("não mostra próximo passo da trilha quando o curso não tem conceitos", async () => {
+    const { vault } = await vaults.make();
+    const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect(view.andamento.trail).toBeNull();
+  });
+
+  it("mostra o primeiro nó liberado da trilha do curso atual (as aulas escritas repetem o conceito, então o nó é a própria aula)", async () => {
+    const { vault } = await vaults.make();
+    const course = await vault.readCourse("exemplo");
+    if (!course.ok) throw new Error("fixture sem curso");
+    await vault.writeCourse({
+      ...course.value,
+      outline: course.value.outline.map((item, n) => ({ ...item, concepts: [{ id: `conceito-${n + 1}`, label: `Conceito ${n + 1}`, ...(n > 0 ? { requires: [`conceito-${n}`] } : {}) }] })),
+    });
+    const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect(view.andamento.trail).toEqual({ courseId: "exemplo", courseTitle: "Curso de exemplo", label: "Segunda" });
+  });
 });
