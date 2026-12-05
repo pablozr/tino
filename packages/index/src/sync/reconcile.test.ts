@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndexDatabase } from "../schema/open-database.ts";
 import { createFakeSource } from "../testing/fake-source.ts";
 import { sampleCourse, sampleDiscovery, sampleLesson, sampleSession } from "../testing/sample-data.ts";
-import type { Assessment, ReviewState } from "@tino/core";
+import type { Assessment, Course, ReviewState } from "@tino/core";
 import { reconcile } from "./reconcile.ts";
 
 const assessment = (id: string, item: Assessment["item"], score: number | null): Assessment => ({
@@ -19,6 +19,15 @@ const assessment = (id: string, item: Assessment["item"], score: number | null):
   gradedBy: score === null ? null : { by: "core" },
   gradedAt: score === null ? null : "2026-11-30T09:00:01-03:00",
 });
+
+const conceptCourse = (): Course =>
+  sampleCourse({
+    outline: [
+      { id: "03-filas", title: "Filas e idempotência", concepts: [{ id: "fila", label: "Fila" }] },
+      { id: "04-outbox", title: "Outbox", concepts: [{ id: "entrega", label: "Entrega", requires: ["fila"] }] },
+      { id: "05-resumo", title: "Resumo" },
+    ],
+  });
 
 const reviewCard = (due: string, pendingAssessmentId: string | null = null): ReviewState["cards"][string] => ({
   kind: "texto",
@@ -141,6 +150,52 @@ describe("reconcile", () => {
     vault.remove("avaliacoes/2026-11-30.json");
     await sync();
     expect(count("SELECT count(*) FROM assessments")).toBe(0);
+  });
+
+  it("grava as arestas de conceito do plano e deixa nós só de aula de fora", async () => {
+    vault.putCourse(conceptCourse());
+    await sync();
+    expect(db.prepare("SELECT course_id, concept_id, label, requires_id, requires_label FROM concept_requires").all()).toEqual([
+      { course_id: "sistemas", concept_id: "entrega", label: "Entrega", requires_id: "fila", requires_label: "Fila" },
+    ]);
+  });
+
+  it("os conceitos da aula escrita trocam os do plano e refazem as arestas", async () => {
+    vault.putCourse(conceptCourse());
+    await sync();
+    vault.putLesson("sistemas", sampleLesson({ concepts: ["fila-simples"] }));
+    await sync();
+    // "fila" saiu do curso: a aresta continua apontando para ele, com o rótulo derivado do id.
+    expect(db.prepare("SELECT concept_id, requires_id, requires_label FROM concept_requires").all()).toEqual([
+      { concept_id: "entrega", requires_id: "fila", requires_label: "fila" },
+    ]);
+  });
+
+  it("apagar o curso apaga as arestas", async () => {
+    vault.putCourse(conceptCourse());
+    await sync();
+    vault.remove("cursos/sistemas/COURSE.md");
+    vault.remove("cursos/sistemas/03-filas.md");
+    await sync();
+    expect(count("SELECT count(*) FROM concept_requires")).toBe(0);
+  });
+
+  it("guarda só os erros das avaliações corrigidas e refaz a tabela", async () => {
+    const ref = { courseId: "sistemas", lessonId: "03-filas" };
+    const withMistake = (a: Assessment, id: string, source: "opcao" | "corretor"): Assessment => ({ ...a, mistake: { id, label: `Label ${id}`, source } });
+    vault.putAssessments("2026-12-01", [
+      withMistake(assessment("a1", { target: "exercise", ...ref }, 40), "ref-vs-copia", "corretor"),
+      assessment("a2", { target: "exercise", ...ref }, 90),
+      withMistake(assessment("a3", { target: "card", ...ref, cardId: "check" }, null), "pendente", "corretor"),
+    ]);
+    await sync();
+    expect(db.prepare("SELECT assessment_id, mistake_id, label, source, course_id, lesson_id, answered_at FROM mistakes").all()).toEqual([
+      { assessment_id: "a1", mistake_id: "ref-vs-copia", label: "Label ref-vs-copia", source: "corretor", course_id: "sistemas", lesson_id: "03-filas", answered_at: "2026-11-30T09:00:00-03:00" },
+    ]);
+
+    vault.putAssessments("2026-12-01", [assessment("a2", { target: "exercise", ...ref }, 90)]);
+    await sync();
+    expect(count("SELECT count(*) FROM mistakes")).toBe(0);
   });
 
   it("indexa os cartões de revisão e permite consultar os vencidos", async () => {

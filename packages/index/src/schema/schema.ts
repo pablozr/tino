@@ -1,5 +1,5 @@
 /** Sem migrações: ao subir este número, o banco é apagado e recriado. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const SCHEMA_SQL = `
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -55,6 +55,19 @@ CREATE TABLE review_cards (
   kind TEXT NOT NULL, due TEXT NOT NULL, pending INTEGER NOT NULL CHECK (pending IN (0,1))
 );
 CREATE INDEX review_cards_by_due ON review_cards(due);
+CREATE TABLE concept_requires (
+  course_id TEXT NOT NULL, concept_id TEXT NOT NULL, label TEXT NOT NULL,
+  requires_id TEXT NOT NULL, requires_label TEXT NOT NULL,
+  PRIMARY KEY (course_id, concept_id, requires_id)
+);
+CREATE INDEX concept_requires_by_concept ON concept_requires(concept_id);
+CREATE TABLE mistakes (
+  assessment_id TEXT PRIMARY KEY, mistake_id TEXT NOT NULL, label TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('opcao','corretor')),
+  course_id TEXT NOT NULL, lesson_id TEXT NOT NULL, answered_at TEXT NOT NULL
+);
+CREATE INDEX mistakes_by_id ON mistakes(mistake_id);
+CREATE INDEX mistakes_by_course ON mistakes(course_id, answered_at);
 CREATE VIRTUAL TABLE search USING fts5(
   path UNINDEXED, kind UNINDEXED, course_id UNINDEXED, lesson_id UNINDEXED,
   title, body, tokenize = 'unicode61 remove_diacritics 2'

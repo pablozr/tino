@@ -1,11 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, parseReviewCardKey, summarizeSession } from "@tino/core";
+import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, parseReviewCardKey, resolveTrailUnits, summarizeSession } from "@tino/core";
 import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
 
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson; discovery?: DiscoveryEntry };
 
-const knownRowsSchema = z.array(z.object({ path: z.string(), sha256: z.string(), kind: z.string(), mtime_ms: z.number(), size: z.number(), indexed_at: z.string() }));
+const knownRowsSchema = z.array(z.object({ path: z.string(), sha256: z.string(), kind: z.string(), course_id: z.string().nullable(), mtime_ms: z.number(), size: z.number(), indexed_at: z.string() }));
 const countSchema = z.object({ n: z.number() });
 
 /**
@@ -15,7 +15,7 @@ const countSchema = z.object({ n: z.number() });
 export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date, reuseStamps = false): Promise<IndexSyncReport> {
   const started = performance.now();
   const stamp = now.toISOString();
-  const known = new Map(knownRowsSchema.parse(db.prepare("SELECT path, sha256, kind, mtime_ms, size, indexed_at FROM documents").all()).map((row) => [row.path, row]));
+  const known = new Map(knownRowsSchema.parse(db.prepare("SELECT path, sha256, kind, course_id, mtime_ms, size, indexed_at FROM documents").all()).map((row) => [row.path, row]));
   const stamps = reuseStamps
     ? new Map<string, KnownManifestEntry>(
         [...known].map(([path, row]) => [path, { sha256: row.sha256, mtimeMs: row.mtime_ms, size: row.size, hashedAtMs: Date.parse(row.indexed_at) }]),
@@ -53,6 +53,27 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
   const progress = touchedKinds.has("progress") ? await source.readProgress() : null;
   const assessments = touchedKinds.has("assessment") ? await source.listAssessments() : null;
   const reviewState = touchedKinds.has("review") ? await source.readReviewState() : null;
+
+  // Arestas de conceito: refeitas por curso sempre que o curso ou uma de suas aulas muda ou some.
+  const dirtyCourses = new Set<string>();
+  for (const row of removed) if ((row.kind === "course" || row.kind === "lesson") && row.course_id !== null) dirtyCourses.add(row.course_id);
+  for (const entry of changed) if ((entry.kind === "course" || entry.kind === "lesson") && entry.courseId !== null) dirtyCourses.add(entry.courseId);
+  const conceptRows = new Map<string, [string, string, string, string, string][]>();
+  for (const courseId of dirtyCourses) {
+    const rows: [string, string, string, string, string][] = [];
+    conceptRows.set(courseId, rows);
+    const course = await source.readCourse(courseIdSchema.parse(courseId));
+    if (!course.ok) continue;
+    const read = await Promise.all(course.value.outline.map(async (item) => [item.id, await source.readLesson({ courseId: course.value.id, lessonId: item.id })] as const));
+    const lessons = new Map<string, Lesson>();
+    for (const [id, result] of read) if (result.ok) lessons.set(id, result.value);
+    const nodes = resolveTrailUnits(course.value, lessons).flatMap((unit) => unit.nodes);
+    const labels = new Map(nodes.map((node) => [node.id, node.label]));
+    for (const node of nodes) {
+      if (node.lessonOnly) continue;
+      for (const r of node.requires) rows.push([course.value.id, node.id, node.label, r, labels.get(r) ?? r.replaceAll("-", " ")]);
+    }
+  }
 
   for (const doc of loaded) {
     if (doc.entry.kind === "session" && !sessionDates.has(doc.entry.date ?? "")) doc.issue = "sessão inválida";
@@ -127,6 +148,12 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       }
     }
 
+    const insertConceptRequire = db.prepare("INSERT INTO concept_requires (course_id, concept_id, label, requires_id, requires_label) VALUES (?, ?, ?, ?, ?)");
+    for (const [courseId, rows] of conceptRows) {
+      db.prepare("DELETE FROM concept_requires WHERE course_id = ?").run(courseId);
+      for (const row of rows) insertConceptRequire.run(...row);
+    }
+
     if (sessionsDirty) {
       const paths = new Map(manifest.filter((entry) => entry.kind === "session").map((entry) => [entry.date, entry.path]));
       const todayPath = manifest.find((entry) => entry.kind === "today")?.path;
@@ -163,6 +190,12 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       const insertAssessment = db.prepare("INSERT INTO assessments (id, course_id, lesson_id, card_id, status, score, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
       for (const a of assessments) {
         insertAssessment.run(a.id, a.item.courseId, a.item.lessonId, a.item.target === "card" ? a.item.cardId : null, a.status, a.score, a.answeredAt);
+      }
+      db.exec("DELETE FROM mistakes");
+      const insertMistake = db.prepare("INSERT INTO mistakes (assessment_id, mistake_id, label, source, course_id, lesson_id, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+      for (const a of assessments) {
+        if (a.status !== "corrigida" || !a.mistake) continue;
+        insertMistake.run(a.id, a.mistake.id, a.mistake.label, a.mistake.source, a.item.courseId, a.item.lessonId, a.answeredAt);
       }
     }
 

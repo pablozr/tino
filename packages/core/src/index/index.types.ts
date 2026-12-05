@@ -27,3 +27,6 @@ export type IndexStatus = z.infer<typeof indexStatusSchema>;
 
 /** O que o índice precisa do vault: o manifesto com hashes e os leitores de cada tipo de documento. */
 export type IndexSource = Pick<VaultPort, "manifest" | "readCourse" | "readLesson" | "listSessions" | "readToday" | "readProgress" | "readDiscovery" | "listAssessments" | "readReviewState">;
+
+/** Dependência direta entre conceitos, como declarada no plano de um curso. */
+export type ConceptPrerequisite = { conceptId: string; requiresId: string; requiresLabel: string };

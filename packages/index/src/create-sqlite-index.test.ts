@@ -181,6 +181,12 @@ describe("createSqliteIndex", () => {
     await expect(index.search({ text: "filas" })).rejects.toThrow("index degraded");
   });
 
+  it("fica degradado e devolve conceitos e erros vazios", async () => {
+    create({ file: dir });
+    expect(await index.conceptPrerequisites(["a"])).toEqual([]);
+    expect(await index.recurringMistakes({ since: "2026-11-01", limit: 5, minCount: 1 })).toEqual([]);
+  });
+
   it("fica degradado quando a reconciliação lança erro", async () => {
     const logs: string[] = [];
     const broken = { ...vault.source, manifest: () => Promise.reject(new Error("vault fora do ar")) };

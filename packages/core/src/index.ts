@@ -13,6 +13,7 @@ export * from "./assessment/assessment.schema.ts";
 export * from "./assessment/assessment.types.ts";
 export * from "./assessment/assessment.rules.ts";
 export * from "./mistake/mistake.schema.ts";
+export * from "./mistake/recurring-mistake.schema.ts";
 export * from "./mistake/mistake.types.ts";
 export * from "./mistake/mistake.rules.ts";
 export * from "./course/course.schema.ts";

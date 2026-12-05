@@ -2,7 +2,9 @@ import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { summarizeSession } from "@tino/core";
 import type { IndexPort, IndexSource, IndexStatus, IndexSyncReport, SessionDaySummary } from "@tino/core";
+import { readConceptPrerequisites } from "./concepts/concept-prerequisites.ts";
 import { readHistory } from "./history/history.ts";
+import { readRecurringMistakes } from "./mistakes/recurring-mistakes.ts";
 import { deleteIndexFiles, openIndexDatabase } from "./schema/open-database.ts";
 import { searchDocuments } from "./search/search.ts";
 import { reconcile } from "./sync/reconcile.ts";
@@ -129,6 +131,18 @@ export function createSqliteIndex(options: {
       await ensureFresh();
       if (db === null || degradedReason !== null) throw new Error(`index degraded: ${degradedReason}`);
       return searchDocuments(db, input);
+    },
+
+    async conceptPrerequisites(conceptIds) {
+      await ensureFresh();
+      if (db === null || degradedReason !== null) return [];
+      return readConceptPrerequisites(db, conceptIds);
+    },
+
+    async recurringMistakes(input) {
+      await ensureFresh();
+      if (db === null || degradedReason !== null) return [];
+      return readRecurringMistakes(db, input);
     },
 
     status(): IndexStatus {
