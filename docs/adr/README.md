@@ -22,5 +22,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0017](0017-papel-research-e-descoberta.md) | Papel `research` e descoberta de assuntos | Aceito |
 | [0018](0018-fsrs-cartoes-e-avaliacoes.md) | Corretor em lote, cartões de revisão e agenda FSRS | Aceito |
 | [0019](0019-grafo-de-conceitos-no-plano.md) | Grafo de conceitos no plano do curso | Aceito |
+| [0020](0020-dominio-revisao-e-padroes-de-erro.md) | Domínio com esquecimento, revisão por conceito e padrões de erro | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).

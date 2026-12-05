@@ -1,6 +1,6 @@
 # 0019 — Grafo de conceitos no plano do curso
 
-- **Status:** Aceito
+- **Status:** Aceito (o estado dos nós e o índice do grafo foram revistos pelo [0020](0020-dominio-revisao-e-padroes-de-erro.md))
 - **Data:** 2026-12-03
 - **Decidido por:** Pablo (design aprovado em 2026-12-03)
 

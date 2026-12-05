@@ -1,6 +1,6 @@
 # 0018 — Corretor em lote, cartões de revisão e agenda FSRS
 
-- **Status:** Aceito
+- **Status:** Aceito (o domínio dos conceitos e a prioridade da revisão foram revistos pelo [0020](0020-dominio-revisao-e-padroes-de-erro.md))
 - **Data:** 2026-11-30
 - **Decidido por:** Pablo (design aprovado em 2026-11-30)
 
