@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { assessmentMistakeSchema } from "../mistake/mistake.schema.ts";
 
 export const criterionVerdictSchema = z.enum(["atendido", "parcial", "nao_atendido"]);
 
@@ -45,6 +46,7 @@ export const assessmentSchema = z.object({
     ])
     .nullable(),
   gradedAt: isoDateTimeSchema.nullable(),
+  mistake: assessmentMistakeSchema.nullable().optional(),
 });
 
 export const assessmentDaySchema = z.object({

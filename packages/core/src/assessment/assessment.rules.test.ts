@@ -133,4 +133,22 @@ describe("schemas de avaliação", () => {
     });
     expect(parsed.success && parsed.data.answer.text).toBe("");
   });
+  it("aceita a avaliação sem mistake, com null e com o padrão", () => {
+    const base = {
+      id: "a",
+      item: { target: "exercise", courseId: "sd", lessonId: "03-filas" },
+      answer: {},
+      answeredAt: "2026-11-30T10:00:00.000Z",
+      elapsedMs: null,
+      status: "pendente",
+      score: null,
+      option: null,
+      criteria: [],
+      gradedBy: null,
+      gradedAt: null,
+    };
+    expect(assessmentSchema.safeParse(base).success).toBe(true);
+    expect(assessmentSchema.safeParse({ ...base, mistake: null }).success).toBe(true);
+    expect(assessmentSchema.safeParse({ ...base, mistake: { id: "x-y", label: "L", source: "opcao" } }).success).toBe(true);
+  });
 });

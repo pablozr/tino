@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { conceptIdSchema, courseIdSchema } from "../shared/id.schema.ts";
+import { misconceptionSchema } from "../mistake/mistake.schema.ts";
 
 export const lessonIdSchema = z
   .string()
@@ -11,7 +12,25 @@ export const rubricSchema = z.object({
   expectedOption: z.number().int().min(1).optional(),
   criteria: z.array(z.string().min(1)).min(1).max(6),
   explanation: z.string().min(1).optional(),
+  misconceptions: z.array(misconceptionSchema).optional(),
 });
+
+function checkMisconceptions(rubric: z.infer<typeof rubricSchema>, options: string[] | undefined, ctx: z.RefinementCtx) {
+  const { misconceptions, expectedOption } = rubric;
+  if (!misconceptions) return;
+  const issue = (message: string) => ctx.addIssue({ code: "custom", path: ["rubric", "misconceptions"], message });
+  if (!options) {
+    issue("misconceptions só vale quando há options");
+    return;
+  }
+  const seen = new Set<number>();
+  for (const { option } of misconceptions) {
+    if (option > options.length) issue(`a opção ${option} de misconceptions não existe`);
+    else if (option === expectedOption) issue(`misconceptions não pode marcar a opção correta (${option})`);
+    if (seen.has(option)) issue(`a opção ${option} aparece duas vezes em misconceptions`);
+    seen.add(option);
+  }
+}
 
 const exerciseShape = {
   kind: exerciseKindSchema,
@@ -39,6 +58,7 @@ export const exerciseSchema = z
         ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: `expectedOption deve estar entre 1 e ${exercise.options.length}` });
       }
     }
+    checkMisconceptions(exercise.rubric, exercise.options, ctx);
   });
 
 export const publicExerciseSchema = z.object(exerciseShape);
@@ -68,6 +88,7 @@ export const cardSchema = z
       if (card.rubric.expectedOption !== undefined) {
         ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: "cartões de texto não aceitam expectedOption" });
       }
+      checkMisconceptions(card.rubric, card.options, ctx);
       return;
     }
     const expected = card.rubric.expectedOption;
@@ -76,6 +97,7 @@ export const cardSchema = z
     } else if (expected === undefined || expected > card.options.length) {
       ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: `expectedOption deve estar entre 1 e ${card.options.length}` });
     }
+    checkMisconceptions(card.rubric, card.options, ctx);
   });
 
 export const cardsSchema = z

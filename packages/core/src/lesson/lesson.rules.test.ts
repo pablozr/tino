@@ -73,3 +73,42 @@ describe("cartões", () => {
     expect(cardsSchema.safeParse([cards[0], cards[0], cards[2]]).success).toBe(false);
   });
 });
+
+describe("misconceptions na régua", () => {
+  const withRubric = (rubric: object, options?: string[], kind = "decidir") => {
+    const lesson = sampleLesson();
+    return { ...lesson.exercise, kind, options, rubric: { criteria: ["c"], ...rubric } };
+  };
+  const wrong = (option: number) => ({ option, id: "erro-x", label: "Erro X" });
+  const accepts = (exercise: object) => lessonFrontmatterSchema.shape.exercise.safeParse(exercise).success;
+  const three = ["a", "b", "c"];
+
+  it("aceita padrão numa opção errada", () => {
+    expect(accepts(withRubric({ expectedOption: 1, misconceptions: [wrong(2)] }, three))).toBe(true);
+  });
+
+  it("rejeita a opção correta, uma opção inexistente e uma opção repetida", () => {
+    expect(accepts(withRubric({ expectedOption: 1, misconceptions: [wrong(1)] }, three))).toBe(false);
+    expect(accepts(withRubric({ expectedOption: 1, misconceptions: [wrong(9)] }, three))).toBe(false);
+    expect(accepts(withRubric({ expectedOption: 1, misconceptions: [wrong(2), wrong(2)] }, three))).toBe(false);
+  });
+
+  it("rejeita sem options", () => {
+    expect(accepts(withRubric({ misconceptions: [wrong(1)] }, undefined, "explicar"))).toBe(false);
+  });
+
+  it("sem expectedOption qualquer opção existente vale", () => {
+    expect(accepts(withRubric({ misconceptions: [wrong(1)] }, three))).toBe(true);
+  });
+
+  it("cartão de texto não aceita; o de seleção aceita só opção errada", () => {
+    const [selecao, texto] = sampleCards();
+    expect(cardSchema.safeParse({ ...texto, rubric: { criteria: ["c"], misconceptions: [wrong(1)] } }).success).toBe(false);
+    expect(cardSchema.safeParse({ ...selecao, rubric: { ...selecao!.rubric, misconceptions: [wrong(1)] } }).success).toBe(true);
+    expect(cardSchema.safeParse({ ...selecao, rubric: { ...selecao!.rubric, misconceptions: [wrong(2)] } }).success).toBe(false);
+  });
+
+  it("aula antiga sem misconceptions continua válida", () => {
+    expect(lessonSchema.safeParse(sampleLesson()).success).toBe(true);
+  });
+});

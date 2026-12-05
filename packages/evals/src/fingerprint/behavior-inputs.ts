@@ -22,6 +22,7 @@ export const BEHAVIOR_INPUTS = [
   core("assessment", "assessment.schema.ts"),
   core("discovery", "discovery.schema.ts"),
   core("lesson", "lesson.schema.ts"),
+  core("mistake", "mistake.schema.ts"),
   core("course", "course.schema.ts"),
   core("saved", "saved.schema.ts"),
   core("session", "session.schema.ts"),
@@ -45,6 +46,7 @@ export const AUTHOR_INPUTS = [
   SUBAGENT_CONFIG,
   { dir: "packages/agent/src/tools", pattern: /^author-(?:lesson|course)\.tool\.ts$/ },
   core("lesson", "lesson.schema.ts"),
+  core("mistake", "mistake.schema.ts"),
   core("course", "course.schema.ts"),
 ];
 
