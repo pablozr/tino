@@ -5,6 +5,7 @@ import { conversationEntrySchema } from "../conversation/conversation.schema.ts"
 import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
 import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
+import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
@@ -71,6 +72,9 @@ export const todayResponseSchema = z.object({
 
 /** GET /api/courses/:c/trail */
 export const trailResponseSchema = trailSchema;
+
+/** GET /api/courses/:c/mistakes */
+export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMistakeSchema) });
 
 /** GET /api/courses/:c/lessons/:l (sem a régua) */
 export const lessonResponseSchema = z.object({

@@ -5,6 +5,7 @@ import {
   conversationResponseSchema,
   healthResponseSchema,
   lessonResponseSchema,
+  mistakesResponseSchema,
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
   savedResponseSchema,
@@ -12,7 +13,7 @@ import {
   todayResponseSchema,
   trailResponseSchema,
 } from "@tino/core";
-import type { Course, SessionDraft, TutorErrorKind } from "@tino/core";
+import type { Course, RecurringMistake, SessionDraft, TutorErrorKind } from "@tino/core";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -32,6 +33,7 @@ import { conversationRoutes } from "./conversation.routes.ts";
 import { eventsRoutes } from "./events.routes.ts";
 import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
+import { mistakesRoutes } from "./mistakes.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
 import { studyRoutes } from "./study.routes.ts";
@@ -43,6 +45,7 @@ import { trailRoutes } from "./trail.routes.ts";
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
 let vaultRoot = "";
+let fakeIndex = createFakeIndex();
 let ensure = vi.fn(async () => {});
 // A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
 let gradePending = async () => {};
@@ -77,10 +80,12 @@ const models = { session: "haiku", chat: "sonnet", research: "sonnet", author: "
 async function boot(
   fetchTitle: (url: string) => Promise<string | null> = async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null),
   map?: Course | { error: TutorErrorKind },
+  mistakes: RecurringMistake[] = [],
 ): Promise<number> {
   const { vault, root } = await vaults.make();
   vaultRoot = root;
-  const index = createFakeIndex();
+  const index = createFakeIndex([], mistakes);
+  fakeIndex = index;
   const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }], map });
   const serialize = createSerialQueue();
   ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {}, serialize }).ensure);
@@ -102,6 +107,7 @@ async function boot(
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),
+        mistakesRoutes({ vault, index, now }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
@@ -355,6 +361,22 @@ describe("rotas", () => {
     expect(trail.units.map((u) => u.nodes[0]?.state)).toEqual(["andamento", "liberado", "liberado"]);
     expect((await send(port, { path: "/api/courses/nada/trail" })).status).toBe(404);
     expect((await send(port, { path: "/api/courses/NADA!/trail" })).status).toBe(400);
+  });
+
+  it("GET /api/courses/:course/mistakes devolve os erros do índice e consulta os últimos 60 dias", async () => {
+    const recurring: RecurringMistake[] = [
+      { id: "referencia-vs-copia", label: "confunde referência com cópia", count: 3, lastAt: "2026-11-28T12:00:00.000Z", lessons: [{ courseId: "exemplo", lessonId: "01-primeira" }] },
+    ];
+    const port = await boot(undefined, undefined, recurring);
+    const res = await send(port, { path: "/api/courses/exemplo/mistakes" });
+    expect(res.status).toBe(200);
+    expect(mistakesResponseSchema.parse(res.json)).toEqual({ mistakes: recurring });
+    expect(fakeIndex.mistakeQueries).toEqual([{ courseId: "exemplo", since: "2026-10-01", limit: 5, minCount: 2 }]);
+  });
+
+  it("GET /api/courses/:course/mistakes recusa curso ausente", async () => {
+    const port = await boot();
+    expect((await send(port, { path: "/api/courses/nada/mistakes" })).status).toBe(404);
   });
 
   it("POST /api/courses/:course/trail/build grava o mapa, e um segundo pedido dá 409", async () => {
