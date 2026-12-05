@@ -7,6 +7,7 @@ export function createFakeGrader(): GraderPort {
       const results = items.map((item) => ({
         id: item.id,
         status: "graded" as const,
+        mistake: null,
         criteria: item.criteria.map((criterion) => ({
           criterion,
           verdict: "atendido" as const,

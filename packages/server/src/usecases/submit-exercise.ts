@@ -65,7 +65,7 @@ export async function submitExercise(
   if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
 
   const pending = first.assessment;
-  const graded = await grader.grade({ items: [exerciseGradeItem(lesson, pending)] });
+  const graded = await grader.grade({ items: [exerciseGradeItem(lesson, pending)], knownMistakes: [] });
   const match = graded.ok ? graded.value.results.find((r) => r.id === pending.id) : undefined;
   const result = match?.status === "graded" ? match : undefined;
 

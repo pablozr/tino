@@ -70,9 +70,9 @@ describe("createJudge", () => {
 
   it("no grading-fair mostra ao juiz o item, a resposta do aluno e o resultado do corretor", () => {
     const item = { id: "ex-1", prompt: "Por que idempotência?", criteria: ["Cita reentrega"], answer: "Porque a mensagem pode ser reentregue." };
-    const kase = sampleCase({ suite: "grading", mode: "grade", turns: undefined, grade: { items: [item] }, expect: { code: [], judge: [{ rubric: "grading-fair", minScore: 3 }] } });
+    const kase = sampleCase({ suite: "grading", mode: "grade", turns: undefined, grade: { items: [item], knownMistakes: [] }, expect: { code: [], judge: [{ rubric: "grading-fair", minScore: 3 }] } });
     const criteria = [{ criterion: "Cita reentrega", verdict: "atendido" as const, evidence: "reentregue", justification: "Está na resposta." }];
-    const observation = sampleObservation({ mode: "grade", grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria }] } });
+    const observation = sampleObservation({ mode: "grade", grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria, mistake: null }] } });
     const built = gradingMaterial(observation, kase);
     expect(built.turns[0]).toContain("Resposta do aluno: Porque a mensagem pode ser reentregue.");
     expect(built.reply).toContain("Item ex-1 (corrigido, nota 100)");

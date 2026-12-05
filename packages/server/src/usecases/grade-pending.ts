@@ -37,7 +37,7 @@ export function createGradePending(deps: {
     }
     if (items.length === 0) return;
 
-    const graded = await grader.grade({ items });
+    const graded = await grader.grade({ items, knownMistakes: [] });
     if (!graded.ok) return;
     const { model, runId } = graded.value;
     const results = graded.value.results.flatMap((r) => (r.status === "graded" ? [r] : []));

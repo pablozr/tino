@@ -64,5 +64,5 @@ export const gradeItemSchema = z.object({
 });
 
 export const graderOutputSchema = z.object({
-  items: z.array(z.object({ id: z.string().min(1), criteria: z.array(criterionResultSchema) })),
+  items: z.array(z.object({ id: z.string().min(1), criteria: z.array(criterionResultSchema), mistake: z.looseObject({}).nullable().optional() })),
 });

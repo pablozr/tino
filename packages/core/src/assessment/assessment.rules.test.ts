@@ -87,7 +87,7 @@ describe("validação do veredito do corretor", () => {
 
   it("aceita evidência com espaços diferentes da resposta", () => {
     const out = { id: "i1", criteria: [result("atendido", criteria[0], "fila   reentrega mensagens"), result("atendido", criteria[1], "a chave evita")] };
-    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: out.criteria });
+    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: null } });
   });
 
   it("recusa paráfrase como evidência", () => {
@@ -102,6 +102,16 @@ describe("validação do veredito do corretor", () => {
     expect(validateGradedItem(item, trocado).ok).toBe(false);
     const faltando = { id: "i1", criteria: [result("atendido", criteria[0], "fila reentrega")] };
     expect(validateGradedItem(item, faltando).ok).toBe(false);
+  });
+
+  it("devolve o padrão de erro válido", () => {
+    const out = { id: "i1", criteria: [result("parcial", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")], mistake: { id: "ignora-reentrega", label: "ignora a reentrega" } };
+    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: { id: "ignora-reentrega", label: "ignora a reentrega" } } });
+  });
+
+  it("trata padrão malformado como ausente, sem gerar problema", () => {
+    const out = { id: "i1", criteria: [result("atendido", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")], mistake: { id: "Com Espaço" } };
+    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: null } });
   });
 
   it("aceita evidência vazia quando não atendido", () => {

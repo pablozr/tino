@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { GradeItem, GraderPort } from "@tino/core";
+import type { GradeItem, GraderPort, MistakePattern } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { HttpError } from "../http/http-error.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
@@ -23,7 +23,7 @@ function gatedGrader(script: Parameters<typeof createScriptedGrader>[0]) {
   let markCalled!: () => void;
   const called = new Promise<void>((resolve) => (markCalled = resolve));
   const grader: GraderPort = {
-    async grade(input: { items: GradeItem[] }) {
+    async grade(input: { items: GradeItem[]; knownMistakes: MistakePattern[] }) {
       markCalled();
       await gate;
       return scripted.grade(input);

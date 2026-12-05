@@ -1,6 +1,8 @@
 import { lessonRefKey, revealRubric } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Result } from "../shared/result.types.ts";
+import { mistakePatternSchema } from "../mistake/mistake.schema.ts";
+import type { MistakePattern } from "../mistake/mistake.types.ts";
 import { VERDICT_WEIGHT } from "./assessment.schema.ts";
 import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck } from "./assessment.types.ts";
 
@@ -46,7 +48,7 @@ export function normalizeSpaces(s: string): string {
   return s.replace(/\s+/g, " ").trim();
 }
 
-export function validateGradedItem(item: GradeItem, output: GraderOutput["items"][number]): Result<CriterionResult[], string[]> {
+export function validateGradedItem(item: GradeItem, output: GraderOutput["items"][number]): Result<{ criteria: CriterionResult[]; mistake: MistakePattern | null }, string[]> {
   const problems: string[] = [];
   if (output.criteria.length !== item.criteria.length) {
     problems.push(`${item.id}: esperados ${item.criteria.length} critérios, recebidos ${output.criteria.length}`);
@@ -62,5 +64,7 @@ export function validateGradedItem(item: GradeItem, output: GraderOutput["items"
       problems.push(`${item.id}: a evidência do critério ${i + 1} não é um trecho literal da resposta`);
     }
   });
-  return problems.length > 0 ? { ok: false, error: problems } : { ok: true, value: output.criteria };
+  if (problems.length > 0) return { ok: false, error: problems };
+  const mistake = mistakePatternSchema.safeParse(output.mistake);
+  return { ok: true, value: { criteria: output.criteria, mistake: mistake.success ? mistake.data : null } };
 }
