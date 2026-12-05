@@ -51,8 +51,8 @@ export function createEnsureToday(deps: {
     if (current !== undefined) activeCourses.add(current);
 
     const keys = new Set<string>();
-    for (const courseId of activeCourses) {
-      const trail = await buildTrailView(vault, courseId, at);
+    const trails = await Promise.all([...activeCourses].map((courseId) => buildTrailView(vault, courseId, at)));
+    for (const trail of trails) {
       if (trail?.next == null) continue;
       const nodes = trail.units.flatMap((unit) => unit.nodes.map((node) => ({ lessonId: unit.lessonId, node })));
       const requires = new Set(nodes.find(({ node }) => node.id === trail.next?.nodeId)?.node.requires);

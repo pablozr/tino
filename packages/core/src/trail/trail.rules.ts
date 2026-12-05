@@ -4,6 +4,11 @@ import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import { conceptLevel, conceptStats } from "../profile/profile-assessments.rules.ts";
 import type { BuildTrailInput, ResolvedTrailUnit, Trail, TrailNode, TrailNodeState, TrailUnit } from "./trail.types.ts";
 
+/** Rótulo de um conceito que só tem id: o id com espaços no lugar dos hífens. */
+export function conceptLabel(id: string): string {
+  return id.replaceAll("-", " ");
+}
+
 /**
  * Unidades com os nós resolvidos (aula escrita vence o plano); os requires ainda podem apontar para fora do curso.
  * Usada pela trilha e pelo índice.
@@ -24,7 +29,7 @@ export function resolveTrailUnits(course: Course, lessons: ReadonlyMap<string, P
       if (seen.has(id)) continue;
       seen.add(id);
       const known = planned.get(id);
-      nodes.push({ id, label: known?.label ?? id.replaceAll("-", " "), requires: known?.requires ?? itemRequires, lessonOnly: false });
+      nodes.push({ id, label: known?.label ?? conceptLabel(id), requires: known?.requires ?? itemRequires, lessonOnly: false });
     }
     if (nodes.length === 0) nodes.push({ id: item.id, label: item.title, requires: [], lessonOnly: true });
     units.push({ item, nodes });

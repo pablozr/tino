@@ -1,4 +1,4 @@
-import { addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
@@ -62,7 +62,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const written = courses.find((c) => c.id === courseId)?.lessons ?? [];
   const writtenLessons = await Promise.all(written.map((l) => ctx.vault.readLesson({ courseId, lessonId: l.id })));
   const known = declaredMistakes(writtenLessons.flatMap((r) => (r.ok ? [r.value] : [])));
-  const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -60), limit: 20, minCount: 1 });
+  const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
   ctx.emit({ type: "status", text: `Escrevendo a aula ${lessonId}. Isso leva de 30 segundos a 2 minutos.` });
   const drafted = await draftWithRepair(ctx, {

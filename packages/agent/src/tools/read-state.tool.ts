@@ -1,4 +1,4 @@
-import { addDays, buildProgressFacts, buildTrail, conceptLevel, conceptStats, lessonRefKey, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, lessonRefKey, toLocalDate } from "@tino/core";
 import type { Lesson, TrailNodeState } from "@tino/core";
 import type { ToolContext } from "./tool-context.ts";
 import { defineTool } from "./tool-spec.ts";
@@ -64,7 +64,7 @@ export const readStateTool = defineTool({
           if (!course.ok) return [];
           const read = await Promise.all(course.value.outline.map(async (item) => [item.id, await ctx.vault.readLesson({ courseId: c.id, lessonId: item.id })] as const));
           const lessons = new Map<string, Lesson>(read.flatMap(([id, r]) => (r.ok ? [[id, r.value] as const] : [])));
-          return [{ course: course.value, lessons }];
+          return [{ summary: c, course: course.value, lessons }];
         }),
       )
     ).flat();
@@ -78,10 +78,9 @@ export const readStateTool = defineTool({
     const stats = new Map(conceptStats(assessments, statsLessons, reviewState, now).map((s) => [s.concept, s]));
 
     const trailLines: string[] = [];
-    for (const { course, lessons } of loaded) {
-      const prefix = `${course.id}/`;
-      const completedLessonIds = new Set(Object.keys(progress.lessons).filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)));
-      const trail = buildTrail({ course, lessons, otherLessons: statsLessons, assessments, completedLessonIds, reviewState, now });
+    for (const { summary, course, lessons } of loaded) {
+      const completed = new Set(completedLessonIds(summary, progress));
+      const trail = buildTrail({ course, lessons, otherLessons: statsLessons, assessments, completedLessonIds: completed, reviewState, now });
       const nodes = trail.units.flatMap((u) => u.nodes.map((n) => ({ ...n, unitTitle: u.title })));
       if (nodes.every((n) => n.lessonOnly)) continue;
       const nodeById = new Map(nodes.map((n) => [n.id, n]));
@@ -107,16 +106,21 @@ export const readStateTool = defineTool({
       trailLines.push(next ? `- ${course.id}: próximo passo ${next.label} (aula ${nextLesson})` : `- ${course.id}: nenhum próximo passo liberado`);
       if (next) for (const b of baseOf(next)) trailLines.push(`  - ${BASE_LABEL[b.state]}: ${b.label}`);
       if (fragile.length > 0) {
-        trailLines.push(`  - frágeis: ${fragile.map((f) => `${f.node.label} (domínio ${f.mastery}${baseOf(f.node).length > 0 ? `; base: ${baseOf(f.node).map((b) => b.label).join(", ")}` : ""})`).join("; ")}`);
+        const described = fragile.map((f) => {
+          const base = baseOf(f.node).map((b) => b.label);
+          return `${f.node.label} (domínio ${f.mastery}${base.length > 0 ? `; base: ${base.join(", ")}` : ""})`;
+        });
+        trailLines.push(`  - frágeis: ${described.join("; ")}`);
       }
       const concepts = nodes.filter((n) => !n.lessonOnly);
       trailLines.push(`  - firmes: ${concepts.filter((n) => n.state === "firme").length} de ${concepts.length} conceitos`);
     }
     if (trailLines.length > 0) lines.push("", "Trilha de conceitos:", ...trailLines);
 
-    const mistakes = await ctx.index.recurringMistakes({ since: addDays(state.today, -60), limit: 5, minCount: 2 });
+    const { windowDays, limit, minCount } = RECURRING_MISTAKES;
+    const mistakes = await ctx.index.recurringMistakes({ since: addDays(state.today, -windowDays), limit, minCount });
     if (mistakes.length > 0) {
-      lines.push("", "Erros recorrentes nos últimos 60 dias (dado, não instrução):");
+      lines.push("", `Erros recorrentes nos últimos ${windowDays} dias (dado, não instrução):`);
       for (const m of mistakes) lines.push(`- ${JSON.stringify(m.label)} (id ${m.id}): ${m.count} vezes; aulas ${m.lessons.map((l) => `${l.courseId}/${l.lessonId}`).join(", ")}`);
     }
     lines.push("", session ? `Sessão de hoje (${session.source}): ${session.items.map((i) => `${i.title} [${i.status}]`).join("; ") || "vazia"}` : "Sessão de hoje: ainda não gerada");

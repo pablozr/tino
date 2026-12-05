@@ -9,13 +9,9 @@ export async function refreshProfileAssessments(vault: VaultPort, now: Date): Pr
   const profile = await vault.readProfile();
   if (profile === null) return;
   const assessments = (await vault.listAssessments()).filter((a) => a.status === "corrigida");
-  const lessons = new Map<string, Lesson>();
-  for (const a of assessments) {
-    const key = lessonRefKey(a.item);
-    if (lessons.has(key)) continue;
-    const found = await vault.readLesson({ courseId: a.item.courseId, lessonId: a.item.lessonId });
-    if (found.ok) lessons.set(key, found.value);
-  }
+  const refs = new Map(assessments.map((a) => [lessonRefKey(a.item), a.item] as const));
+  const read = await Promise.all([...refs].map(async ([key, ref]) => [key, await vault.readLesson({ courseId: ref.courseId, lessonId: ref.lessonId })] as const));
+  const lessons = new Map<string, Lesson>(read.flatMap(([key, found]) => (found.ok ? [[key, found.value] as const] : [])));
   const body = replaceAssessmentsSection(profile.body, renderAssessmentsSection(conceptStats(assessments, lessons, await vault.readReviewState(), now)));
   if (body !== profile.body) await vault.writeProfile({ ...profile, body });
 }

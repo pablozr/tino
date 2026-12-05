@@ -1,8 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { MTIME_SETTLE_MS, courseIdSchema, lessonIdSchema, parseReviewCardKey, resolveTrailUnits, summarizeSession } from "@tino/core";
+import { MTIME_SETTLE_MS, conceptLabel, courseIdSchema, lessonIdSchema, parseReviewCardKey, resolveTrailUnits, summarizeSession } from "@tino/core";
 import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
 
+type ConceptRow = [courseId: string, conceptId: string, label: string, requiresId: string, requiresLabel: string];
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson; discovery?: DiscoveryEntry };
 
 const knownRowsSchema = z.array(z.object({ path: z.string(), sha256: z.string(), kind: z.string(), course_id: z.string().nullable(), mtime_ms: z.number(), size: z.number(), indexed_at: z.string() }));
@@ -58,9 +59,10 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
   const dirtyCourses = new Set<string>();
   for (const row of removed) if ((row.kind === "course" || row.kind === "lesson") && row.course_id !== null) dirtyCourses.add(row.course_id);
   for (const entry of changed) if ((entry.kind === "course" || entry.kind === "lesson") && entry.courseId !== null) dirtyCourses.add(entry.courseId);
-  const conceptRows = new Map<string, [string, string, string, string, string][]>();
+  const conceptRows = new Map<string, ConceptRow[]>();
   for (const courseId of dirtyCourses) {
-    const rows: [string, string, string, string, string][] = [];
+    const rows: ConceptRow[] = [];
+    // Registrado antes de ler: curso que sumiu fica com lista vazia e tem as arestas apagadas.
     conceptRows.set(courseId, rows);
     const course = await source.readCourse(courseIdSchema.parse(courseId));
     if (!course.ok) continue;
@@ -71,7 +73,7 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
     const labels = new Map(nodes.map((node) => [node.id, node.label]));
     for (const node of nodes) {
       if (node.lessonOnly) continue;
-      for (const r of node.requires) rows.push([course.value.id, node.id, node.label, r, labels.get(r) ?? r.replaceAll("-", " ")]);
+      for (const r of node.requires) rows.push([course.value.id, node.id, node.label, r, labels.get(r) ?? conceptLabel(r)]);
     }
   }
 

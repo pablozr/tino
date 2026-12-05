@@ -2,6 +2,9 @@ import type { Lesson } from "../lesson/lesson.types.ts";
 import { REVIEW_SCORE } from "../review/review.schema.ts";
 import type { AssessmentMistake, MistakePattern, Misconception } from "./mistake.types.ts";
 
+/** Erro recorrente: o mesmo padrão 2 ou mais vezes nos últimos 60 dias; a tela e o orientador mostram os 5 mais frequentes. */
+export const RECURRING_MISTAKES = { windowDays: 60, limit: 5, minCount: 2 } as const;
+
 /** Padrões de erro declarados nas réguas das aulas (exercício e cartões), sem repetir ids, ordenados por id. */
 export function declaredMistakes(lessons: readonly Lesson[]): MistakePattern[] {
   const byId = new Map<string, MistakePattern>();
