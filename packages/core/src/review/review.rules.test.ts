@@ -85,6 +85,7 @@ describe("seedCards", () => {
 });
 
 describe("dueCards", () => {
+  const NO_BASE: ReadonlySet<string> = new Set();
   function stateWithDues(dues: Record<string, string>, pending: string[] = []): ReviewState {
     const cards = Object.fromEntries(
       Object.entries(dues).map(([key, due]) => {
@@ -102,19 +103,77 @@ describe("dueCards", () => {
       "c/01-a#z": "2026-12-05T09:00:00.000Z",
       "c/01-a#w": now.toISOString(),
     });
-    expect(dueCards(state, now)).toEqual(["c/01-a#y", "c/01-a#x", "c/01-a#w"]);
+    expect(dueCards(state, now, NO_BASE)).toEqual(["c/01-a#y", "c/01-a#x", "c/01-a#w"]);
   });
 
   it("deixa de fora o cartão com correção pendente", () => {
     const state = stateWithDues({ "c/01-a#x": "2026-11-29T09:00:00.000Z", "c/01-a#y": "2026-11-28T09:00:00.000Z" }, ["c/01-a#y"]);
-    expect(dueCards(state, now)).toEqual(["c/01-a#x"]);
+    expect(dueCards(state, now, NO_BASE)).toEqual(["c/01-a#x"]);
   });
 
   it("limita a 10 por padrão, mantendo os mais atrasados", () => {
     const dues = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c/01-a#k${String(i).padStart(2, "0")}`, `2026-11-${String(10 + i).padStart(2, "0")}T09:00:00.000Z`]));
-    const due = dueCards(stateWithDues(dues), now);
+    const due = dueCards(stateWithDues(dues), now, NO_BASE);
     expect(due).toHaveLength(10);
     expect(due[0]).toBe("c/01-a#k00");
-    expect(dueCards(stateWithDues(dues), now, 3)).toHaveLength(3);
+    expect(dueCards(stateWithDues(dues), now, NO_BASE, 3)).toHaveLength(3);
+  });
+
+  describe("aulas-base do próximo passo", () => {
+    const at = new Date("2026-12-10T12:00:00.000Z");
+    const base = new Set(["c/01-base"]);
+
+    it("vencidos da base vêm primeiro, cada grupo do mais atrasado ao menos", () => {
+      const state = stateWithDues({
+        "c/02-outro#a": "2026-12-01T09:00:00.000Z",
+        "c/01-base#b": "2026-12-05T09:00:00.000Z",
+        "c/02-outro#c": "2026-12-08T09:00:00.000Z",
+        "c/01-base#d": "2026-12-09T09:00:00.000Z",
+      });
+      expect(dueCards(state, at, base)).toEqual(["c/01-base#b", "c/01-base#d", "c/02-outro#a", "c/02-outro#c"]);
+    });
+
+    it("antecipa cartões da base que vencem em até 2 dias, borda incluída, e ignora os de fora", () => {
+      const state = stateWithDues({
+        "c/01-base#e": "2026-12-11T00:00:00.000Z",
+        "c/01-base#f": "2026-12-12T12:00:00.000Z",
+        "c/01-base#g": "2026-12-12T12:00:01.000Z",
+        "c/02-outro#h": "2026-12-11T00:00:00.000Z",
+      });
+      expect(dueCards(state, at, base)).toEqual(["c/01-base#e", "c/01-base#f"]);
+    });
+
+    it("antecipa no máximo 3 cartões", () => {
+      const state = stateWithDues({
+        "c/01-base#a": "2026-12-11T01:00:00.000Z",
+        "c/01-base#b": "2026-12-11T02:00:00.000Z",
+        "c/01-base#c": "2026-12-11T03:00:00.000Z",
+        "c/01-base#d": "2026-12-11T04:00:00.000Z",
+      });
+      expect(dueCards(state, at, base)).toEqual(["c/01-base#a", "c/01-base#b", "c/01-base#c"]);
+    });
+
+    it("a antecipação cabe no teto de 10", () => {
+      const dues: Record<string, string> = {};
+      for (let i = 0; i < 9; i++) dues[`c/02-outro#o${i}`] = `2026-12-0${i + 1}T09:00:00.000Z`;
+      for (const id of ["a", "b", "c"]) dues[`c/01-base#${id}`] = "2026-12-11T09:00:00.000Z";
+      const result = dueCards(stateWithDues(dues), at, base);
+      expect(result).toHaveLength(10);
+      expect(result.filter((key) => key.startsWith("c/01-base"))).toEqual(["c/01-base#a"]);
+    });
+
+    it("com 10 vencidos não antecipa nada", () => {
+      const dues: Record<string, string> = { "c/01-base#a": "2026-12-11T09:00:00.000Z" };
+      for (let i = 0; i < 10; i++) dues[`c/02-outro#o${i}`] = `2026-12-0${(i % 9) + 1}T09:00:00.000Z`;
+      expect(dueCards(stateWithDues(dues), at, base)).not.toContain("c/01-base#a");
+    });
+
+    it("deixa de fora o cartão pendente, vencido ou antecipado", () => {
+      const state = stateWithDues(
+        { "c/01-base#a": "2026-12-09T09:00:00.000Z", "c/01-base#b": "2026-12-11T09:00:00.000Z" },
+        ["c/01-base#a", "c/01-base#b"],
+      );
+      expect(dueCards(state, at, base)).toEqual([]);
+    });
   });
 });

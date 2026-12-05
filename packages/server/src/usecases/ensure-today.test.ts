@@ -1,6 +1,6 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { markLessonDone } from "@tino/core";
+import { markLessonDone, newReviewCard } from "@tino/core";
 import type { SessionDraft, TutorErrorKind } from "@tino/core";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
@@ -207,6 +207,51 @@ describe("createEnsureToday", () => {
     const reviews = (await vault.readToday())!.items.filter((i) => i.kind === "review");
     expect(reviews.reduce((sum, i) => sum + (i.kind === "review" ? i.cards.length : 0), 0)).toBe(10);
     expect(reviews.every((i) => i.minutes === (i.kind === "review" ? i.cards.length * 2 : 0))).toBe(true);
+  });
+
+  it("a revisão põe na frente a aula-base do próximo passo e antecipa um cartão dela", async () => {
+    const { vault, root } = await vaults.make();
+    const dir = join(root, "cursos", "exemplo");
+    const course = await readFile(join(dir, "COURSE.md"), "utf-8");
+    await writeFile(
+      join(dir, "COURSE.md"),
+      course
+        .replace("title: Primeira\n    minutes: 10", "title: Primeira\n    minutes: 10\n    concepts:\n      - id: a\n        label: A")
+        .replace("title: Segunda\n    minutes: 10", "title: Segunda\n    minutes: 10\n    concepts:\n      - id: b\n        label: B\n        requires: [a]"),
+    );
+    const first = await readFile(join(dir, "01-primeira.md"), "utf-8");
+    const withCards = first.replace("  - exemplo", "  - a").replace("check:", `cards:
+${fiveCards}
+check:`);
+    await writeFile(join(dir, "01-primeira.md"), withCards);
+    await writeFile(join(dir, "03-terceira.md"), withCards.replace("  - a", "  - c"));
+    const second = await readFile(join(dir, "02-segunda.md"), "utf-8");
+    await writeFile(join(dir, "02-segunda.md"), second.replace("  - exemplo", "  - b"));
+    let progress = await vault.readProgress();
+    progress = markLessonDone(progress, { courseId: "exemplo", lessonId: "01-primeira" }, "2026-11-29T20:00:00.000Z");
+    progress = markLessonDone(progress, { courseId: "exemplo", lessonId: "03-terceira" }, "2026-11-03T20:00:00.000Z");
+    await vault.writeProgress(progress);
+    const dueAt = (iso: string) => {
+      const card = newReviewCard("texto", new Date(2026, 10, 1));
+      return { ...card, fsrs: { ...card.fsrs, due: iso } };
+    };
+    await vault.writeReviewState({
+      version: 1,
+      cards: {
+        "exemplo/03-terceira#c1": dueAt("2026-11-10T12:00:00.000Z"),
+        "exemplo/01-primeira#c1": dueAt("2026-11-25T12:00:00.000Z"),
+        "exemplo/01-primeira#c2": dueAt(new Date(2026, 11, 1, 12).toISOString()),
+        "exemplo/01-primeira#c3": dueAt(new Date(2026, 11, 5, 12).toISOString()),
+      },
+    });
+
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+
+    const reviews = (await vault.readToday())!.items.filter((i) => i.kind === "review");
+    expect(reviews.map((i) => i.id)).toEqual(["review-exemplo-01-primeira", "review-exemplo-03-terceira"]);
+    const baseCards = reviews[0]?.kind === "review" ? reviews[0].cards.map((c) => c.id) : [];
+    expect(baseCards).toEqual(expect.arrayContaining(["c1", "c2"]));
+    expect(baseCards).not.toContain("c3");
   });
 
   it("aula concluída sem check e sem cartões fica fora da revisão", async () => {

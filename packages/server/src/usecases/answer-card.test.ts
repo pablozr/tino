@@ -82,7 +82,7 @@ describe("answerCard", () => {
     expect(assessment).toMatchObject({ status: "pendente", score: null, answer: { text: "minha resposta" } });
     const state = await vault.readReviewState();
     expect(state.cards["exemplo/01-primeira#txt-a"]).toMatchObject({ pendingAssessmentId: assessment.id, log: [] });
-    expect(dueCards(state, now())).not.toContain("exemplo/01-primeira#txt-a");
+    expect(dueCards(state, now(), new Set())).not.toContain("exemplo/01-primeira#txt-a");
     const review = (await vault.readToday())!.items[0];
     expect(review?.kind === "review" && review.cards.map((c) => c.status)).toEqual(["pending", "answered", "pending"]);
     expect(review?.status).toBe("pending");

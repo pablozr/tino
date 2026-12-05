@@ -94,11 +94,30 @@ export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, 
   return { ...state, cards };
 }
 
-/** Chaves dos cartões vencidos e sem correção pendente, os mais atrasados primeiro. */
-export function dueCards(state: ReviewState, now: Date, limit = 10): string[] {
-  return Object.entries(state.cards)
-    .filter(([, card]) => card.pendingAssessmentId === null && new Date(card.fsrs.due) <= now)
-    .sort(([, a], [, b]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0))
+const EARLY_MAX_CARDS = 3;
+const EARLY_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
+
+/**
+ * Chaves dos cartões sem correção pendente: primeiro os vencidos, os das aulas-base do próximo passo na frente e depois
+ * os mais atrasados; sobrando espaço, até 3 cartões dessas aulas que vencem em até 2 dias entram antecipados.
+ */
+export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = 10): string[] {
+  const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null);
+  const byDue = ([, a]: [string, ReviewCard], [, b]: [string, ReviewCard]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0);
+  const isBase = ([key]: [string, ReviewCard]) => baseLessonKeys.has(lessonRefKey(parseReviewCardKey(key)));
+
+  const due = open
+    .filter(([, card]) => new Date(card.fsrs.due) <= now)
+    .sort((a, b) => Number(isBase(b)) - Number(isBase(a)) || byDue(a, b))
     .slice(0, limit)
     .map(([key]) => key);
+
+  const room = Math.min(EARLY_MAX_CARDS, limit - due.length);
+  const early = open
+    .filter(([, card]) => new Date(card.fsrs.due) > now && new Date(card.fsrs.due).getTime() <= now.getTime() + EARLY_WINDOW_MS)
+    .filter(isBase)
+    .sort(byDue)
+    .slice(0, Math.max(0, room))
+    .map(([key]) => key);
+  return [...due, ...early];
 }

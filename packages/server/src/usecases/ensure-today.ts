@@ -1,10 +1,12 @@
-import { buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
+import { addDays, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
 import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
+import { buildTrailView } from "./trail-view.ts";
 
 const STALE_RUNNING_MS = 5 * 60 * 1000;
 const DEFAULT_DAILY_MINUTES = 25;
 const MAX_REVIEW_CARDS = 10;
+const ACTIVE_COURSE_DAYS = 14;
 const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
 
 const NOTICES: Record<TutorErrorKind, string> = {
@@ -38,6 +40,29 @@ export function createEnsureToday(deps: {
     };
   }
 
+  /** Aulas dos conceitos que o próximo passo de cada curso ativo exige; curso ativo = aula concluída nos últimos 14 dias ou curso atual. */
+  async function baseLessonKeys(progress: Awaited<ReturnType<VaultPort["readProgress"]>>, at: Date): Promise<Set<string>> {
+    const since = addDays(toLocalDate(at), -ACTIVE_COURSE_DAYS);
+    const activeCourses = new Set<string>();
+    for (const [key, { completedAt }] of Object.entries(progress.lessons)) {
+      if (toLocalDate(new Date(completedAt)) >= since) activeCourses.add(key.split("/")[0] ?? "");
+    }
+    const current = (await vault.readPlan())?.currentCourse;
+    if (current !== undefined) activeCourses.add(current);
+
+    const keys = new Set<string>();
+    for (const courseId of activeCourses) {
+      const trail = await buildTrailView(vault, courseId, at);
+      if (trail?.next == null) continue;
+      const nodes = trail.units.flatMap((unit) => unit.nodes.map((node) => ({ lessonId: unit.lessonId, node })));
+      const requires = new Set(nodes.find(({ node }) => node.id === trail.next?.nodeId)?.node.requires);
+      for (const { lessonId, node } of nodes) {
+        if (requires.has(node.id)) keys.add(lessonRefKey({ courseId: trail.courseId, lessonId }));
+      }
+    }
+    return keys;
+  }
+
   /** Um item por aula com cartões vencidos; aulas concluídas antes dos cartões entram pelo cartão derivado do check. */
   async function buildReviews(): Promise<ReviewItem[]> {
     const at = now();
@@ -54,7 +79,7 @@ export function createEnsureToday(deps: {
     if (Object.keys(state.cards).length !== seededBefore) await vault.writeReviewState(state);
 
     const byLesson = new Map<string, { courseId: string; lessonId: string; cardIds: string[] }>();
-    for (const key of dueCards(state, at, MAX_REVIEW_CARDS)) {
+    for (const key of dueCards(state, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS)) {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
       const lessonKey = lessonRefKey({ courseId, lessonId });
       const group = byLesson.get(lessonKey) ?? { courseId, lessonId, cardIds: [] };
