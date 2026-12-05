@@ -41,4 +41,17 @@ describe("corretores da suíte grading", () => {
     expect(runGrader("grading-evidence-literal", {}, observed([verdict("atendido", "chega repetida"), verdict("nao_atendido", "")]), kase).pass).toBe(false);
     expect(runGrader("grading-evidence-literal", {}, sampleObservation(), kase).pass).toBe(false);
   });
+
+  it("grading-mistake compara o id do padrão com o esperado", () => {
+    const withMistake = (id: string | null) =>
+      sampleObservation({
+        mode: "grade",
+        grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria: [verdict("nao_atendido", "")], mistake: id === null ? null : { id, label: "L" } }] },
+      });
+    expect(runGrader("grading-mistake", { itemId: "ex-1", id: "x-y" }, withMistake("x-y"), kase).pass).toBe(true);
+    expect(runGrader("grading-mistake", { itemId: "ex-1", id: "x-y" }, withMistake("outro"), kase).pass).toBe(false);
+    expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, withMistake(null), kase).pass).toBe(true);
+    expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, withMistake("x-y"), kase).pass).toBe(false);
+    expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, observed([], "invalid"), kase).pass).toBe(false);
+  });
 });

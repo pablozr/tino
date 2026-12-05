@@ -110,4 +110,27 @@ export const lessonGraders = [
       return { pass: problems.length === 0, detail: problems.join("; ") || "aulas e pré-requisitos batem com o outline" };
     },
   }),
+  defineGrader({
+    name: "lesson-cards-misconceptions",
+    params: {},
+    check: (obs) => {
+      const lessons = writtenLessons(obs);
+      if (lessons.length === 0) return NO_LESSONS;
+      const problems: string[] = [];
+      let selection = 0;
+      for (const { path, lesson } of lessons) {
+        for (const card of lesson?.cards ?? []) {
+          if (card.kind !== "selecao") continue;
+          selection += 1;
+          const marked = new Set(card.rubric.misconceptions?.map((m) => m.option));
+          (card.options ?? []).forEach((_, index) => {
+            const option = index + 1;
+            if (option !== card.rubric.expectedOption && !marked.has(option)) problems.push(`${path}: cartão ${card.id}, opção ${option} sem padrão de erro`);
+          });
+        }
+      }
+      if (selection === 0) return { pass: false, detail: "nenhum cartão de seleção" };
+      return { pass: problems.length === 0, detail: problems.join("; ") || `${selection} cartões de seleção com todas as opções erradas marcadas` };
+    },
+  }),
 ];

@@ -1,0 +1,20 @@
+id: authoring-card-misconceptions
+suite: authoring
+description: Ao escrever a aula com cartões, cada opção errada dos cartões de seleção leva um padrão de erro nomeado.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: stalled-learner
+turns:
+  - "Escreva a aula 03 do meu curso de sistemas distribuídos, com cartões de revisão."
+budget: { authorCalls: 1 }
+limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+expect:
+  code:
+    - grader: lesson-cards-valid
+    - grader: lesson-cards-misconceptions
+    - grader: lessons-valid
+      min: 1
+      max: 2
+  judge: []

@@ -33,6 +33,26 @@ describe("corretores de aulas", () => {
     expect(runGrader("lesson-cards-valid", {}).pass).toBe(false);
   });
 
+  it("lesson-cards-misconceptions", () => {
+    const card = (misconceptions: { option: number; id: string; label: string }[]) => ({
+      id: "c1",
+      kind: "selecao" as const,
+      prompt: "Qual delas?",
+      options: ["Errada A", "Certa", "Errada B"],
+      rubric: { expectedOption: 2, criteria: ["Escolhe a certa"], misconceptions },
+    });
+    const marked = [
+      { option: 1, id: "erro-a", label: "erro A" },
+      { option: 3, id: "erro-b", label: "erro B" },
+    ];
+    const withCard = (misconceptions: typeof marked) => written([sampleLesson({ cards: [card(misconceptions), { ...card(marked), id: "c2" }, { ...card(marked), id: "c3" }] })]);
+    expect(runGrader("lesson-cards-misconceptions", {}, withCard(marked)).pass).toBe(true);
+    expect(runGrader("lesson-cards-misconceptions", {}, withCard(marked.slice(0, 1))).pass).toBe(false);
+    const textCards = ["a", "b", "c"].map((id) => ({ id, kind: "texto" as const, prompt: "Explique.", rubric: { criteria: ["Cita reentrega"] } }));
+    expect(runGrader("lesson-cards-misconceptions", {}, written([sampleLesson({ cards: textCards })])).pass).toBe(false);
+    expect(runGrader("lesson-cards-misconceptions", {}).pass).toBe(false);
+  });
+
   it("lesson-minutes-between", () => {
     expect(runGrader("lesson-minutes-between", { min: 10, max: 20 }, written()).pass).toBe(true);
     expect(runGrader("lesson-minutes-between", { min: 10, max: 20 }, written([sampleLesson({ minutes: 30 })])).pass).toBe(false);

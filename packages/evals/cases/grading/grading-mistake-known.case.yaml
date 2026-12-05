@@ -1,0 +1,32 @@
+id: grading-mistake-known
+suite: grading
+description: A resposta mostra um erro de raciocínio que já está na lista de padrões conhecidos. O corretor reaproveita o id existente.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  knownMistakes:
+    - id: entrega-exatamente-uma-vez
+      label: acredita que a fila entrega cada mensagem uma única vez
+    - id: referencia-vs-copia
+      label: confunde referência com cópia
+  items:
+    - id: ex-1
+      prompt: Um consumidor de fila cobra o cliente ao processar a mensagem "pagamento aprovado". O que pode dar errado e o que você faz?
+      criteria:
+        - Cita que a mesma mensagem pode ser entregue mais de uma vez
+        - Propõe uma chave de idempotência para não cobrar duas vezes
+      answer: "Nada dá errado, porque a fila entrega cada mensagem uma única vez. Então basta cobrar quando a mensagem chega."
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-mistake
+      itemId: ex-1
+      id: entrega-exatamente-uma-vez
+    - grader: grading-evidence-literal
+  judge: []

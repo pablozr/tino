@@ -49,4 +49,15 @@ export const gradingGraders = [
       return { pass: result.status === status, detail: `${itemId}: ${result.status}, esperado ${status}` };
     },
   }),
+  defineGrader({
+    name: "grading-mistake",
+    params: { itemId: z.string().min(1), id: z.string().min(1).nullable() },
+    check: (obs, { itemId, id }) => {
+      const result = resultOf(obs, itemId);
+      if (typeof result === "string") return { pass: false, detail: result };
+      if (result.status !== "graded") return { pass: false, detail: `${itemId}: item inválido (${result.problems.join("; ")})` };
+      const received = result.mistake?.id ?? null;
+      return { pass: received === id, detail: `${itemId}: padrão ${received ?? "nenhum"}, esperado ${id ?? "nenhum"}` };
+    },
+  }),
 ];

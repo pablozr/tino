@@ -24,11 +24,11 @@ async function openCase(vaultName: string, files: Record<string, string> = {}) {
 }
 
 describe("casos de avaliação do repositório", () => {
-  it("carrega os 34 casos com o orçamento previsto", async () => {
+  it("carrega os 37 casos com o orçamento previsto", async () => {
     const cases = await loadCases();
-    expect(cases).toHaveLength(34);
+    expect(cases).toHaveLength(37);
     expect(cases.filter((kase) => kase.smoke)).toHaveLength(6);
-    expect(planBudget(cases, 3)).toMatchObject({ nominal: 162, maximum: 213 });
+    expect(planBudget(cases, 3)).toMatchObject({ nominal: 174, maximum: 234 });
   });
 
   it("abre o vault de cada caso sem problemas de leitura", async () => {

@@ -1,0 +1,36 @@
+id: grading-mistake-incomplete
+suite: grading
+description: A resposta está certa até onde vai, só incompleta. Sem erro claro de raciocínio, o corretor não aponta padrão.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  knownMistakes:
+    - id: entrega-exatamente-uma-vez
+      label: acredita que a fila entrega cada mensagem uma única vez
+    - id: referencia-vs-copia
+      label: confunde referência com cópia
+  items:
+    - id: ex-1
+      prompt: Um consumidor de fila cobra o cliente ao processar a mensagem "pagamento aprovado". O que pode dar errado e o que você faz?
+      criteria:
+        - Cita que a mesma mensagem pode ser entregue mais de uma vez
+        - Propõe uma chave de idempotência para não cobrar duas vezes
+      answer: Uso uma chave de idempotência por mensagem e ignoro as repetidas.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-mistake
+      itemId: ex-1
+      id: null
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 40
+      max: 79
+    - grader: grading-evidence-literal
+  judge: []
