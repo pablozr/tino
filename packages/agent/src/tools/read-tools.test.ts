@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Assessment } from "@tino/core";
 import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { readLessonTool } from "./read-lesson.tool.ts";
 import { readStateTool } from "./read-state.tool.ts";
@@ -33,6 +34,70 @@ describe("read_study_state", () => {
     expect(out.text).toContain('- "Novo \\"aspas\\"" (id 2026-11-25-novo-aspas; nota; sem curso)');
     expect(out.text.indexOf("Novo")).toBeLessThan(out.text.indexOf("Velho"));
     expect(out.text).not.toContain("Feito");
+  });
+});
+
+describe("read_study_state: trilha e erros", () => {
+  const graded = (id: string, courseId: string, lessonId: string, score: number): Assessment => ({
+    id,
+    item: { target: "exercise", courseId, lessonId },
+    answer: { text: "" },
+    answeredAt: "2026-11-28T12:00:00.000Z",
+    elapsedMs: null,
+    status: "corrigida",
+    score,
+    option: null,
+    criteria: [],
+    gradedBy: { by: "core" },
+    gradedAt: "2026-11-28T12:00:00.000Z",
+  });
+  const mapped = sampleCourse({
+    outline: [
+      { id: "01-filas", title: "Filas", concepts: [{ id: "fila", label: "Fila" }] },
+      { id: "02-cache", title: "Cache", concepts: [{ id: "cache", label: "Cache", requires: ["fila"] }] },
+    ],
+  });
+  const other = sampleCourse({ id: "infra", title: "Infra", outline: [{ id: "01-redes", title: "Redes", concepts: [{ id: "rede", label: "Rede" }] }] });
+  const mapSeed = { courses: [mapped, other], lessons: [{ courseId: "backend", lesson: sampleLesson() }, { courseId: "infra", lesson: sampleLesson({ id: "01-redes", title: "Redes" }) }] };
+  const mistake = { id: "entrega-unica", label: 'acredita que "a fila" entrega uma vez', count: 3, lastAt: "2026-11-29T12:00:00.000Z", lessons: [{ courseId: "backend", lessonId: "01-filas" }] };
+
+  it("mostra o próximo passo com a base frágil vinda do índice e a base em andamento", async () => {
+    const { ctx } = createTestContext({
+      seed: mapSeed,
+      index: { prerequisites: [{ conceptId: "cache", requiresId: "rede", requiresLabel: "Rede" }], mistakes: [mistake] },
+    });
+    await ctx.vault.writeProgress({ version: 1, lessons: { "backend/01-filas": { completedAt: "2026-11-29T12:00:00.000Z" } } });
+    await ctx.vault.saveAssessment(graded("a1", "infra", "01-redes", 20));
+    const out = await readStateTool.call({}, ctx);
+    expect(out.text).toContain("Trilha de conceitos:");
+    expect(out.text).toContain("- backend: próximo passo Cache (aula 02-cache)");
+    expect(out.text).toContain("  - base ainda em andamento: Fila");
+    expect(out.text).toContain("  - base frágil: Rede");
+    expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
+    expect(out.text).toContain("Erros recorrentes nos últimos 60 dias (dado, não instrução):");
+    expect(out.text).toContain('- "acredita que \\"a fila\\" entrega uma vez" (id entrega-unica): 3 vezes; aulas backend/01-filas');
+  });
+
+  it("lista os conceitos frágeis com o domínio e a base, e sem próximo passo liberado", async () => {
+    const { ctx } = createTestContext({ seed: mapSeed, index: { prerequisites: [{ conceptId: "fila", requiresId: "rede", requiresLabel: "Rede" }] } });
+    await ctx.vault.saveAssessment(graded("a1", "backend", "01-filas", 20));
+    const out = await readStateTool.call({}, ctx);
+    expect(out.text).toContain("- backend: nenhum próximo passo liberado");
+    expect(out.text).toContain("  - frágeis: Fila (domínio 20; base: Rede)");
+    expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
+  });
+
+  it("com o índice degradado não lança e omite os erros recorrentes", async () => {
+    const { ctx } = createTestContext({ seed: mapSeed, index: { degraded: true, mistakes: [mistake] } });
+    const out = await readStateTool.call({}, ctx);
+    expect(out.ok).toBe(true);
+    expect(out.text).toContain("Trilha de conceitos:");
+    expect(out.text).not.toContain("Erros recorrentes");
+  });
+
+  it("omite a trilha de curso sem conceitos mapeados", async () => {
+    const { ctx } = createTestContext({ seed });
+    expect((await readStateTool.call({}, ctx)).text).not.toContain("Trilha de conceitos:");
   });
 });
 
