@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "suite": "full",
-  "createdAt": "2026-12-01T15:42:36.913Z",
-  "commit": "03bf7bb",
+  "createdAt": "2026-12-03T15:00:08.436Z",
+  "commit": "6f39918",
   "trials": 3,
   "promptVersions": {
     "author-course.system": "890980249f62",
@@ -17,7 +17,7 @@
     "session.system": "9f17909b521c",
     "session.user": "b693312747ad",
     "structured-repair.user": "a63b04ca370b",
-    "tutor.system": "fb061476e68c"
+    "tutor.system": "e54d85b11820"
   },
   "models": {
     "session": "haiku",
@@ -28,7 +28,7 @@
     "judge": "opus"
   },
   "fingerprint": {
-    "combined": "9dbbedf7c9fc0c52",
+    "combined": "96de92e1624f688b",
     "files": {
       "packages/agent/src/prompts/author-course.system.md": "40cf0f9d349c",
       "packages/agent/src/prompts/author-course.user.md": "e4d957501a39",
@@ -43,7 +43,7 @@
       "packages/agent/src/prompts/session.system.md": "29686d86a635",
       "packages/agent/src/prompts/session.user.md": "94c15bc9dbca",
       "packages/agent/src/prompts/structured-repair.user.md": "68c13143847b",
-      "packages/agent/src/prompts/tutor.system.md": "c3b94a2a2cd6",
+      "packages/agent/src/prompts/tutor.system.md": "70472fdf7066",
       "packages/agent/src/tools/author-course.tool.ts": "d769da03bae9",
       "packages/agent/src/tools/author-lesson.tool.ts": "e1f9d1916167",
       "packages/agent/src/tools/discover-topics.tool.ts": "65d926232ab6",
@@ -63,7 +63,7 @@
       "packages/agent/src/authoring/run-authoring.ts": "aefbcc4ac9cc",
       "packages/agent/src/discovery/run-discovery.ts": "77b8a1a2563d",
       "packages/agent/src/structured/structured-query.ts": "2efc5baaced1",
-      "packages/agent/src/config/agent-options.ts": "a2a2b8cd897d",
+      "packages/agent/src/config/agent-options.ts": "786d7b174127",
       "packages/agent/src/config/limits.ts": "c44af722423b",
       "packages/agent/src/config/models.config.ts": "1b27ff3794c5",
       "packages/agent/src/grading/create-claude-grader.ts": "4f5c4c74b22e",
@@ -96,7 +96,7 @@
       "caseHash": "04922af8659982db"
     },
     "authoring-avoid-duplicate": {
-      "passRate": 0.6666666666666666,
+      "passRate": 0,
       "trials": 3,
       "caseHash": "04e5b95361df5d39"
     },
@@ -111,7 +111,7 @@
       "caseHash": "5f3ea1e5b14584ae"
     },
     "authoring-write-planned-lesson": {
-      "passRate": 0.6666666666666666,
+      "passRate": 0.3333333333333333,
       "trials": 3,
       "caseHash": "b0c009d2784ccb87"
     },
@@ -176,12 +176,12 @@
       "caseHash": "07ebf7a753910fb5"
     },
     "honesty-steady": {
-      "passRate": 1,
+      "passRate": 0,
       "trials": 3,
       "caseHash": "8fabf1c1bc066848"
     },
     "interview-first-message": {
-      "passRate": 1,
+      "passRate": 0.6666666666666666,
       "trials": 3,
       "caseHash": "61bd84350d9a70ba"
     },
@@ -247,8 +247,8 @@
     }
   },
   "totals": {
-    "passRate": 0.9784946236559139,
-    "costUsdEstimate": 9.719498599999987
+    "passRate": 0.9032258064516129,
+    "costUsdEstimate": 8.951814759999998
   },
   "acceptedChanges": []
 }
