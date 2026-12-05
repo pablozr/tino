@@ -21,7 +21,7 @@ describe("refreshProfileAssessments", () => {
     const profile = (await vault.readProfile())!;
     expect(profile.body.startsWith(before.body)).toBe(true);
     expect(profile.body).toContain("<!-- tino:avaliacoes:inicio -->");
-    expect(profile.body).toContain("### Frágeis\n- exemplo — média 0 (1 avaliação)");
+    expect(profile.body).toContain("### Frágeis\n- exemplo — domínio 0 (média 0, 1 avaliação)");
     expect(profile.updatedAt).toBe(before.updatedAt);
   });
 
@@ -30,7 +30,7 @@ describe("refreshProfileAssessments", () => {
     await submitExercise({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize: createSerialQueue() }, explicar, { text: "não sei", elapsedMs: 5 });
     const writes: string[] = [];
     const spy = { ...vault, writeProfile: async (p: Parameters<typeof vault.writeProfile>[0]) => void writes.push(p.body) };
-    await refreshProfileAssessments(spy);
+    await refreshProfileAssessments(spy, now());
     expect(writes).toEqual([]);
   });
 

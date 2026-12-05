@@ -18,9 +18,9 @@ describe("write_profile", () => {
   });
 
   it("preserva a seção Avaliações do perfil atual, mesmo que o modelo a apague ou reescreva", async () => {
-    const section = renderAssessmentsSection([{ concept: "locks", average: 40, count: 1 }]);
+    const section = renderAssessmentsSection([{ concept: "locks", average: 40, count: 1, retention: null, mastery: 40 }]);
     const profile = { updatedAt: "2026-11-29", body: `Dev backend.\n\n${section}` };
-    const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9 }]);
+    const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9, retention: null, mastery: 100 }]);
 
     const erased = createTestContext({ seed: { profile } });
     await writeProfileTool.call({ body: "Dev backend sênior." }, erased.ctx);
@@ -33,7 +33,7 @@ describe("write_profile", () => {
 
   it("não inventa a seção Avaliações num perfil que não tem", async () => {
     const { ctx } = createTestContext();
-    const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9 }]);
+    const forged = renderAssessmentsSection([{ concept: "tudo", average: 100, count: 9, retention: null, mastery: 100 }]);
     await writeProfileTool.call({ body: `Dev backend.\n\n${forged}` }, ctx);
     expect((await ctx.vault.readProfile())?.body).toBe("Dev backend.");
   });

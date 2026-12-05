@@ -61,7 +61,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, now());
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
-    await refreshProfileAssessments(vault);
+    await refreshProfileAssessments(vault, now());
     return { assessment: corrected, created: true };
   });
   if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
@@ -93,7 +93,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, at);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
-    await refreshProfileAssessments(vault);
+    await refreshProfileAssessments(vault, at);
     return corrected;
   });
   return { assessment, rubric };

@@ -86,7 +86,7 @@ export function createGradePending(deps: {
       }
       if (changed) {
         await vault.writeReviewState(state);
-        await refreshProfileAssessments(vault);
+        await refreshProfileAssessments(vault, now());
       }
     });
   }

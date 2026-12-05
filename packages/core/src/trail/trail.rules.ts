@@ -8,7 +8,7 @@ import type { BuildTrailInput, Trail, TrailNode, TrailNodeState, TrailUnit } fro
  * Trilha de conceitos de um curso: o plano declara os conceitos e suas dependências, a aula escrita pode
  * trocar a lista, as notas dizem o que está firme ou frágil e as aulas concluídas liberam o resto.
  */
-export function buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds }: BuildTrailInput): Trail {
+export function buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds, reviewState, now }: BuildTrailInput): Trail {
   const planned = new Map<string, { label: string; requires: string[] }>();
   for (const item of course.outline) {
     for (const c of item.concepts ?? []) planned.set(c.id, { label: c.label, requires: c.requires ?? [] });
@@ -44,7 +44,7 @@ export function buildTrail({ course, lessons, otherLessons, assessments, complet
       concepts: lesson.concepts ?? item.concepts?.map((c) => c.id),
     });
   }
-  const stats = new Map(conceptStats(assessments, statsLessons).map((s) => [s.concept, s]));
+  const stats = new Map(conceptStats(assessments, statsLessons, reviewState, now).map((s) => [s.concept, s]));
 
   const completed = new Set<string>();
   for (const unit of units) {

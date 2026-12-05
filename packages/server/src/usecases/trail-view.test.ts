@@ -7,6 +7,7 @@ import { buildTrailView } from "./trail-view.ts";
 
 const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
+const now = new Date(2026, 10, 30, 12, 0, 0);
 
 function graded(id: string, courseId: string, lessonId: string, score: number): Assessment {
   return {
@@ -27,12 +28,12 @@ function graded(id: string, courseId: string, lessonId: string, score: number): 
 describe("buildTrailView", () => {
   it("devolve null quando o curso não existe", async () => {
     const { vault } = await vaults.make();
-    expect(await buildTrailView(vault, "nada")).toBeNull();
+    expect(await buildTrailView(vault, "nada", now)).toBeNull();
   });
 
   it("deixa a aula concluída sem nota em andamento e libera a seguinte", async () => {
     const { vault } = await vaults.make();
-    const trail = (await buildTrailView(vault, "exemplo"))!;
+    const trail = (await buildTrailView(vault, "exemplo", now))!;
     expect(trail.mapped).toBe("none");
     expect(trail.units.map((u) => u.nodes[0]?.state)).toEqual(["andamento", "liberado", "liberado"]);
     expect(trail.next).toEqual({ lessonId: "02-segunda", nodeId: "02-segunda" });
@@ -42,7 +43,7 @@ describe("buildTrailView", () => {
     const { vault } = await vaults.make();
     await vault.saveAssessment(graded("a1", "exemplo", "01-primeira", 90));
     await vault.saveAssessment(graded("a2", "exemplo", "01-primeira", 100));
-    const trail = (await buildTrailView(vault, "exemplo"))!;
+    const trail = (await buildTrailView(vault, "exemplo", now))!;
     expect(trail.units[0]?.nodes).toMatchObject([{ id: "exemplo", state: "firme" }]);
   });
 
@@ -60,7 +61,7 @@ describe("buildTrailView", () => {
     });
     await vault.saveAssessment(graded("o1", "outro", "01-primeira", 95));
     await vault.saveAssessment(graded("o2", "outro", "01-primeira", 95));
-    const trail = (await buildTrailView(vault, "exemplo"))!;
+    const trail = (await buildTrailView(vault, "exemplo", now))!;
     expect(trail.units[2]?.nodes).toMatchObject([{ id: "base-comum", state: "firme" }]);
   });
 });

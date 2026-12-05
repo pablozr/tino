@@ -172,6 +172,26 @@ describe("createEnsureToday", () => {
     });
   });
 
+  it("ao montar o dia sem sessão, atualiza a seção de avaliações do perfil", async () => {
+    const { vault } = await vaults.make();
+    await vault.saveAssessment({
+      id: "exemplo/01-primeira#exercise@fraca",
+      item: { target: "exercise", courseId: "exemplo", lessonId: "01-primeira" },
+      answer: { text: "x" },
+      answeredAt: "2026-11-29T10:00:00.000Z",
+      elapsedMs: null,
+      status: "corrigida",
+      score: 20,
+      option: null,
+      criteria: [],
+      gradedBy: { by: "core" },
+      gradedAt: "2026-11-29T10:00:00.000Z",
+    });
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+
+    expect((await vault.readProfile())!.body).toContain("### Frágeis\n- exemplo — domínio 20 (média 20, 1 avaliação)");
+  });
+
   it("limita a revisão a 10 cartões por dia", async () => {
     const { vault, root } = await vaults.make();
     const first = await readFile(join(root, "cursos", "exemplo", "01-primeira.md"), "utf-8");

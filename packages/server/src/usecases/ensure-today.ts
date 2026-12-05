@@ -1,5 +1,6 @@
 import { buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
 import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
+import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 const STALE_RUNNING_MS = 5 * 60 * 1000;
 const DEFAULT_DAILY_MINUTES = 25;
@@ -96,6 +97,7 @@ export function createEnsureToday(deps: {
     if (session === null) {
       session = await buildFallback(today);
       await vault.writeToday(session);
+      await refreshProfileAssessments(vault, now());
       if (profile === null) return null;
     } else {
       const { state, attemptedAt } = session.generation;

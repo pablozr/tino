@@ -3,6 +3,8 @@ import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Course } from "../course/course.types.ts";
 import { sampleLesson } from "../lesson/lesson.test-data.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
+import { applyRating, emptyReviewState, newReviewCard } from "../review/review.rules.ts";
+import type { ReviewState } from "../review/review.types.ts";
 import { trailSchema } from "./trail.schema.ts";
 import { buildTrail } from "./trail.rules.ts";
 import type { BuildTrailInput } from "./trail.types.ts";
@@ -50,6 +52,13 @@ const course: Course = {
   ],
 };
 
+const T0 = new Date("2026-12-01T12:00:00.000Z");
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function reviewedOnce(lessonId: string, rating: 1 | 3): ReviewState {
+  return { version: 1, cards: { [`c/${lessonId}#check`]: applyRating(newReviewCard("texto", T0), rating, T0, null) } };
+}
+
 function trailOf(overrides: Partial<BuildTrailInput> = {}) {
   const trail = buildTrail({
     course,
@@ -57,6 +66,8 @@ function trailOf(overrides: Partial<BuildTrailInput> = {}) {
     otherLessons: new Map(),
     assessments: [],
     completedLessonIds: new Set(),
+    reviewState: emptyReviewState(),
+    now: T0,
     ...overrides,
   });
   return { trail, state: (id: string) => trail.units.flatMap((u) => u.nodes).find((n) => n.id === id)?.state };
@@ -85,6 +96,15 @@ describe("buildTrail", () => {
     expect(trailOf().state("b")).toBe("trancado");
     const andamento = trailOf({ lessons: new Map([written("01-base")]), assessments: [assessment("c", "01-base", 70)] });
     expect(andamento.state("a")).toBe("andamento");
+  });
+
+  it("o esquecimento tira o conceito de firme e a falha o deixa frágil", () => {
+    const base = { lessons: new Map([written("01-base")]), assessments: [assessment("c", "01-base", 90), assessment("c", "01-base", 90)] };
+    const good = { ...base, reviewState: reviewedOnce("01-base", 3) };
+    expect(trailOf({ ...good, now: new Date(T0.getTime() + 2 * DAY_MS) }).state("a")).toBe("firme");
+    expect(trailOf({ ...good, now: new Date(T0.getTime() + 30 * DAY_MS) }).state("a")).toBe("andamento");
+    const again = { ...base, reviewState: reviewedOnce("01-base", 1), now: new Date(T0.getTime() + 30 * DAY_MS) };
+    expect(trailOf(again).state("a")).toBe("fragil");
   });
 
   it("aula concluída sem nota fica em andamento e libera o dependente", () => {

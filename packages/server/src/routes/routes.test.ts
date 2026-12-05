@@ -101,7 +101,7 @@ async function boot(
         lessonRoutes({ vault, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
-        trailRoutes({ vault, tutor, serialize }),
+        trailRoutes({ vault, tutor, serialize, now }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),

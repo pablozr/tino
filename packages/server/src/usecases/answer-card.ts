@@ -69,7 +69,7 @@ export async function answerCard(
   }
   await vault.saveAssessment(assessment);
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
-  if (assessment.status === "corrigida") await refreshProfileAssessments(vault);
+  if (assessment.status === "corrigida") await refreshProfileAssessments(vault, at);
 
   const cards = item.cards.map((c) => (c.id === card.id ? { ...c, status: "answered" as const } : c));
   let updated: TodaySession = { ...session, items: session.items.map((i) => (i.id === item.id ? { ...item, cards } : i)) };

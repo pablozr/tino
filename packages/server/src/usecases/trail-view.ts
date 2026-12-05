@@ -11,12 +11,12 @@ export async function readOutlineLessons(vault: VaultPort, course: Course): Prom
   return lessons;
 }
 
-/** Trilha de conceitos do curso a partir das aulas, das avaliações e do progresso; null quando o curso não existe. */
-export async function buildTrailView(vault: VaultPort, courseId: string): Promise<Trail | null> {
+/** Trilha de conceitos do curso a partir das aulas, das avaliações, dos cartões de revisão e do progresso; null quando o curso não existe. */
+export async function buildTrailView(vault: VaultPort, courseId: string, now: Date): Promise<Trail | null> {
   const found = await vault.readCourse(courseId);
   if (!found.ok) return null;
   const course = found.value;
-  const [lessons, assessments, progress] = await Promise.all([readOutlineLessons(vault, course), vault.listAssessments(), vault.readProgress()]);
+  const [lessons, assessments, progress, reviewState] = await Promise.all([readOutlineLessons(vault, course), vault.listAssessments(), vault.readProgress(), vault.readReviewState()]);
   const otherRefs = new Map<string, LessonRef>();
   for (const a of assessments) {
     if (a.status === "corrigida" && a.item.courseId !== course.id) otherRefs.set(lessonRefKey(a.item), { courseId: a.item.courseId, lessonId: a.item.lessonId });
@@ -27,5 +27,5 @@ export async function buildTrailView(vault: VaultPort, courseId: string): Promis
     if (other.ok) otherLessons.set(key, other.value);
   }
   const completedLessonIds = new Set(course.outline.filter((i) => lessonRefKey({ courseId: course.id, lessonId: i.id }) in progress.lessons).map((i) => i.id));
-  return buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds });
+  return buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds, reviewState, now });
 }

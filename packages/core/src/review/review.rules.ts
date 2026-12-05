@@ -76,6 +76,12 @@ export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, 
   };
 }
 
+/** Chance estimada de lembrar do cartão em `now`; `null` enquanto o cartão é novo e nunca foi revisado. */
+export function cardRetention(state: FsrsCardState, now: Date): number | null {
+  if (state.state === State.New) return null;
+  return scheduler.get_retrievability(toFsrs(state), now, false);
+}
+
 /** Cria os cartões da aula que ainda não existem; os existentes nunca são reajustados. */
 export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, firstScore: number | null, now: Date): ReviewState {
   const cards = { ...state.cards };

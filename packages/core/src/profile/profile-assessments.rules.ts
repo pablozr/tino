@@ -1,27 +1,37 @@
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import { cardRetention, parseReviewCardKey } from "../review/review.rules.ts";
+import type { ReviewState } from "../review/review.types.ts";
 import type { ConceptStat } from "./profile.types.ts";
 
 const START = "<!-- tino:avaliacoes:inicio -->";
 const END = "<!-- tino:avaliacoes:fim -->";
 
-const FIRM_MIN_AVERAGE = 80;
+const FIRM_MIN_MASTERY = 80;
 const FIRM_MIN_COUNT = 2;
-const FRAGILE_MAX_AVERAGE = 60;
+const FRAGILE_MAX_MASTERY = 60;
+// Retenção que o FSRS mira no vencimento do cartão: acima dela o domínio não passa da média.
+const TARGET_RETENTION = 0.9;
 
 /** Nível de domínio de um conceito: firme com nota alta e avaliações suficientes, frágil com nota baixa. */
 export function conceptLevel(stat: ConceptStat): "firme" | "fragil" | "andamento" {
-  if (stat.average >= FIRM_MIN_AVERAGE && stat.count >= FIRM_MIN_COUNT) return "firme";
-  if (stat.average < FRAGILE_MAX_AVERAGE) return "fragil";
+  if (stat.mastery >= FIRM_MIN_MASTERY && stat.count >= FIRM_MIN_COUNT) return "firme";
+  if (stat.mastery < FRAGILE_MAX_MASTERY) return "fragil";
   return "andamento";
 }
 
 /**
- * Média das notas corrigidas por conceito. A nota de uma avaliação conta igual para todos os conceitos da aula;
- * aula sem `concepts` entra pelo título. Avaliação de aula que não está em `lessons` fica de fora.
+ * Média das notas corrigidas por conceito, descontada do esquecimento dos cartões das aulas do conceito.
+ * A nota de uma avaliação conta igual para todos os conceitos da aula; aula sem `concepts` entra pelo título.
+ * Avaliação de aula que não está em `lessons` fica de fora, e cartão sem avaliação no conceito não cria conceito.
  */
-export function conceptStats(assessments: Assessment[], lessons: ReadonlyMap<string, Pick<Lesson, "title" | "concepts">>): ConceptStat[] {
+export function conceptStats(
+  assessments: Assessment[],
+  lessons: ReadonlyMap<string, Pick<Lesson, "title" | "concepts">>,
+  reviewState: ReviewState,
+  now: Date,
+): ConceptStat[] {
   const sums = new Map<string, { total: number; count: number }>();
   for (const a of assessments) {
     if (a.status !== "corrigida" || a.score === null) continue;
@@ -32,18 +42,36 @@ export function conceptStats(assessments: Assessment[], lessons: ReadonlyMap<str
       sums.set(concept, { total: sum.total + a.score, count: sum.count + 1 });
     }
   }
-  return [...sums].map(([concept, { total, count }]) => ({ concept, average: Math.round(total / count), count }));
+
+  const retentions = new Map<string, { total: number; count: number }>();
+  for (const [key, card] of Object.entries(reviewState.cards)) {
+    const lesson = lessons.get(lessonRefKey(parseReviewCardKey(key)));
+    const retention = cardRetention(card.fsrs, now);
+    if (lesson === undefined || retention === null) continue;
+    for (const concept of lesson.concepts ?? [lesson.title]) {
+      const sum = retentions.get(concept) ?? { total: 0, count: 0 };
+      retentions.set(concept, { total: sum.total + retention, count: sum.count + 1 });
+    }
+  }
+
+  return [...sums].map(([concept, { total, count }]) => {
+    const average = Math.round(total / count);
+    const seen = retentions.get(concept);
+    const retention = seen === undefined ? null : seen.total / seen.count;
+    const mastery = retention === null ? average : Math.round(average * Math.min(1, retention / TARGET_RETENTION));
+    return { concept, average, count, retention, mastery };
+  });
 }
 
 function lines(stats: ConceptStat[]): string {
-  return stats.map((s) => `- ${s.concept} — média ${s.average} (${s.count} ${s.count === 1 ? "avaliação" : "avaliações"})`).join("\n");
+  return stats.map((s) => `- ${s.concept} — domínio ${s.mastery} (média ${s.average}, ${s.count} ${s.count === 1 ? "avaliação" : "avaliações"})`).join("\n");
 }
 
 /** Bloco entre marcadores com os conceitos firmes e frágeis; vazio quando não há nenhum dos dois. */
 export function renderAssessmentsSection(stats: ConceptStat[]): string {
   const byName = (a: ConceptStat, b: ConceptStat) => a.concept.localeCompare(b.concept);
-  const firm = stats.filter((s) => conceptLevel(s) === "firme").sort((a, b) => b.average - a.average || byName(a, b));
-  const fragile = stats.filter((s) => conceptLevel(s) === "fragil").sort((a, b) => a.average - b.average || byName(a, b));
+  const firm = stats.filter((s) => conceptLevel(s) === "firme").sort((a, b) => b.mastery - a.mastery || byName(a, b));
+  const fragile = stats.filter((s) => conceptLevel(s) === "fragil").sort((a, b) => a.mastery - b.mastery || byName(a, b));
   if (firm.length === 0 && fragile.length === 0) return "";
   const parts = ["## Avaliações", "Gerada pelo Tino a partir das notas das avaliações; não edite esta seção."];
   if (firm.length > 0) parts.push(`### Firmes\n${lines(firm)}`);

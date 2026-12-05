@@ -20,7 +20,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const last14 = sessionDays(days, today);
 
   const current = courses.find((c) => c.id === plan?.currentCourse);
-  const trail = current ? await buildTrailView(vault, current.id) : null;
+  const trail = current ? await buildTrailView(vault, current.id, deps.now()) : null;
   const nextNode = trail?.next ? trail.units.flatMap((u) => u.nodes).find((n) => n.id === trail.next?.nodeId) : undefined;
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
