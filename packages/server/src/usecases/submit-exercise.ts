@@ -1,7 +1,8 @@
-import { assessmentId, checkOption, combineScore, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
+import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
+import { readOutlineLessons } from "./trail-view.ts";
 
 /**
  * Grava a avaliação do exercício e devolve a régua. Idempotente: reenviar devolve a avaliação já gravada.
@@ -54,7 +55,8 @@ export async function submitExercise(
     // Sem texto não há o que o corretor avaliar: a parte de texto vale 0 quando o exercício a pede.
     const wantsText = lesson.exercise.answerLabel !== undefined || options === undefined;
     const score = isBlankAnswer(answer) ? 0 : combineScore(optionCheck?.correct ?? null, wantsText ? 0 : null);
-    const corrected: Assessment = { ...base, status: "corrigida", score, gradedBy: { by: "core" }, gradedAt: answeredAt };
+    const mistake = assessmentMistake({ misconceptions: lesson.exercise.rubric.misconceptions, chosen: body.option, graded: null, score });
+    const corrected: Assessment = { ...base, status: "corrigida", score, mistake, gradedBy: { by: "core" }, gradedAt: answeredAt };
     await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, now());
@@ -65,7 +67,9 @@ export async function submitExercise(
   if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
 
   const pending = first.assessment;
-  const graded = await grader.grade({ items: [exerciseGradeItem(lesson, pending)], knownMistakes: [] });
+  const course = await vault.readCourse(ref.courseId);
+  const knownMistakes = declaredMistakes(course.ok ? [...(await readOutlineLessons(vault, course.value)).values()] : [lesson]);
+  const graded = await grader.grade({ items: [exerciseGradeItem(lesson, pending)], knownMistakes });
   const match = graded.ok ? graded.value.results.find((r) => r.id === pending.id) : undefined;
   const result = match?.status === "graded" ? match : undefined;
 
@@ -75,17 +79,19 @@ export async function submitExercise(
     if (!graded.ok || result === undefined || current.status !== "pendente") return current;
 
     const at = now();
+    const score = combineScore(current.option?.correct ?? null, scoreFromCriteria(result.criteria));
     const corrected: Assessment = {
       ...current,
       status: "corrigida",
-      score: combineScore(current.option?.correct ?? null, scoreFromCriteria(result.criteria)),
+      score,
+      mistake: assessmentMistake({ misconceptions: lesson.exercise.rubric.misconceptions, chosen: current.answer.option, graded: result.mistake, score }),
       criteria: result.criteria,
       gradedBy: { by: "grader", model: graded.value.model, runId: graded.value.runId },
       gradedAt: at.toISOString(),
     };
     await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();
-    const seeded = seedCards(state, lesson, ref.courseId, corrected.score, at);
+    const seeded = seedCards(state, lesson, ref.courseId, score, at);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
     await refreshProfileAssessments(vault);
     return corrected;

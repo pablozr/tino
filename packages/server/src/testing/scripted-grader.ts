@@ -1,11 +1,16 @@
 import type { CriterionVerdict, GradeItem, GraderPort, MistakePattern, TutorErrorKind } from "@tino/core";
 
-/** Corretor controlável para testes de caso de uso: dá um veredito fixo, devolve item inválido ou falha. */
-export function createScriptedGrader(script: { verdict: CriterionVerdict } | "invalid" | { error: TutorErrorKind }): GraderPort & { calls: GradeItem[][] } {
+/** Corretor controlável para testes de caso de uso: dá um veredito fixo (com o padrão de erro dado), devolve item inválido ou falha. */
+export function createScriptedGrader(
+  script: { verdict: CriterionVerdict } | "invalid" | { error: TutorErrorKind },
+  mistake: MistakePattern | null = null,
+): GraderPort & { calls: GradeItem[][]; knownCalls: MistakePattern[][] } {
   const grader = {
     calls: [] as GradeItem[][],
-    async grade({ items }: { items: GradeItem[]; knownMistakes: MistakePattern[] }) {
+    knownCalls: [] as MistakePattern[][],
+    async grade({ items, knownMistakes }: { items: GradeItem[]; knownMistakes: MistakePattern[] }) {
       grader.calls.push(items);
+      grader.knownCalls.push(knownMistakes);
       if (typeof script === "object" && "error" in script) return { ok: false as const, error: { kind: script.error, message: "falhou" } };
       const results = items.map((item) =>
         script === "invalid"
@@ -13,7 +18,7 @@ export function createScriptedGrader(script: { verdict: CriterionVerdict } | "in
           : {
               id: item.id,
               status: "graded" as const,
-              mistake: null,
+              mistake,
               criteria: item.criteria.map((criterion) => ({ criterion, verdict: script.verdict, evidence: item.answer, justification: "ok" })),
             },
       );

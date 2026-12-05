@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { GradeItem, GraderPort, MistakePattern } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -14,6 +16,38 @@ const now = () => new Date(2026, 10, 30, 12, 0, 0);
 // 01-primeira: decidir só com opções (esperada 2); 02-segunda: explicar, só texto.
 const decidir = { courseId: "exemplo", lessonId: "01-primeira" };
 const explicar = { courseId: "exemplo", lessonId: "02-segunda" };
+
+const pattern = { id: "x-y", label: "L" };
+
+/** Declara o padrão x-y na opção 1 do exercício da aula 01 e a-b numa aula 02 com um cartão de seleção. */
+async function declareMistakes(root: string) {
+  const first = join(root, "cursos", "exemplo", "01-primeira.md");
+  const marked = "    expectedOption: 2\n    misconceptions:\n      - option: 1\n        id: x-y\n        label: L\n";
+  await writeFile(first, (await readFile(first, "utf-8")).replace("    expectedOption: 2\n", marked));
+  const second = join(root, "cursos", "exemplo", "02-segunda.md");
+  const plain = (id: string) => ["  - id: " + id, "    kind: selecao", "    prompt: Qual?", "    options:", "      - A", "      - B", "    rubric:", "      expectedOption: 1", "      criteria:", "        - Escolhe A"];
+  const card = [
+    "cards:",
+    "  - id: sel",
+    "    kind: selecao",
+    "    prompt: Qual?",
+    "    options:",
+    "      - A",
+    "      - B",
+    "    rubric:",
+    "      expectedOption: 1",
+    "      misconceptions:",
+    "        - option: 2",
+    "          id: a-b",
+    "          label: M",
+    "      criteria:",
+    "        - Escolhe A",
+    ...plain("sel-2"),
+    ...plain("sel-3"),
+    "",
+  ].join("\n");
+  await writeFile(second, (await readFile(second, "utf-8")).replace("check:", card + "check:"));
+}
 
 /** Corretor que segura a resposta até `release()`, para agir enquanto o exercício está sendo corrigido. */
 function gatedGrader(script: Parameters<typeof createScriptedGrader>[0]) {
@@ -49,6 +83,32 @@ describe("submitExercise", () => {
     expect(JSON.stringify(grader.calls[0])).not.toContain("expectedOption");
     expect(grader.calls[0]?.[0]).toMatchObject({ answer: "porque sim", criteria: ["Justifica"], context: "Opção escolhida: Duas" });
     expect(await vault.listAssessments()).toEqual([assessment]);
+  });
+
+  it("opção errada com padrão e sem texto grava o erro vindo da opção", async () => {
+    const { vault, root } = await vaults.make();
+    await declareMistakes(root);
+    const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, decidir, { option: 1, text: "", elapsedMs: 5 });
+    expect(assessment).toMatchObject({ status: "corrigida", mistake: { ...pattern, source: "opcao" } });
+  });
+
+  it("o padrão do corretor vale quando a nota fica abaixo de certa, e some quando todos os critérios são atendidos", async () => {
+    const { vault, root } = await vaults.make();
+    await declareMistakes(root);
+    const partial = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "parcial" }, { id: "g-h", label: "G" }), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "meio certo", elapsedMs: 5 });
+    expect(partial.assessment).toMatchObject({ score: 75, mistake: { id: "g-h", label: "G", source: "corretor" } });
+
+    const other = await vaults.make();
+    const right = await submitExercise({ vault: other.vault, grader: createScriptedGrader({ verdict: "atendido" }, pattern), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "certo", elapsedMs: 5 });
+    expect(right.assessment).toMatchObject({ score: 100, mistake: null });
+  });
+
+  it("manda ao corretor os padrões declarados em todas as aulas do curso, ordenados por id", async () => {
+    const { vault, root } = await vaults.make();
+    await declareMistakes(root);
+    const grader = createScriptedGrader({ verdict: "atendido" });
+    await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5 });
+    expect(grader.knownCalls[0]).toEqual([{ id: "a-b", label: "M" }, pattern]);
   });
 
   it("corrigida semeia os cartões da aula com a nota do exercício", async () => {

@@ -1,6 +1,7 @@
-import { applyRating, combineScore, exerciseGradeItem, lessonCards, lessonRefKey, ratingFor, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
+import { applyRating, assessmentMistake, combineScore, declaredMistakes, exerciseGradeItem, lessonCards, lessonRefKey, ratingFor, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GradeItem, GraderPort, Lesson, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
+import { readOutlineLessons } from "./trail-view.ts";
 
 const BATCH_SIZE = 20;
 
@@ -37,7 +38,12 @@ export function createGradePending(deps: {
     }
     if (items.length === 0) return;
 
-    const graded = await grader.grade({ items, knownMistakes: [] });
+    const courseLessons: Lesson[] = [];
+    for (const courseId of new Set(pending.map((a) => a.item.courseId))) {
+      const course = await vault.readCourse(courseId);
+      if (course.ok) courseLessons.push(...(await readOutlineLessons(vault, course.value)).values());
+    }
+    const graded = await grader.grade({ items, knownMistakes: declaredMistakes(courseLessons) });
     if (!graded.ok) return;
     const { model, runId } = graded.value;
     const results = graded.value.results.flatMap((r) => (r.status === "graded" ? [r] : []));
@@ -52,10 +58,14 @@ export function createGradePending(deps: {
         if (a === undefined || a.status !== "pendente" || lesson === undefined) continue;
         const at = now();
         const score = combineScore(a.option?.correct ?? null, scoreFromCriteria(result.criteria));
+        const { item } = a;
+        const misconceptions =
+          item.target === "exercise" ? lesson.exercise.rubric.misconceptions : lessonCards(lesson).find((c) => c.id === item.cardId)?.rubric.misconceptions;
         const corrected: Assessment = {
           ...a,
           status: "corrigida",
           score,
+          mistake: assessmentMistake({ misconceptions, chosen: a.answer.option, graded: result.mistake, score }),
           criteria: result.criteria,
           gradedBy: { by: "grader", model, runId },
           gradedAt: at.toISOString(),

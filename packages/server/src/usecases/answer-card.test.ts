@@ -45,7 +45,7 @@ async function setup() {
   await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `${cards}check:`));
   await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
   const gradePending = vi.fn(async () => {});
-  return { vault, deps: { vault, now, gradePending, log: () => {} }, gradePending };
+  return { vault, root, deps: { vault, now, gradePending, log: () => {} }, gradePending };
 }
 
 describe("answerCard", () => {
@@ -62,6 +62,16 @@ describe("answerCard", () => {
     const card = (await vault.readReviewState()).cards["exemplo/01-primeira#sel"];
     expect(card?.log).toMatchObject([{ rating, assessmentId: assessment.id }]);
     expect(card?.pendingAssessmentId).toBeNull();
+    expect(await vault.listAssessments()).toEqual([assessment]);
+  });
+
+  it("seleção errada com padrão declarado grava o erro vindo da opção", async () => {
+    const { vault, root, deps } = await setup();
+    const file = join(root, "cursos", "exemplo", "01-primeira.md");
+    const marked = "      expectedOption: 2\n      misconceptions:\n        - option: 1\n          id: x-y\n          label: L\n      criteria:\n        - Escolhe Duas";
+    await writeFile(file, (await readFile(file, "utf-8")).replace("      expectedOption: 2\n      criteria:\n        - Escolhe Duas", marked));
+    const { assessment } = await answerCard(deps, { ...ref, cardId: "sel", option: 1, text: "", elapsedMs: 1000 });
+    expect(assessment).toMatchObject({ status: "corrigida", mistake: { id: "x-y", label: "L", source: "opcao" } });
     expect(await vault.listAssessments()).toEqual([assessment]);
   });
 

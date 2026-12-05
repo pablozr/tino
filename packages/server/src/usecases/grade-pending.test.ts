@@ -49,6 +49,16 @@ describe("gradePending", () => {
     }
   });
 
+  it("grava o padrão de erro do corretor nos cartões de texto corrigidos abaixo de certo", async () => {
+    const vault = await setup();
+    const grader = createScriptedGrader({ verdict: "parcial" }, { id: "x-y", label: "L" });
+    await createGradePending({ vault, grader, now, serialize: createSerialQueue() })();
+    const assessments = await vault.listAssessments();
+    expect(assessments).toHaveLength(3);
+    expect(assessments.every((a) => a.mistake?.source === "corretor" && a.mistake.id === "x-y")).toBe(true);
+    expect(grader.knownCalls[0]).toEqual([]);
+  });
+
   it("um item inválido continua pendente e os outros são corrigidos", async () => {
     const vault = await setup();
     const scripted = createScriptedGrader({ verdict: "parcial" });

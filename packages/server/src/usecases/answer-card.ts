@@ -1,4 +1,4 @@
-import { applyRating, assessmentId, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
+import { applyRating, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -63,7 +63,8 @@ export async function answerCard(
   let nextCard: ReviewCard = { ...reviewCard, pendingAssessmentId: base.id };
   if (card.kind === "selecao" || isBlankAnswer(answer)) {
     const score = combineScore(optionCheck?.correct ?? null, null);
-    assessment = { ...base, status: "corrigida", score, gradedBy: { by: "core" }, gradedAt: answeredAt };
+    const mistake = assessmentMistake({ misconceptions: card.rubric.misconceptions, chosen: answer.option, graded: null, score });
+    assessment = { ...base, status: "corrigida", score, mistake, gradedBy: { by: "core" }, gradedAt: answeredAt };
     nextCard = applyRating(reviewCard, ratingFor({ score, kind: card.kind, elapsedMs: body.elapsedMs }), at, base.id);
   }
   await vault.saveAssessment(assessment);
