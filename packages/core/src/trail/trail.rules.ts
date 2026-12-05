@@ -2,20 +2,20 @@ import type { Course } from "../course/course.types.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import { conceptLevel, conceptStats } from "../profile/profile-assessments.rules.ts";
-import type { BuildTrailInput, Trail, TrailNode, TrailNodeState, TrailUnit } from "./trail.types.ts";
+import type { BuildTrailInput, ResolvedTrailUnit, Trail, TrailNode, TrailNodeState, TrailUnit } from "./trail.types.ts";
 
 /**
- * Trilha de conceitos de um curso: o plano declara os conceitos e suas dependências, a aula escrita pode
- * trocar a lista, as notas dizem o que está firme ou frágil e as aulas concluídas liberam o resto.
+ * Unidades com os nós resolvidos (aula escrita vence o plano); os requires ainda podem apontar para fora do curso.
+ * Usada pela trilha e pelo índice.
  */
-export function buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds, reviewState, now }: BuildTrailInput): Trail {
+export function resolveTrailUnits(course: Course, lessons: ReadonlyMap<string, Pick<Lesson, "concepts">>): ResolvedTrailUnit[] {
   const planned = new Map<string, { label: string; requires: string[] }>();
   for (const item of course.outline) {
     for (const c of item.concepts ?? []) planned.set(c.id, { label: c.label, requires: c.requires ?? [] });
   }
 
   const seen = new Set<string>();
-  const units: { item: Course["outline"][number]; nodes: Omit<TrailNode, "state">[] }[] = [];
+  const units: ResolvedTrailUnit[] = [];
   for (const item of course.outline) {
     const ids = lessons.get(item.id)?.concepts ?? item.concepts?.map((c) => c.id) ?? [];
     const itemRequires = [...new Set((item.concepts ?? []).flatMap((c) => c.requires ?? []))];
@@ -29,6 +29,15 @@ export function buildTrail({ course, lessons, otherLessons, assessments, complet
     if (nodes.length === 0) nodes.push({ id: item.id, label: item.title, requires: [], lessonOnly: true });
     units.push({ item, nodes });
   }
+  return units;
+}
+
+/**
+ * Trilha de conceitos de um curso: o plano declara os conceitos e suas dependências, a aula escrita pode
+ * trocar a lista, as notas dizem o que está firme ou frágil e as aulas concluídas liberam o resto.
+ */
+export function buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds, reviewState, now }: BuildTrailInput): Trail {
+  const units = resolveTrailUnits(course, lessons);
 
   const exists = new Set(units.flatMap((u) => u.nodes.map((n) => n.id)));
   for (const unit of units) {

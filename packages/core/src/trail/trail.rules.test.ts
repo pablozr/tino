@@ -6,7 +6,7 @@ import type { Lesson } from "../lesson/lesson.types.ts";
 import { applyRating, emptyReviewState, newReviewCard } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import { trailSchema } from "./trail.schema.ts";
-import { buildTrail } from "./trail.rules.ts";
+import { buildTrail, resolveTrailUnits } from "./trail.rules.ts";
 import type { BuildTrailInput } from "./trail.types.ts";
 
 function assessment(courseId: string, lessonId: string, score: number): Assessment {
@@ -199,5 +199,29 @@ describe("buildTrail", () => {
       assessments: [assessment("c", "01-base", 90), assessment("c", "01-base", 90)],
     });
     expect(trail.units[0]!.nodes[0]).toMatchObject({ lessonOnly: true, state: "firme" });
+  });
+});
+
+describe("resolveTrailUnits", () => {
+  const lessonWith = (concepts?: string[]) => ({ concepts });
+
+  it("mantém o require para conceito de fora do curso", () => {
+    const outside: Course = { ...course, outline: [{ id: "01-base", title: "Base", concepts: [{ id: "a", label: "A", requires: ["fora"] }] }] };
+    expect(resolveTrailUnits(outside, new Map())[0]!.nodes[0]!.requires).toEqual(["fora"]);
+  });
+
+  it("concepts da aula escrita trocam os do plano", () => {
+    const units = resolveTrailUnits(course, new Map([["01-base", lessonWith(["a"])]]));
+    expect(units[0]!.nodes.map((n) => n.id)).toEqual(["a"]);
+  });
+
+  it("id novo ganha rótulo derivado e os requires do item", () => {
+    const units = resolveTrailUnits(course, new Map([["02-meio", lessonWith(["novo-conceito"])]]));
+    expect(units[1]!.nodes).toEqual([{ id: "novo-conceito", label: "novo conceito", requires: ["b", "a"], lessonOnly: false }]);
+  });
+
+  it("item sem conceitos vira nó lessonOnly", () => {
+    const none: Course = { ...course, outline: [{ id: "01-base", title: "Base" }] };
+    expect(resolveTrailUnits(none, new Map())[0]!.nodes).toEqual([{ id: "01-base", label: "Base", requires: [], lessonOnly: true }]);
   });
 });
