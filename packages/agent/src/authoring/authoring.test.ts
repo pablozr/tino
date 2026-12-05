@@ -67,6 +67,34 @@ describe("author_lesson", () => {
     expect(fake.received[0]).toContain("(o plano não define conceitos para esta aula)");
   });
 
+  it("envia ao modelo os padrões de erro das aulas escritas e os que o aluno cometeu", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const written = sampleLesson();
+    const withMistakes = { ...written, exercise: { ...written.exercise, rubric: { ...written.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }] } } };
+    const mistakes = [{ id: "ttl-eterno", label: "acha que cache nunca expira", count: 2, lastAt: "2026-11-29T10:00:00-03:00", lessons: [{ courseId: "backend", lessonId: "01-filas" }] }];
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: "backend", lesson: withMistakes }] }, index: { mistakes }, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("- fila-entrega-unica: acha que a fila entrega uma vez só");
+    expect(fake.received[0]).toContain("- ttl-eterno: acha que cache nunca expira (2 vezes)");
+  });
+
+  it("avisa o modelo quando não há padrões declarados nem registrados", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("(nenhum ainda)");
+    expect(fake.received[0]).toContain("(nenhum registrado)");
+  });
+
+  it("grava a aula gerada com misconceptions válidos", async () => {
+    const exercise = { ...lessonDraft.exercise, rubric: { ...lessonDraft.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }] } };
+    const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, exercise } })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read.ok && read.value.exercise.rubric.misconceptions).toEqual(exercise.rubric.misconceptions);
+  });
+
   it("grava os cartões no frontmatter e a aula relê com eles", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });

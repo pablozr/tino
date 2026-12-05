@@ -1,4 +1,4 @@
-import { applyConceptMap, conceptMapDraftSchema, conceptMapTargets } from "@tino/core";
+import { addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
@@ -60,6 +60,9 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   if (!course.ok) return toolError("not_found", "Confira os ids com read_study_state.", [course.error]);
   const { courses } = await ctx.vault.listCourses();
   const written = courses.find((c) => c.id === courseId)?.lessons ?? [];
+  const writtenLessons = await Promise.all(written.map((l) => ctx.vault.readLesson({ courseId, lessonId: l.id })));
+  const known = declaredMistakes(writtenLessons.flatMap((r) => (r.ok ? [r.value] : [])));
+  const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -60), limit: 20, minCount: 1 });
 
   ctx.emit({ type: "status", text: `Escrevendo a aula ${lessonId}. Isso leva de 30 segundos a 2 minutos.` });
   const drafted = await draftWithRepair(ctx, {
@@ -73,6 +76,8 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
       written: written.map((l) => `- ${l.id}: ${l.title} (${l.summary})`).join("\n") || "(nenhuma ainda)",
       planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
+      knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
+      studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
       brief,
     },
     validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft),
