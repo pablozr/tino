@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibração de confiança</title>
+<style>
+  :root {
+    --canvas: #0A0908; --bg: #0E0C0B; --surface: #12100E; --surface-2: #171412; --active: #1C1916;
+    --border: #1F1B18; --border-strong: #2A2420; --card-hover-border: #3A312A;
+    --text: #EDE7DF; --text-body: #C9C0B4; --text-secondary: #9A8E81; --icon-tertiary: #85796D;
+    --accent: #D4895A; --accent-text: #E0A47C; --accent-bg: rgba(212, 137, 90, 0.13); --focus-ring: #6B4430;
+    --ok: #7DB88F; --partial: #D9A85B; --on-accent: #0A0908;
+    --node-ok-shadow: #4C7559; --node-partial-shadow: #8C6A36; --node-accent-shadow: #8A5536; --node-lock: #5A4F45;
+    --radius-sm: 4px; --radius: 6px; --radius-lg: 8px; --radius-xl: 10px; --radius-panel: 14px;
+    --h-topbar: 44px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 32px 24px 48px;
+    background:
+      radial-gradient(60% 55% at 8% 108%, rgba(90, 53, 36, 0.55) 0%, rgba(42, 27, 20, 0.5) 40%, transparent 75%),
+      radial-gradient(50% 40% at 100% -10%, rgba(42, 27, 20, 0.6) 0%, transparent 70%),
+      var(--canvas);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+    font-size: 13px; line-height: 1.5; color-scheme: dark;
+  }
+  h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .intro { margin: 0 0 24px; color: var(--text-secondary); max-width: 720px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .frame { flex: 1 1 440px; max-width: 560px; }
+  .caption { margin: 0 0 8px; color: var(--icon-tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .window { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--bg); overflow: hidden; }
+
+  .topbar { display: flex; align-items: center; gap: 8px; min-height: var(--h-topbar); padding: 0 24px; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+  .topbar .title { color: var(--text); font-weight: 500; }
+  .back { margin-left: auto; color: var(--text-secondary); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+
+  .content { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px; }
+  svg { display: block; width: 100%; font-family: inherit; }
+  svg .label { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; font-size: 11.5px; text-anchor: middle; }
+  svg .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+  svg .band-title { font-size: 14px; font-weight: 600; }
+  svg .band-count { font-size: 12px; text-anchor: end; }
+  svg .balloon { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-anchor: middle; }
+
+  .mistakes { border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+  .mistakes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .mistakes-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+  .mistakes-head span { color: var(--icon-tertiary); font-size: 12px; }
+  .mistakes ul { margin: 0; padding: 0; list-style: none; }
+  .mistakes li { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; }
+  .mistakes li + li { border-top: 1px solid var(--border); }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .row .label { color: var(--text-body); }
+  .row .count { flex: none; color: var(--partial); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .mistakes a { align-self: flex-start; color: var(--text-secondary); font-size: 12px; text-decoration: none; }
+  .mistakes a:hover { color: var(--accent); }
+  .mistakes a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+  .note { margin: 8px 0 0; color: var(--icon-tertiary); font-size: 12px; max-width: 560px; }
+
+  .calib { border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+  .calib-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .calib-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+  .calib-head span { color: var(--icon-tertiary); font-size: 12px; }
+  .calib ul { margin: 0; padding: 0; list-style: none; }
+  .calib li { padding: 10px 14px; }
+  .calib li + li { border-top: 1px solid var(--border); }
+  .calib .rate { flex: none; color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .calib h3 { margin: 0; padding: 10px 14px 4px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+  .calib h3 + ul li { padding-top: 6px; padding-bottom: 6px; }
+  .calib h3 + ul li + li { border-top: 0; }
+  .calib h3 + ul { padding-bottom: 6px; }
+
+  .exercise { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px; }
+  .prompt { margin: 0; color: var(--text); font-size: 14px; }
+  .answer-box { min-height: 72px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-secondary); }
+  .options { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-body); }
+  .option .dot { flex: none; width: 14px; height: 14px; border: 1.5px solid var(--icon-tertiary); border-radius: 50%; }
+  .option.chosen { border-color: var(--accent); background: var(--accent-bg); color: var(--text); }
+  .option.chosen .dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, transparent 5px); }
+  .option .kbd-n { margin-left: auto; }
+  .ask { margin: 0; color: var(--text-secondary); font-size: 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: transparent; color: var(--text-body); font: inherit; cursor: pointer; }
+  .btn:hover { border-color: var(--card-hover-border); color: var(--text); }
+  .btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .kbd { padding: 1px 5px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--icon-tertiary); font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>Certeza em cada resposta e o bloco "Certeza x acerto"</h1>
+<p class="intro">Os três botões de certeza são os botões de enviar: não há passo extra. O bloco da trilha compara a certeza com o acerto nos últimos 60 dias e lista os conceitos em que o aluno tinha certeza e errou. Acerto marcado como chute limita o cartão a Difícil na revisão.</p>
+
+<div class="frames">
+
+  <section class="frame">
+    <p class="caption">Trilha com "Certeza x acerto"</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Sistemas distribuídos</span><a class="back" href="#">Voltar ao estudo</a></header>
+      <div class="content">
+        <svg viewBox="0 0 360 400" role="group" aria-label="Trilha de Sistemas distribuídos">
+          <g fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M110 128V170Q110 196 144 214" stroke="var(--ok)" stroke-opacity="0.5"/>
+            <path d="M250 128V170Q250 196 216 214" stroke="var(--ok)" stroke-opacity="0.5"/>
+            <path d="M110 318Q180 346 250 318" stroke="var(--border-strong)" stroke-dasharray="1 10"/>
+          </g>
+
+          <rect x="16" y="0" width="328" height="56" rx="12" fill="var(--ok)"/>
+          <text x="32" y="22" class="eyebrow" fill="var(--on-accent)" opacity="0.65">UNIDADE 1</text>
+          <text x="32" y="42" class="band-title" fill="var(--on-accent)">Fundamentos</text>
+          <text x="328" y="33" class="band-count" fill="var(--on-accent)" font-weight="600">1 de 2</text>
+
+          <g transform="translate(110 100)">
+            <circle cy="6" r="28" fill="var(--node-ok-shadow)"/><circle r="28" fill="var(--ok)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-7 0l4.5 4.5L8-6" fill="none" stroke="var(--on-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--text-body)">Comunicação</text>
+          </g>
+          <g transform="translate(250 100)">
+            <circle cy="6" r="28" fill="var(--node-partial-shadow)"/><circle r="28" fill="var(--partial)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M7 1A7 7 0 1 1 4.5-5.4M5-10v5h-5" fill="none" stroke="var(--on-accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--partial)">Mensageria</text>
+          </g>
+
+          <rect x="16" y="196" width="328" height="56" rx="12" fill="var(--accent)"/>
+          <text x="32" y="218" class="eyebrow" fill="var(--on-accent)" opacity="0.65">UNIDADE 2</text>
+          <text x="32" y="238" class="band-title" fill="var(--on-accent)">Filas e reentrega</text>
+          <text x="328" y="229" class="band-count" fill="var(--on-accent)" font-weight="600">0 de 2</text>
+
+          <g transform="translate(110 318)">
+            <circle r="39" fill="none" stroke="var(--accent)" stroke-opacity="0.28" stroke-width="6"/>
+            <circle cy="6" r="28" fill="var(--node-accent-shadow)"/><circle r="28" fill="var(--accent)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-4-7.5L8 0-4 7.5z" fill="var(--on-accent)" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"/>
+            <text y="55" class="label" fill="var(--text)" font-weight="600">Entrega e idempotência</text>
+          </g>
+          <g transform="translate(250 318)">
+            <circle cy="6" r="28" fill="var(--canvas)"/><circle r="28" fill="var(--border)"/>
+            <rect x="-6.5" y="-1.5" width="13" height="10" rx="2" fill="var(--node-lock)"/>
+            <path d="M-4-1.5v-3a4 4 0 0 1 8 0v3" fill="none" stroke="var(--node-lock)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--icon-tertiary)">Sagas</text>
+          </g>
+        </svg>
+
+        <section class="mistakes" aria-label="Erros frequentes">
+          <div class="mistakes-head"><h2>Erros frequentes</h2><span>últimos 60 dias</span></div>
+          <ul>
+            <li>
+              <div class="row"><span class="label">acredita que a fila entrega cada mensagem uma única vez</span><span class="count">4 vezes</span></div>
+              <a href="#">03 · Filas e reentrega</a>
+            </li>
+            <li>
+              <div class="row"><span class="label">confunde atraso na rede com falha do nó</span><span class="count">3 vezes</span></div>
+              <a href="#">02 · Falhas e detecção</a>
+            </li>
+          </ul>
+        </section>
+
+        <section class="calib" aria-label="Certeza x acerto">
+          <div class="calib-head"><h2>Certeza x acerto</h2><span>últimos 60 dias</span></div>
+          <ul>
+            <li><div class="row"><span class="label">Tenho certeza</span><span class="rate">acerta 25% (1 de 4)</span></div></li>
+            <li><div class="row"><span class="label">Acho que sei</span><span class="rate">acerta 50% (1 de 2)</span></div></li>
+            <li><div class="row"><span class="label">Chutando</span><span class="rate">acerta 50% (1 de 2)</span></div></li>
+          </ul>
+          <h3>Tinha certeza e errou</h3>
+          <ul>
+            <li><div class="row"><span class="label">Consistência</span><span class="count">2 vezes</span></div></li>
+            <li><div class="row"><span class="label">Réplicas</span><span class="count">2 vezes</span></div></li>
+            <li><div class="row"><span class="label">Filas</span><span class="count">1 vez</span></div></li>
+            <li><div class="row"><span class="label">Idempotência</span><span class="count">1 vez</span></div></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+    <p class="note">Os níveis aparecem sempre na ordem certeza, acho, chute. Nível sem resposta corrigida fica de fora, e o bloco inteiro some quando nenhum nível tem resposta. "Tinha certeza e errou" some quando está vazia.</p>
+  </section>
+
+  <section class="frame">
+    <p class="caption">Exercício: enviar com a certeza</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Replicação</span><a class="back" href="#">Voltar à aula</a></header>
+      <div class="exercise">
+        <p class="prompt">Uma leitura na réplica devolveu um valor antigo logo após a escrita no líder. O que explica isso?</p>
+        <div class="answer-box">A réplica ainda não aplicou a escrita.</div>
+        <p class="ask">Quanta certeza você tem?</p>
+        <div class="actions" role="group" aria-label="Quanta certeza você tem?">
+          <button class="btn" type="button">Chutando <span class="kbd">Alt 1</span></button>
+          <button class="btn" type="button">Acho que sei <span class="kbd">Alt 2</span></button>
+          <button class="btn" type="button">Tenho certeza <span class="kbd">Alt 3</span></button>
+        </div>
+      </div>
+    </div>
+    <p class="note">Clicar num botão de certeza envia a resposta. O atalho Ctrl+Enter sai; entram Alt+1, Alt+2 e Alt+3. Enviar sem opção continua possível, como hoje.</p>
+  </section>
+
+  <section class="frame">
+    <p class="caption">Cartão de seleção: opção, depois certeza</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Revisão</span><a class="back" href="#">Sair</a></header>
+      <div class="exercise">
+        <p class="prompt">Qual garantia uma fila com reentrega dá ao consumidor?</p>
+        <ul class="options" role="radiogroup" aria-label="Opções">
+          <li class="option" role="radio" aria-checked="false"><span class="dot"></span>Entrega exatamente uma vez<span class="kbd kbd-n">1</span></li>
+          <li class="option chosen" role="radio" aria-checked="true"><span class="dot"></span>Entrega ao menos uma vez<span class="kbd kbd-n">2</span></li>
+          <li class="option" role="radio" aria-checked="false"><span class="dot"></span>Entrega no máximo uma vez<span class="kbd kbd-n">3</span></li>
+        </ul>
+        <p class="ask">Quanta certeza você tem?</p>
+        <div class="actions" role="group" aria-label="Quanta certeza você tem?">
+          <button class="btn" type="button">Chutando <span class="kbd">Alt 1</span></button>
+          <button class="btn" type="button">Acho que sei <span class="kbd">Alt 2</span></button>
+          <button class="btn" type="button">Tenho certeza <span class="kbd">Alt 3</span></button>
+        </div>
+      </div>
+    </div>
+    <p class="note">Clicar na opção ou apertar 1 a 3 só seleciona. Os botões de certeza ficam desabilitados até haver uma opção e enviam a resposta. No cartão de texto, "Não sei" envia a resposta vazia como chute.</p>
+  </section>
+
+</div>
+</body>
+</html>
