@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { assessmentSchema } from "../assessment/assessment.schema.ts";
 import { boardSchema } from "../board/board.schema.ts";
+import { calibrationSchema } from "../calibration/calibration.schema.ts";
 import { conversationEntrySchema } from "../conversation/conversation.schema.ts";
 import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
@@ -75,6 +76,9 @@ export const trailResponseSchema = trailSchema;
 
 /** GET /api/courses/:c/mistakes */
 export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMistakeSchema) });
+
+/** GET /api/courses/:c/calibration */
+export const calibrationResponseSchema = calibrationSchema;
 
 /** GET /api/courses/:c/lessons/:l (sem a régua) */
 export const lessonResponseSchema = z.object({
