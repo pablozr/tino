@@ -36,7 +36,10 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   }
 
   const { lesson } = data;
-  const revealed = data.exerciseResult !== null;
+  // Com a pergunta sobre o raciocínio em aberto, concluir só depois de responder ou pular (mesma regra do Exercise)
+  const followUp = data.exerciseResult?.assessment.followUp;
+  const questionOpen = data.exerciseResult?.assessment.status === "corrigida" && followUp?.reply === undefined && followUp?.skipped !== true && (followUp?.question ?? null) !== null;
+  const revealed = data.exerciseResult !== null && !questionOpen;
   const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined);
 
   return (
