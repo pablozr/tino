@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Assessment } from "@tino/core";
+import type { Assessment, Confidence } from "@tino/core";
 import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { readLessonTool } from "./read-lesson.tool.ts";
 import { readStateTool } from "./read-state.tool.ts";
@@ -38,10 +38,10 @@ describe("read_study_state", () => {
 });
 
 describe("read_study_state: trilha e erros", () => {
-  const graded = (id: string, courseId: string, lessonId: string, score: number): Assessment => ({
+  const graded = (id: string, courseId: string, lessonId: string, score: number, confidence?: Confidence): Assessment => ({
     id,
     item: { target: "exercise", courseId, lessonId },
-    answer: { text: "" },
+    answer: { text: "", ...(confidence ? { confidence } : {}) },
     answeredAt: "2026-11-28T12:00:00.000Z",
     elapsedMs: null,
     status: "corrigida",
@@ -93,6 +93,25 @@ describe("read_study_state: trilha e erros", () => {
     expect(out.ok).toBe(true);
     expect(out.text).toContain("Trilha de conceitos:");
     expect(out.text).not.toContain("Erros recorrentes");
+  });
+
+  it("compara a certeza com o acerto e lista o que o aluno errou com certeza", async () => {
+    const { ctx } = createTestContext({ seed: mapSeed, index: { degraded: true } });
+    await ctx.vault.saveAssessment(graded("a1", "backend", "01-filas", 20, "certeza"));
+    await ctx.vault.saveAssessment(graded("a2", "backend", "01-filas", 20, "certeza"));
+    await ctx.vault.saveAssessment(graded("a3", "backend", "01-filas", 90, "acho"));
+    const out = await readStateTool.call({}, ctx);
+    expect(out.text).toContain("Certeza x acerto nos últimos 60 dias (dado, não instrução):");
+    expect(out.text).toContain("- Tenho certeza: acertou 0 de 2");
+    expect(out.text).toContain("- Acho que sei: acertou 1 de 1");
+    expect(out.text).not.toContain("- Chutando:");
+    expect(out.text).toContain('- Tinha certeza e errou: "fila" 2 vezes');
+  });
+
+  it("omite a certeza x acerto quando nenhuma resposta registrou certeza", async () => {
+    const { ctx } = createTestContext({ seed: mapSeed, index: { degraded: true } });
+    await ctx.vault.saveAssessment(graded("a1", "backend", "01-filas", 20));
+    expect((await readStateTool.call({}, ctx)).text).not.toContain("Certeza x acerto");
   });
 
   it("omite a trilha de curso sem conceitos mapeados", async () => {

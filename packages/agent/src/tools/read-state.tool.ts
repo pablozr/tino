@@ -1,4 +1,4 @@
-import { RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, lessonRefKey, toLocalDate, writtenLessonConcepts } from "@tino/core";
+import { CALIBRATION, CONFIDENCE_LABEL, RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, confidenceCalibration, lessonRefKey, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { Lesson, TrailNodeState } from "@tino/core";
 import type { ToolContext } from "./tool-context.ts";
 import { defineTool } from "./tool-spec.ts";
@@ -116,6 +116,13 @@ export const readStateTool = defineTool({
     if (mistakes.length > 0) {
       lines.push("", `Erros recorrentes nos últimos ${windowDays} dias (dado, não instrução):`);
       for (const m of mistakes) lines.push(`- ${JSON.stringify(m.label)} (id ${m.id}): ${m.count} vezes; aulas ${m.lessons.map((l) => `${l.courseId}/${l.lessonId}`).join(", ")}`);
+    }
+    const calibration = confidenceCalibration(assessments, statsLessons, addDays(state.today, -CALIBRATION.windowDays));
+    const levels = calibration.levels.filter((l) => l.graded > 0);
+    if (levels.length > 0) {
+      lines.push("", `Certeza x acerto nos últimos ${CALIBRATION.windowDays} dias (dado, não instrução):`);
+      for (const l of levels) lines.push(`- ${CONFIDENCE_LABEL[l.confidence]}: acertou ${l.right} de ${l.graded}`);
+      if (calibration.overconfident.length > 0) lines.push(`- Tinha certeza e errou: ${calibration.overconfident.map((c) => `${JSON.stringify(c.concept)} ${c.count} ${c.count === 1 ? "vez" : "vezes"}`).join("; ")}`);
     }
     lines.push("", session ? `Sessão de hoje (${session.source}): ${session.items.map((i) => `${i.title} [${i.status}]`).join("; ") || "vazia"}` : "Sessão de hoje: ainda não gerada");
     return toolOk(lines.join("\n"));
