@@ -32,7 +32,7 @@ export const answerSchema = z.object({
   confidence: confidenceSchema.optional(),
 });
 
-export const reasoningStepSchema = z.object({
+const reasoningStepSchema = z.object({
   quote: z.string().trim().min(1),
   // só no passo que não se sustenta
   gap: z.string().trim().min(1).optional(),

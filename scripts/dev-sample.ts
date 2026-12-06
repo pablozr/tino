@@ -42,7 +42,7 @@ await writeFile(join(vault, "progresso.json"), JSON.stringify(progress, null, 2)
 const durabilidade = { id: "confunde-durabilidade-com-leitura", label: "Confunde durabilidade com ler a própria escrita", source: "opcao" } as const;
 const idempotencia = { id: "esquece-chave-de-idempotencia", label: "Esquece a chave de idempotência no consumidor", source: "opcao" } as const;
 
-// As duas avaliações mais antigas de cada aula são as que a aula mostra; ganham texto, critério parcial e pergunta
+// A aula mostra a avaliação mais antiga do exercício; a das aulas 02 e 03 ganha texto, critério parcial e pergunta
 const semBuraco = {
   text: "A réplica ainda não recebeu a escrita, então o dado é durável mas antigo.",
   criteria: [

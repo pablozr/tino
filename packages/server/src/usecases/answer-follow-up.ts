@@ -18,7 +18,7 @@ export async function answerFollowUp(
   const lesson = found.value;
   const rubric = revealRubric(lesson);
 
-  const first = await serialize(async (): Promise<{ assessment: Assessment; item?: FollowUpItem }> => {
+  const first = await serialize(async (): Promise<{ assessment: Assessment; item?: FollowUpItem; answeredAt?: string }> => {
     const existing = exerciseAssessment(await vault.listAssessments(), ref);
     if (existing === undefined) throw new HttpError(409, "conflict", "O exercício desta aula ainda não foi respondido.");
     const { followUp } = existing;
@@ -34,13 +34,12 @@ export async function answerFollowUp(
     const reply = { text: body.text, answeredAt: now().toISOString(), verdict: null };
     const answered: Assessment = { ...existing, followUp: { ...followUp, reply } };
     await vault.saveAssessment(answered);
-    return { assessment: answered, item: { exercise: exerciseGradeItem(lesson, existing), steps: followUp.steps, question: followUp.question, reply: body.text } };
+    return { assessment: answered, answeredAt: reply.answeredAt, item: { exercise: exerciseGradeItem(lesson, existing), steps: followUp.steps, question: followUp.question, reply: body.text } };
   });
   if (first.item === undefined) return { assessment: first.assessment, rubric };
 
   const checked = await grader.checkFollowUp({ item: first.item });
-  const answered = first.assessment;
-  const answeredAt = answered.followUp?.reply?.answeredAt;
+  const { assessment: answered, answeredAt } = first;
 
   const assessment = await serialize(async (): Promise<Assessment> => {
     const day = toLocalDate(new Date(answered.answeredAt));

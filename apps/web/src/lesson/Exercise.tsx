@@ -37,8 +37,10 @@ export function Exercise({
   const locked = result !== null;
   const graded = result?.assessment;
   const followUp = graded?.followUp;
-  const asking = graded?.status === "corrigida" && followUp?.question != null && followUp.reply === undefined && followUp.skipped !== true;
-  const reveal = graded !== undefined && !asking;
+  // A pergunta sobre o raciocínio em aberto esconde a correção até o aluno responder ou pular.
+  const question = graded?.status === "corrigida" && followUp?.reply === undefined && followUp?.skipped !== true ? (followUp?.question ?? null) : null;
+  const reveal = graded !== undefined && question === null;
+  const picked = graded?.answer.option ?? option;
   const shownText = graded ? graded.answer.text : text;
   const hasField = answerLabel !== undefined || options === undefined;
   const hasCriteria = (graded?.criteria.length ?? 0) > 0;
@@ -71,10 +73,10 @@ export function Exercise({
           <Markdown>{exercise.context}</Markdown>
         </div>
       ) : null}
-      {asking && followUp?.question != null ? (
+      {question !== null ? (
         <>
           <FollowUpQuestion
-            question={followUp.question}
+            question={question}
             disabled={answerFollowUp.isPending}
             onSend={(reply) => answerFollowUp.mutate({ text: reply })}
             onSkip={() => answerFollowUp.mutate({ skip: true })}
@@ -101,12 +103,12 @@ export function Exercise({
                 key={label}
                 type="button"
                 role="radio"
-                aria-checked={(graded?.answer.option ?? option) === number}
+                aria-checked={picked === number}
                 disabled={locked}
                 className={`${styles.option} ${mark === "ok" ? styles.expected : ""} ${mark === "miss" ? styles.chosenWrong : ""}`}
                 onClick={() => setOption(number)}
               >
-                <Icon name={mark ?? ((graded?.answer.option ?? option) === number ? "circleDot" : "circle")} />
+                <Icon name={mark ?? (picked === number ? "circleDot" : "circle")} />
                 <span className={styles.optionLabel}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {locked ? null : <Kbd>{number}</Kbd>}
@@ -126,28 +128,27 @@ export function Exercise({
         </label>
       ) : null}
       {reveal && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
-      {locked ? (
-        reveal && rubric ? (
-          <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
-            <summary className={styles.rubricSummary}>
-              <Icon name="lesson" />
-              Resposta esperada
-              <Kbd>R</Kbd>
-            </summary>
-            <div className={styles.rubricBody}>
-              {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
-              {hasCriteria ? null : (
-                <ul className={styles.criteria}>
-                  {rubric.criteria.map((criterion) => (
-                    <li key={criterion}>{criterion}</li>
-                  ))}
-                </ul>
-              )}
-              {rubric.explanation ? <Markdown>{rubric.explanation}</Markdown> : null}
-            </div>
-          </details>
-        ) : null
-      ) : (
+      {reveal && rubric ? (
+        <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
+          <summary className={styles.rubricSummary}>
+            <Icon name="lesson" />
+            Resposta esperada
+            <Kbd>R</Kbd>
+          </summary>
+          <div className={styles.rubricBody}>
+            {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
+            {hasCriteria ? null : (
+              <ul className={styles.criteria}>
+                {rubric.criteria.map((criterion) => (
+                  <li key={criterion}>{criterion}</li>
+                ))}
+              </ul>
+            )}
+            {rubric.explanation ? <Markdown>{rubric.explanation}</Markdown> : null}
+          </div>
+        </details>
+      ) : null}
+      {locked ? null : (
         <div className={styles.actions}>
           <ConfidenceButtons disabled={submitExercise.isPending} onPick={submit} />
         </div>
