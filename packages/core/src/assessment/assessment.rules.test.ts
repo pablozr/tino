@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assessmentId, checkOption, combineScore, isBlankAnswer, lastCardAssessment, normalizeSpaces, scoreFromCriteria, validateGradedItem } from "./assessment.rules.ts";
-import { assessmentSchema, criterionResultSchema } from "./assessment.schema.ts";
+import { assessmentId, checkOption, combineScore, exerciseAssessment, exerciseGradeItem, isBlankAnswer, lastCardAssessment, normalizeSpaces, scoreFromCriteria, validateGradedItem } from "./assessment.rules.ts";
+import { assessmentSchema, criterionResultSchema, reasoningSchema } from "./assessment.schema.ts";
 import type { CriterionResult, CriterionVerdict, GradeItem } from "./assessment.types.ts";
 
 function result(verdict: CriterionVerdict, criterion = "Cita reentrega", evidence = "a fila reentrega"): CriterionResult {
@@ -87,7 +87,7 @@ describe("validação do veredito do corretor", () => {
 
   it("aceita evidência com espaços diferentes da resposta", () => {
     const out = { id: "i1", criteria: [result("atendido", criteria[0], "fila   reentrega mensagens"), result("atendido", criteria[1], "a chave evita")] };
-    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: null } });
+    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: null, reasoning: null } });
   });
 
   it("recusa paráfrase como evidência", () => {
@@ -106,12 +106,12 @@ describe("validação do veredito do corretor", () => {
 
   it("devolve o padrão de erro válido", () => {
     const out = { id: "i1", criteria: [result("parcial", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")], mistake: { id: "ignora-reentrega", label: "ignora a reentrega" } };
-    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: { id: "ignora-reentrega", label: "ignora a reentrega" } } });
+    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: { id: "ignora-reentrega", label: "ignora a reentrega" }, reasoning: null } });
   });
 
   it("trata padrão malformado como ausente, sem gerar problema", () => {
     const out = { id: "i1", criteria: [result("atendido", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")], mistake: { id: "Com Espaço" } };
-    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: null } });
+    expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: null, reasoning: null } });
   });
 
   it("aceita evidência vazia quando não atendido", () => {
@@ -120,7 +120,122 @@ describe("validação do veredito do corretor", () => {
   });
 });
 
+describe("raciocínio do corretor", () => {
+  const criteria = ["Cita reentrega", "Liga a chave ao efeito"];
+  const withReasoning = { ...item, withReasoning: true };
+  const parcial = [result("parcial", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")];
+  const todos = [result("atendido", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")];
+  const reasoning = {
+    steps: [{ quote: "a fila reentrega" }, { quote: "a chave evita efeito duplo", gap: "evitar não é detectar" }],
+    question: "O que a chave faz com a segunda entrega?",
+  };
+
+  it("devolve o raciocínio válido", () => {
+    const checked = validateGradedItem(withReasoning, { id: "i1", criteria: parcial, reasoning });
+    expect(checked).toEqual({ ok: true, value: { criteria: parcial, mistake: null, reasoning } });
+  });
+
+  it("descarta só o raciocínio quando o trecho não é literal", () => {
+    const invented = { ...reasoning, steps: [{ quote: "a fila garante" }, reasoning.steps[1]] };
+    const checked = validateGradedItem(withReasoning, { id: "i1", criteria: parcial, reasoning: invented });
+    expect(checked).toEqual({ ok: true, value: { criteria: parcial, mistake: null, reasoning: null } });
+  });
+
+  it("descarta o raciocínio malformado sem gerar problema", () => {
+    const twoGaps = { steps: [{ quote: "a fila reentrega", gap: "x" }, { quote: "a chave evita", gap: "y" }], question: null };
+    expect(validateGradedItem(withReasoning, { id: "i1", criteria: parcial, reasoning: twoGaps })).toMatchObject({ ok: true, value: { reasoning: null } });
+  });
+
+  it("ignora o raciocínio quando o item não o pede", () => {
+    expect(validateGradedItem(item, { id: "i1", criteria: parcial, reasoning })).toMatchObject({ ok: true, value: { reasoning: null } });
+  });
+
+  it("com todos os critérios atendidos, tira o passo fraco e a pergunta e mantém os passos", () => {
+    const checked = validateGradedItem(withReasoning, { id: "i1", criteria: todos, reasoning });
+    expect(checked).toMatchObject({ ok: true, value: { reasoning: { steps: [{ quote: "a fila reentrega" }, { quote: "a chave evita efeito duplo" }], question: null } } });
+    if (checked.ok) expect(checked.value.reasoning?.steps.some((step) => "gap" in step)).toBe(false);
+  });
+
+  it("com critério parcial e sem passo fraco, mantém os passos sem pergunta", () => {
+    const flat = { steps: [{ quote: "a fila reentrega" }], question: null };
+    const checked = validateGradedItem(withReasoning, { id: "i1", criteria: parcial, reasoning: flat });
+    expect(checked).toMatchObject({ ok: true, value: { reasoning: flat } });
+  });
+
+  it("o schema recusa dois passos fracos, pergunta sem passo fraco, 0 e 7 passos", () => {
+    const step = { quote: "q" };
+    expect(reasoningSchema.safeParse({ steps: [{ quote: "a", gap: "x" }, { quote: "b", gap: "y" }], question: null }).success).toBe(false);
+    expect(reasoningSchema.safeParse({ steps: [step], question: "Por quê?" }).success).toBe(false);
+    expect(reasoningSchema.safeParse({ steps: [], question: null }).success).toBe(false);
+    expect(reasoningSchema.safeParse({ steps: Array.from({ length: 7 }, () => step), question: null }).success).toBe(false);
+  });
+
+  it("o schema aceita passo fraco sem pergunta", () => {
+    expect(reasoningSchema.safeParse({ steps: [{ quote: "a", gap: "x" }], question: null }).success).toBe(true);
+  });
+});
+
+describe("avaliação do exercício da aula", () => {
+  const ref = { courseId: "sd", lessonId: "03-filas" };
+  const base = {
+    answer: { text: "x" },
+    answeredAt: "2026-11-30T10:00:00.000Z",
+    elapsedMs: null,
+    status: "pendente",
+    score: null,
+    option: null,
+    criteria: [],
+    gradedBy: null,
+    gradedAt: null,
+  };
+  const make = (id: string, itemRef: object) => assessmentSchema.parse({ ...base, id, item: itemRef });
+
+  it("pega a primeira do exercício da aula e ignora cartões e outras aulas", () => {
+    const list = [
+      make("card", { target: "card", ...ref, cardId: "a" }),
+      make("outra", { target: "exercise", courseId: "sd", lessonId: "01-x" }),
+      make("primeira", { target: "exercise", ...ref }),
+      make("segunda", { target: "exercise", ...ref }),
+    ];
+    expect(exerciseAssessment(list, ref)?.id).toBe("primeira");
+    expect(exerciseAssessment(list.slice(0, 2), ref)).toBeUndefined();
+  });
+
+  it("exerciseGradeItem liga o raciocínio", () => {
+    const lesson = { exercise: { kind: "explicar", prompt: "Por quê?", rubric: { criteria: ["c1"] } } };
+    const graded = exerciseGradeItem(lesson as never, { id: "a", answer: { text: "resp" } });
+    expect(graded.withReasoning).toBe(true);
+  });
+});
+
 describe("schemas de avaliação", () => {
+  const followUpBase = {
+    id: "a",
+    item: { target: "exercise", courseId: "sd", lessonId: "03-filas" },
+    answer: { text: "x" },
+    answeredAt: "2026-11-30T10:00:00.000Z",
+    elapsedMs: null,
+    status: "corrigida",
+    score: 50,
+    option: null,
+    criteria: [],
+    gradedBy: { by: "core" },
+    gradedAt: "2026-11-30T10:00:00.000Z",
+  };
+  const open = { steps: [{ quote: "x", gap: "g" }], question: "Por quê?" };
+  const reply = { text: "porque sim", answeredAt: "2026-11-30T10:05:00.000Z", verdict: null };
+
+  it("aceita a avaliação sem followUp, com pergunta em aberto e com reply sem veredito", () => {
+    expect(assessmentSchema.safeParse(followUpBase).success).toBe(true);
+    expect(assessmentSchema.safeParse({ ...followUpBase, followUp: open }).success).toBe(true);
+    expect(assessmentSchema.safeParse({ ...followUpBase, followUp: { ...open, reply } }).success).toBe(true);
+  });
+
+  it("recusa reply e skipped juntos e reply sem pergunta", () => {
+    expect(assessmentSchema.safeParse({ ...followUpBase, followUp: { ...open, reply, skipped: true } }).success).toBe(false);
+    expect(assessmentSchema.safeParse({ ...followUpBase, followUp: { steps: [{ quote: "x" }], question: null, reply } }).success).toBe(false);
+  });
+
   it("evidência vazia só vale para não atendido", () => {
     const base = { criterion: "c", evidence: "", justification: "j" };
     expect(criterionResultSchema.safeParse({ ...base, verdict: "nao_atendido" }).success).toBe(true);

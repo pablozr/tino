@@ -3,8 +3,8 @@ import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import { mistakePatternSchema } from "../mistake/mistake.schema.ts";
 import type { MistakePattern } from "../mistake/mistake.types.ts";
-import { VERDICT_WEIGHT } from "./assessment.schema.ts";
-import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck } from "./assessment.types.ts";
+import { reasoningSchema, VERDICT_WEIGHT } from "./assessment.schema.ts";
+import type { Answer, Assessment, AssessmentItemRef, CriterionResult, GradeItem, GraderOutput, OptionCheck, Reasoning } from "./assessment.types.ts";
 
 export function assessmentId(item: AssessmentItemRef, answeredAt: string): string {
   const cardId = item.target === "card" ? item.cardId : "exercise";
@@ -14,6 +14,11 @@ export function assessmentId(item: AssessmentItemRef, answeredAt: string): strin
 /** A avaliação mais recente de um cartão numa lista (a de um dia), ou `undefined` se ele não foi respondido. */
 export function lastCardAssessment(assessments: Assessment[], ref: LessonRef, cardId: string): Assessment | undefined {
   return assessments.findLast((a) => a.item.target === "card" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId && a.item.cardId === cardId);
+}
+
+/** A avaliação do exercício da aula: a primeira da lista, a mesma que o envio devolve. */
+export function exerciseAssessment(assessments: Assessment[], ref: LessonRef): Assessment | undefined {
+  return assessments.find((a) => a.item.target === "exercise" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId);
 }
 
 export function isBlankAnswer(answer: Answer): boolean {
@@ -41,14 +46,30 @@ export function exerciseGradeItem(lesson: Lesson, assessment: Pick<Assessment, "
   const { option, text } = assessment.answer;
   const chosen = option === undefined || options === undefined ? undefined : `Opção escolhida: ${options[option - 1]}`;
   const context = [exerciseContext, chosen].filter((part) => part !== undefined).join("\n\n");
-  return { id: assessment.id, prompt, ...(context === "" ? {} : { context }), criteria: revealRubric(lesson).criteria, answer: text };
+  return { id: assessment.id, prompt, ...(context === "" ? {} : { context }), criteria: revealRubric(lesson).criteria, answer: text, withReasoning: true };
 }
 
 export function normalizeSpaces(s: string): string {
   return s.replace(/\s+/g, " ").trim();
 }
 
-export function validateGradedItem(item: GradeItem, output: GraderOutput["items"][number]): Result<{ criteria: CriterionResult[]; mistake: MistakePattern | null }, string[]> {
+/** O raciocínio do item, ou `null` quando não foi pedido, é inválido ou cita algo que não está na resposta; nunca gera problema. */
+function validReasoning(item: GradeItem, output: GraderOutput["items"][number]): Reasoning | null {
+  if (item.withReasoning !== true) return null;
+  const parsed = reasoningSchema.safeParse(output.reasoning);
+  if (!parsed.success) return null;
+  const answer = normalizeSpaces(item.answer);
+  if (!parsed.data.steps.every((step) => answer.includes(normalizeSpaces(step.quote)))) return null;
+  if (output.criteria.every((c) => c.verdict === "atendido")) {
+    return { steps: parsed.data.steps.map(({ quote }) => ({ quote })), question: null };
+  }
+  return parsed.data;
+}
+
+export function validateGradedItem(
+  item: GradeItem,
+  output: GraderOutput["items"][number],
+): Result<{ criteria: CriterionResult[]; mistake: MistakePattern | null; reasoning: Reasoning | null }, string[]> {
   const problems: string[] = [];
   if (output.criteria.length !== item.criteria.length) {
     problems.push(`${item.id}: esperados ${item.criteria.length} critérios, recebidos ${output.criteria.length}`);
@@ -66,5 +87,5 @@ export function validateGradedItem(item: GradeItem, output: GraderOutput["items"
   });
   if (problems.length > 0) return { ok: false, error: problems };
   const mistake = mistakePatternSchema.safeParse(output.mistake);
-  return { ok: true, value: { criteria: output.criteria, mistake: mistake.success ? mistake.data : null } };
+  return { ok: true, value: { criteria: output.criteria, mistake: mistake.success ? mistake.data : null, reasoning: validReasoning(item, output) } };
 }
