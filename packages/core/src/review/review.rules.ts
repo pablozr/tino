@@ -1,5 +1,6 @@
 import { Rating, State, createEmptyCard, fsrs, generatorParameters } from "ts-fsrs";
 import type { Card as FsrsCard } from "ts-fsrs";
+import type { Confidence } from "../calibration/calibration.types.ts";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import { REVIEW_SCORE } from "./review.schema.ts";
@@ -25,9 +26,10 @@ export function emptyReviewState(): ReviewState {
   return { version: 1, cards: {} };
 }
 
-export function ratingFor(input: { score: number; kind: ReviewCard["kind"]; elapsedMs: number | null }): 1 | 2 | 3 | 4 {
+export function ratingFor(input: { score: number; kind: ReviewCard["kind"]; elapsedMs: number | null; confidence?: Confidence }): 1 | 2 | 3 | 4 {
   if (input.score < REVIEW_SCORE.partial) return Rating.Again;
   if (input.score < REVIEW_SCORE.right) return Rating.Hard;
+  if (input.confidence === "chute") return Rating.Hard;
   if (input.elapsedMs === null || input.elapsedMs > REVIEW_TIME_LIMIT_MS[input.kind]) return Rating.Good;
   return Rating.Easy;
 }
@@ -83,13 +85,13 @@ export function cardRetention(state: FsrsCardState, now: Date): number | null {
 }
 
 /** Cria os cartões da aula que ainda não existem; os existentes nunca são reajustados. */
-export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, firstScore: number | null, now: Date): ReviewState {
+export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, firstScore: number | null, now: Date, confidence?: Confidence): ReviewState {
   const cards = { ...state.cards };
   for (const card of lessonCards(lesson)) {
     const key = reviewCardKey({ courseId, lessonId: lesson.id }, card.id);
     if (cards[key] !== undefined) continue;
     const fresh = newReviewCard(card.kind, now);
-    cards[key] = firstScore === null ? fresh : applyRating(fresh, ratingFor({ score: firstScore, kind: card.kind, elapsedMs: null }), now, null);
+    cards[key] = firstScore === null ? fresh : applyRating(fresh, ratingFor({ score: firstScore, kind: card.kind, elapsedMs: null, confidence }), now, null);
   }
   return { ...state, cards };
 }

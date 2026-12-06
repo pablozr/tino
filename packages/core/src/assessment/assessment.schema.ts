@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 import { assessmentMistakeSchema } from "../mistake/mistake.schema.ts";
+import { confidenceSchema } from "../calibration/calibration.schema.ts";
 
 export const criterionVerdictSchema = z.enum(["atendido", "parcial", "nao_atendido"]);
 
@@ -27,6 +28,8 @@ export const assessmentItemRefSchema = z.discriminatedUnion("target", [
 export const answerSchema = z.object({
   option: z.number().int().min(1).optional(),
   text: z.string().max(8000).default(""),
+  // ausente nas avaliações anteriores à calibração
+  confidence: confidenceSchema.optional(),
 });
 
 export const assessmentSchema = z.object({

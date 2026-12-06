@@ -18,6 +18,18 @@ describe("ratingFor", () => {
     expect(rate(100)).toBe(4);
   });
 
+  it("acerto marcado como chute vale no máximo Hard, sem proteger erro", () => {
+    const guess = (score: number) => ratingFor({ score, kind: "texto", elapsedMs: 1000, confidence: "chute" });
+    expect(guess(100)).toBe(2);
+    expect(guess(60)).toBe(2);
+    expect(guess(10)).toBe(1);
+  });
+
+  it("acho e certeza não limitam o rating", () => {
+    expect(ratingFor({ score: 100, kind: "texto", elapsedMs: 1000, confidence: "acho" })).toBe(4);
+    expect(ratingFor({ score: 100, kind: "texto", elapsedMs: 1000, confidence: "certeza" })).toBe(4);
+  });
+
   it("sem tempo ou acima do limite do tipo, nota alta vale Good", () => {
     expect(ratingFor({ score: 100, kind: "texto", elapsedMs: null })).toBe(3);
     expect(ratingFor({ score: 100, kind: "selecao", elapsedMs: REVIEW_TIME_LIMIT_MS.selecao + 1 })).toBe(3);
@@ -59,6 +71,11 @@ describe("seedCards", () => {
     const state = seedCards(emptyReviewState(), lesson, "sistemas-distribuidos", null, now);
     expect(Object.keys(state.cards)).toEqual(["sistemas-distribuidos/03-filas#entrega", "sistemas-distribuidos/03-filas#chave", "sistemas-distribuidos/03-filas#estado"]);
     expect(state.cards["sistemas-distribuidos/03-filas#entrega"]).toMatchObject({ kind: "selecao", fsrs: { due: now.toISOString(), reps: 0 } });
+  });
+
+  it("com nota alta marcada como chute, semeia os cartões com Hard", () => {
+    const state = seedCards(emptyReviewState(), lesson, "sistemas-distribuidos", 95, now, "chute");
+    expect(state.cards["sistemas-distribuidos/03-filas#chave"]!.log[0]?.rating).toBe(2);
   });
 
   it("com nota, aplica o primeiro rating (nota baixa vence antes de nota alta)", () => {

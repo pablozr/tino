@@ -161,4 +161,22 @@ describe("schemas de avaliação", () => {
     expect(assessmentSchema.safeParse({ ...base, mistake: null }).success).toBe(true);
     expect(assessmentSchema.safeParse({ ...base, mistake: { id: "x-y", label: "L", source: "opcao" } }).success).toBe(true);
   });
+
+  it("aceita a resposta sem certeza e recusa uma certeza desconhecida", () => {
+    const base = {
+      id: "a",
+      item: { target: "exercise", courseId: "sd", lessonId: "03-filas" },
+      answeredAt: "2026-11-30T10:00:00.000Z",
+      elapsedMs: null,
+      status: "pendente",
+      score: null,
+      option: null,
+      criteria: [],
+      gradedBy: null,
+      gradedAt: null,
+    };
+    expect(assessmentSchema.safeParse({ ...base, answer: {} }).success).toBe(true);
+    expect(assessmentSchema.safeParse({ ...base, answer: { confidence: "acho" } }).success).toBe(true);
+    expect(assessmentSchema.safeParse({ ...base, answer: { confidence: "talvez" } }).success).toBe(false);
+  });
 });
