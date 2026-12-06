@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pergunta sobre o raciocínio</title>
+<style>
+  :root {
+    --canvas: #0A0908; --bg: #0E0C0B; --surface: #12100E; --surface-2: #171412; --active: #1C1916;
+    --border: #1F1B18; --border-strong: #2A2420; --card-hover-border: #3A312A;
+    --text: #EDE7DF; --text-body: #C9C0B4; --text-secondary: #9A8E81; --icon-tertiary: #85796D;
+    --accent: #D4895A; --accent-text: #E0A47C; --accent-bg: rgba(212, 137, 90, 0.13); --focus-ring: #6B4430;
+    --ok: #7DB88F; --partial: #D9A85B; --on-accent: #0A0908;
+    --node-ok-shadow: #4C7559; --node-partial-shadow: #8C6A36; --node-accent-shadow: #8A5536; --node-lock: #5A4F45;
+    --radius-sm: 4px; --radius: 6px; --radius-lg: 8px; --radius-xl: 10px; --radius-panel: 14px;
+    --h-topbar: 44px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 32px 24px 48px;
+    background:
+      radial-gradient(60% 55% at 8% 108%, rgba(90, 53, 36, 0.55) 0%, rgba(42, 27, 20, 0.5) 40%, transparent 75%),
+      radial-gradient(50% 40% at 100% -10%, rgba(42, 27, 20, 0.6) 0%, transparent 70%),
+      var(--canvas);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+    font-size: 13px; line-height: 1.5; color-scheme: dark;
+  }
+  h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .intro { margin: 0 0 24px; color: var(--text-secondary); max-width: 720px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .frame { flex: 1 1 440px; max-width: 560px; }
+  .caption { margin: 0 0 8px; color: var(--icon-tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .window { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--bg); overflow: hidden; }
+
+
+  .topbar { display: flex; align-items: center; gap: 8px; min-height: var(--h-topbar); padding: 0 24px; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+  .topbar .title { color: var(--text); font-weight: 500; }
+  .back { margin-left: auto; color: var(--text-secondary); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+  .note { margin: 8px 0 0; color: var(--icon-tertiary); font-size: 12px; max-width: 560px; }
+
+  .exercise { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px; }
+  .prompt { margin: 0; color: var(--text); font-size: 16px; font-weight: 500; line-height: 1.5; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { color: var(--text-secondary); }
+  .textarea { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text-body); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+  .textarea:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .textarea::placeholder { color: var(--icon-tertiary); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: transparent; color: var(--text-body); font: inherit; cursor: pointer; }
+  .btn:hover { border-color: var(--card-hover-border); color: var(--text); }
+  .btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .btn.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 500; }
+  .btn.ghost { border-color: transparent; color: var(--text-secondary); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .ask-box { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-xl); background: var(--surface); }
+  .ask-box h2, .steps h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+  .ask-box blockquote { margin: 0; color: var(--text); font-size: 14px; line-height: 1.6; }
+
+  .steps { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+  .steps ol { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li { display: grid; grid-template-columns: 20px 1fr; gap: 0 8px; color: var(--text-body); counter-increment: step; }
+  .steps li::before { content: counter(step) "."; color: var(--icon-tertiary); font-variant-numeric: tabular-nums; }
+  .steps .quote { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .steps .ok { flex: none; color: var(--ok); font-size: 12px; }
+  .steps .gap { grid-column: 2; margin-top: 2px; color: var(--partial); font-size: 12px; }
+  .steps li.weak .quote span:first-child { color: var(--text); }
+  .reply { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-body); }
+  .reply .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .reply .verdict { flex: none; color: var(--ok); font-size: 12px; }
+
+  .result { display: flex; align-items: center; gap: 20px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+  .ring { position: relative; display: flex; align-items: center; justify-content: center; flex: none; width: 64px; height: 64px; }
+  .ring svg { position: absolute; inset: 0; width: 64px; height: 64px; transform: rotate(-90deg); }
+  .ring span { position: relative; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .result .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .result .title { font-size: 14px; font-weight: 500; }
+  .tally { display: flex; flex-wrap: wrap; gap: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .tally b { font-weight: 500; color: var(--text-body); }
+  .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+  .expected { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+  .expected h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+  .expected p { margin: 0; color: var(--text-body); font-size: 14px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<h1>Uma pergunta sobre o passo fraco, antes da correção</h1>
+<p class="intro">Depois de enviar um exercício de texto, o corretor separa a resposta em passos e marca o que não se sustenta. O aluno recebe uma pergunta sobre esse passo e tem uma chance de responder, ou pula. A correção completa vem depois, com a nota da primeira resposta.</p>
+
+<div class="frames">
+
+  <section class="frame">
+    <p class="caption">1. Pergunta em aberto</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Filas e reentrega</span><a class="back" href="#">Voltar à aula</a></header>
+      <div class="exercise">
+        <p class="prompt">Uma fila guarda a mensagem até o consumidor processá-la. Por que isso não garante que o consumidor processe cada mensagem uma única vez?</p>
+        <div class="field"><span class="field-label">Sua resposta</span><textarea class="textarea" readonly>A fila guarda a mensagem, então a entrega está garantida e o consumidor confirma no fim.</textarea></div>
+        <section class="ask-box" aria-label="Pergunta sobre o raciocínio">
+          <h2>Antes da correção, uma pergunta sobre o seu raciocínio</h2>
+          <blockquote>"Você disse que a entrega está garantida. O que acontece se o consumidor cair depois de ler a mensagem?"</blockquote>
+          <textarea class="textarea" placeholder="Complete o raciocínio com as suas palavras" aria-label="Sua segunda resposta"></textarea>
+          <div class="actions">
+            <button class="btn primary" type="button" disabled>Enviar</button>
+            <button class="btn ghost" type="button">Pular e ver a correção</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <p class="note">Aparece logo depois do envio, e também quando o aluno volta à aula e a pergunta ainda está em aberto. Nota, critérios e régua ficam escondidos. Enviar fica desabilitado com o campo em branco; pular é um clique.</p>
+  </section>
+
+  <section class="frame">
+    <p class="caption">2. Correção depois de responder</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Filas e reentrega</span><a class="back" href="#">Voltar à aula</a></header>
+      <div class="exercise">
+        <p class="prompt">Uma fila guarda a mensagem até o consumidor processá-la. Por que isso não garante que o consumidor processe cada mensagem uma única vez?</p>
+        <div class="field"><span class="field-label">Sua resposta</span><textarea class="textarea" readonly>A fila guarda a mensagem, então a entrega está garantida e o consumidor confirma no fim.</textarea></div>
+        <section class="steps" aria-label="Seu raciocínio">
+          <h2>Seu raciocínio</h2>
+          <ol>
+            <li><div class="quote"><span>"a fila guarda a mensagem"</span><span class="ok">ok</span></div></li>
+            <li class="weak"><div class="quote"><span>"então a entrega está garantida"</span></div><div class="gap">não se sustenta: ler não é processar</div></li>
+            <li><div class="quote"><span>"o consumidor confirma no fim"</span><span class="ok">ok</span></div></li>
+          </ol>
+          <div class="reply">
+            <div class="row"><span>Sua segunda resposta: "A fila entrega de novo e ele cobra duas vezes; precisa reconhecer a mensagem repetida."</span><span class="verdict">fechou o buraco</span></div>
+          </div>
+        </section>
+        <div class="result">
+          <div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="var(--border-strong)" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="var(--partial)" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="131.9"/></svg><span aria-label="Nota">25</span></div>
+          <div class="body">
+            <span class="title">Parcial</span>
+            <div class="tally"><span><i class="dot" style="background: var(--partial)"></i><b>1</b> parcial</span><span><i class="dot" style="background: var(--ok)"></i><b>0</b> atendidos</span></div>
+          </div>
+        </div>
+        <section class="expected">
+          <h3>Resposta esperada</h3>
+          <p>A fila pode entregar a mesma mensagem de novo se o consumidor cair antes de confirmar. O processamento precisa ser idempotente.</p>
+        </section>
+      </div>
+    </div>
+    <p class="note">A nota vem da primeira resposta e não muda com a segunda. O veredito ("fechou o buraco", "ainda não fechou" ou "sem veredito do avaliador") é só um recado. Se o aluno pulou, a linha vira "Você pulou a pergunta: ..." no lugar da segunda resposta.</p>
+  </section>
+
+  <section class="frame">
+    <p class="caption">3. Todos os critérios atendidos</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Filas e reentrega</span><a class="back" href="#">Voltar à aula</a></header>
+      <div class="exercise">
+        <p class="prompt">Uma fila guarda a mensagem até o consumidor processá-la. Por que isso não garante que o consumidor processe cada mensagem uma única vez?</p>
+        <div class="field"><span class="field-label">Sua resposta</span><textarea class="textarea" readonly>A fila pode entregar de novo se o consumidor cair antes de confirmar, então ele processa duas vezes. Por isso o processamento precisa ser idempotente.</textarea></div>
+        <section class="steps" aria-label="Seu raciocínio">
+          <h2>Seu raciocínio</h2>
+          <ol>
+            <li><div class="quote"><span>"a fila pode entregar de novo se o consumidor cair antes de confirmar"</span><span class="ok">ok</span></div></li>
+            <li><div class="quote"><span>"ele processa duas vezes"</span><span class="ok">ok</span></div></li>
+            <li><div class="quote"><span>"o processamento precisa ser idempotente"</span><span class="ok">ok</span></div></li>
+          </ol>
+        </section>
+        <div class="result">
+          <div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="var(--border-strong)" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0.0"/></svg><span aria-label="Nota">100</span></div>
+          <div class="body">
+            <span class="title">Resposta correta</span>
+            <div class="tally"><span><i class="dot" style="background: var(--ok)"></i><b>1</b> atendido</span></div>
+          </div>
+        </div>
+        <section class="expected">
+          <h3>Resposta esperada</h3>
+          <p>A fila pode entregar a mesma mensagem de novo se o consumidor cair antes de confirmar. O processamento precisa ser idempotente.</p>
+        </section>
+      </div>
+    </div>
+    <p class="note">Sem passo fraco não há pergunta: a correção aparece direto, com os passos sem marca. O mesmo vale quando o corretor não devolveu raciocínio válido, só que sem a seção "Seu raciocínio".</p>
+  </section>
+
+</div>
+</body>
+</html>
