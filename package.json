@@ -13,6 +13,7 @@
     "build": "npm run build --workspaces --if-present",
     "dev": "concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir dados --log-dir .logs --index-file .cache/index.sqlite --dev-origins\" \"npm run dev -w @tino/web\"",
     "dev:fake": "concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir dados --log-dir .logs --index-file .cache/index.sqlite --tutor fake --dev-origins\" \"npm run dev -w @tino/web\"",
+    "dev:sample": "node scripts/dev-sample.ts && concurrently -k -n server,web \"node --watch packages/server/src/main.ts --data-dir .cache/vault-exemplo --log-dir .logs --index-file .cache/index-exemplo.sqlite --rebuild-index --tutor fake --dev-origins\" \"npm run dev -w @tino/web\"",
     "start": "npm run build -w @tino/web && node packages/server/src/main.ts --web-dist apps/web/dist",
     "agent:probe": "npm run eval -- --case auth-env-key-ignored",
     "smoke": "npm run smoke -w @tino/server",
