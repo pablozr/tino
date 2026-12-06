@@ -19,7 +19,7 @@ export function MistakesBlock({
         <span className={styles.window}>últimos 60 dias</span>
       </div>
       <ul className={styles.list}>
-        {mistakes.slice(0, 5).map((mistake) => {
+        {mistakes.map((mistake) => {
           const lessonId = mistake.lessons[0]?.lessonId;
           return (
             <li key={mistake.id} className={styles.item}>
