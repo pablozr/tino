@@ -18,6 +18,7 @@ const decidir = { courseId: "exemplo", lessonId: "01-primeira" };
 const explicar = { courseId: "exemplo", lessonId: "02-segunda" };
 
 const pattern = { id: "x-y", label: "L" };
+const reasoning = { steps: [{ quote: "algo" }, { quote: "porque sim", gap: "não explica" }], question: "Por que sim?" };
 
 /** Declara o padrão x-y na opção 1 do exercício da aula 01 e a-b numa aula 02 com um cartão de seleção. */
 async function declareMistakes(root: string) {
@@ -125,6 +126,29 @@ describe("submitExercise", () => {
     const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "", elapsedMs: 5, confidence: "chute" });
     expect(assessment).toMatchObject({ score: 100, answer: { confidence: "chute" } });
     expect((await vault.readReviewState()).cards["exemplo/01-primeira#check"]?.log[0]?.rating).toBe(2);
+  });
+
+  it("grava o raciocínio do corretor como followUp e pede reasoning só para o exercício", async () => {
+    const { vault } = await vaults.make();
+    const grader = createScriptedGrader({ verdict: "parcial" }, null, { reasoning });
+    const { assessment } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "algo porque sim", elapsedMs: 5, confidence: "acho" });
+    expect(grader.calls[0]?.[0]).toMatchObject({ withReasoning: true });
+    expect(assessment.followUp).toEqual(reasoning);
+    expect(await vault.listAssessments()).toEqual([assessment]);
+  });
+
+  it("sem raciocínio do corretor, a avaliação corrigida não tem followUp", async () => {
+    const { vault } = await vaults.make();
+    const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
+    expect(assessment.status).toBe("corrigida");
+    expect(assessment).not.toHaveProperty("followUp");
+  });
+
+  it("corrigida só pela opção (core) não tem followUp", async () => {
+    const { vault } = await vaults.make();
+    const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }, null, { reasoning }), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "", elapsedMs: 5, confidence: "acho" });
+    expect(assessment).toMatchObject({ status: "corrigida", gradedBy: { by: "core" } });
+    expect(assessment).not.toHaveProperty("followUp");
   });
 
   it("resposta vazia vale 0 sem chamar o corretor", async () => {

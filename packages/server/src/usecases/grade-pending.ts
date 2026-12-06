@@ -69,6 +69,7 @@ export function createGradePending(deps: {
           criteria: result.criteria,
           gradedBy: { by: "grader", model, runId },
           gradedAt: at.toISOString(),
+          ...(item.target === "exercise" && result.reasoning !== null ? { followUp: result.reasoning } : {}),
         };
         await vault.saveAssessment(corrected);
 

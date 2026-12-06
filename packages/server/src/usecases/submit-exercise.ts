@@ -1,4 +1,4 @@
-import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
+import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseAssessment, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -23,7 +23,7 @@ export async function submitExercise(
 
   const first = await serialize(async (): Promise<{ assessment: Assessment; created: boolean }> => {
     const item = { target: "exercise" as const, ...ref };
-    const existing = (await vault.listAssessments()).find((a) => a.item.target === "exercise" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId);
+    const existing = exerciseAssessment(await vault.listAssessments(), ref);
     if (existing) return { assessment: existing, created: false };
 
     const options = lesson.exercise.options;
@@ -88,6 +88,7 @@ export async function submitExercise(
       criteria: result.criteria,
       gradedBy: { by: "grader", model: graded.value.model, runId: graded.value.runId },
       gradedAt: at.toISOString(),
+      ...(result.reasoning === null ? {} : { followUp: result.reasoning }),
     };
     await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();

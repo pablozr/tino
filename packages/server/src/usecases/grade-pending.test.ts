@@ -123,4 +123,21 @@ describe("gradePending", () => {
     expect((await vault.listAssessments())[0]).toMatchObject({ status: "corrigida", score: 0 });
     expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]?.log).toMatchObject([{ rating: 1 }]);
   });
+
+  it("exercício pendente ganha o followUp ao ser corrigido e o cartão vai ao corretor sem withReasoning", async () => {
+    const vault = await setup();
+    const explicar = { courseId: "exemplo", lessonId: "02-segunda" };
+    await submitExercise({ vault, grader: createScriptedGrader({ error: "auth" }), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
+    const reasoning = { steps: [{ quote: "algo", gap: "vago" }], question: "Como assim?" };
+    const grader = createScriptedGrader({ verdict: "parcial" }, null, { reasoning });
+    await createGradePending({ vault, grader, now, serialize: createSerialQueue() })();
+
+    const items = grader.calls[0] ?? [];
+    expect(items.filter((i) => i.withReasoning === true)).toHaveLength(1);
+    expect(items.filter((i) => i.withReasoning === undefined)).toHaveLength(3);
+    const assessments = await vault.listAssessments();
+    const exercise = assessments.find((a) => a.item.target === "exercise");
+    expect(exercise?.followUp).toEqual(reasoning);
+    expect(assessments.filter((a) => a.item.target === "card").every((a) => a.followUp === undefined)).toBe(true);
+  });
 });
