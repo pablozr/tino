@@ -5,7 +5,7 @@ import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
 import type { QueryFn } from "../run/query-fn.ts";
 import { runStructuredQuery } from "../structured/structured-query.ts";
 
-export type GradingDeps = {
+type GradingDeps = {
   models: ModelConfig;
   env: Record<string, string>;
   cwd: string;

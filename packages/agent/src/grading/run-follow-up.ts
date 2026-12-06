@@ -2,10 +2,10 @@ import { followUpOutputSchema } from "@tino/core";
 import type { AbortSignalLike, FollowUpItem, FollowUpOutput, Result, TutorErrorKind } from "@tino/core";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
 import { runStructuredQuery } from "../structured/structured-query.ts";
-import type { GradingDeps } from "./run-grading.ts";
+import type { runGrading } from "./run-grading.ts";
 
 /** Julga a segunda resposta num query só, sem ferramentas: devolve `fechou` ou `ainda_nao` e uma linha de justificativa. Não toca em nota nem em critérios. */
-export async function runFollowUp(deps: GradingDeps, input: { item: FollowUpItem; signal?: AbortSignalLike }): Promise<Result<FollowUpOutput, { kind: TutorErrorKind; message: string }>> {
+export async function runFollowUp(deps: Parameters<typeof runGrading>[0], input: { item: FollowUpItem; signal?: AbortSignalLike }): Promise<Result<FollowUpOutput, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt("follow-up.system");
   const user = loadPrompt("follow-up.user");
   const { item } = input;
