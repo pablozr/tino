@@ -37,6 +37,20 @@ export function resolveTrailUnits(course: Course, lessons: ReadonlyMap<string, P
   return units;
 }
 
+/** Aulas escritas do curso por lessonRefKey, com os conceitos que contam para as notas: os da aula escrita vencem os do plano. */
+export function writtenLessonConcepts(course: Course, lessons: ReadonlyMap<string, Pick<Lesson, "title" | "concepts">>): Map<string, Pick<Lesson, "title" | "concepts">> {
+  const written = new Map<string, Pick<Lesson, "title" | "concepts">>();
+  for (const item of course.outline) {
+    const lesson = lessons.get(item.id);
+    if (lesson === undefined) continue;
+    written.set(lessonRefKey({ courseId: course.id, lessonId: item.id }), {
+      title: lesson.title,
+      concepts: lesson.concepts ?? item.concepts?.map((c) => c.id),
+    });
+  }
+  return written;
+}
+
 /**
  * Trilha de conceitos de um curso: o plano declara os conceitos e suas dependências, a aula escrita pode
  * trocar a lista, as notas dizem o que está firme ou frágil e as aulas concluídas liberam o resto.
@@ -49,15 +63,7 @@ export function buildTrail({ course, lessons, otherLessons, assessments, complet
     unit.nodes = unit.nodes.map((n) => ({ ...n, requires: n.requires.filter((r) => exists.has(r)) }));
   }
 
-  const statsLessons = new Map(otherLessons);
-  for (const item of course.outline) {
-    const lesson = lessons.get(item.id);
-    if (lesson === undefined) continue;
-    statsLessons.set(lessonRefKey({ courseId: course.id, lessonId: item.id }), {
-      title: lesson.title,
-      concepts: lesson.concepts ?? item.concepts?.map((c) => c.id),
-    });
-  }
+  const statsLessons = new Map([...otherLessons, ...writtenLessonConcepts(course, lessons)]);
   const stats = new Map(conceptStats(assessments, statsLessons, reviewState, now).map((s) => [s.concept, s]));
 
   const completed = new Set<string>();

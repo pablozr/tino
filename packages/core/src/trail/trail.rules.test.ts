@@ -6,7 +6,7 @@ import type { Lesson } from "../lesson/lesson.types.ts";
 import { applyRating, emptyReviewState, newReviewCard } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import { trailSchema } from "./trail.schema.ts";
-import { buildTrail, resolveTrailUnits } from "./trail.rules.ts";
+import { buildTrail, resolveTrailUnits, writtenLessonConcepts } from "./trail.rules.ts";
 import type { BuildTrailInput } from "./trail.types.ts";
 
 function assessment(courseId: string, lessonId: string, score: number): Assessment {
@@ -199,6 +199,16 @@ describe("buildTrail", () => {
       assessments: [assessment("c", "01-base", 90), assessment("c", "01-base", 90)],
     });
     expect(trail.units[0]!.nodes[0]).toMatchObject({ lessonOnly: true, state: "firme" });
+  });
+});
+
+describe("writtenLessonConcepts", () => {
+  it("keys by course/lesson, prefers the written concepts, falls back to the plan and skips unwritten items", () => {
+    const lessons = new Map([written("01-base", ["x", "y"]), written("02-meio")]);
+    const map = writtenLessonConcepts({ ...course, outline: [...course.outline, { id: "03-sem-aula", title: "Sem aula" }] }, lessons);
+    expect([...map.keys()]).toEqual(["c/01-base", "c/02-meio"]);
+    expect(map.get("c/01-base")).toEqual({ title: "Aula 01-base", concepts: ["x", "y"] });
+    expect(map.get("c/02-meio")).toEqual({ title: "Aula 02-meio", concepts: ["c", "d"] });
   });
 });
 

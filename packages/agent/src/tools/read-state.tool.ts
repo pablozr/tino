@@ -1,4 +1,4 @@
-import { RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, lessonRefKey, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, lessonRefKey, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { Lesson, TrailNodeState } from "@tino/core";
 import type { ToolContext } from "./tool-context.ts";
 import { defineTool } from "./tool-spec.ts";
@@ -68,13 +68,7 @@ export const readStateTool = defineTool({
         }),
       )
     ).flat();
-    const statsLessons = new Map<string, { title: string; concepts: string[] | undefined }>();
-    for (const { course, lessons } of loaded) {
-      for (const item of course.outline) {
-        const lesson = lessons.get(item.id);
-        if (lesson) statsLessons.set(lessonRefKey({ courseId: course.id, lessonId: item.id }), { title: lesson.title, concepts: lesson.concepts ?? item.concepts?.map((x) => x.id) });
-      }
-    }
+    const statsLessons = new Map(loaded.flatMap(({ course, lessons }) => [...writtenLessonConcepts(course, lessons)]));
     const stats = new Map(conceptStats(assessments, statsLessons, reviewState, now).map((s) => [s.concept, s]));
 
     const trailLines: string[] = [];
