@@ -84,6 +84,7 @@ describe("gradePending", () => {
         const [first, ...rest] = out.value.results;
         return { ok: true, value: { ...out.value, results: [{ id: first!.id, status: "invalid", problems: ["evidência inventada"] }, ...rest] } };
       },
+      checkFollowUp: scripted.checkFollowUp,
     };
     await createGradePending({ vault, grader, now, serialize: createSerialQueue() })();
 

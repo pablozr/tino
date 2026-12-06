@@ -1,11 +1,11 @@
 import { graderOutputSchema, validateGradedItem } from "@tino/core";
-import type { AbortSignalLike, CriterionResult, GradeItem, GraderBatch, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
+import type { AbortSignalLike, GradeItem, GraderBatch, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import type { Limits } from "../config/limits.ts";
 import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
 import type { QueryFn } from "../run/query-fn.ts";
 import { runStructuredQuery } from "../structured/structured-query.ts";
 
-type GradingDeps = {
+export type GradingDeps = {
   models: ModelConfig;
   env: Record<string, string>;
   cwd: string;
@@ -24,6 +24,7 @@ const renderItem = (item: GradeItem) =>
     ...(item.context !== undefined ? [`Contexto: ${item.context}`] : []),
     "Critérios:",
     ...item.criteria.map((criterion, i) => `${i + 1}. ${criterion}`),
+    ...(item.withReasoning === true ? ["Devolva também reasoning para este item."] : []),
     `<resposta id="${item.id}">`,
     item.answer,
     "</resposta>",
@@ -38,7 +39,7 @@ const renderItem = (item: GradeItem) =>
 export async function runGrading(deps: GradingDeps, input: { items: GradeItem[]; knownMistakes: MistakePattern[]; signal?: AbortSignalLike }): Promise<Result<GraderBatch, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt("grade-answers.system");
   const user = loadPrompt("grade-answers.user");
-  const verdicts = new Map<string, Result<{ criteria: CriterionResult[]; mistake: MistakePattern | null }, string[]>>();
+  const verdicts = new Map<string, ReturnType<typeof validateGradedItem>>();
   let parsedOnce = false;
   let runId = "";
   const known = input.knownMistakes
@@ -79,7 +80,7 @@ export async function runGrading(deps: GradingDeps, input: { items: GradeItem[];
   if (!found.ok && !(found.error.kind === "invalid" && parsedOnce)) return found;
   const results = input.items.map((item) => {
     const verdict = verdicts.get(item.id) ?? { ok: false as const, error: [`${item.id}: o item não foi corrigido`] };
-    return verdict.ok ? { id: item.id, status: "graded" as const, criteria: verdict.value.criteria, mistake: verdict.value.mistake } : { id: item.id, status: "invalid" as const, problems: verdict.error };
+    return verdict.ok ? { id: item.id, status: "graded" as const, criteria: verdict.value.criteria, mistake: verdict.value.mistake, reasoning: verdict.value.reasoning } : { id: item.id, status: "invalid" as const, problems: verdict.error };
   });
   return { ok: true, value: { model: deps.models.grader, runId, results } };
 }

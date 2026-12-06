@@ -62,6 +62,7 @@ function gatedGrader(script: Parameters<typeof createScriptedGrader>[0]) {
       await gate;
       return scripted.grade(input);
     },
+    checkFollowUp: scripted.checkFollowUp,
   };
   return { grader, called, release };
 }

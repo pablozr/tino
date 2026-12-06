@@ -36,8 +36,8 @@ describe("corretor", () => {
         model: "sonnet",
         runId: runs[0]!.runId,
         results: [
-          { id: "ex", status: "graded", criteria: goodA.criteria, mistake: null },
-          { id: "card-1", status: "graded", criteria: goodB.criteria, mistake: null },
+          { id: "ex", status: "graded", criteria: goodA.criteria, mistake: null, reasoning: null },
+          { id: "card-1", status: "graded", criteria: goodB.criteria, mistake: null, reasoning: null },
         ],
       },
     });
@@ -63,7 +63,7 @@ describe("corretor", () => {
         runId: runs[1]!.runId,
         results: [
           { id: "ex", status: "invalid", problems: ["ex: a evidência do critério 1 não é um trecho literal da resposta"] },
-          { id: "card-1", status: "graded", criteria: goodB.criteria, mistake: null },
+          { id: "card-1", status: "graded", criteria: goodB.criteria, mistake: null, reasoning: null },
         ],
       },
     });
@@ -142,6 +142,31 @@ describe("corretor", () => {
     const { fake, grader } = setup([[resultMessage({ structured: { items: [{ ...goodB, mistake: { id: "Com Espaço" } }] } })]]);
     expect(await grader.grade({ items: [itemB], knownMistakes: [] })).toMatchObject({ ok: true, value: { results: [{ id: "card-1", status: "graded", mistake: null }] } });
     expect(fake.received).toHaveLength(1);
+  });
+
+  it("pede reasoning só ao item que o pede e devolve o raciocínio válido", async () => {
+    const reasoning = { steps: [{ quote: "terminar sem esperar o e-mail" }, { quote: "tenta de novo", gap: "não diz até quando" }], question: "O que impede o retry de repetir para sempre?" };
+    const withReasoning = { ...itemA, withReasoning: true };
+    const { fake, grader } = setup([[resultMessage({ structured: { items: [{ ...goodA, criteria: [goodA.criteria[0]!, verdict(itemA.criteria[1]!, "tenta de novo", "parcial")], reasoning }, goodB] } })]]);
+    const out = await grader.grade({ items: [withReasoning, itemB], knownMistakes: [] });
+    expect(fake.received[0]!.match(/Devolva também reasoning para este item\./g)).toHaveLength(1);
+    expect(fake.received[0]).toContain("2. Cita retry em caso de falha\nDevolva também reasoning para este item.\n<resposta");
+    expect(out).toMatchObject({ ok: true, value: { results: [{ id: "ex", status: "graded", reasoning }, { id: "card-1", status: "graded", reasoning: null }] } });
+  });
+
+  it("quote inventado descarta só o reasoning, sem reparo", async () => {
+    const reasoning = { steps: [{ quote: "o pedido nunca bloqueia" }], question: null };
+    const { fake, grader } = setup([[resultMessage({ structured: { items: [{ ...goodA, reasoning }] } })]]);
+    const out = await grader.grade({ items: [{ ...itemA, withReasoning: true }], knownMistakes: [] });
+    expect(out).toMatchObject({ ok: true, value: { results: [{ id: "ex", status: "graded", reasoning: null }] } });
+    expect(fake.received).toHaveLength(1);
+  });
+
+  it("ignora o reasoning de item que não o pediu", async () => {
+    const reasoning = { steps: [{ quote: "tenta de novo" }], question: null };
+    const { grader } = setup([[resultMessage({ structured: { items: [{ ...goodA, reasoning }] } })]]);
+    const out = await grader.grade({ items: [itemA], knownMistakes: [] });
+    expect(out).toMatchObject({ ok: true, value: { results: [{ id: "ex", status: "graded", reasoning: null }] } });
   });
 
   it("registra a run com kind grader", async () => {

@@ -1,0 +1,47 @@
+import { followUpOutputSchema } from "@tino/core";
+import type { AbortSignalLike, FollowUpItem, FollowUpOutput, Result, TutorErrorKind } from "@tino/core";
+import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
+import { runStructuredQuery } from "../structured/structured-query.ts";
+import type { GradingDeps } from "./run-grading.ts";
+
+/** Julga a segunda resposta num query só, sem ferramentas: devolve `fechou` ou `ainda_nao` e uma linha de justificativa. Não toca em nota nem em critérios. */
+export async function runFollowUp(deps: GradingDeps, input: { item: FollowUpItem; signal?: AbortSignalLike }): Promise<Result<FollowUpOutput, { kind: TutorErrorKind; message: string }>> {
+  const system = loadPrompt("follow-up.system");
+  const user = loadPrompt("follow-up.user");
+  const { item } = input;
+  const rendered = [
+    `<item id="${item.exercise.id}">`,
+    `Enunciado: ${item.exercise.prompt}`,
+    ...(item.exercise.context !== undefined ? [`Contexto: ${item.exercise.context}`] : []),
+    "Critérios:",
+    ...item.exercise.criteria.map((criterion, i) => `${i + 1}. ${criterion}`),
+    `<resposta id="${item.exercise.id}">`,
+    item.exercise.answer,
+    "</resposta>",
+    "Passos do raciocínio:",
+    ...item.steps.map((step, i) => `${i + 1}. "${step.quote}"${step.gap !== undefined ? ` (não se sustenta: ${step.gap})` : ""}`),
+    `Pergunta feita ao aluno: ${item.question}`,
+    `<segunda-resposta id="${item.exercise.id}">`,
+    item.reply,
+    "</segunda-resposta>",
+    "</item>",
+  ].join("\n");
+
+  return runStructuredQuery({
+    queryFn: deps.queryFn,
+    schema: followUpOutputSchema,
+    model: deps.models.grader,
+    env: deps.env,
+    cwd: deps.cwd,
+    system: { ...system, version: `${system.version}+${user.version}` },
+    prompt: renderTemplate(user.text, { item: rendered }),
+    limits: deps.limits,
+    web: false,
+    validate: (value) => ({ ok: true, value }),
+    kind: "grader",
+    signal: input.signal ?? new AbortController().signal,
+    now: deps.now,
+    parentRunId: null,
+    onRun: deps.onRun,
+  });
+}

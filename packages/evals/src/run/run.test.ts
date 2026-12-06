@@ -47,7 +47,7 @@ describe("runTrial", () => {
     const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });
     expect(observation.mode).toBe("grade");
     expect(observation.error).toBeNull();
-    expect(observation.grading?.results).toEqual([{ id: "ex-1", status: "graded", criteria: graded.criteria, mistake: null }]);
+    expect(observation.grading?.results).toEqual([{ id: "ex-1", status: "graded", criteria: graded.criteria, mistake: null, reasoning: null }]);
     expect(observation.runs.map((run) => run.kind)).toEqual(["grader"]);
     expect(observation.runs[0]?.runId).toBe(observation.grading?.runId);
     expect(observation.draft).toBeNull();

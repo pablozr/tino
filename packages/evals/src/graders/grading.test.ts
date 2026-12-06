@@ -12,7 +12,7 @@ const item: GradeItem = {
 const kase = sampleCase({ suite: "grading", mode: "grade", turns: undefined, grade: { items: [item], knownMistakes: [] } });
 const verdict = (v: CriterionResult["verdict"], evidence: string): CriterionResult => ({ criterion: "c", verdict: v, evidence, justification: "ok" });
 const observed = (criteria: CriterionResult[], status: "graded" | "invalid" = "graded") =>
-  sampleObservation({ mode: "grade", grading: { runId: "run-1", results: [status === "graded" ? { id: "ex-1", status, criteria, mistake: null } : { id: "ex-1", status, problems: ["evidência inventada"] }] } });
+  sampleObservation({ mode: "grade", grading: { runId: "run-1", results: [status === "graded" ? { id: "ex-1", status, criteria, mistake: null, reasoning: null } : { id: "ex-1", status, problems: ["evidência inventada"] }] } });
 
 describe("corretores da suíte grading", () => {
   it("grading-score-between usa a nota dos critérios", () => {
@@ -46,7 +46,7 @@ describe("corretores da suíte grading", () => {
     const withMistake = (id: string | null) =>
       sampleObservation({
         mode: "grade",
-        grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria: [verdict("nao_atendido", "")], mistake: id === null ? null : { id, label: "L" } }] },
+        grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria: [verdict("nao_atendido", "")], mistake: id === null ? null : { id, label: "L" }, reasoning: null }] },
       });
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: "x-y" }, withMistake("x-y"), kase).pass).toBe(true);
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: "x-y" }, withMistake("outro"), kase).pass).toBe(false);

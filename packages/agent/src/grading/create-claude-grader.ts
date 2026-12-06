@@ -4,6 +4,7 @@ import type { Limits } from "../config/limits.ts";
 import { cleanAgentEnv } from "../env/clean-env.ts";
 import { defaultQueryFn } from "../run/query-fn.ts";
 import type { QueryFn } from "../run/query-fn.ts";
+import { runFollowUp } from "./run-follow-up.ts";
 import { runGrading } from "./run-grading.ts";
 
 /** Corretor sobre o Claude Agent SDK, num query próprio e sem ferramentas. Roda com a assinatura do usuário, como o tutor. */
@@ -25,5 +26,5 @@ export function createClaudeGrader(opts: {
     now: opts.now ?? (() => new Date()),
     onRun: opts.onRun ?? (() => {}),
   };
-  return { grade: (input) => runGrading(deps, input) };
+  return { grade: (input) => runGrading(deps, input), checkFollowUp: (input) => runFollowUp(deps, input) };
 }

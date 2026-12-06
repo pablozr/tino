@@ -8,6 +8,7 @@ export function createFakeGrader(): GraderPort {
         id: item.id,
         status: "graded" as const,
         mistake: null,
+        reasoning: item.withReasoning === true ? { steps: [{ quote: item.answer }], question: null } : null,
         criteria: item.criteria.map((criterion) => ({
           criterion,
           verdict: "atendido" as const,
@@ -16,6 +17,9 @@ export function createFakeGrader(): GraderPort {
         })),
       }));
       return { ok: true, value: { model: "fake", runId: "fake-run", results } };
+    },
+    async checkFollowUp() {
+      return { ok: true, value: { verdict: "fechou" as const, justification: "Modo de teste: segunda resposta dada como suficiente." } };
     },
   };
 }
