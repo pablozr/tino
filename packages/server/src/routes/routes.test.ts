@@ -1,6 +1,7 @@
 import {
   answerCardResponseSchema,
   boardResponseSchema,
+  calibrationResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
   healthResponseSchema,
@@ -33,6 +34,7 @@ import { conversationRoutes } from "./conversation.routes.ts";
 import { eventsRoutes } from "./events.routes.ts";
 import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
+import { calibrationRoutes } from "./calibration.routes.ts";
 import { mistakesRoutes } from "./mistakes.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
@@ -108,6 +110,7 @@ async function boot(
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),
         mistakesRoutes({ vault, index, now }),
+        calibrationRoutes({ vault, now }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
@@ -377,6 +380,33 @@ describe("rotas", () => {
   it("GET /api/courses/:course/mistakes recusa curso ausente", async () => {
     const port = await boot();
     expect((await send(port, { path: "/api/courses/nada/mistakes" })).status).toBe(404);
+  });
+
+  it("GET /api/courses/:course/calibration conta o erro com certeza e lista o conceito da aula", async () => {
+    const port = await boot();
+    await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":1,"elapsedMs":1200,"confidence":"certeza"}' });
+    const res = await send(port, { path: "/api/courses/exemplo/calibration" });
+    expect(res.status).toBe(200);
+    const calibration = calibrationResponseSchema.parse(res.json);
+    expect(calibration.levels).toEqual([
+      { confidence: "certeza", graded: 1, right: 0 },
+      { confidence: "acho", graded: 0, right: 0 },
+      { confidence: "chute", graded: 0, right: 0 },
+    ]);
+    expect(calibration.overconfident).toEqual([{ concept: "exemplo", count: 1 }]);
+  });
+
+  it("GET /api/courses/:course/calibration devolve os três níveis zerados sem avaliações e recusa curso ausente", async () => {
+    const port = await boot();
+    expect(calibrationResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/calibration" })).json)).toEqual({
+      levels: [
+        { confidence: "certeza", graded: 0, right: 0 },
+        { confidence: "acho", graded: 0, right: 0 },
+        { confidence: "chute", graded: 0, right: 0 },
+      ],
+      overconfident: [],
+    });
+    expect((await send(port, { path: "/api/courses/nada/calibration" })).status).toBe(404);
   });
 
   it("POST /api/courses/:course/trail/build grava o mapa, e um segundo pedido dá 409", async () => {

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerCardResponseSchema, boardResponseSchema, chatStreamEventSchema, conversationResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 
 const PORT = 47899;
@@ -49,6 +49,8 @@ try {
   const submitted = submitExerciseResponseSchema.safeParse(submit.json);
   check(submitted.success, "o envio do exercício não devolveu a avaliação e a régua");
   check(submitted.data?.assessment.status === "corrigida", "a avaliação não ficou corrigida pelo corretor de teste");
+
+  check(calibrationResponseSchema.safeParse((await send(PORT, { path: "/api/courses/exemplo/calibration" })).json).success, "o GET da calibração não passou no esquema");
 
   const review = items[0];
   const card = review?.kind === "review" ? review.cards[0] : undefined;
