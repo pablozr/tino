@@ -2,7 +2,7 @@ import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMis
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
-import { readOutlineLessons } from "./trail-view.ts";
+import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 /**
  * Grava a avaliação do exercício e devolve a régua. Idempotente: reenviar devolve a avaliação já gravada.

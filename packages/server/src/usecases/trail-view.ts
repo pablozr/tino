@@ -1,15 +1,6 @@
 import { buildTrail, lessonRefKey } from "@tino/core";
-import type { Course, Lesson, LessonRef, Trail, VaultPort } from "@tino/core";
-
-/** Aulas já escritas do plano do curso, por lessonId; itens sem aula escrita ficam de fora. */
-export async function readOutlineLessons(vault: VaultPort, course: Course): Promise<Map<string, Lesson>> {
-  const reads = await Promise.all(course.outline.map((item) => vault.readLesson({ courseId: course.id, lessonId: item.id })));
-  const lessons = new Map<string, Lesson>();
-  reads.forEach((found, i) => {
-    if (found.ok) lessons.set(course.outline[i]!.id, found.value);
-  });
-  return lessons;
-}
+import type { Lesson, LessonRef, Trail, VaultPort } from "@tino/core";
+import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 /** Trilha de conceitos do curso a partir das aulas, das avaliações, dos cartões de revisão e do progresso; null quando o curso não existe. */
 export async function buildTrailView(vault: VaultPort, courseId: string, now: Date): Promise<Trail | null> {

@@ -1,6 +1,6 @@
 import type { TutorPort, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
-import { readOutlineLessons } from "./trail-view.ts";
+import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 /**
  * Monta o mapa de conceitos do plano e grava no curso. O modelo leva minutos: roda fora da fila de escrita,

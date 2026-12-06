@@ -1,7 +1,7 @@
 import { applyRating, assessmentMistake, combineScore, declaredMistakes, exerciseGradeItem, lessonCards, lessonRefKey, ratingFor, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GradeItem, GraderPort, Lesson, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
-import { readOutlineLessons } from "./trail-view.ts";
+import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 const BATCH_SIZE = 20;
 
