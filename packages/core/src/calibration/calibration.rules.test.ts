@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
-import { CALIBRATION, confidenceCalibration } from "./calibration.rules.ts";
+import { confidenceCalibration } from "./calibration.rules.ts";
+import { CALIBRATION } from "./calibration.schema.ts";
 import type { Confidence } from "./calibration.types.ts";
 
 function assessment(lessonId: string, score: number | null, confidence?: Confidence, extra: Partial<Assessment> = {}): Assessment {

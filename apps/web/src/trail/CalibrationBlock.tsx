@@ -1,5 +1,5 @@
 import type { Calibration, TrailUnit } from "@tino/core";
-import { CONFIDENCE_LABEL } from "@tino/core/calibration/calibration.schema.ts";
+import { CALIBRATION, CONFIDENCE_LABEL } from "@tino/core/calibration/calibration.schema.ts";
 import styles from "./CalibrationBlock.module.css";
 
 export function CalibrationBlock({ calibration, units }: { calibration: Calibration; units: TrailUnit[] }) {
@@ -10,7 +10,7 @@ export function CalibrationBlock({ calibration, units }: { calibration: Calibrat
     <section aria-label="Certeza x acerto" className={styles.block}>
       <div className={styles.head}>
         <h2 className={styles.title}>Certeza x acerto</h2>
-        <span className={styles.window}>últimos 60 dias</span>
+        <span className={styles.window}>últimos {CALIBRATION.windowDays} dias</span>
       </div>
       <ul className={styles.list}>
         {levels.map((level) => (

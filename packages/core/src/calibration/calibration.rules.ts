@@ -3,10 +3,8 @@ import { toLocalDate } from "../shared/date.rules.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import { REVIEW_SCORE } from "../review/review.schema.ts";
+import { CALIBRATION } from "./calibration.schema.ts";
 import type { Calibration, Confidence } from "./calibration.types.ts";
-
-/** Janela em dias da calibração e teto da lista "tinha certeza e errou". */
-export const CALIBRATION = { windowDays: 60, limit: 5 } as const;
 
 const LEVELS: Confidence[] = ["certeza", "acho", "chute"];
 
