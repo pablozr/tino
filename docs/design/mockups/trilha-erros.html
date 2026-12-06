@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trilha com erros frequentes</title>
+<style>
+  :root {
+    --canvas: #0A0908; --bg: #0E0C0B; --surface: #12100E; --surface-2: #171412; --active: #1C1916;
+    --border: #1F1B18; --border-strong: #2A2420; --card-hover-border: #3A312A;
+    --text: #EDE7DF; --text-body: #C9C0B4; --text-secondary: #9A8E81; --icon-tertiary: #85796D;
+    --accent: #D4895A; --accent-text: #E0A47C; --accent-bg: rgba(212, 137, 90, 0.13); --focus-ring: #6B4430;
+    --ok: #7DB88F; --partial: #D9A85B; --on-accent: #0A0908;
+    --node-ok-shadow: #4C7559; --node-partial-shadow: #8C6A36; --node-accent-shadow: #8A5536; --node-lock: #5A4F45;
+    --radius-sm: 4px; --radius: 6px; --radius-lg: 8px; --radius-xl: 10px; --radius-panel: 14px;
+    --h-topbar: 44px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 32px 24px 48px;
+    background:
+      radial-gradient(60% 55% at 8% 108%, rgba(90, 53, 36, 0.55) 0%, rgba(42, 27, 20, 0.5) 40%, transparent 75%),
+      radial-gradient(50% 40% at 100% -10%, rgba(42, 27, 20, 0.6) 0%, transparent 70%),
+      var(--canvas);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+    font-size: 13px; line-height: 1.5; color-scheme: dark;
+  }
+  h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .intro { margin: 0 0 24px; color: var(--text-secondary); max-width: 720px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .frame { flex: 1 1 440px; max-width: 560px; }
+  .caption { margin: 0 0 8px; color: var(--icon-tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .window { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--bg); overflow: hidden; }
+
+  .topbar { display: flex; align-items: center; gap: 8px; min-height: var(--h-topbar); padding: 0 24px; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+  .topbar .title { color: var(--text); font-weight: 500; }
+  .back { margin-left: auto; color: var(--text-secondary); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+
+  .content { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px; }
+  svg { display: block; width: 100%; font-family: inherit; }
+  svg .label { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; font-size: 11.5px; text-anchor: middle; }
+  svg .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+  svg .band-title { font-size: 14px; font-weight: 600; }
+  svg .band-count { font-size: 12px; text-anchor: end; }
+  svg .balloon { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-anchor: middle; }
+
+  .mistakes { border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+  .mistakes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .mistakes-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+  .mistakes-head span { color: var(--icon-tertiary); font-size: 12px; }
+  .mistakes ul { margin: 0; padding: 0; list-style: none; }
+  .mistakes li { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; }
+  .mistakes li + li { border-top: 1px solid var(--border); }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .row .label { color: var(--text-body); }
+  .row .count { flex: none; color: var(--partial); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .mistakes a { align-self: flex-start; color: var(--text-secondary); font-size: 12px; text-decoration: none; }
+  .mistakes a:hover { color: var(--accent); }
+  .mistakes a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+  .note { margin: 8px 0 0; color: var(--icon-tertiary); font-size: 12px; max-width: 560px; }
+</style>
+</head>
+<body>
+<h1>Trilha com o bloco "Erros frequentes"</h1>
+<p class="intro">Tela da trilha de um curso (resumida) com o bloco abaixo do mapa. O bloco lista até 5 erros que apareceram 2 vezes ou mais nos últimos 60 dias. Cada linha leva à aula em que o erro mais apareceu.</p>
+
+<div class="frames">
+
+  <section class="frame">
+    <p class="caption">Com erros recorrentes</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Sistemas distribuídos</span><a class="back" href="#">Voltar ao estudo</a></header>
+      <div class="content">
+        <svg viewBox="0 0 360 400" role="group" aria-label="Trilha de Sistemas distribuídos">
+          <g fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M110 128V170Q110 196 144 214" stroke="var(--ok)" stroke-opacity="0.5"/>
+            <path d="M250 128V170Q250 196 216 214" stroke="var(--ok)" stroke-opacity="0.5"/>
+            <path d="M110 318Q180 346 250 318" stroke="var(--border-strong)" stroke-dasharray="1 10"/>
+          </g>
+
+          <rect x="16" y="0" width="328" height="56" rx="12" fill="var(--ok)"/>
+          <text x="32" y="22" class="eyebrow" fill="var(--on-accent)" opacity="0.65">UNIDADE 1</text>
+          <text x="32" y="42" class="band-title" fill="var(--on-accent)">Fundamentos</text>
+          <text x="328" y="33" class="band-count" fill="var(--on-accent)" font-weight="600">1 de 2</text>
+
+          <g transform="translate(110 100)">
+            <circle cy="6" r="28" fill="var(--node-ok-shadow)"/><circle r="28" fill="var(--ok)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-7 0l4.5 4.5L8-6" fill="none" stroke="var(--on-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--text-body)">Comunicação</text>
+          </g>
+          <g transform="translate(250 100)">
+            <circle cy="6" r="28" fill="var(--node-partial-shadow)"/><circle r="28" fill="var(--partial)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M7 1A7 7 0 1 1 4.5-5.4M5-10v5h-5" fill="none" stroke="var(--on-accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--partial)">Mensageria</text>
+          </g>
+
+          <rect x="16" y="196" width="328" height="56" rx="12" fill="var(--accent)"/>
+          <text x="32" y="218" class="eyebrow" fill="var(--on-accent)" opacity="0.65">UNIDADE 2</text>
+          <text x="32" y="238" class="band-title" fill="var(--on-accent)">Filas e reentrega</text>
+          <text x="328" y="229" class="band-count" fill="var(--on-accent)" font-weight="600">0 de 2</text>
+
+          <g transform="translate(110 318)">
+            <circle r="39" fill="none" stroke="var(--accent)" stroke-opacity="0.28" stroke-width="6"/>
+            <circle cy="6" r="28" fill="var(--node-accent-shadow)"/><circle r="28" fill="var(--accent)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-4-7.5L8 0-4 7.5z" fill="var(--on-accent)" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"/>
+            <text y="55" class="label" fill="var(--text)" font-weight="600">Entrega e idempotência</text>
+          </g>
+          <g transform="translate(250 318)">
+            <circle cy="6" r="28" fill="var(--canvas)"/><circle r="28" fill="var(--border)"/>
+            <rect x="-6.5" y="-1.5" width="13" height="10" rx="2" fill="var(--node-lock)"/>
+            <path d="M-4-1.5v-3a4 4 0 0 1 8 0v3" fill="none" stroke="var(--node-lock)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--icon-tertiary)">Sagas</text>
+          </g>
+        </svg>
+
+        <section class="mistakes" aria-label="Erros frequentes">
+          <div class="mistakes-head"><h2>Erros frequentes</h2><span>últimos 60 dias</span></div>
+          <ul>
+            <li>
+              <div class="row"><span class="label">acredita que a fila entrega cada mensagem uma única vez</span><span class="count">4 vezes</span></div>
+              <a href="#">03 · Filas e reentrega</a>
+            </li>
+            <li>
+              <div class="row"><span class="label">confunde atraso na rede com falha do nó</span><span class="count">3 vezes</span></div>
+              <a href="#">02 · Falhas e detecção</a>
+            </li>
+            <li>
+              <div class="row"><span class="label">trata leitura de réplica como dado atual</span><span class="count">2 vezes</span></div>
+              <a href="#">01 · Replicação</a>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame">
+    <p class="caption">Sem erros recorrentes</p>
+    <div class="window">
+      <header class="topbar"><span class="title">Sistemas distribuídos</span><a class="back" href="#">Voltar ao estudo</a></header>
+      <div class="content">
+        <svg viewBox="0 0 360 400" role="group" aria-label="Trilha de Sistemas distribuídos">
+          <g fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M110 128V170Q110 196 144 214" stroke="var(--ok)" stroke-opacity="0.5"/>
+            <path d="M250 128V170Q250 196 216 214" stroke="var(--ok)" stroke-opacity="0.5"/>
+            <path d="M110 318Q180 346 250 318" stroke="var(--border-strong)" stroke-dasharray="1 10"/>
+          </g>
+
+          <rect x="16" y="0" width="328" height="56" rx="12" fill="var(--ok)"/>
+          <text x="32" y="22" class="eyebrow" fill="var(--on-accent)" opacity="0.65">UNIDADE 1</text>
+          <text x="32" y="42" class="band-title" fill="var(--on-accent)">Fundamentos</text>
+          <text x="328" y="33" class="band-count" fill="var(--on-accent)" font-weight="600">2 de 2</text>
+
+          <g transform="translate(110 100)">
+            <circle cy="6" r="28" fill="var(--node-ok-shadow)"/><circle r="28" fill="var(--ok)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-7 0l4.5 4.5L8-6" fill="none" stroke="var(--on-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--text-body)">Comunicação</text>
+          </g>
+          <g transform="translate(250 100)">
+            <circle cy="6" r="28" fill="var(--node-ok-shadow)"/><circle r="28" fill="var(--ok)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-7 0l4.5 4.5L8-6" fill="none" stroke="var(--on-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--text-body)">Mensageria</text>
+          </g>
+
+          <rect x="16" y="196" width="328" height="56" rx="12" fill="var(--accent)"/>
+          <text x="32" y="218" class="eyebrow" fill="var(--on-accent)" opacity="0.65">UNIDADE 2</text>
+          <text x="32" y="238" class="band-title" fill="var(--on-accent)">Filas e reentrega</text>
+          <text x="328" y="229" class="band-count" fill="var(--on-accent)" font-weight="600">0 de 2</text>
+
+          <g transform="translate(110 318)">
+            <circle r="39" fill="none" stroke="var(--accent)" stroke-opacity="0.28" stroke-width="6"/>
+            <circle cy="6" r="28" fill="var(--node-accent-shadow)"/><circle r="28" fill="var(--accent)"/>
+            <ellipse cy="-13" rx="15" ry="5" fill="#fff" opacity="0.2"/>
+            <path d="M-4-7.5L8 0-4 7.5z" fill="var(--on-accent)" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"/>
+            <text y="55" class="label" fill="var(--text)" font-weight="600">Entrega e idempotência</text>
+          </g>
+          <g transform="translate(250 318)">
+            <circle cy="6" r="28" fill="var(--canvas)"/><circle r="28" fill="var(--border)"/>
+            <rect x="-6.5" y="-1.5" width="13" height="10" rx="2" fill="var(--node-lock)"/>
+            <path d="M-4-1.5v-3a4 4 0 0 1 8 0v3" fill="none" stroke="var(--node-lock)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="50" class="label" fill="var(--icon-tertiary)">Sagas</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <p class="note">O bloco não aparece quando nenhum erro se repetiu 2 vezes nos últimos 60 dias, nem enquanto carrega ou se a consulta falhar. Não fica espaço vazio no lugar.</p>
+  </section>
+
+</div>
+</body>
+</html>
