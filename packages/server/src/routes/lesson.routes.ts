@@ -1,4 +1,4 @@
-import { followUpRequestSchema, lessonRefKey, lessonRefSchema, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, revealRubric, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
@@ -12,8 +12,9 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
 
   router.get("/api/courses/:course/lessons/:lesson", async (req, res) => {
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson });
-    const [lesson, course, progress] = await Promise.all([vault.readLesson(ref), vault.readCourse(ref.courseId), vault.readProgress()]);
+    const [lesson, course, progress, assessments] = await Promise.all([vault.readLesson(ref), vault.readCourse(ref.courseId), vault.readProgress(), vault.listAssessments()]);
     if (!lesson.ok) throw new HttpError(404, "not_found", lesson.error.message);
+    const answered = exerciseAssessment(assessments, ref);
     const body: LessonResponse = {
       courseId: ref.courseId,
       courseTitle: course.ok ? course.value.title : ref.courseId,
@@ -21,6 +22,7 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
       fileName: `${ref.lessonId}.md`,
       filePath: vault.lessonFilePath(ref),
       completedAt: progress.lessons[lessonRefKey(ref)]?.completedAt ?? null,
+      exerciseResult: answered === undefined ? null : { assessment: answered, rubric: revealRubric(lesson.value) },
     };
     res.json(body);
   });

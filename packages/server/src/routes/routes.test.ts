@@ -198,12 +198,16 @@ describe("rotas", () => {
     expect(lesson.status).toBe(200);
     expect(lesson.text).not.toContain("rubric");
     expect(lesson.text).not.toContain("Duas é a certa");
+    expect(lessonResponseSchema.parse(lesson.json)).toMatchObject({ exerciseResult: null });
     expect(lessonResponseSchema.parse(lesson.json).completedAt).not.toBeNull();
 
     const submit = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"text":"porque sim","elapsedMs":1200,"confidence":"acho"}' });
     const body = submitExerciseResponseSchema.parse(submit.json);
     expect(body.rubric.expectedOption).toBe(2);
     expect(body.assessment).toMatchObject({ status: "corrigida", score: 100, option: { correct: true } });
+    const reopened = lessonResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/lessons/01-primeira" })).json);
+    expect(reopened.exerciseResult?.assessment.id).toBe(body.assessment.id);
+    expect(reopened.exerciseResult?.rubric.expectedOption).toBe(2);
     const invalid = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: "{}" });
     expect(invalid.status).toBe(400);
   });

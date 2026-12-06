@@ -80,7 +80,10 @@ export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMist
 /** GET /api/courses/:c/calibration */
 export const calibrationResponseSchema = calibrationSchema;
 
-/** GET /api/courses/:c/lessons/:l (sem a régua) */
+/** POST /api/courses/:c/lessons/:l/exercise */
+export const submitExerciseResponseSchema = z.object({ assessment: assessmentSchema, rubric: rubricSchema });
+
+/** GET /api/courses/:c/lessons/:l (sem a régua antes da resposta) */
 export const lessonResponseSchema = z.object({
   courseId: courseIdSchema,
   courseTitle: z.string(),
@@ -88,10 +91,9 @@ export const lessonResponseSchema = z.object({
   fileName: z.string(),
   filePath: z.string(),
   completedAt: z.string().nullable(),
+  /** A avaliação do exercício e a régua, só depois da resposta. */
+  exerciseResult: submitExerciseResponseSchema.nullable(),
 });
-
-/** POST /api/courses/:c/lessons/:l/exercise */
-export const submitExerciseResponseSchema = z.object({ assessment: assessmentSchema, rubric: rubricSchema });
 
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
 export const followUpResponseSchema = submitExerciseResponseSchema;

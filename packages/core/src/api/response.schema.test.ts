@@ -23,7 +23,7 @@ describe("esquemas de resposta da API", () => {
 
   it("a aula pública não carrega a régua", () => {
     const lesson = toPublicLesson(sampleLesson());
-    const body = { courseId: "sd", courseTitle: "Sistemas", lesson, fileName: "03-filas.md", filePath: "C:/x/03-filas.md", completedAt: null };
+    const body = { courseId: "sd", courseTitle: "Sistemas", lesson, fileName: "03-filas.md", filePath: "C:/x/03-filas.md", completedAt: null, exerciseResult: null };
     expect(lessonResponseSchema.parse(body).lesson.exercise).not.toHaveProperty("rubric");
   });
 
