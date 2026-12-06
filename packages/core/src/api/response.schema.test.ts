@@ -34,8 +34,8 @@ describe("esquemas de resposta da API", () => {
     expect(serverEventSchema.safeParse({ type: "change", topics: ["nada"] }).success).toBe(false);
   });
 
-  it("a resposta de um cartão pede a aula, o cartão e o tempo, e o texto começa vazio", () => {
-    const body = { courseId: "sd", lessonId: "01-intro", cardId: "check", elapsedMs: 1500 };
+  it("a resposta de um cartão pede a aula, o cartão, o tempo e a certeza, e o texto começa vazio", () => {
+    const body = { courseId: "sd", lessonId: "01-intro", cardId: "check", elapsedMs: 1500, confidence: "acho" };
     expect(answerCardRequestSchema.parse(body)).toMatchObject({ text: "", cardId: "check" });
     expect(answerCardRequestSchema.safeParse({ ...body, cardId: "" }).success).toBe(false);
     expect(answerCardRequestSchema.safeParse({ courseId: "sd", lessonId: "01-intro", elapsedMs: 1 }).success).toBe(false);

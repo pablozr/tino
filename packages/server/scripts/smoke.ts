@@ -45,7 +45,7 @@ try {
   const lesson = await send(PORT, { path: "/api/courses/exemplo/lessons/01-primeira" });
   lessonResponseSchema.parse(lesson.json);
   check(!lesson.text.includes("rubric"), "a aula veio com a régua");
-  const submit = await send(PORT, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"elapsedMs":1000}' });
+  const submit = await send(PORT, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"elapsedMs":1000,"confidence":"acho"}' });
   const submitted = submitExerciseResponseSchema.safeParse(submit.json);
   check(submitted.success, "o envio do exercício não devolveu a avaliação e a régua");
   check(submitted.data?.assessment.status === "corrigida", "a avaliação não ficou corrigida pelo corretor de teste");
@@ -53,7 +53,7 @@ try {
   const review = items[0];
   const card = review?.kind === "review" ? review.cards[0] : undefined;
   if (review?.kind !== "review" || card === undefined) throw new Error("smoke falhou: a revisão não trouxe cartões");
-  const answerBody = JSON.stringify({ ...review.lessonRef, cardId: card.id, ...(card.kind === "selecao" ? { option: 1 } : { text: "minha resposta" }), elapsedMs: 1000 });
+  const answerBody = JSON.stringify({ ...review.lessonRef, cardId: card.id, ...(card.kind === "selecao" ? { option: 1 } : { text: "minha resposta" }), elapsedMs: 1000, confidence: "acho" });
   const answered = await send(PORT, { method: "POST", path: "/api/reviews/answer", headers: json, body: answerBody });
   const answer = answerCardResponseSchema.safeParse(answered.json);
   check(answer.success, "a resposta do cartão não devolveu a avaliação e a régua");

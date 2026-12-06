@@ -31,7 +31,7 @@ export async function submitExercise(
       throw new HttpError(400, "invalid_input", "Opção fora do intervalo do exercício.");
     }
 
-    const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim() };
+    const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim(), confidence: body.confidence };
     const answeredAt = now().toISOString();
     const optionCheck = body.option !== undefined && rubric.expectedOption !== undefined ? checkOption(body.option, rubric.expectedOption) : null;
     const base: Assessment = {
@@ -59,7 +59,7 @@ export async function submitExercise(
     const corrected: Assessment = { ...base, status: "corrigida", score, mistake, gradedBy: { by: "core" }, gradedAt: answeredAt };
     await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();
-    const seeded = seedCards(state, lesson, ref.courseId, score, now());
+    const seeded = seedCards(state, lesson, ref.courseId, score, now(), body.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
     await refreshProfileAssessments(vault, now());
     return { assessment: corrected, created: true };
@@ -91,7 +91,7 @@ export async function submitExercise(
     };
     await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();
-    const seeded = seedCards(state, lesson, ref.courseId, score, at);
+    const seeded = seedCards(state, lesson, ref.courseId, score, at, current.answer.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
     await refreshProfileAssessments(vault, at);
     return corrected;

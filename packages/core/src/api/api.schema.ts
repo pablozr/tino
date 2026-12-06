@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { confidenceSchema } from "../calibration/calibration.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 import { courseIdSchema } from "../shared/id.schema.ts";
 import { savedIdSchema } from "../saved/saved.schema.ts";
@@ -22,6 +23,7 @@ export const submitExerciseRequestSchema = z.object({
   option: z.number().int().min(1).optional(),
   text: z.string().max(8000).default(""),
   elapsedMs: z.number().int().min(0),
+  confidence: confidenceSchema,
 });
 
 /** POST /api/reviews/answer: a resposta de um cartão de revisão da sessão de hoje. */

@@ -1,7 +1,7 @@
-import type { PublicLesson, SubmitExerciseResponse } from "@tino/core";
-import { useEffect, useRef, useState } from "react";
+import type { Confidence, PublicLesson, SubmitExerciseResponse } from "@tino/core";
+import { useRef, useState } from "react";
+import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
-import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -36,10 +36,10 @@ export function Exercise({
   const hasField = answerLabel !== undefined || options === undefined;
   const hasCriteria = (graded?.criteria.length ?? 0) > 0;
 
-  function submit() {
+  function submit(confidence: Confidence) {
     if (locked || submitExercise.isPending) return;
     submitExercise.mutate(
-      { ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current },
+      { ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current, confidence },
       {
         onSuccess: (data) => {
           setResult(data);
@@ -58,17 +58,6 @@ export function Exercise({
 
   useHotkey(["r", "R"], () => {
     if (rubric) setRubricOpen((open) => !open);
-  });
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-        event.preventDefault();
-        submit();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
   });
 
   return (
@@ -143,9 +132,7 @@ export function Exercise({
         </details>
       ) : (
         <div className={styles.actions}>
-          <Button variant="primary" onClick={submit} disabled={submitExercise.isPending}>
-            Enviar resposta <Kbd>Ctrl Enter</Kbd>
-          </Button>
+          <ConfidenceButtons disabled={submitExercise.isPending} onPick={submit} />
         </div>
       )}
       {submitExercise.isError ? <p className={styles.note}>Não foi possível enviar a resposta. Tente de novo.</p> : null}

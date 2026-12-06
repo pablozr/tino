@@ -70,7 +70,7 @@ describe("submitExercise", () => {
   it("confere a opção no core, manda só o texto ao corretor e combina as notas", async () => {
     const { vault } = await vaults.make();
     const grader = createScriptedGrader({ verdict: "parcial" });
-    const { assessment, rubric } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, decidir, { option: 2, text: "porque sim", elapsedMs: 900 });
+    const { assessment, rubric } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, decidir, { option: 2, text: "porque sim", elapsedMs: 900, confidence: "acho" });
 
     expect(assessment).toMatchObject({
       status: "corrigida",
@@ -88,18 +88,18 @@ describe("submitExercise", () => {
   it("opção errada com padrão e sem texto grava o erro vindo da opção", async () => {
     const { vault, root } = await vaults.make();
     await declareMistakes(root);
-    const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, decidir, { option: 1, text: "", elapsedMs: 5 });
+    const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, decidir, { option: 1, text: "", elapsedMs: 5, confidence: "acho" });
     expect(assessment).toMatchObject({ status: "corrigida", mistake: { ...pattern, source: "opcao" } });
   });
 
   it("o padrão do corretor vale quando a nota fica abaixo de certa, e some quando todos os critérios são atendidos", async () => {
     const { vault, root } = await vaults.make();
     await declareMistakes(root);
-    const partial = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "parcial" }, { id: "g-h", label: "G" }), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "meio certo", elapsedMs: 5 });
+    const partial = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "parcial" }, { id: "g-h", label: "G" }), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "meio certo", elapsedMs: 5, confidence: "acho" });
     expect(partial.assessment).toMatchObject({ score: 75, mistake: { id: "g-h", label: "G", source: "corretor" } });
 
     const other = await vaults.make();
-    const right = await submitExercise({ vault: other.vault, grader: createScriptedGrader({ verdict: "atendido" }, pattern), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "certo", elapsedMs: 5 });
+    const right = await submitExercise({ vault: other.vault, grader: createScriptedGrader({ verdict: "atendido" }, pattern), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "certo", elapsedMs: 5, confidence: "acho" });
     expect(right.assessment).toMatchObject({ score: 100, mistake: null });
   });
 
@@ -107,22 +107,29 @@ describe("submitExercise", () => {
     const { vault, root } = await vaults.make();
     await declareMistakes(root);
     const grader = createScriptedGrader({ verdict: "atendido" });
-    await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5 });
+    await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
     expect(grader.knownCalls[0]).toEqual([{ id: "a-b", label: "M" }, pattern]);
   });
 
   it("corrigida semeia os cartões da aula com a nota do exercício", async () => {
     const { vault } = await vaults.make();
-    await submitExercise({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize: createSerialQueue() }, explicar, { text: "não sei", elapsedMs: 10 });
+    await submitExercise({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize: createSerialQueue() }, explicar, { text: "não sei", elapsedMs: 10, confidence: "acho" });
     const card = (await vault.readReviewState()).cards["exemplo/02-segunda#check"];
     expect(card?.log).toHaveLength(1);
     expect(card?.log[0]?.rating).toBe(1);
   });
 
+  it("exercício certo marcado como chute semeia os cartões com Hard e grava a certeza", async () => {
+    const { vault } = await vaults.make();
+    const { assessment } = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, decidir, { option: 2, text: "", elapsedMs: 5, confidence: "chute" });
+    expect(assessment).toMatchObject({ score: 100, answer: { confidence: "chute" } });
+    expect((await vault.readReviewState()).cards["exemplo/01-primeira#check"]?.log[0]?.rating).toBe(2);
+  });
+
   it("resposta vazia vale 0 sem chamar o corretor", async () => {
     const { vault } = await vaults.make();
     const grader = createScriptedGrader({ verdict: "atendido" });
-    const { assessment } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "  ", elapsedMs: 5 });
+    const { assessment } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "  ", elapsedMs: 5, confidence: "acho" });
     expect(assessment).toMatchObject({ status: "corrigida", score: 0, gradedBy: { by: "core" } });
     expect(grader.calls).toHaveLength(0);
   });
@@ -130,7 +137,7 @@ describe("submitExercise", () => {
   it("exercício sem campo de texto vale só pela opção, sem chamar o corretor", async () => {
     const { vault } = await vaults.make();
     const grader = createScriptedGrader({ verdict: "atendido" });
-    const { assessment } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, decidir, { option: 2, text: "", elapsedMs: 5 });
+    const { assessment } = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, decidir, { option: 2, text: "", elapsedMs: 5, confidence: "acho" });
     expect(assessment.score).toBe(100);
     expect(grader.calls).toHaveLength(0);
   });
@@ -138,7 +145,7 @@ describe("submitExercise", () => {
   it("corretor inválido ou fora do ar deixa a avaliação pendente, sem cartões", async () => {
     for (const script of ["invalid", { error: "auth" }] as const) {
       const { vault } = await vaults.make();
-      const { assessment } = await submitExercise({ vault, grader: createScriptedGrader(script), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5 });
+      const { assessment } = await submitExercise({ vault, grader: createScriptedGrader(script), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
       expect(assessment).toMatchObject({ status: "pendente", score: null, gradedBy: null });
       expect(await vault.listAssessments()).toEqual([assessment]);
       expect((await vault.readReviewState()).cards).toEqual({});
@@ -148,8 +155,8 @@ describe("submitExercise", () => {
   it("reenviar devolve a avaliação gravada e não chama o corretor de novo", async () => {
     const { vault } = await vaults.make();
     const grader = createScriptedGrader({ verdict: "atendido" });
-    const first = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5 });
-    const second = await submitExercise({ vault, grader, now: () => new Date(2026, 10, 30, 13), serialize: createSerialQueue() }, explicar, { text: "outra", elapsedMs: 9 });
+    const first = await submitExercise({ vault, grader, now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
+    const second = await submitExercise({ vault, grader, now: () => new Date(2026, 10, 30, 13), serialize: createSerialQueue() }, explicar, { text: "outra", elapsedMs: 9, confidence: "acho" });
     expect(second.assessment).toEqual(first.assessment);
     expect(grader.calls).toHaveLength(1);
     expect(await vault.listAssessments()).toHaveLength(1);
@@ -158,8 +165,8 @@ describe("submitExercise", () => {
   it("aula inexistente dá 404 e opção fora do intervalo dá 400", async () => {
     const { vault } = await vaults.make();
     const deps = { vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() };
-    await expect(submitExercise(deps, { courseId: "exemplo", lessonId: "09-nada" }, { text: "x", elapsedMs: 1 })).rejects.toMatchObject({ status: 404 });
-    const error = await submitExercise(deps, decidir, { option: 3, text: "x", elapsedMs: 1 }).catch((e: unknown) => e);
+    await expect(submitExercise(deps, { courseId: "exemplo", lessonId: "09-nada" }, { text: "x", elapsedMs: 1, confidence: "acho" })).rejects.toMatchObject({ status: 404 });
+    const error = await submitExercise(deps, decidir, { option: 3, text: "x", elapsedMs: 1, confidence: "acho" }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(HttpError);
     expect(error).toMatchObject({ status: 400, code: "invalid_input" });
   });
@@ -168,7 +175,7 @@ describe("submitExercise", () => {
     const { vault } = await vaults.make();
     const serialize = createSerialQueue();
     const g = gatedGrader({ verdict: "atendido" });
-    const submitting = submitExercise({ vault, grader: g.grader, now, serialize }, explicar, { text: "algo", elapsedMs: 5 });
+    const submitting = submitExercise({ vault, grader: g.grader, now, serialize }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
     await g.called;
     const order: string[] = [];
     const queued = serialize(async () => {
@@ -189,7 +196,7 @@ describe("submitExercise", () => {
     const { vault } = await vaults.make();
     const serialize = createSerialQueue();
     const g = gatedGrader({ verdict: "atendido" });
-    const submitting = submitExercise({ vault, grader: g.grader, now, serialize }, explicar, { text: "algo", elapsedMs: 5 });
+    const submitting = submitExercise({ vault, grader: g.grader, now, serialize }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
     await g.called;
     await createGradePending({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize })();
     g.release();

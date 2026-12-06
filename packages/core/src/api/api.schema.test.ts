@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatRequestSchema } from "./api.schema.ts";
+import { chatRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 const chat = (context: unknown) => chatRequestSchema.safeParse({ message: "oi", context });
 
@@ -16,5 +16,13 @@ describe("chatRequestSchema", () => {
 
   it("recusa um id de curso inválido", () => {
     expect(chat({ courseId: "../x" }).success).toBe(false);
+  });
+});
+
+describe("submitExerciseRequestSchema", () => {
+  it("exige a certeza da resposta", () => {
+    expect(submitExerciseRequestSchema.safeParse({ text: "x", elapsedMs: 1 }).success).toBe(false);
+    expect(submitExerciseRequestSchema.safeParse({ text: "x", elapsedMs: 1, confidence: "talvez" }).success).toBe(false);
+    expect(submitExerciseRequestSchema.safeParse({ text: "x", elapsedMs: 1, confidence: "chute" }).success).toBe(true);
   });
 });

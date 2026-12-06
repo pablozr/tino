@@ -40,7 +40,7 @@ export async function answerCard(
   if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
     throw new HttpError(400, "invalid_input", "Opção fora do intervalo do cartão.");
   }
-  const answer = card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() };
+  const answer = card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "", confidence: body.confidence } : { text: body.text.trim(), confidence: body.confidence };
   const at = now();
   const answeredAt = at.toISOString();
   const target = { target: "card" as const, ...ref, cardId: card.id };
@@ -65,7 +65,7 @@ export async function answerCard(
     const score = combineScore(optionCheck?.correct ?? null, null);
     const mistake = assessmentMistake({ misconceptions: card.rubric.misconceptions, chosen: answer.option, graded: null, score });
     assessment = { ...base, status: "corrigida", score, mistake, gradedBy: { by: "core" }, gradedAt: answeredAt };
-    nextCard = applyRating(reviewCard, ratingFor({ score, kind: card.kind, elapsedMs: body.elapsedMs }), at, base.id);
+    nextCard = applyRating(reviewCard, ratingFor({ score, kind: card.kind, elapsedMs: body.elapsedMs, confidence: body.confidence }), at, base.id);
   }
   await vault.saveAssessment(assessment);
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });

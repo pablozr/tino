@@ -1,5 +1,6 @@
-import type { AnswerCardResponse, ReviewItem } from "@tino/core";
+import type { AnswerCardResponse, Confidence, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
+import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -24,14 +25,15 @@ export function ReviewCardView({
   onNext: () => void;
 }) {
   const [text, setText] = useState("");
+  const [option, setOption] = useState<number>();
   const startedAt = useRef(Date.now());
   const answerCard = useAnswerCard();
   const options = card.options ?? [];
 
-  function answer(body: { option: number } | { text: string }) {
+  function answer(body: { option: number } | { text: string }, confidence: Confidence) {
     if (answerCard.isPending || result) return;
     answerCard.mutate(
-      { ...item.lessonRef, cardId: card.id, ...("option" in body ? { option: body.option, text: "" } : body), elapsedMs: Date.now() - startedAt.current },
+      { ...item.lessonRef, cardId: card.id, ...("option" in body ? { option: body.option, text: "" } : body), elapsedMs: Date.now() - startedAt.current, confidence },
       {
         onSuccess: (data) => {
           onAnswered(data);
@@ -43,7 +45,9 @@ export function ReviewCardView({
 
   useHotkey(
     card.kind === "selecao" ? options.map((_, index) => String(index + 1)) : [],
-    (event) => answer({ option: Number(event.key) }),
+    (event) => {
+      if (!result) setOption(Number(event.key));
+    },
   );
 
   useHotkey(["Enter"], (event) => {
@@ -56,13 +60,9 @@ export function ReviewCardView({
   useEffect(() => {
     if (card.kind !== "texto") return;
     function onKeyDown(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey)) return;
-      if (event.key === "Enter") {
+      if ((event.ctrlKey || event.metaKey) && event.key === ".") {
         event.preventDefault();
-        answer({ text: text.trim() });
-      } else if (event.key === ".") {
-        event.preventDefault();
-        answer({ text: "" });
+        answer({ text: "" }, "chute");
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -92,12 +92,14 @@ export function ReviewCardView({
                 key={label}
                 type="button"
                 role="radio"
-                aria-checked={isChosen}
+                aria-checked={result ? isChosen : option === number}
                 disabled={result !== undefined || answerCard.isPending}
                 className={`${styles.option} ${mark === "miss" ? styles.wrong : ""} ${mark === "ok" ? styles.right : ""}`}
-                onClick={() => answer({ option: number })}
+                onClick={() => {
+                  if (!result) setOption(number);
+                }}
               >
-                <Icon name={mark ?? "circle"} />
+                <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
                 <span className={styles.optionLabel}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {result ? null : <Kbd>{number}</Kbd>}
@@ -119,6 +121,11 @@ export function ReviewCardView({
           <b>Por quê.</b> <Markdown>{result.rubric.explanation}</Markdown>
         </div>
       ) : null}
+      {card.kind === "selecao" && !result ? (
+        <div className={styles.row}>
+          <ConfidenceButtons disabled={answerCard.isPending || option === undefined} onPick={(confidence) => option !== undefined && answer({ option }, confidence)} />
+        </div>
+      ) : null}
       {card.kind === "selecao" && result ? (
         <div className={styles.row}>
           <Button variant="primary" onClick={onNext}>
@@ -129,10 +136,8 @@ export function ReviewCardView({
       ) : null}
       {card.kind === "texto" ? (
         <div className={styles.row}>
-          <Button variant="primary" onClick={() => answer({ text: text.trim() })} disabled={answerCard.isPending}>
-            Responder <Kbd>Ctrl Enter</Kbd>
-          </Button>
-          <Button onClick={() => answer({ text: "" })} disabled={answerCard.isPending}>
+          <ConfidenceButtons disabled={answerCard.isPending} onPick={(confidence) => answer({ text: text.trim() }, confidence)} />
+          <Button onClick={() => answer({ text: "" }, "chute")} disabled={answerCard.isPending}>
             Não sei <Kbd>Ctrl .</Kbd>
           </Button>
         </div>

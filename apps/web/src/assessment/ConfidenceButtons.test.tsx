@@ -1,0 +1,20 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ConfidenceButtons } from "./ConfidenceButtons.tsx";
+
+describe("ConfidenceButtons", () => {
+  it("mostra os três níveis em ordem, com os atalhos Alt 1 a 3", () => {
+    const html = renderToStaticMarkup(<ConfidenceButtons disabled={false} onPick={() => {}} />);
+    const labels = ["Chutando", "Acho que sei", "Tenho certeza"].map((label) => html.indexOf(label));
+    expect(labels.every((at) => at >= 0)).toBe(true);
+    expect(labels).toEqual([...labels].sort((a, b) => a - b));
+    expect(html).toContain("Alt 1");
+    expect(html).toContain("Alt 3");
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it("desabilita os três botões quando está desabilitado", () => {
+    const html = renderToStaticMarkup(<ConfidenceButtons disabled onPick={() => {}} />);
+    expect(html.match(/disabled=""/g)).toHaveLength(3);
+  });
+});

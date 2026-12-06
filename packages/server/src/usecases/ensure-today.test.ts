@@ -37,7 +37,7 @@ function gatedTutor(session: SessionDraft | { error: TutorErrorKind }) {
   return { tutor, called, release };
 }
 
-const answer = { courseId: "exemplo", lessonId: "01-primeira", cardId: "check", text: "resposta", elapsedMs: 1000 };
+const answer = { courseId: "exemplo", lessonId: "01-primeira", cardId: "check", text: "resposta", elapsedMs: 1000, confidence: "acho" as const };
 
 const fiveCards = Array.from({ length: 5 }, (_, n) => `  - id: c${n + 1}\n    kind: texto\n    prompt: Pergunta ${n + 1}?\n    rubric:\n      criteria:\n        - Responde`).join("\n");
 

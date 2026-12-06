@@ -73,12 +73,12 @@ export function createGradePending(deps: {
         await vault.saveAssessment(corrected);
 
         if (a.item.target === "exercise") {
-          state = seedCards(state, lesson, a.item.courseId, score, at);
+          state = seedCards(state, lesson, a.item.courseId, score, at, a.answer.confidence);
         } else {
           const key = reviewCardKey(a.item, a.item.cardId);
           const card = state.cards[key];
           if (card !== undefined) {
-            const rating = ratingFor({ score, kind: card.kind, elapsedMs: a.elapsedMs });
+            const rating = ratingFor({ score, kind: card.kind, elapsedMs: a.elapsedMs, confidence: a.answer.confidence });
             state = { ...state, cards: { ...state.cards, [key]: applyRating(card, rating, at, a.id) } };
           }
         }

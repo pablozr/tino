@@ -196,7 +196,7 @@ describe("rotas", () => {
     expect(lesson.text).not.toContain("Duas é a certa");
     expect(lessonResponseSchema.parse(lesson.json).completedAt).not.toBeNull();
 
-    const submit = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"text":"porque sim","elapsedMs":1200}' });
+    const submit = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"text":"porque sim","elapsedMs":1200,"confidence":"acho"}' });
     const body = submitExerciseResponseSchema.parse(submit.json);
     expect(body.rubric.expectedOption).toBe(2);
     expect(body.assessment).toMatchObject({ status: "corrigida", score: 100, option: { correct: true } });
@@ -206,7 +206,7 @@ describe("rotas", () => {
 
   it("POST /api/reviews/answer grava a resposta do cartão, é idempotente e recusa corpo inválido ou cartão fora da sessão", async () => {
     const port = await boot();
-    const body = '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000}';
+    const body = '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000,"confidence":"acho"}';
     const send1 = () => send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body });
     expect((await send1()).status).toBe(409);
 
@@ -226,7 +226,7 @@ describe("rotas", () => {
 
     await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
     const answered = answerCardResponseSchema.parse(
-      (await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000}' })).json,
+      (await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000,"confidence":"acho"}' })).json,
     );
     const pending = reviewAssessmentsResponseSchema.parse((await send(port, { path: url })).json);
     expect(pending.assessments).toHaveLength(1);
