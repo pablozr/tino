@@ -34,13 +34,14 @@ const durabilidade = { id: "confunde-durabilidade-com-leitura", label: "Confunde
 const idempotencia = { id: "esquece-chave-de-idempotencia", label: "Esquece a chave de idempotência no consumidor", source: "opcao" } as const;
 
 const samples = [
-  { lessonId: "02-consistencia", daysAgo: 2, chosen: 2, expected: 1, mistake: durabilidade },
-  { lessonId: "02-consistencia", daysAgo: 9, chosen: 2, expected: 1, mistake: durabilidade },
-  { lessonId: "02-consistencia", daysAgo: 21, chosen: 2, expected: 1, mistake: durabilidade },
-  { lessonId: "03-filas", daysAgo: 5, chosen: 1, expected: 2, mistake: idempotencia },
-  { lessonId: "03-filas", daysAgo: 15, chosen: 1, expected: 2, mistake: idempotencia },
-  { lessonId: "01-intro", daysAgo: 11, chosen: 2, expected: 2, mistake: null },
-  { lessonId: "01-intro", daysAgo: 6, chosen: 2, expected: 2, mistake: null },
+  { lessonId: "02-consistencia", daysAgo: 2, chosen: 2, expected: 1, mistake: durabilidade, confidence: "certeza" },
+  { lessonId: "02-consistencia", daysAgo: 9, chosen: 2, expected: 1, mistake: durabilidade, confidence: "certeza" },
+  { lessonId: "02-consistencia", daysAgo: 21, chosen: 2, expected: 1, mistake: durabilidade, confidence: "acho" },
+  { lessonId: "03-filas", daysAgo: 5, chosen: 1, expected: 2, mistake: idempotencia, confidence: "certeza" },
+  { lessonId: "03-filas", daysAgo: 15, chosen: 1, expected: 2, mistake: idempotencia, confidence: "chute" },
+  { lessonId: "01-intro", daysAgo: 11, chosen: 2, expected: 2, mistake: null, confidence: "certeza" },
+  { lessonId: "01-intro", daysAgo: 6, chosen: 2, expected: 2, mistake: null, confidence: "acho" },
+  { lessonId: "01-intro", daysAgo: 3, chosen: 2, expected: 2, mistake: null, confidence: "chute" },
 ];
 
 const days = new Map<string, unknown[]>();
@@ -52,7 +53,7 @@ for (const s of samples) {
   const assessment = {
     id: assessmentId(item, answeredAt),
     item,
-    answer: { option: s.chosen, text: "" },
+    answer: { option: s.chosen, text: "", confidence: s.confidence },
     answeredAt,
     elapsedMs: null,
     status: "corrigida",
