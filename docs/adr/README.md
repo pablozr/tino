@@ -24,5 +24,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0019](0019-grafo-de-conceitos-no-plano.md) | Grafo de conceitos no plano do curso | Aceito |
 | [0020](0020-dominio-revisao-e-padroes-de-erro.md) | Domínio com esquecimento, revisão por conceito e padrões de erro | Aceito |
 | [0021](0021-calibracao-de-confianca.md) | Calibração de confiança: escala, limite do chute e cálculo sem índice | Aceito |
+| [0022](0022-pergunta-sobre-o-raciocinio.md) | Pergunta sobre o raciocínio: uma pergunta, uma chance, nota só da primeira tentativa | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).
