@@ -29,6 +29,9 @@ export const submitExerciseRequestSchema = z.object({
 /** POST /api/reviews/answer: a resposta de um cartão de revisão da sessão de hoje. */
 export const answerCardRequestSchema = submitExerciseRequestSchema.extend({ ...lessonRefSchema.shape, cardId: z.string().min(1).max(32) });
 
+/** POST /api/courses/:c/lessons/:l/exercise/follow-up: a segunda resposta ou pular a pergunta. */
+export const followUpRequestSchema = z.union([z.object({ text: z.string().trim().min(1).max(8000) }), z.object({ skip: z.literal(true) })]);
+
 export const itemStatusRequestSchema = z.object({ status: itemStatusSchema });
 
 export const completeLessonRequestSchema = lessonRefSchema;

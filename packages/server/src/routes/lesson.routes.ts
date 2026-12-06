@@ -1,8 +1,9 @@
-import { lessonRefKey, lessonRefSchema, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { followUpRequestSchema, lessonRefKey, lessonRefSchema, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
+import { answerFollowUp } from "../usecases/answer-follow-up.ts";
 import { submitExercise } from "../usecases/submit-exercise.ts";
 
 export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T> }): Router {
@@ -29,6 +30,13 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson });
     const body = parseInput(submitExerciseRequestSchema, req.body ?? {});
     res.json(await submitExercise(deps, ref, body));
+  });
+
+  // Só a segunda resposta (ou o pulo) da pergunta sobre o raciocínio; a nota fica com a primeira tentativa.
+  router.post("/api/courses/:course/lessons/:lesson/exercise/follow-up", async (req, res) => {
+    const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson });
+    const body = parseInput(followUpRequestSchema, req.body ?? {});
+    res.json(await answerFollowUp(deps, ref, body));
   });
 
   return router;

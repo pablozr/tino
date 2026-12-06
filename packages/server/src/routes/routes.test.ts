@@ -10,6 +10,7 @@ import {
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
   savedResponseSchema,
+  followUpResponseSchema,
   submitExerciseResponseSchema,
   todayResponseSchema,
   trailResponseSchema,
@@ -205,6 +206,20 @@ describe("rotas", () => {
     expect(body.assessment).toMatchObject({ status: "corrigida", score: 100, option: { correct: true } });
     const invalid = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: "{}" });
     expect(invalid.status).toBe(400);
+  });
+
+  it("POST .../exercise/follow-up valida o corpo, é idempotente sem pergunta e dá 409 sem resposta ao exercício", async () => {
+    const port = await boot();
+    const path = "/api/courses/exemplo/lessons/01-primeira/exercise/follow-up";
+    const submit = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":2,"text":"","elapsedMs":1200,"confidence":"acho"}' });
+    const submitted = submitExerciseResponseSchema.parse(submit.json);
+
+    expect((await send(port, { method: "POST", path, headers: json, body: "{}" })).status).toBe(400);
+    const skipped = await send(port, { method: "POST", path, headers: json, body: '{"skip":true}' });
+    expect(skipped.status).toBe(200);
+    expect(followUpResponseSchema.parse(skipped.json).assessment.id).toBe(submitted.assessment.id);
+    const unanswered = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/02-segunda/exercise/follow-up", headers: json, body: '{"skip":true}' });
+    expect(unanswered.status).toBe(409);
   });
 
   it("POST /api/reviews/answer grava a resposta do cartão, é idempotente e recusa corpo inválido ou cartão fora da sessão", async () => {

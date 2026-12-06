@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import { chatRequestSchema, followUpRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 const chat = (context: unknown) => chatRequestSchema.safeParse({ message: "oi", context });
 
@@ -24,5 +24,18 @@ describe("submitExerciseRequestSchema", () => {
     expect(submitExerciseRequestSchema.safeParse({ text: "x", elapsedMs: 1 }).success).toBe(false);
     expect(submitExerciseRequestSchema.safeParse({ text: "x", elapsedMs: 1, confidence: "talvez" }).success).toBe(false);
     expect(submitExerciseRequestSchema.safeParse({ text: "x", elapsedMs: 1, confidence: "chute" }).success).toBe(true);
+  });
+});
+
+describe("followUpRequestSchema", () => {
+  it("aceita o texto ou pular", () => {
+    expect(followUpRequestSchema.safeParse({ text: "porque sim" }).success).toBe(true);
+    expect(followUpRequestSchema.safeParse({ skip: true }).success).toBe(true);
+  });
+
+  it("recusa corpo vazio, texto em branco e skip falso", () => {
+    expect(followUpRequestSchema.safeParse({}).success).toBe(false);
+    expect(followUpRequestSchema.safeParse({ text: "  " }).success).toBe(false);
+    expect(followUpRequestSchema.safeParse({ skip: false }).success).toBe(false);
   });
 });

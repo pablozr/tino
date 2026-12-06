@@ -93,6 +93,9 @@ export const lessonResponseSchema = z.object({
 /** POST /api/courses/:c/lessons/:l/exercise */
 export const submitExerciseResponseSchema = z.object({ assessment: assessmentSchema, rubric: rubricSchema });
 
+/** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
+export const followUpResponseSchema = submitExerciseResponseSchema;
+
 /** POST /api/reviews/answer: mesma forma do envio do exercício, com a régua do cartão. */
 export const answerCardResponseSchema = submitExerciseResponseSchema;
 
