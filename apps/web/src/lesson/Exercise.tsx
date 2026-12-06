@@ -8,45 +8,44 @@ import { Markdown } from "../ui/Markdown.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Exercise.module.css";
 import { ExerciseResult } from "./ExerciseResult.tsx";
+import { FollowUpQuestion } from "./FollowUpQuestion.tsx";
 import { exerciseKinds } from "./kinds.ts";
+import { ReasoningSteps } from "./ReasoningSteps.tsx";
+import { useAnswerFollowUp } from "./useAnswerFollowUp.ts";
 import { useSubmitExercise } from "./useSubmitExercise.ts";
 
 export function Exercise({
   courseId,
   lessonId,
   exercise,
-  onRevealed,
+  result,
 }: {
   courseId: string;
   lessonId: string;
   exercise: PublicLesson["exercise"];
-  onRevealed: () => void;
+  result: SubmitExerciseResponse | null;
 }) {
   const { options, answerLabel } = exercise;
   const kind = exerciseKinds[exercise.kind];
   const [option, setOption] = useState<number>();
   const [text, setText] = useState("");
-  const [result, setResult] = useState<SubmitExerciseResponse>();
   const [rubricOpen, setRubricOpen] = useState(false);
   const startedAt = useRef(Date.now());
   const submitExercise = useSubmitExercise({ courseId, lessonId });
+  const answerFollowUp = useAnswerFollowUp({ courseId, lessonId });
   const rubric = result?.rubric;
-  const locked = result !== undefined;
+  const locked = result !== null;
   const graded = result?.assessment;
+  const followUp = graded?.followUp;
+  const asking = graded?.status === "corrigida" && followUp?.question != null && followUp.reply === undefined && followUp.skipped !== true;
+  const reveal = graded !== undefined && !asking;
+  const shownText = graded ? graded.answer.text : text;
   const hasField = answerLabel !== undefined || options === undefined;
   const hasCriteria = (graded?.criteria.length ?? 0) > 0;
 
   function submit(confidence: Confidence) {
     if (locked || submitExercise.isPending) return;
-    submitExercise.mutate(
-      { ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current, confidence },
-      {
-        onSuccess: (data) => {
-          setResult(data);
-          onRevealed();
-        },
-      },
-    );
+    submitExercise.mutate({ ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current, confidence });
   }
 
   useHotkey(
@@ -57,7 +56,7 @@ export function Exercise({
   );
 
   useHotkey(["r", "R"], () => {
-    if (rubric) setRubricOpen((open) => !open);
+    if (rubric && reveal) setRubricOpen((open) => !open);
   });
 
   return (
@@ -72,13 +71,29 @@ export function Exercise({
           <Markdown>{exercise.context}</Markdown>
         </div>
       ) : null}
-      {graded ? <ExerciseResult assessment={graded} /> : null}
+      {asking && followUp?.question != null ? (
+        <>
+          <FollowUpQuestion
+            question={followUp.question}
+            disabled={answerFollowUp.isPending}
+            onSend={(reply) => answerFollowUp.mutate({ text: reply })}
+            onSkip={() => answerFollowUp.mutate({ skip: true })}
+          />
+          {answerFollowUp.isError ? <p className={styles.note}>Não foi possível enviar. Tente de novo.</p> : null}
+        </>
+      ) : null}
+      {reveal ? (
+        <>
+          {followUp ? <ReasoningSteps followUp={followUp} /> : null}
+          <ExerciseResult assessment={graded} />
+        </>
+      ) : null}
       {options ? (
         <div role="radiogroup" aria-label="Opções" className={styles.options}>
           {options.map((label, index) => {
             const number = index + 1;
-            const isExpected = rubric?.expectedOption === number;
-            const isChosen = graded?.option?.chosen === number;
+            const isExpected = reveal && rubric?.expectedOption === number;
+            const isChosen = reveal && graded?.option?.chosen === number;
             const mark = isChosen && !isExpected ? "miss" : isExpected ? "ok" : null;
             const tag = isChosen ? (isExpected ? "Sua escolha · certa" : "Sua escolha") : isExpected ? "Certa" : null;
             return (
@@ -86,12 +101,12 @@ export function Exercise({
                 key={label}
                 type="button"
                 role="radio"
-                aria-checked={option === number}
+                aria-checked={(graded?.answer.option ?? option) === number}
                 disabled={locked}
                 className={`${styles.option} ${mark === "ok" ? styles.expected : ""} ${mark === "miss" ? styles.chosenWrong : ""}`}
                 onClick={() => setOption(number)}
               >
-                <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
+                <Icon name={mark ?? ((graded?.answer.option ?? option) === number ? "circleDot" : "circle")} />
                 <span className={styles.optionLabel}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {locked ? null : <Kbd>{number}</Kbd>}
@@ -100,36 +115,38 @@ export function Exercise({
           })}
         </div>
       ) : null}
-      {hasField && !hasCriteria ? (
+      {hasField && !(reveal && hasCriteria) ? (
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{answerLabel ?? "Sua resposta"}</span>
           {options ? (
-            <input type="text" className={styles.input} value={text} readOnly={locked} onChange={(e) => setText(e.target.value)} />
+            <input type="text" className={styles.input} value={shownText} readOnly={locked} onChange={(e) => setText(e.target.value)} />
           ) : (
-            <textarea className={styles.textarea} rows={5} value={text} readOnly={locked} onChange={(e) => setText(e.target.value)} />
+            <textarea className={styles.textarea} rows={5} value={shownText} readOnly={locked} onChange={(e) => setText(e.target.value)} />
           )}
         </label>
       ) : null}
-      {graded && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
-      {rubric && graded ? (
-        <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
-          <summary className={styles.rubricSummary}>
-            <Icon name="lesson" />
-            Resposta esperada
-            <Kbd>R</Kbd>
-          </summary>
-          <div className={styles.rubricBody}>
-            {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
-            {hasCriteria ? null : (
-              <ul className={styles.criteria}>
-                {rubric.criteria.map((criterion) => (
-                  <li key={criterion}>{criterion}</li>
-                ))}
-              </ul>
-            )}
-            {rubric.explanation ? <Markdown>{rubric.explanation}</Markdown> : null}
-          </div>
-        </details>
+      {reveal && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
+      {locked ? (
+        reveal && rubric ? (
+          <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
+            <summary className={styles.rubricSummary}>
+              <Icon name="lesson" />
+              Resposta esperada
+              <Kbd>R</Kbd>
+            </summary>
+            <div className={styles.rubricBody}>
+              {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
+              {hasCriteria ? null : (
+                <ul className={styles.criteria}>
+                  {rubric.criteria.map((criterion) => (
+                    <li key={criterion}>{criterion}</li>
+                  ))}
+                </ul>
+              )}
+              {rubric.explanation ? <Markdown>{rubric.explanation}</Markdown> : null}
+            </div>
+          </details>
+        ) : null
       ) : (
         <div className={styles.actions}>
           <ConfidenceButtons disabled={submitExercise.isPending} onPick={submit} />

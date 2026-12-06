@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useToday } from "../today/useToday.ts";
@@ -19,7 +18,6 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const lessonQuery = useLesson(courseId, lessonId);
   const { today } = useToday();
   const complete = useCompleteLesson();
-  const [revealed, setRevealed] = useState(false);
 
   const items = fromToday ? (today.data?.session?.items ?? []) : [];
   const ref = { courseId, lessonId };
@@ -38,6 +36,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   }
 
   const { lesson } = data;
+  const revealed = data.exerciseResult !== null;
   const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined);
 
   return (
@@ -90,7 +89,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />
             <ExampleCallout example={lesson.example} />
-            <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} onRevealed={() => setRevealed(true)} />
+            <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} result={data.exerciseResult} />
             {lesson.check ? <CheckBlock check={lesson.check} /> : null}
             {revealed ? (
               <div className={styles.finish}>

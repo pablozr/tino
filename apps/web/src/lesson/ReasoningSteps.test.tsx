@@ -1,0 +1,35 @@
+import type { FollowUp } from "@tino/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ReasoningSteps } from "./ReasoningSteps.tsx";
+
+const base: FollowUp = {
+  steps: [{ quote: "a fila entrega uma vez" }, { quote: "então não precisa de chave", gap: "a fila pode repetir" }],
+  question: "E se a fila repetir a mensagem?",
+};
+
+function reply(verdict: "fechou" | "ainda_nao" | null): FollowUp {
+  return { ...base, reply: { text: "gravo a chave", answeredAt: "2026-01-01T10:00:00.000Z", verdict } };
+}
+
+describe("ReasoningSteps", () => {
+  it("lista os passos e aponta o que não se sustenta", () => {
+    const html = renderToStaticMarkup(<ReasoningSteps followUp={base} />);
+    expect(html).toContain("Seu raciocínio");
+    expect(html).toContain("a fila entrega uma vez");
+    expect(html).toContain("não se sustenta: a fila pode repetir");
+  });
+
+  it("mostra a segunda resposta com o veredito", () => {
+    expect(renderToStaticMarkup(<ReasoningSteps followUp={reply("fechou")} />)).toContain("fechou o buraco");
+    expect(renderToStaticMarkup(<ReasoningSteps followUp={reply("ainda_nao")} />)).toContain("ainda não fechou");
+    const html = renderToStaticMarkup(<ReasoningSteps followUp={reply(null)} />);
+    expect(html).toContain("Sua segunda resposta");
+    expect(html).toContain("sem veredito do avaliador");
+  });
+
+  it("avisa quando a pergunta foi pulada", () => {
+    const html = renderToStaticMarkup(<ReasoningSteps followUp={{ ...base, skipped: true }} />);
+    expect(html).toContain("Você pulou a pergunta: E se a fila repetir a mensagem?");
+  });
+});

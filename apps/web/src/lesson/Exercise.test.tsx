@@ -1,15 +1,36 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Assessment, SubmitExerciseResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Exercise } from "./Exercise.tsx";
 
-function render(exercise: Parameters<typeof Exercise>[0]["exercise"]) {
+function render(exercise: Parameters<typeof Exercise>[0]["exercise"], result: SubmitExerciseResponse | null = null) {
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <Exercise courseId="sd" lessonId="02-filas" exercise={exercise} onRevealed={() => {}} />
+      <Exercise courseId="sd" lessonId="02-filas" exercise={exercise} result={result} />
     </QueryClientProvider>,
   );
 }
+
+const decidir: Parameters<typeof Exercise>[0]["exercise"] = { kind: "decidir", prompt: "O que fazer?", options: ["A", "B"], answerLabel: "Por quê" };
+
+const graded: Assessment = {
+  id: "sd/02#exercise@2026-01-01T10:00:00.000Z",
+  item: { target: "exercise", courseId: "sd", lessonId: "02-filas" },
+  answer: { option: 2, text: "porque a fila entrega uma vez" },
+  answeredAt: "2026-01-01T10:00:00.000Z",
+  elapsedMs: 1000,
+  status: "corrigida",
+  score: 50,
+  option: { chosen: 2, expected: 1, correct: false },
+  criteria: [{ criterion: "Fala da repetição", verdict: "parcial", evidence: "entrega uma vez", justification: "Falta a repetição." }],
+  gradedBy: { by: "grader", model: "m", runId: "r" },
+  gradedAt: "2026-01-01T10:00:05.000Z",
+};
+
+const rubric = { expectedOption: 1, criteria: ["Fala da repetição"], explanation: "A fila repete." };
+const steps = [{ quote: "a fila entrega uma vez", gap: "a fila pode repetir" }];
+const question = "E se a fila repetir a mensagem?";
 
 describe("Exercise", () => {
   it("mostra as opções numeradas, o campo de justificativa e os botões de certeza, sem nota nem régua", () => {
@@ -24,6 +45,31 @@ describe("Exercise", () => {
     expect(html).not.toContain("Nesta fase não há nota");
     expect(html).not.toContain("Nota:");
     expect(html).not.toContain("Resposta esperada");
+  });
+
+  it("com a pergunta em aberto mostra só a pergunta, sem nota, régua nem botões de certeza", () => {
+    const html = render(decidir, { assessment: { ...graded, followUp: { steps, question } }, rubric });
+    expect(html).toContain(question);
+    expect(html).toContain("Pular e ver a correção");
+    expect(html).not.toContain('aria-label="Nota"');
+    expect(html).not.toContain("Resposta esperada");
+    expect(html).not.toContain("Chutando");
+  });
+
+  it("com a pergunta respondida mostra o raciocínio, a nota e a régua", () => {
+    const reply = { text: "gravo a chave", answeredAt: "2026-01-01T10:01:00.000Z", verdict: "fechou" as const };
+    const html = render(decidir, { assessment: { ...graded, followUp: { steps, question, reply } }, rubric });
+    expect(html).toContain("Seu raciocínio");
+    expect(html).toContain("não se sustenta");
+    expect(html).toContain("fechou o buraco");
+    expect(html).toContain('aria-label="Nota"');
+    expect(html).toContain("Resposta esperada");
+  });
+
+  it("com a correção pendente mostra o resultado pendente, sem pergunta", () => {
+    const html = render(decidir, { assessment: { ...graded, status: "pendente", score: null, criteria: [], gradedBy: null, gradedAt: null }, rubric });
+    expect(html).toContain("Correção pendente");
+    expect(html).not.toContain("Pular e ver a correção");
   });
 
   it("usa um textarea quando não há opções", () => {
