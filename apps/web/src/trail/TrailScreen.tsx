@@ -4,13 +4,16 @@ import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
 import { useToday } from "../today/useToday.ts";
+import { MistakesBlock } from "./MistakesBlock.tsx";
 import { TrailMap } from "./TrailMap.tsx";
 import styles from "./TrailScreen.module.css";
+import { useMistakes } from "./useMistakes.ts";
 import { useBuildTrail, useTrail } from "./useTrail.ts";
 
 export function TrailScreen({ courseId }: { courseId: string }) {
   const trail = useTrail(courseId);
   const build = useBuildTrail(courseId);
+  const mistakes = useMistakes(courseId);
   const { today } = useToday();
   const [locked, setLocked] = useState<TrailNode>();
   const data = trail.data;
@@ -99,6 +102,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
               </p>
             ) : null}
             <TrailMap trail={data} hrefFor={hrefFor} onLocked={setLocked} />
+            <MistakesBlock courseId={courseId} mistakes={mistakes.data?.mistakes ?? []} units={data.units} />
           </div>
         )}
       </div>

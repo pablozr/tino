@@ -11,6 +11,10 @@ describe("keysForTopics", () => {
     expect(keys).toHaveLength(5);
   });
 
+  it("invalidates the mistakes when assessments change", () => {
+    expect(keysForTopics(["assessments"])).toContainEqual(queryKeys.mistakes);
+  });
+
   it("returns no keys for no topics", () => {
     expect(keysForTopics([])).toEqual([]);
   });
