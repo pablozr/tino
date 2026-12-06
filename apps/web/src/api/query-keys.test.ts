@@ -15,6 +15,10 @@ describe("keysForTopics", () => {
     expect(keysForTopics(["assessments"])).toContainEqual(queryKeys.mistakes);
   });
 
+  it("invalidates the calibration when assessments change", () => {
+    expect(keysForTopics(["assessments"])).toContainEqual(queryKeys.calibration);
+  });
+
   it("returns no keys for no topics", () => {
     expect(keysForTopics([])).toEqual([]);
   });

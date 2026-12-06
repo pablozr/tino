@@ -10,19 +10,34 @@ export const queryKeys = {
   reviewAssessments: ["reviewAssessments"],
   trail: ["trail"],
   mistakes: ["mistakes"],
+  calibration: ["calibration"],
 };
 
 // Chaves a invalidar quando o vault avisa que um assunto mudou. `lesson` é prefixo das chaves por aula.
 export const topicKeys: Record<VaultTopic, string[][]> = {
   today: [queryKeys.today, queryKeys.overview],
   sessions: [queryKeys.today],
-  courses: [queryKeys.overview, queryKeys.lesson, queryKeys.board, queryKeys.trail, queryKeys.mistakes],
+  courses: [
+    queryKeys.overview,
+    queryKeys.lesson,
+    queryKeys.board,
+    queryKeys.trail,
+    queryKeys.mistakes,
+    queryKeys.calibration,
+  ],
   progress: [queryKeys.overview, queryKeys.today, queryKeys.lesson, queryKeys.board, queryKeys.trail],
   profile: [queryKeys.overview, queryKeys.today, queryKeys.board],
   plan: [queryKeys.today],
   conversation: [queryKeys.conversation, queryKeys.overview],
   discoveries: [],
-  assessments: [queryKeys.today, queryKeys.lesson, queryKeys.reviewAssessments, queryKeys.trail, queryKeys.mistakes],
+  assessments: [
+    queryKeys.today,
+    queryKeys.lesson,
+    queryKeys.reviewAssessments,
+    queryKeys.trail,
+    queryKeys.mistakes,
+    queryKeys.calibration,
+  ],
   reviews: [queryKeys.today, queryKeys.reviewAssessments],
   saved: [queryKeys.board, queryKeys.overview],
 };
