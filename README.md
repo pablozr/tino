@@ -6,7 +6,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Status: Phases 1 and 2 are implemented; the app runs from source or from an unsigned Windows installer built locally. The live eval suite has a recorded baseline against the real model: 31 cases, 3 trials each, 98% pass rate with every critical safety case at 100% (see `packages/evals/baselines/full.json`). Everything that runs without the model is covered by tests and CI.
+> Phases 1 and 2 are implemented. The app runs from source or from an unsigned Windows installer built locally. See [Evals](#evals) for the status of the live baseline.
 
 ## What it is
 
@@ -21,11 +21,18 @@ Courses, lessons and progress are `.md` and `.json` files in a data folder, so t
 - A tutor that is honest about your progress instead of flattering you. It receives precomputed facts (lessons done, days studied, longest gap) rather than estimating them.
 - Grades you can trust: a separate grader scores every answer against a rubric fixed in advance, quoting the part of the answer that backs each criterion, and spaced repetition brings lessons back when you are about to forget them.
 
+### Concept trail and feedback
+
+- **Concept trail.** Each course can show a map of its concepts and prerequisites, with what is strong, what needs practice and what to study next. The app estimates mastery from graded answers and adjusts it over time using review card retention.
+- **Frequent mistakes.** The trail shows recurring reasoning errors from recent graded exercises and reviews.
+- **Confidence.** You choose how sure you are when submitting an exercise or review answer. The trail compares confidence with accuracy and highlights concepts you answered incorrectly with high confidence. A correct guess comes back sooner in review.
+- **Reasoning question.** After grading a written exercise, the grader can ask one question about a weak step in your reasoning. You can answer or skip it before seeing the correction. The first answer determines the grade.
+
 ### Grading and review
 
 - **Submitting an exercise** (`POST /api/courses/:course/lessons/:lesson/exercise`) records an assessment and returns it with the rubric. Resending returns the stored assessment. A chosen option is checked by `core`; free text goes to the grader, a separate query with no tools that sees only the prompt, the rubric criteria and the answer. Each criterion is `atendido`, `parcial` or `nao_atendido`, with evidence that must be a literal excerpt of the answer; if the evidence does not check out, the assessment stays `pendente` and is graded later.
 - **Review cards.** Each new lesson carries 3 to 5 cards (selection or text) written with it. Older lessons review through their `check`. Cards are scheduled with [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs): score below 50 is Again, 50 to 79 Hard, 80 or more Good, or Easy when answered within 20 s (selection) or 90 s (text). The exercise score sets when the lesson's cards first come due.
-- **In the session.** Due cards become the first items of the day (up to 10 cards, most overdue first). Answers go to `POST /api/reviews/answer`; selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
+- **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
 - **Profile.** The `## Avaliações` section of `perfil.md` (firm and fragile concepts) is derived by `core` from the grades, between markers, and the tutor cannot rewrite it.
 
 Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](docs/adr/0018-fsrs-cartoes-e-avaliacoes.md).
@@ -145,6 +152,10 @@ The architecture decision records are written in Portuguese.
 | [0016](docs/adr/0016-effort-medium-fora-do-chat.md) | Medium effort outside the chat |
 | [0017](docs/adr/0017-papel-research-e-descoberta.md) | The `research` role and topic discovery |
 | [0018](docs/adr/0018-fsrs-cartoes-e-avaliacoes.md) | Batch grader, review cards and FSRS scheduling |
+| [0019](docs/adr/0019-grafo-de-conceitos-no-plano.md) | Concept graph in the course outline |
+| [0020](docs/adr/0020-dominio-revisao-e-padroes-de-erro.md) | Mastery with forgetting, review priorities and recurring mistakes |
+| [0021](docs/adr/0021-calibracao-de-confianca.md) | Confidence calibration |
+| [0022](docs/adr/0022-pergunta-sobre-o-raciocinio.md) | One optional reasoning question after an exercise |
 
 The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-29-orientador-de-estudos-design.md).
 
@@ -156,13 +167,13 @@ User data (courses, progress, conversations) is never versioned. The default dat
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented; live eval baseline recorded |
-| 2. Memory | Separate grader with the exercise result screen, spaced review with its screen, topic discovery (the tutor researches a gap and proposes courses), saved interests inbox, studies as chats (the app opens on the general conversation; each course is a study with its own chat) | Implemented; live eval baseline recorded |
+| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented |
+| 2. Memory | Separate grader, reasoning question, spaced review, concept trail and mastery, frequent mistakes, confidence calibration, topic discovery, saved interests inbox, studies as chats | Implemented |
 | 3. Projects | Reading your repositories, decision journal | Planned |
 | 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
 | 5. Polish | Command palette, performance | Planned |
 
-Ideas approved for later (concept graph, skills, an MCP server for use outside the app) are listed in [`docs/roadmap.md`](docs/roadmap.md), in Portuguese.
+The [detailed roadmap](docs/roadmap.md) tracks implemented features and future ideas in Portuguese.
 
 ## Contributing
 
