@@ -54,7 +54,8 @@ jobs:
       - name: Measure test coverage
         id: coverage
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:coverage
+        # The fixture tests copy many files. Avoid competing test workers on Windows.
+        run: npm run test:coverage -- --maxWorkers=1
       - name: Upload test coverage
         if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
