@@ -7,6 +7,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.scripts.json && npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:coverage": "vitest run --config vitest.coverage.config.ts --coverage",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
     "check:evals": "node packages/evals/scripts/check-fingerprint.ts",
     "check:evals:strict": "node packages/evals/scripts/check-fingerprint.ts --strict",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "concurrently": "^10.0.7",
     "dependency-cruiser": "^18.9.0",
     "typescript": "~6.0.3",

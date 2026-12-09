@@ -95,6 +95,7 @@ The baseline is pending: Chat v2 changed `agent-options.ts` (streaming and summa
 ## CI
 
 - [`verify`](.github/workflows/verify.yml): commit message check, typecheck, layer checks, eval fingerprint check, tests, build and a server smoke test, on Windows.
+- **Test coverage baseline (2026-12-09): 87.49% of lines** across workspace source files. Run `npm run test:coverage` to measure it locally. Download the `test-coverage` artifact for the HTML report from a [verify workflow run](https://github.com/pablozr/tino/actions/workflows/verify.yml). There is no minimum coverage threshold.
 - [`codeql`](.github/workflows/codeql.yml): static analysis.
 - Dependabot for npm and GitHub Actions.
 
