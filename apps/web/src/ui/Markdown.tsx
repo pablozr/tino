@@ -9,6 +9,7 @@ import "./highlight.css";
 // svg e mermaid são desenhados pelo chat-components a partir do texto puro, então não são coloridos.
 const highlightPlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = [[rehypeHighlight, { plainText: ["svg", "mermaid"] }]];
 
+// `highlight` marca o texto da aula: ele também fixa o tamanho do código em bloco (12,5 px), igual em toda a aula.
 // O conteúdo vem de arquivos que o orientador escreve: HTML embutido é descartado, nunca renderizado.
 export function Markdown({
   children,
@@ -20,7 +21,7 @@ export function Markdown({
   highlight?: boolean;
 }) {
   return (
-    <div className={styles.markdown}>
+    <div className={highlight ? `${styles.markdown} ${styles.lesson}` : styles.markdown}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={highlight ? highlightPlugins : []} skipHtml components={{ a: ExternalLink, ...components }}>
         {children}
       </ReactMarkdown>

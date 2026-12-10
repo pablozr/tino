@@ -44,6 +44,7 @@ A warm near-black with a single ember accent. Core ramp: `#0A0908`, `#12100E`, `
 
 - UI: Inter Variable (`@fontsource-variable/inter`), 13px base.
 - Code and data: no bundled mono font; the system stack `ui-monospace, "Cascadia Code", Consolas, monospace`.
+- Code blocks in lessons: 12.5px everywhere (explanation, Example, exercise context, correction, check answer). The chat keeps its own size.
 
 ## Radii
 

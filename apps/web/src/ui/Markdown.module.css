@@ -67,6 +67,11 @@
   background: transparent;
 }
 
+/* Código em bloco da aula: 12,5 px em qualquer contêiner (o `em` do código em linha mudava com o texto em volta). */
+.lesson pre code {
+  font-size: 12.5px;
+}
+
 .markdown blockquote {
   padding-left: 12px;
   border-left: 2px solid var(--border-strong);
