@@ -70,7 +70,7 @@ export function Exercise({
       <h2 className={styles.prompt}>{exercise.prompt}</h2>
       {exercise.context ? (
         <div className={styles.context}>
-          <Markdown>{exercise.context}</Markdown>
+          <Markdown highlight>{exercise.context}</Markdown>
         </div>
       ) : null}
       {question !== null ? (
@@ -144,7 +144,7 @@ export function Exercise({
                 ))}
               </ul>
             )}
-            {rubric.explanation ? <Markdown>{rubric.explanation}</Markdown> : null}
+            {rubric.explanation ? <Markdown highlight>{rubric.explanation}</Markdown> : null}
           </div>
         </details>
       ) : null}

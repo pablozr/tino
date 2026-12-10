@@ -1,0 +1,58 @@
+/* Cores do código das aulas (highlight.js): só tokens de tokens.css. As classes hljs-* só existem no código colorido, então o chat não muda. */
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: var(--accent-text);
+}
+
+.hljs-string,
+.hljs-addition,
+.hljs-template-variable {
+  color: var(--ok);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-built_in,
+.hljs-type,
+.hljs-attr,
+.hljs-attribute {
+  color: var(--partial);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--text);
+}
+
+.hljs-regexp,
+.hljs-symbol,
+.hljs-deletion,
+.hljs-bullet {
+  color: var(--miss);
+}
+
+.hljs-meta,
+.hljs-punctuation,
+.hljs-operator {
+  color: var(--text-secondary);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 600;
+}

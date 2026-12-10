@@ -10,4 +10,9 @@ describe("ExampleCallout", () => {
     expect(html).toContain("<strong>duas</strong>");
     expect(html).toContain("<table>");
   });
+
+  it("colore o código dentro do exemplo", () => {
+    const html = renderToStaticMarkup(<ExampleCallout example={"```ts\nconst a = 1;\n```"} />);
+    expect(html).toContain("hljs-keyword");
+  });
 });

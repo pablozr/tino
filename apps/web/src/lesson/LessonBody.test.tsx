@@ -51,9 +51,32 @@ describe("LessonBody", () => {
   });
 
   it("deixa código comum como código", () => {
-    const html = render("```ts\nconst a = 1;\n```");
+    const html = render("```text\nconst a = 1;\n```");
     expect(html).toContain("<pre");
     expect(html).toContain("const a = 1;");
+  });
+
+  it("colore o código de linguagem conhecida", () => {
+    const html = render("```ts\nconst a = 1; // um\n```");
+    expect(html).toContain("hljs-keyword");
+    expect(html).toContain("hljs-number");
+    expect(html).toContain("hljs-comment");
+  });
+
+  it("deixa linguagem desconhecida ou ausente como bloco simples, sem erro", () => {
+    for (const fence of ["```klingon\nqapla 1\n```", "```\nqapla 1\n```"]) {
+      const html = render(fence);
+      expect(html).toContain("<pre");
+      expect(html).toContain("qapla 1");
+      expect(html).not.toContain("hljs-");
+    }
+  });
+
+  it("não colore texto de svg nem de mermaid e continua desenhando", () => {
+    const html = render('```svg\n<svg viewBox="0 0 4 4"><rect width="4" height="4"/></svg>\n```\n\n```mermaid\nflowchart LR\n  A --> B\n```');
+    expect(html).not.toContain("SVG inválido");
+    expect(html).toContain("<img");
+    expect(html).toContain("Diagrama");
   });
 
   it("aula antiga, só de texto, continua sendo texto", () => {

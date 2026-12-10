@@ -33,6 +33,11 @@ const steps = [{ quote: "a fila entrega uma vez", gap: "a fila pode repetir" }];
 const question = "E se a fila repetir a mensagem?";
 
 describe("Exercise", () => {
+  it("colore o código do contexto do exercício", () => {
+    const html = render({ kind: "decidir", prompt: "O que fazer?", context: "```ts\nconst a = 1;\n```", options: ["A", "B"], answerLabel: "Por quê" });
+    expect(html).toContain("hljs-keyword");
+  });
+
   it("mostra as opções numeradas, o campo de justificativa e os botões de certeza, sem nota nem régua", () => {
     const html = render({ kind: "decidir", prompt: "O que fazer?", options: ["A", "B"], answerLabel: "Por quê" });
     expect(html).toContain('role="radiogroup"');
