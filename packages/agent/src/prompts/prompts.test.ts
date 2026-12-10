@@ -23,6 +23,14 @@ describe("loadPrompt", () => {
   });
 });
 
+describe("prompt do autor de aulas", () => {
+  it("pede visual só quando ajuda, nos formatos que a tela desenha", () => {
+    const text = loadPrompt("author-lesson.system").text;
+    for (const format of ["mermaid", "svg", "tabela", "`>`"]) expect(text).toContain(format);
+    expect(text).toContain("enfeite");
+  });
+});
+
 describe("renderTemplate", () => {
   it("substitui as chaves do prompt de sessão", () => {
     expect(renderTemplate(loadPrompt("session.user").text, { date: "2026-11-30", dailyMinutes: "25" })).toBe(
