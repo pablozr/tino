@@ -89,26 +89,28 @@
   flex: 999 1 460px;
   justify-content: center;
   min-width: 0;
-  padding: 48px 40px 40px;
+  padding: 56px 40px 64px;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 28px;
   width: 100%;
-  max-width: 620px;
+  max-width: 640px;
 }
 
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border);
 }
 
 .title {
   margin: 0;
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -117,14 +119,17 @@
 .objective {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .finish {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 8px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
 }
 
 .error,
