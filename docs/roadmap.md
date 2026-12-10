@@ -1,6 +1,6 @@
 # Roteiro: ideias para depois do núcleo
 
-Ideias aprovadas em conversa, mas fora do núcleo da Fase 1. Nada aqui tem código. A ordem é a sugerida, não um compromisso.
+Ideias aprovadas em conversa para depois do núcleo da Fase 1. Os itens implementados estão marcados. A ordem das ideias em aberto é sugerida.
 
 ## Núcleo que vem antes (Fase 1)
 
@@ -8,15 +8,13 @@ Sessão do dia, player de aula, orientador com ferramentas, Quadro, índice SQLi
 
 ## Conhecimento
 
-1. **Grafo de conceitos.** Conceitos e ligações de pré-requisito ("closures depende de escopo"), em duas tabelas do SQLite. O orientador usa o grafo para escolher a próxima aula e para dizer o que falta de base.
-2. **Domínio por conceito, com esquecimento.** Cada conceito tem um nível que sobe com acerto e cai com o tempo sem prática. Substitui a contagem de aulas concluídas como medida de progresso.
-3. **Repetição espaçada por conceito.** A sessão do dia mistura revisão do que está prestes a ser esquecido com conteúdo novo.
-4. **Registro de erros recorrentes.** Cada resposta errada é classificada num padrão ("confunde referência com cópia"). O orientador ataca o padrão e o app mostra os erros mais frequentes.
-5. **Calibração de confiança.** Antes de responder, o aluno marca o quanto tem certeza. Comparar certeza com acerto mostra onde ele acha que sabe e não sabe.
+1. **Grafo de conceitos (feito).** A trilha deriva os conceitos e pré-requisitos do plano do curso e das aulas. O índice SQLite guarda as ligações de pré-requisito para o orientador consultar. A trilha indica o próximo passo. [ADR 0019](adr/0019-grafo-de-conceitos-no-plano.md) e [ADR 0020](adr/0020-dominio-revisao-e-padroes-de-erro.md).
+2. **Domínio por conceito, com esquecimento (feito).** As notas determinam o domínio, com ajuste pela retenção estimada dos cartões já revisados. O perfil e a trilha usam esse valor. [ADR 0020](adr/0020-dominio-revisao-e-padroes-de-erro.md).
+3. **Repetição espaçada por conceito (feito).** A sessão do dia prioriza cartões vencidos de pré-requisitos do próximo passo. Se sobrar espaço, antecipa até três cartões desses pré-requisitos com vencimento nos próximos dois dias. [ADR 0020](adr/0020-dominio-revisao-e-padroes-de-erro.md).
+4. **Registro de erros recorrentes (feito).** Uma avaliação pode registrar um padrão de erro identificado pela opção escolhida ou pelo corretor. O orientador recebe os padrões recorrentes, e a trilha mostra os erros mais frequentes. [ADR 0020](adr/0020-dominio-revisao-e-padroes-de-erro.md).
+5. **Calibração de confiança (feito).** Ao enviar uma resposta, o aluno marca o quanto tem certeza. A trilha compara certeza com acerto, e um chute certo volta mais cedo na revisão. [ADR 0021](adr/0021-calibracao-de-confianca.md).
 6. **Evidência dos projetos reais.** O agente liga conceitos ao código do aluno. Uso em projeto conta como evidência de domínio mais forte que acerto em exercício.
-7. **Explicar com as próprias palavras.** Exercício opcional em que o aluno explica o conceito e o agente corrige pela régua.
-
-Os itens 1 a 4 usam as mesmas tabelas e fazem sentido juntos. Os itens 5 e 6 ficam para uma fase seguinte.
+7. **Explicar com as próprias palavras (feito).** O corretor pode fazer uma pergunta sobre um passo fraco do raciocínio em um exercício escrito. O aluno responde ou pula antes de ver a correção. A primeira resposta define a nota. [ADR 0022](adr/0022-pergunta-sobre-o-raciocinio.md).
 
 ## Agente
 
