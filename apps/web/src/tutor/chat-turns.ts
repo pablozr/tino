@@ -6,7 +6,7 @@ import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
 
 type Turn = ReturnType<typeof startTurn>;
 
-/** Os turnos em andamento ficam fora das telas, por conversa (`geral` ou o id do curso), para sobreviver à troca de aba. */
+/** Os turnos em andamento ficam fora das telas, por conversa (a geral usa a chave vazia, que nunca é id de curso válido; o estudo usa o id do curso), para sobreviver à troca de aba. */
 const turns = new Map<string, Turn>();
 const controllers = new Map<string, AbortController>();
 const listeners = new Set<() => void>();

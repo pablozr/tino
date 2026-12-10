@@ -50,6 +50,14 @@ describe("MessageList", () => {
     expect(running).not.toContain("Refazer");
   });
 
+  it("turno que falhou oferece Refazer; em andamento não", () => {
+    const failed = { ...startTurn("x", 0, 0), running: false, error: { message: "conexão caiu" } } as ReturnType<typeof startTurn>;
+    const html = renderToStaticMarkup(<MessageList entries={[]} turn={failed} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("Refazer");
+    const running = renderToStaticMarkup(<MessageList entries={[]} turn={{ ...failed, running: true }} opening={null} onRetry={() => {}} />);
+    expect(running).not.toContain("Refazer");
+  });
+
   it("durante o rascunho aplica a classe do cursor", () => {
     const turn = { ...startTurn("x", 0, 0), draft: "Ol" };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
