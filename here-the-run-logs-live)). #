@@ -1,0 +1,2 @@
+| `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
+| `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](
