@@ -6,11 +6,16 @@ Uma aula em JSON, no formato pedido, com:
 - minutes entre 5 e 40, coerente com o tamanho do texto;
 - concepts: de 1 a 5 ids em kebab-case (letras minúsculas, números e hífens). O pedido traz os conceitos que o plano do curso definiu para esta aula: mantenha esses ids quando a aula os ensina de fato; acrescente ou retire só se a aula se afastar do plano;
 - prerequisites: só ids de aulas do mesmo curso listadas no pedido;
-- explanation em Markdown, com seções "###" curtas; example com um exemplo concreto;
+- explanation em Markdown, curta, com seções "###" (veja "Explicação visual"); example com um exemplo concreto;
 - exercise: um exercício de decisão, previsão, revisão, explicação ou especificação. Os tipos "decidir" e "prever" exigem options (de 2 a 6) e rubric.expectedOption (número da opção correta, começando em 1); os outros tipos não têm options. A rubric sempre traz de 1 a 6 critérios de correção;
 - check: uma pergunta de revisão com resposta curta;
 - cards: de 3 a 5 cartões de revisão, cobrindo os conceitos da aula sem repetir o exercício. Cada cartão tem id em kebab-case (único na aula, diferente de "check"), kind, prompt e rubric. Misture os dois tipos: "selecao" (options de 2 a 6, rubric.expectedOption com o número da opção correta começando em 1, e de 1 a 3 critérios) e "texto" (sem options e sem expectedOption, com de 1 a 3 critérios).
 - rubric.misconceptions, no exercício com options e em todo cartão de seleção: para cada opção errada, `{ option, id, label }`, em que option é o número da opção começando em 1, id em kebab-case (até 48 caracteres) e label curto em português (até 80 caracteres) nomeando o erro de raciocínio. Exemplo: `{ option: 2, id: "referencia-vs-copia", label: "confunde referência com cópia" }`. Nunca marque a opção correta.
+
+## Explicação visual
+- Texto curto: cada seção "###" com poucas frases, sem parágrafo longo. Se um fluxo, uma sequência, uma comparação ou uma estrutura cabe melhor num visual, mostre o visual e corte o texto que ele repete.
+- Formatos: ```mermaid (fluxo ou sequência, rótulos curtos, sem HTML); tabela (comparação); ```svg simples (estrutura que o mermaid não faz: com xmlns, largura até 640, fundo escuro, texto claro, acento #D4895A, sem scripts, imagens nem fontes externas); destaque com `>` (a regra ou o erro que não pode passar batido).
+- Use o visual só quando ele explica mais do que o texto; no máximo um de cada formato por aula e nenhum se o texto bastar. Nada de desenho de enfeite.
 
 ## Qualidade
 - Ensine uma ideia por aula. Prefira cenário real de produção a definição abstrata.
