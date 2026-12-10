@@ -58,8 +58,8 @@ export function summarizeRuns(records: RunRecord[]): Group[] {
     .sort((a, b) => a.kind.localeCompare(b.kind) || a.model.localeCompare(b.model));
 }
 
-/** Lê todos os `agent-runs-*.jsonl` da pasta. Linha que não passa no esquema é contada, não derruba o relatório. */
-export async function readRunLogs(dir: string): Promise<{ records: RunRecord[]; files: number; invalidLines: number }> {
+/** Lê os `agent-runs-*.jsonl` da pasta (todos, ou só o de `month`, no formato AAAA-MM). Linha que não passa no esquema é contada, não derruba o relatório. */
+export async function readRunLogs(dir: string, month?: string): Promise<{ records: RunRecord[]; files: number; invalidLines: number }> {
   let names: string[];
   try {
     names = (await readdir(dir)).filter((name) => /^agent-runs-\d{4}-\d{2}\.jsonl$/.test(name)).sort();

@@ -75,6 +75,26 @@ describe("readRunLogs", () => {
     expect(result.invalidLines).toBe(2);
   });
 
+  it("com month lê só o arquivo daquele mês", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "tino-usage-"));
+    dirs.push(dir);
+    await writeFile(join(dir, "agent-runs-2026-10.jsonl"), `${JSON.stringify(base)}
+`);
+    await writeFile(join(dir, "agent-runs-2026-11.jsonl"), `${JSON.stringify({ ...base, runId: "r2" })}
+`);
+    const result = await readRunLogs(dir, "2026-11");
+    expect(result.files).toBe(1);
+    expect(result.records.map((r) => r.runId)).toEqual(["r2"]);
+  });
+
+  it("caminho que não é pasta é erro, não relatório vazio", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "tino-usage-"));
+    dirs.push(dir);
+    const file = join(dir, "arquivo");
+    await writeFile(file, "x");
+    await expect(readRunLogs(file)).rejects.toThrow();
+  });
+
   it("pasta inexistente vira relatório vazio", async () => {
     expect(await readRunLogs(join(tmpdir(), "tino-nao-existe-xyz"))).toEqual({ records: [], files: 0, invalidLines: 0 });
   });

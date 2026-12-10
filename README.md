@@ -120,7 +120,7 @@ npm run verify
 | `npm run dev` | Server and web UI with the real tutor, using `dados/` as the data folder. |
 | `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
 | `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
-| `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](
+| `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](#where-the-run-logs-live)). |
 | `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
 | `npm run eval:dry` | Prints the eval plan without calling the model. |
 
@@ -166,7 +166,7 @@ User data (courses, progress, conversations) is never versioned. The default dat
 
 ### Where the run logs live
 
-Every agent run (chat turn, session, author, judge, grader) appends one line to `agent-runs-YYYY-MM.jsonl` in the log folder: `.logs/` under `npm run dev`, and `%LOCALAPPDATA%\Tino\logs` in the installed app (override with `--log-dir` or `TINO_LOG_DIR`). `npm run usage:report` reads those files, never writes, and prints runs, mean and median tokens (input, output, cache read, cache creation) and estimated cost per run kind and model. Pass `-- --log-dir .logs` to read the dev folder. The cost is the SDK's estimate, not your subscription bill, and runs that were aborted or failed usually have no tokens recorded, so they are counted apart from the averages.
+Every agent run (chat turn, session, author, judge, grader) appends one line to `agent-runs-YYYY-MM.jsonl` in the log folder: `.logs/` under `npm run dev`, and `%LOCALAPPDATA%\Tino\logs` in the installed app (override with `--log-dir` or `TINO_LOG_DIR`). `npm run usage:report` reads those files, never writes, and prints runs, mean and median tokens (input, output, cache read, cache creation) and estimated cost per run kind and model. Pass `-- --log-dir .logs` to read the dev folder, and `-- --month 2026-12` to read one month only. The cost is the SDK's estimate, not your subscription bill, and runs that were aborted or failed usually have no tokens recorded, so they are counted apart from the averages.
 
 ## Roadmap
 
