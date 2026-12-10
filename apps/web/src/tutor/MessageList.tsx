@@ -127,6 +127,7 @@ export function MessageList({
             error={turn.error}
             status={turn.status}
             streaming={turn.draft !== ""}
+            meta={!turn.running && turn.error ? <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} /> : undefined}
             activity={
               hasActivity ? (
                 <Activity
