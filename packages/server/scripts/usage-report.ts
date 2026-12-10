@@ -10,7 +10,7 @@ if (at !== -1) {
   const inline = args[at]!.startsWith("--month=");
   month = inline ? args[at]!.slice("--month=".length) : args[at + 1];
   args.splice(at, inline ? 1 : 2);
-  if (month === undefined || !/^d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+  if (month === undefined || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     console.error("--month precisa estar no formato AAAA-MM, por exemplo 2026-12");
     process.exit(2);
   }

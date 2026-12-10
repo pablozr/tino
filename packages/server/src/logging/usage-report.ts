@@ -62,9 +62,11 @@ export function summarizeRuns(records: RunRecord[]): Group[] {
 export async function readRunLogs(dir: string, month?: string): Promise<{ records: RunRecord[]; files: number; invalidLines: number }> {
   let names: string[];
   try {
-    names = (await readdir(dir)).filter((name) => /^agent-runs-\d{4}-\d{2}\.jsonl$/.test(name)).sort();
-  } catch {
-    return { records: [], files: 0, invalidLines: 0 };
+    names = (await readdir(dir)).filter((name) => /^agent-runs-\d{4}-\d{2}\.jsonl$/.test(name) && (month === undefined || name === `agent-runs-${month}.jsonl`)).sort();
+  } catch (error) {
+    // Só pasta que ainda não existe é "sem registros"; permissão negada e afins precisam aparecer.
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return { records: [], files: 0, invalidLines: 0 };
+    throw error;
   }
   const records: RunRecord[] = [];
   let invalidLines = 0;
