@@ -14,7 +14,7 @@ const opening = "Este é o chat do estudo. Pergunte sobre as aulas ou peça a pr
 export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: string | undefined }) {
   const overview = useOverview();
   const conversation = useConversation(courseId);
-  const { turn, send, retry, stop } = useChat();
+  const { turn, send, retry, stop } = useChat(courseId);
   const end = useRef<HTMLDivElement>(null);
   const course = overview.data?.courses.find((c) => c.id === courseId);
   const entries = conversation.data?.entries;
