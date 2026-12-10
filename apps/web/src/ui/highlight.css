@@ -49,7 +49,7 @@
 .hljs-meta,
 .hljs-punctuation,
 .hljs-operator {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
 }
 
 .hljs-emphasis {
