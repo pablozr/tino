@@ -130,12 +130,14 @@
 }
 
 /* O mermaid mede o texto num svg temporário e, com a CSP do servidor (style-src 'self'), o <style> dele é bloqueado.
-   Estas regras dão ao svg temporário a mesma fonte e alinhamento do desenho final. Seletores globais de propósito. */
+   Estas regras dão ao svg temporário a mesma fonte do desenho final e, só para fluxograma e blocos, o texto centralizado
+   (os outros diagramas, como classes, alinham de outro jeito). Seletores globais de propósito. */
 :global(svg[id^="mermaid-"]) {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
 }
 
-:global(svg[id^="mermaid-"] .node .label text) {
+:global(svg[id^="mermaid-"] .node[id*="flowchart-"] .label text),
+:global(svg[id^="mermaid-"] .flowchart-label text) {
   text-anchor: middle;
 }
