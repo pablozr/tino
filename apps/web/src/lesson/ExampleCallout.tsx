@@ -13,7 +13,7 @@ export function ExampleCallout({ example }: { example: string }) {
         Exemplo
       </div>
       <div className={styles.text}>
-        <Markdown components={components}>{example}</Markdown>
+        <Markdown highlight components={components}>{example}</Markdown>
       </div>
     </aside>
   );

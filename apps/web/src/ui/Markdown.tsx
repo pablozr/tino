@@ -1,13 +1,26 @@
 import type { ComponentProps } from "react";
 import ReactMarkdown from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import styles from "./Markdown.module.css";
+import "./highlight.css";
+
+// Só as aulas colorem o código; o chat segue sem. `detect: false` não adivinha a linguagem e `ignoreMissing` deixa linguagem desconhecida como bloco simples.
+const highlightPlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = [[rehypeHighlight, { detect: false, ignoreMissing: true }]];
 
 // O conteúdo vem de arquivos que o orientador escreve: HTML embutido é descartado, nunca renderizado.
-export function Markdown({ children, components }: { children: string; components?: ComponentProps<typeof ReactMarkdown>["components"] }) {
+export function Markdown({
+  children,
+  components,
+  highlight = false,
+}: {
+  children: string;
+  components?: ComponentProps<typeof ReactMarkdown>["components"];
+  highlight?: boolean;
+}) {
   return (
     <div className={styles.markdown}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{ a: ExternalLink, ...components }}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={highlight ? highlightPlugins : []} skipHtml components={{ a: ExternalLink, ...components }}>
         {children}
       </ReactMarkdown>
     </div>

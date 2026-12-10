@@ -18,7 +18,7 @@ export function LessonBody({ explanation, outline }: { explanation: string; outl
   }, [explanation, key]);
   return (
     <div className={styles.body}>
-      <Markdown components={components}>{explanation}</Markdown>
+      <Markdown highlight components={components}>{explanation}</Markdown>
     </div>
   );
 }
