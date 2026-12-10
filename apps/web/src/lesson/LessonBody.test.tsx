@@ -20,4 +20,45 @@ describe("LessonBody", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain("tchau");
   });
+
+  it("desenha tabela, destaque, svg e diagrama com os blocos do chat", () => {
+    const html = render(
+      [
+        "### Opções",
+        "",
+        "| a | b |\n| - | - |\n| 1 | 2 |",
+        "",
+        "> Guarde isto",
+        "",
+        '```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```',
+        "",
+        "```mermaid\nflowchart LR\n  A --> B\n```",
+      ].join("\n"),
+    );
+    expect(html).toContain("<table>");
+    expect(html).toContain("callout");
+    expect(html).toContain("<img");
+    expect(html).toContain("Diagrama");
+    expect(html).toContain('<h3 id="opcoes">');
+  });
+
+  it("mantém a aula de pé com svg e diagrama inválidos, mostrando o código", () => {
+    const html = render("Antes\n\n```svg\n<div>oi</div>\n```\n\n```mermaid\n\n```\n\nDepois");
+    expect(html).toContain("SVG inválido");
+    expect(html).toContain("Não foi possível desenhar o diagrama");
+    expect(html).toContain("Antes");
+    expect(html).toContain("Depois");
+  });
+
+  it("deixa código comum como código", () => {
+    const html = render("```ts\nconst a = 1;\n```");
+    expect(html).toContain("<pre");
+    expect(html).toContain("const a = 1;");
+  });
+
+  it("aula antiga, só de texto, continua sendo texto", () => {
+    const html = render("### Título\n\n- um\n- dois\n\nTexto **forte**.");
+    expect(html).toContain("<li>um</li>");
+    expect(html).toContain("<strong>forte</strong>");
+  });
 });

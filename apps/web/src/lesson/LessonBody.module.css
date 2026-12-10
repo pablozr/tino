@@ -1,5 +1,128 @@
 .body {
   color: var(--text-body);
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.75;
+}
+
+/* Seletores com um nível a mais que os de ui/Markdown.module.css, para valerem sem depender da ordem. */
+.body > div {
+  gap: 18px;
+  counter-reset: secao;
+}
+
+.body > div strong {
+  font-weight: 600;
+}
+
+.body > div em {
+  color: var(--text);
+}
+
+.body > div a {
+  color: var(--accent-text);
+  text-decoration-color: rgba(212, 137, 90, 0.4);
+}
+
+.body > div :not(pre) > code {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--accent-text);
+  font-size: 0.86em;
+}
+
+/* ### abre uma seção (é o que o índice lateral lista) e ganha número; #### é subseção. */
+.body > div > h3 {
+  margin-top: 38px;
+  counter-increment: secao;
+  font-size: 21px;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.body > div > h3:first-child {
+  margin-top: 0;
+}
+
+.body > div > h3::before {
+  content: counter(secao, decimal-leading-zero);
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.body > div > h3 + * {
+  margin-top: -4px;
+}
+
+.body > div > h4 {
+  margin-top: 18px;
+  font-size: 16px;
+}
+
+.body > div > h4 + * {
+  margin-top: -10px;
+}
+
+.body > div > h1,
+.body > div > h2 {
+  margin-top: 18px;
+  font-size: 18px;
+}
+
+.body > div ul,
+.body > div ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.body > div li + li {
+  margin-top: 0;
+}
+
+.body > div li::marker {
+  color: var(--icon-tertiary);
+}
+
+.body > div pre {
+  padding: 14px 16px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* tabela: cabeçalho discreto, só linhas horizontais */
+.body > div table {
+  width: 100%;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.body > div th {
+  padding: 10px 14px;
+  border-width: 0 0 1px;
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.body > div td {
+  padding: 11px 14px;
+  border-width: 0 0 1px;
+  vertical-align: top;
+}
+
+.body > div tr:last-child td {
+  border-bottom: 0;
+}
+
+.body > div td:first-child {
+  color: var(--text);
+  font-weight: 500;
 }
