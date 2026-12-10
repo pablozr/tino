@@ -1,0 +1,45 @@
+# Config do git-cliff: versão e CHANGELOG a partir dos Conventional Commits (ver CONTRIBUTING.md, "Releases").
+# O merge é squash, então o título do PR é o commit lido aqui. Commits fora do padrão (o começo do histórico) são ignorados.
+
+[changelog]
+header = """
+# Changelog
+
+Todas as mudanças notáveis do Tino. Gerado por git-cliff a partir dos Conventional Commits.
+
+"""
+body = """
+{% if version %}\
+## {{ version }} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | upper_first }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}\
+{% if commit.breaking %} (**breaking**){% endif %}
+{%- endfor %}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+tag_pattern = "v[0-9]*"
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^feat", group = "Features" },
+  { message = "^fix", group = "Fixes" },
+  { message = "^perf", group = "Performance" },
+  { message = "^revert", group = "Reverts" },
+  { message = ".*", skip = true },
+]
+
+[bump]
+# Sem tag ainda: a primeira é a versão que o instalador já usa (apps/desktop/package.json).
+initial_tag = "v0.1.0"
+# Na 0.x, feat sobe o minor; breaking não pula para 1.0 sozinho (a 1.0 é decisão do Pablo).
+features_always_bump_minor = true
+breaking_always_bump_major = false

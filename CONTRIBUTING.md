@@ -9,7 +9,7 @@ type(scope): imperative summary
 ```
 
 - Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `perf`, `build`, `revert`.
-- Scopes: `core`, `vault`, `agent`, `server`, `web`, `desktop`, `evals`, `ci`, `deps`. Cross-cutting changes (`docs`, `chore`, `refactor`, `test`, `ci`) can omit the scope.
+- Scopes: `core`, `vault`, `agent`, `server`, `web`, `desktop`, `evals`, `ci`, `deps`, `release`. Cross-cutting changes (`docs`, `chore`, `refactor`, `test`, `ci`) can omit the scope.
 - The summary starts in lowercase, has no trailing period, and the first line is at most 100 characters.
 - One small logical unit per commit, together with its tests.
 - No attribution trailers of any kind (`Co-Authored-By`, `Generated with`).
@@ -19,6 +19,18 @@ CI runs `scripts/check-commits.ts` over the commits of each pull request or push
 ## Before each commit
 
 Run `npm run verify` (typecheck, layer checks, eval fingerprint check, tests and build). It must pass.
+
+## Releases
+
+Versions and the [CHANGELOG](CHANGELOG.md) come from the Conventional Commits, read by [git-cliff](https://git-cliff.org) (configured in `cliff.toml`, pinned to 2.14.2 and run with `npx`, so it is not a project dependency). Pull requests are squash-merged, so **the pull request title becomes the commit** and must follow the format above. Only `feat`, `fix`, `perf` and `revert` appear in the changelog; `docs`, `chore`, `refactor`, `test`, `ci` and `build` do not. Commits outside the convention (the start of the history) are ignored.
+
+The version is the one in `apps/desktop/package.json`, which is what the installer uses ([ADR 0015](docs/adr/0015-empacotamento-windows.md)). While the version starts with 0, `feat` raises the minor and `fix` the patch; a breaking change does not jump to 1.0 by itself, that is the owner's decision. The first release is `v0.1.0`, the version the desktop app already has.
+
+1. **Preview** (changes nothing): `npx git-cliff@2.14.2 --bumped-version` prints the next version and `npx git-cliff@2.14.2 --bump --unreleased` prints what goes in it. The same preview runs on GitHub in Actions, workflow `release`, "Run workflow".
+2. **Release pull request**: on a branch, run `npx git-cliff@2.14.2 --bump -o CHANGELOG.md` and `npm version <X.Y.Z> -w @tino/desktop --no-git-tag-version --allow-same-version` (the same number the preview printed, without the `v`; `--allow-same-version` is what lets the first release, `0.1.0`, pass, since the app already has that version). Run `npm run verify` and open a pull request titled `chore(release): vX.Y.Z`.
+3. **Tag**: after the merge, the owner tags the merge commit and pushes the tag: `git tag vX.Y.Z <commit>` and `git push origin vX.Y.Z`. The `release` workflow checks that the tag matches `apps/desktop/package.json` and creates the GitHub release with the notes of that version.
+
+The workflow does not depend on `verify`, never runs on a plain push to `main`, and does not build or attach the installer; `npm run dist` stays manual.
 
 ## Live agent evals
 

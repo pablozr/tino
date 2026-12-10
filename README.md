@@ -121,6 +121,7 @@ npm run verify
 | `npm run dev` | Server and web UI with the real tutor, using `dados/` as the data folder. |
 | `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
 | `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
+| `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](#where-the-run-logs-live)). |
 | `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
 | `npm run eval:dry` | Prints the eval plan without calling the model. |
 
@@ -163,6 +164,10 @@ The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/su
 ## Data and privacy
 
 User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
+
+### Where the run logs live
+
+Every agent run (chat turn, session, author, judge, grader) appends one line to `agent-runs-YYYY-MM.jsonl` in the log folder: `.logs/` under `npm run dev`, and `%LOCALAPPDATA%\Tino\logs` in the installed app (override with `--log-dir` or `TINO_LOG_DIR`). `npm run usage:report` reads those files, never writes, and prints runs, mean and median tokens (input, output, cache read, cache creation) and estimated cost per run kind and model. Pass `-- --log-dir .logs` to read the dev folder, and `-- --month 2026-12` to read one month only. The cost is the SDK's estimate, not your subscription bill, and runs that were aborted or failed usually have no tokens recorded, so they are counted apart from the averages.
 
 ## Roadmap
 
