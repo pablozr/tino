@@ -88,10 +88,6 @@
   color: var(--icon-tertiary);
 }
 
-.body > div > blockquote {
-  padding: 2px 0 2px 16px;
-}
-
 .body > div pre {
   padding: 14px 16px;
   background: var(--surface-2);
