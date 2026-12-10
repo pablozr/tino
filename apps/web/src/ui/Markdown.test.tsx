@@ -13,4 +13,11 @@ describe("Markdown", () => {
     const html = renderToStaticMarkup(<Markdown highlight>{"```ts\nconst a = 1;\n```"}</Markdown>);
     expect(html).toContain("hljs-keyword");
   });
+
+  it("só o texto da aula leva a classe que fixa o tamanho do código em bloco", () => {
+    const chat = renderToStaticMarkup(<Markdown>{"```ts\nconst a = 1;\n```"}</Markdown>);
+    const lesson = renderToStaticMarkup(<Markdown highlight>{"```ts\nconst a = 1;\n```"}</Markdown>);
+    expect(lesson).toMatch(/^<div class="[^"]*lesson/);
+    expect(chat).not.toContain("lesson");
+  });
 });
