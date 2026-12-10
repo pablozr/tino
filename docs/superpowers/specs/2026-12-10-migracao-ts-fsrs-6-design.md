@@ -22,11 +22,11 @@
 
 Com o **FSRS-7** (como medido, `enableShortTerm: false`, sem fuzz, retenção 0,9):
 
-- **Ganha:** menos revisões para quem acerta. Em 90 dias respondendo sempre Good, um cartão pede 3 revisões, contra 4 no FSRS-6, mas com intervalos menores a cada passo (92 dias, contra 196 na quarta). Quem responde Easy na primeira vez vê 54 dias onde hoje vê 8.
-- **Perde (ou arrisca):** depois de Again o cartão volta em **minutos ou horas**, não no dia seguinte (intervalos 0,00 a 0,05 dia nas sequências S4, S5 e S7). O 0018 desligou `enable_short_term` justamente para um cartão novo avaliado Good não vencer em 10 minutos numa sessão diária. No FSRS-7 isso volta por dentro do modelo: as notas da 6 dizem que "desligar os passos explícitos não desliga o traço rápido intrínseco do FSRS-7".
+- **Ganha:** menos revisões para quem acerta. Em 90 dias respondendo sempre Good, um cartão pede 3 revisões, contra 4 no FSRS-6, com intervalos maiores a cada passo (92 dias no terceiro, contra 57 no FSRS-6; 293 contra 196 no quarto). Quem responde Easy na primeira vez vê 54 dias onde hoje vê 8.
+- **Perde (ou arrisca):** depois de Again o cartão volta em **minutos ou horas**, não no dia seguinte, nas sequências S4, S5 e S7 (intervalos de 0,00 a 0,05 dia). Não é regra geral: em S6 o Again devolve 3,39 dias. O 0018 desligou `enable_short_term` justamente para um cartão novo avaliado Good não vencer em 10 minutos numa sessão diária. No FSRS-7 isso volta por dentro do modelo: as notas da 6 dizem que "desligar os passos explícitos não desliga o traço rápido intrínseco do FSRS-7".
 - **Hard** passa a ser bem mais curto: 0,6 dia no primeiro Hard (hoje 2).
 - O FSRS-7 usa pesos padrão, não treinados com o histórico do Pablo, como o FSRS-6 de hoje. Nenhum dos dois foi otimizado para o uso do tino.
-- Sem mudança perceptível: retenção estimada no dia do vencimento (0,900) e dois dias depois (0,898 a 0,899) é igual nas duas versões.
+- Sem mudança perceptível: retenção estimada no dia do vencimento (0,900) e dois dias depois (0,898 a 0,899) é igual nas duas versões. Isso vale para a retenção medida com dias inteiros desde a última revisão, como o domínio de hoje faz (ver a opção B).
 
 ## 2. Quanto mudam os intervalos
 
@@ -103,13 +103,13 @@ O que sobra é onde criar o agendador. Hoje `review.rules.ts` cria `const schedu
 | Opção | Mantém o algoritmo? | Custo no core |
 |---|---|---|
 | A. Continuar com o `fsrs()` legado da 6 (obsoleto, FSRS-6) | Sim, igual | Mínimo: 3 trocas de código. Depende de uma API marcada `@deprecated`; as notas não anunciam data de remoção. |
-| B. `DefaultScheduler({ version: 'FSRS-6', enableShortTerm: false, enableFuzz: false })`, criado uma vez no `compose` do server e passado às funções | Sim, igual | `applyRating`, `cardRetention` e `seedCards` ganham um parâmetro; seus chamadores em `server` (`answer-card`, `grade-pending`, `complete-lesson`, `ensure-today`, `submit-exercise`) mudam, mais os testes. Nenhuma porta nova: é só um valor injetado. |
+| B. `DefaultScheduler({ version: 'FSRS-6', enableShortTerm: false, enableFuzz: false })`, criado uma vez no `compose` do server e passado às funções | Sim, igual, desde que `cardRetention` passe os dias com `Math.floor` | `applyRating`, `cardRetention` e `seedCards` ganham um parâmetro; seus chamadores em `server` (`answer-card`, `grade-pending`, `complete-lesson`, `ensure-today`, `submit-exercise`) mudam, mais os testes. Nenhuma porta nova: é só um valor injetado. |
 | C. `await` no nível do módulo do `core` | Sim, igual | Menor mudança no formato, mas deixa o módulo assíncrono para quem o importa, inclusive a web (que importa `@tino/core`). Não recomendo sem checar o build da web e o `check-purity`. |
 
 Duas diferenças que o PR #5 mostra na compilação, e que valem nas opções A e B:
 
 - `Card.elapsed_days` não existe (`review.rules.ts`, `fromFsrs` e `toFsrs`). Como o algoritmo calcula o tempo decorrido a partir de `last_review`, o campo era só informativo.
-- `get_retrievability(card, now, false)` virou `retrievability(card, now)` e **devolve número** (já é o que o `cardRetention` quer). Na API nova (`DefaultScheduler`) o item `retrievability` das notas de versão **não existe** no objeto da 6.0.1; medi a retenção por `model.forgettingCurve(card, diasDesdeUltimaRevisao)`. Isso é um ponto a conferir de novo antes de implementar na opção B.
+- `get_retrievability(card, now, false)` virou `retrievability(card, now)` e **devolve número** (já é o que o `cardRetention` quer). Na API nova (`DefaultScheduler`) o item `retrievability` das notas de versão **não existe** no objeto da 6.0.1; medi a retenção por `model.forgettingCurve(card, diasDesdeUltimaRevisao)`. **Os dias precisam ir como inteiro (`Math.floor`)**: com dias fracionados a retenção não bate com a da 5.4.2 (20 h depois de um Good: 0,954 contra 1; 30 h: 0,936 contra 0,947), o que mudaria o domínio do ADR 0020 e quebraria `packages/core/src/profile/profile-assessments.rules.test.ts` (linhas 56-57). Com `Math.floor` ficou igual em todos os pontos testados. A opção A já sai igual. Conferir de novo antes de implementar na opção B.
 - `State` e `Rating` deixam de ser enums e viram objetos constantes. O código atual usa `State.New` e `s.state as State`; o primeiro funciona, o segundo precisa virar o tipo numérico.
 
 Também entra `@open-spaced-repetition/srs-kit` (BSD-3-Clause, 1.0.1) como dependência transitiva, e o `ts-fsrs` passa a exigir Node 24 ou mais (o CI e o ambiente local já usam Node 24). Dependência nova direta no repo: nenhuma; mas o lockfile ganha um pacote.
@@ -120,7 +120,7 @@ Também entra `@open-spaced-repetition/srs-kit` (BSD-3-Clause, 1.0.1) como depen
 
 1. Sem ganho visível no FSRS-6, e o ganho do FSRS-7 depende de dados que o estudo não tem e de uma decisão de produto (sessão diária com intervalos de minutos).
 2. O `~5.4.2` já impede a subida automática (0018); o único custo de ficar é o PR #5 aberto, que o Dependabot recria a cada versão nova.
-3. Migrar o FSRS é irreversível de fato quando se adota o FSRS-7: todos os vencimentos mudam.
+3. Adotar o FSRS-7 muda todos os vencimentos de uma vez. Dá para voltar atrás (seção de migração, com a cópia de `revisao.json`), mas o aluno já terá vivido uma agenda diferente.
 
 **Quando revisitar:** se o 5.x parar de receber correção, se uma dependência passar a exigir a 6, ou se o Pablo quiser testar o FSRS-7 com os próprios dados de revisão (com um estudo próprio, em cópia da pasta, não em `dados/`).
 
@@ -144,7 +144,7 @@ Não foi criado nenhum ADR (decisão do Pablo). Se ele decidir migrar, o novo AD
 - **0018, bullet "FSRS via `ts-fsrs`":** de "fixado em `~5.4.2`; a 6.0.1 trocou a API" para o pin novo, com o motivo e a opção escolhida (A ou B). Mantém "só `review.rules.ts` importa o pacote, nunca `*.schema.ts` nem a web".
 - **0018, consequência "`ts-fsrs` 5.x amplia o protótipo de `Date` nos tipos":** deixa de valer (a 6 remove as extensões de `Date.prototype`).
 - **0018, arquivos:** `elapsedDays` fica opcional em `revisao.json`.
-- **0020, "domínio com esquecimento":** troca `get_retrievability` por `retrievability`; a regra (`média × min(1, retenção/0,9)`) não muda.
+- **0020, "domínio com esquecimento":** troca `get_retrievability` por `retrievability`; a regra (`média × min(1, retenção/0,9)`) não muda, desde que os dias entrem com `Math.floor` na opção B.
 - **Novo:** o ADR diria expressamente que o modelo continua FSRS-6 e que FSRS-7 é decisão à parte.
 
 Nada em 0005 (camadas) muda: o `core` continua sem disco, rede nem agente.
