@@ -128,3 +128,14 @@
 .dialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
 }
+
+/* O mermaid mede o texto num svg temporário e, com a CSP do servidor (style-src 'self'), o <style> dele é bloqueado.
+   Estas regras dão ao svg temporário a mesma fonte e alinhamento do desenho final. Seletores globais de propósito. */
+:global(svg[id^="mermaid-"]) {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+}
+
+:global(svg[id^="mermaid-"] .node .label text) {
+  text-anchor: middle;
+}
