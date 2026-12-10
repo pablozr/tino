@@ -1,0 +1,71 @@
+name: release
+
+# Não depende do verify: o check:evals vermelho (baseline adiada) não deve travar uma release.
+# Nada aqui roda sozinho num push para a main. Veja "Releases" no CONTRIBUTING.md.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions: {}
+
+env:
+  # A mesma versão está no CONTRIBUTING.md. O git-cliff não entra no package.json.
+  GIT_CLIFF: git-cliff@2.14.2
+
+jobs:
+  preview:
+    # Execução manual: mostra a próxima versão e o que entra nela. Não cria tag nem release.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Show next version and notes
+        run: |
+          {
+            echo "## Next version: $(npx --yes "$GIT_CLIFF" --bumped-version)"
+            echo
+            npx --yes "$GIT_CLIFF" --bump --unreleased --strip all
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    # Tag vX.Y.Z enviada: cria a página de release com as notas daquela versão. Não publica instalador.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Tag must match the desktop version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "Tag $TAG does not match apps/desktop/package.json version $version"
+            exit 1
+          fi
+      - name: Generate release notes
+        run: npx --yes "$GIT_CLIFF" --latest --strip all > notes.md
+      - name: Create GitHub release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
