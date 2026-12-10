@@ -84,4 +84,37 @@ describe("formato da aula", () => {
     const invalido = sampleLesson({ concepts: ["Filas"] });
     expect(parseLessonMarkdown(invalido.id, formatLessonMarkdown(invalido)).ok).toBe(false);
   });
+
+  it("faz ida e volta com mermaid, svg, tabela e destaque na explicação, mesmo com \"## \" dentro dos blocos", () => {
+    // Conteúdo fictício: o autor pode misturar esses blocos na explicação.
+    const explanation = [
+      "### Fluxo",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  A[Mensagem] --> B{Já vista?}",
+      "## linha que parece seção, mas está no bloco",
+      "  B -- sim --> C[Ignora]",
+      "  B -- não --> D[Processa]",
+      "```",
+      "",
+      "### Estrutura",
+      "",
+      "```svg",
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"60\"><rect width=\"320\" height=\"60\" fill=\"#1a1a1a\"/><text x=\"10\" y=\"35\" fill=\"#eee\">fila → consumidor</text></svg>",
+      "```",
+      "",
+      "### Comparação",
+      "",
+      "| Garantia | Efeito |",
+      "| --- | --- |",
+      "| pelo menos uma | pode duplicar |",
+      "",
+      "> Reentrega é normal: o consumidor é quem precisa ser idempotente.",
+    ].join("\n");
+    const lesson = sampleLesson({ explanation });
+    const parsed = parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson));
+    expect(parsed).toEqual({ ok: true, value: lesson });
+    if (parsed.ok) expect(parsed.value.explanation).toContain("## linha que parece seção");
+  });
 });
