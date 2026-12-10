@@ -1,7 +1,7 @@
 # Migração para o ts-fsrs 6 — estudo
 
 - **Data:** 2026-12-10
-- **Status:** estudo para decisão do Pablo (sem código de produção, sem ADR)
+- **Status:** decidido pelo Pablo em 2026-12-10: não migrar agora. O estudo fica guardado (sem código de produção, sem ADR)
 - **Origem:** card 45; o Dependabot abriu o [PR #5](https://github.com/pablozr/tino/pull/5) (`ts-fsrs` 5.4.2 → 6.0.1) e o `verify` falha nele
 - **Dados:** só fictícios. Nenhum arquivo de `dados/` foi lido. Versões medidas: `ts-fsrs` 5.4.2 e 6.0.1 (com `@open-spaced-repetition/srs-kit` 1.0.1), Node 24.19.
 
