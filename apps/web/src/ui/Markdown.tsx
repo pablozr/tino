@@ -5,8 +5,9 @@ import remarkGfm from "remark-gfm";
 import styles from "./Markdown.module.css";
 import "./highlight.css";
 
-// Só as aulas colorem o código; o chat segue sem. `detect: false` não adivinha a linguagem e `ignoreMissing` deixa linguagem desconhecida como bloco simples.
-const highlightPlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = [[rehypeHighlight, { detect: false, ignoreMissing: true }]];
+// Só as aulas colorem o código; o chat segue sem. Sem `detect` o plugin não adivinha a linguagem: bloco sem linguagem ou com linguagem desconhecida fica simples.
+// svg e mermaid são desenhados pelo chat-components a partir do texto puro, então não são coloridos.
+const highlightPlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = [[rehypeHighlight, { plainText: ["svg", "mermaid"] }]];
 
 // O conteúdo vem de arquivos que o orientador escreve: HTML embutido é descartado, nunca renderizado.
 export function Markdown({

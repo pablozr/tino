@@ -16,7 +16,7 @@ export function CheckBlock({ check }: { check: Check }) {
       <p className={styles.question}>{check.question}</p>
       {revealed ? (
         <div className={styles.answer}>
-          <Markdown>{check.answer}</Markdown>
+          <Markdown highlight>{check.answer}</Markdown>
         </div>
       ) : (
         <div>

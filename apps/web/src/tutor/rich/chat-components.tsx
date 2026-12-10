@@ -19,7 +19,7 @@ export function chatComponents(source: string, live: boolean): Components {
       const code = node?.children[0];
       if (code?.type !== "element" || code.tagName !== "code") return <pre>{children}</pre>;
       const language = String(code.properties.className ?? "");
-      const text = textOf(code.children);
+      const text = code.children.map((child) => (child.type === "text" ? child.value : "")).join("");
       const kind = language.includes("language-mermaid") ? "mermaid" : language.includes("language-svg") ? "svg" : null;
       if (!kind) return <pre>{children}</pre>;
       if (live) {
@@ -32,10 +32,4 @@ export function chatComponents(source: string, live: boolean): Components {
       return kind === "mermaid" ? <MermaidBlock source={text} /> : <SvgBlock source={text} />;
     },
   };
-}
-
-// Com o código colorido o <code> traz <span>s; o texto do diagrama é a soma de todos eles.
-type HastNode = { type: string; value?: string; children?: HastNode[] };
-function textOf(nodes: HastNode[]): string {
-  return nodes.map((child) => (child.type === "text" ? (child.value ?? "") : textOf(child.children ?? []))).join("");
 }

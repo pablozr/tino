@@ -1,7 +1,4 @@
-/* Cores do código das aulas (highlight.js): só tokens de tokens.css. Fica sob .hljs, classe que só o <code> colorido tem, então o chat não muda. */
-.hljs {
-  color: var(--text-body);
-}
+/* Cores do código das aulas (highlight.js): só tokens de tokens.css. As classes hljs-* só existem no código colorido, então o chat não muda. */
 
 .hljs-comment,
 .hljs-quote {
