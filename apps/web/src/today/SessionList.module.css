@@ -6,17 +6,20 @@
 }
 
 .row {
+  flex-wrap: wrap;
+  row-gap: 2px;
   cursor: pointer;
 }
 
 .title {
+  min-width: 0;
   font-weight: 500;
-  white-space: nowrap;
 }
 
 .subtitle {
   flex-grow: 1;
-  min-width: 0;
+  /* Sem espaço, desce para a linha de baixo em vez de virar "2.". */
+  min-width: 6em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -32,4 +35,5 @@
   text-align: right;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

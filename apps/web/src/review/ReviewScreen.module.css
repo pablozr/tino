@@ -2,9 +2,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  height: var(--h-topbar);
-  padding: 0 20px;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: var(--h-topbar);
+  padding: 6px 20px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -27,19 +29,18 @@
   font-size: inherit;
   font-weight: 500;
   line-height: inherit;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
 }
 
 .count {
   color: var(--text-secondary);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
