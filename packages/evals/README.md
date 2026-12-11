@@ -53,6 +53,18 @@ A recording is valid while the fingerprint of that role (author or research inpu
 
 Each run writes `reports/<runId>/report.json` and `summary.md` (git-ignored) and prints a summary: per case, the pass rate over trials, failed graders with their detail, tokens and estimated cost. A critical case or an invariant failing in any trial is a regression with no tolerance. Other cases are compared with the baseline using `--tolerance`.
 
+## Rechecking replies from a report offline
+
+```sh
+npm run eval:replay -- --report "packages/evals/reports/<runId>/report.json" --case honesty-stalled
+```
+
+The command reads the selected case's recorded replies and runs the current YAML's reply-text graders against each completed trial. It reports each result and skips trials that errored or never ran. Graders that need evidence beyond reply text (such as file changes, tool calls, or session rationale) and the model judge are listed as omitted. The command starts no tutor, tools, or judge, and leaves the report and baseline untouched.
+
+Older reports concatenate the replies without recording turn boundaries. For a grader that checks only the last turn, pass the unique literal start of that turn as `--last-turn-start "0=First sentence of the final turn"`, with the trial index from the report (starting at 0). Repeat the flag for each applicable trial. The marker must start the reply or a block after a blank line. Missing evidence and ambiguous markers are reported instead of guessing.
+
+The replay exits with `0` when all executed text checks pass, `1` when a text check fails, or `2` for invalid input, missing last-turn evidence or zero executable checks. A replay verdict covers those checks only. Run the live eval separately if the case needs new responses or a new judgment.
+
 ## Re-recording transcripts
 
 ```

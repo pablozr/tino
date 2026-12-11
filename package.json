@@ -29,6 +29,7 @@
     "eval:full": "npm run eval -- --suite full --yes",
     "eval:calibrate": "npm run eval -- --suite judge-calibration",
     "eval:fingerprint": "node packages/evals/scripts/check-fingerprint.ts",
+    "eval:replay": "node packages/evals/src/replay/replay-report.ts",
     "eval:dry": "npm run eval -- --suite full --dry-run"
   },
   "devDependencies": {
