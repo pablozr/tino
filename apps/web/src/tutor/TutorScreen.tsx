@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
+import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { Composer } from "./Composer.tsx";
 import { SavedFocus } from "./SavedFocus.tsx";
@@ -39,7 +41,16 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
     return (
       <>
         <TopBar title="Conversa" />
-        <p className={styles.message}>{conversation.isError ? "Não foi possível abrir a conversa." : "Abrindo a conversa…"}</p>
+        {conversation.isError ? (
+          <ErrorState
+            className={styles.message}
+            message="Não foi possível abrir a conversa."
+            onRetry={() => void conversation.refetch()}
+            todayHref={routeHref({ screen: "today" })}
+          />
+        ) : (
+          <p className={styles.message}>Abrindo a conversa…</p>
+        )}
       </>
     );
   }

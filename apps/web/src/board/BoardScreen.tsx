@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { columnKeys, columnLabels } from "./BoardColumn.tsx";
 import { BoardLane } from "./BoardLane.tsx";
 import { InboxLane } from "./InboxLane.tsx";
@@ -18,7 +20,7 @@ function readGrouped(): boolean {
 }
 
 export function BoardScreen() {
-  const { data, isError } = useBoard();
+  const { data, isError, refetch } = useBoard();
   const [grouped, setGrouped] = useState(readGrouped);
 
   function choose(value: boolean) {
@@ -34,7 +36,16 @@ export function BoardScreen() {
     return (
       <>
         <TopBar title="Quadro" />
-        <p className={styles.message}>{isError ? "Não foi possível abrir o quadro." : "Abrindo o quadro…"}</p>
+        {isError ? (
+          <ErrorState
+            className={styles.message}
+            message="Não foi possível abrir o quadro."
+            onRetry={() => void refetch()}
+            todayHref={routeHref({ screen: "today" })}
+          />
+        ) : (
+          <p className={styles.message}>Abrindo o quadro…</p>
+        )}
       </>
     );
   }
