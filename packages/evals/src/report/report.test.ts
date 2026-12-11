@@ -178,5 +178,6 @@ describe("writeReport", () => {
   it("monta o runId sem dois-pontos e lê o git do repositório", () => {
     expect(makeRunId(new Date("2026-12-10T09:05:07.123Z"), "smoke")).toBe("2026-12-10T090507Z-smoke");
     expect(readGit(process.cwd()).commit).toMatch(/^[0-9a-f]{7,}$/);
+    expect(readGit(import.meta.filename)).toEqual({ commit: "unknown", dirty: true });
   });
 });
