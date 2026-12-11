@@ -43,6 +43,11 @@ describe("TodayScreen com a sessão do dia", () => {
     expect(html).not.toContain("O orientador está ajustando");
   });
 
+  it("\"Por que essa ordem?\" usa a classe de link (cor de link e sublinhado), não a de texto cinza (card 241)", () => {
+    const html = render({ session, needsInterview: false, andamento });
+    expect(html).toMatch(/<a href="#\/orientador\?ask=ordem" class="[^"]*whyLink[^"]*">Por que essa ordem\?<\/a>/);
+  });
+
   it("mostra o aviso da sessão e quando o orientador ainda está ajustando", () => {
     const html = render({
       session: { ...session, notice: "Sessão mais curta hoje.", generation: { ...session.generation, state: "running" } },
