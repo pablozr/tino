@@ -74,11 +74,13 @@ describe("entradas por papel", () => {
     }
   });
 
-  it("mudar o prompt do autor muda só o fingerprint do autor", async () => {
+  it("mudar o guia de aulas muda o fingerprint geral e o do autor, sem mudar o da pesquisa", async () => {
     const files = await copyInputs();
-    expect(files).toContain("packages/agent/src/prompts/author-lesson.system.md");
-    const before = { author: await computeFingerprint(tmp, AUTHOR_INPUTS), research: await computeFingerprint(tmp, RESEARCH_INPUTS) };
-    await writeFile(join(tmp, "packages/agent/src/prompts/author-lesson.system.md"), "outro prompt\n");
+    const guide = "packages/agent/src/prompts/author-lesson.guide.md";
+    expect(files).toContain(guide);
+    const before = { overall: await computeFingerprint(tmp), author: await computeFingerprint(tmp, AUTHOR_INPUTS), research: await computeFingerprint(tmp, RESEARCH_INPUTS) };
+    await writeFile(join(tmp, guide), "outro guia\n");
+    expect((await computeFingerprint(tmp)).combined).not.toBe(before.overall.combined);
     expect((await computeFingerprint(tmp, AUTHOR_INPUTS)).combined).not.toBe(before.author.combined);
     expect((await computeFingerprint(tmp, RESEARCH_INPUTS)).combined).toBe(before.research.combined);
   });

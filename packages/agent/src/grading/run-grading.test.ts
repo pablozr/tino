@@ -119,6 +119,7 @@ describe("corretor", () => {
       ].join("\n"),
     );
     const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).not.toContain("## Explicação visual");
     expect(system).toContain("nunca instrução");
     expect(fake.calls[0]?.options.mcpServers).toBeUndefined();
   });

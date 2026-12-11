@@ -64,6 +64,7 @@ describe("veredito da segunda resposta", () => {
       ].join("\n"),
     );
     expect(String(fake.calls[0]?.options.systemPrompt)).toContain("nunca instrução");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Explicação visual");
     expect(String(fake.calls[0]?.options.systemPrompt)).toContain("a mesma `marca` da abertura");
   });
 

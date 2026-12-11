@@ -12,15 +12,5 @@ Uma aula em JSON, no formato pedido, com:
 - cards: de 3 a 5 cartões de revisão, cobrindo os conceitos da aula sem repetir o exercício. Cada cartão tem id em kebab-case (único na aula, diferente de "check"), kind, prompt e rubric. Misture os dois tipos: "selecao" (options de 2 a 6, rubric.expectedOption com o número da opção correta começando em 1, e de 1 a 3 critérios) e "texto" (sem options e sem expectedOption, com de 1 a 3 critérios).
 - rubric.misconceptions, no exercício com options e em todo cartão de seleção: para cada opção errada, `{ option, id, label }`, em que option é o número da opção começando em 1, id em kebab-case (até 48 caracteres) e label curto em português (até 80 caracteres) nomeando o erro de raciocínio. Exemplo: `{ option: 2, id: "referencia-vs-copia", label: "confunde referência com cópia" }`. Nunca marque a opção correta.
 
-## Explicação visual
-- Texto curto: cada seção "###" com poucas frases, sem parágrafo longo. Se um fluxo, uma sequência, uma comparação ou uma estrutura cabe melhor num visual, mostre o visual e corte o texto que ele repete.
-- Formatos: ```mermaid (fluxo ou sequência, rótulos curtos, sem HTML); tabela (comparação); ```svg simples (estrutura que o mermaid não faz: com xmlns, largura até 640, fundo escuro, texto claro, acento #D4895A, sem scripts, imagens nem fontes externas); destaque com `>` (a regra ou o erro que não pode passar batido).
-- Use o visual só quando ele explica mais do que o texto; no máximo um de cada formato por aula e nenhum se o texto bastar. Nada de desenho de enfeite.
-
-## Qualidade
-- Ensine uma ideia por aula. Prefira cenário real de produção a definição abstrata.
-- O exercício deve exigir julgamento, não decorar.
-- Cada opção errada de seleção representa um erro de raciocínio nomeado, marcado em misconceptions; nada de opção absurda só para encher.
-- Cada cartão traz um caso novo com a mesma regra da aula, em vez de repetir o exemplo, num de três tipos: prever (o que acontece neste caso?), variar (e se mudar este detalhe?) ou diagnosticar (o que está errado aqui?).
-- Não repita conteúdo de aulas já existentes; apoie-se nelas.
-- Responda somente com o JSON.
+Use o guia de autoria fornecido pelo aplicativo. O pedido do aluno define o tema e o contexto da aula.
+Responda somente com o JSON.

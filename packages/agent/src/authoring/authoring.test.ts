@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { loadPrompt } from "../prompts/prompt-files.ts";
 import { createFakeQuery } from "../testing/fake-query.ts";
 import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
 import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
@@ -48,6 +49,11 @@ describe("author_lesson", () => {
     expect(events.map((e) => e.type)).toEqual(["status", "action"]);
     expect(events[1]).toMatchObject({ action: { verb: "created", target: "lesson", link: { screen: "lesson", courseId: "backend", lessonId: "02-cache" } } });
     expect(fake.calls[0]?.options.model).toBe("opus");
+    const guide = loadPrompt("author-lesson.guide");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Explicação visual");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Qualidade");
+    expect(fake.received[0]?.startsWith(`${guide.text}\n\nCurso: `)).toBe(true);
+    expect(runs[0]?.promptVersions["author-lesson.system"]).toMatch(new RegExp(`\\+${guide.version}$`));
     expect(fake.received[0]).toContain("foco em invalidação");
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
   });
@@ -109,6 +115,7 @@ describe("author_lesson", () => {
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
     expect(fake.received[1]).toContain("cards");
+    expect(fake.received[1]).not.toContain("## Explicação visual");
     expect(writes).toHaveLength(1);
   });
 
@@ -182,6 +189,8 @@ describe("author_course", () => {
     expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
     expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course", link: { screen: "study", courseId: "sistemas" } } });
     expect(fake.received[0]).toContain("(o aluno ainda não tem perfil)");
+    expect(fake.received[0]).not.toContain("## Explicação visual");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Explicação visual");
   });
 
   it("recusa id de curso que já existe sem chamar o modelo", async () => {
@@ -209,6 +218,8 @@ describe("authorConceptMap", () => {
     expect(result.ok && result.value.outline.map((o) => o.concepts?.[0]?.id)).toEqual(["fila", "cache", "retry"]);
     expect(result.ok && result.value.outline.map((o) => o.title)).toEqual(["Filas", "Cache", "Retries"]);
     expect(fake.received[0]).toContain("- 01-filas: Filas");
+    expect(fake.received[0]).not.toContain("## Explicação visual");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Explicação visual");
     expect(writes).toEqual([]);
   });
 

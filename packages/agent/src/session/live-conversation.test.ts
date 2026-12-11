@@ -61,6 +61,8 @@ describe("createLiveConversation", () => {
     expect(await send("e agora?", context)).toEqual([{ type: "text", text: "De novo" }]);
     expect(fake.calls).toHaveLength(1);
     expect(fake.received[0]).toContain("ontem");
+    expect(fake.received[0]).not.toContain("## Explicação visual");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Explicação visual");
     expect(fake.received[1]).toBe("e agora?");
     expect(sources).toEqual(["none"]);
     expect(runs.map((r) => r.kind)).toEqual(["chat-turn", "chat-turn"]);

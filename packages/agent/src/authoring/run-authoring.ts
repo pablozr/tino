@@ -18,18 +18,20 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: string; user: string; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
+  opts: { schema: z.ZodType<D>; system: string; user: string; guide?: string; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
+  const guide = opts.guide ? loadPrompt(opts.guide) : null;
+  const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
     queryFn: ctx.queryFn,
     schema: opts.schema,
     model: ctx.models.author,
     env: ctx.env,
     cwd: ctx.cwd,
-    system: { ...system, version: `${system.version}+${user.version}` },
-    prompt: renderTemplate(user.text, opts.vars),
+    system: { ...system, version: [system.version, user.version, ...(guide ? [guide.version] : [])].join("+") },
+    prompt: guide ? `${guide.text}\n\n${request}` : request,
     limits: ctx.limits.author,
     web: false,
     validate: (draft) => {
@@ -69,6 +71,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     schema: lessonDraftSchema,
     system: "author-lesson.system",
     user: "author-lesson.user",
+    guide: "author-lesson.guide",
     vars: {
       courseTitle: course.value.title,
       courseGoal: course.value.goal,

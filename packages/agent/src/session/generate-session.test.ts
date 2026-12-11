@@ -43,6 +43,8 @@ describe("generateSession", () => {
     const result = await run();
     expect(result).toEqual({ ok: true, value: draft });
     expect(fake.calls[0]?.prompt).toContain("30 minutos");
+    expect(fake.received[0]).not.toContain("## Explicação visual");
+    expect(String(fake.calls[0]?.options.systemPrompt)).not.toContain("## Explicação visual");
     expect(fake.calls[0]?.options.model).toBe("haiku");
     expect(fake.calls[0]?.options.effort).toBe("medium");
     expect(fake.calls[0]?.options.maxBudgetUsd).toBe(0.25);

@@ -40,7 +40,7 @@ const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^s
 
 /** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída do autor (curso e aula). */
 export const AUTHOR_INPUTS = [
-  { dir: "packages/agent/src/prompts", pattern: /^(?:author-(?:lesson|course)\.(?:system|user)|structured-repair\.user)\.md$/ },
+  { dir: "packages/agent/src/prompts", pattern: /^(?:author-(?:lesson|course)\.(?:system|user)|author-lesson\.guide|structured-repair\.user)\.md$/ },
   { dir: "packages/agent/src/authoring", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
   SUBAGENT_STRUCTURED,
   SUBAGENT_CONFIG,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./context.prompt.ts";
 import { loadPrompt, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"];
+const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-lesson.guide", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"];
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
@@ -29,9 +29,9 @@ describe("loadPrompt", () => {
   });
 });
 
-describe("prompt do autor de aulas", () => {
+describe("guia do autor de aulas", () => {
   it("pede visual só quando ajuda, nos formatos que a tela desenha", () => {
-    const text = loadPrompt("author-lesson.system").text;
+    const text = loadPrompt("author-lesson.guide").text;
     for (const format of ["mermaid", "svg", "tabela", "`>`"]) expect(text).toContain(format);
     expect(text).toContain("enfeite");
   });
