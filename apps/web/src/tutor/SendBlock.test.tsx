@@ -46,7 +46,7 @@ describe("aviso de provedor desconectado (card 216)", () => {
     choose({ provider: "codex" });
     const html = render();
     expect(html).toContain("O Codex ainda não está conectado. Conecte para enviar, ou volte para o Claude.");
-    expect(html).toContain('href="#/configuracoes"');
+    expect(html).toContain('href="#/configuracoes?provedor=codex"');
     expect(html).toContain(">Ver como conectar</a>");
     expect(html).toContain(">Usar o Claude</button>");
     // O aviso vem antes da caixa e descreve o campo e o botão de enviar.
@@ -59,6 +59,18 @@ describe("aviso de provedor desconectado (card 216)", () => {
     // O rascunho fica na caixa.
     expect(html).toContain(">explica filas</textarea>");
     expect(html).toMatch(/role="status" class="sr-only">Envio pausado: o Codex não está conectado\.</);
+  });
+
+  it("cada ação do aviso tem a aparência do seu papel: link leva ao cartão do Codex, botão troca para o Claude (card 235)", () => {
+    choose({ provider: "codex" });
+    const html = render();
+    const link = html.match(/<a [^>]*>Ver como conectar<\/a>/)?.[0] ?? "";
+    const button = html.match(/<button [^>]*>Usar o Claude<\/button>/)?.[0] ?? "";
+    expect(link).toMatch(/class="[^"]*blockedAction[^"]*"/);
+    // O botão usa o botão secundário da casa (contorno, e borda no alto contraste), não o estilo de link.
+    expect(button).toContain('type="button"');
+    expect(button).toMatch(/class="[^"]*outline[^"]*blockedButton[^"]*"/);
+    expect(button).not.toContain("blockedAction");
   });
 
   it("Codex conferindo o login ainda pausa o envio; conectado, libera", () => {

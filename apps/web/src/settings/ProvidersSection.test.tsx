@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { resetCodexLogin, setCodexLogin } from "./codexLogin.ts";
-import { ProvidersSection } from "./ProvidersSection.tsx";
+import { focusCard, focusTarget, ProvidersSection } from "./ProvidersSection.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 import { startCodexCheck } from "./providers.ts";
 
@@ -103,6 +103,30 @@ describe("Configurações > Provedores (card 215)", () => {
     expect(startCodexCheck("desconectado")).toBe("conectando");
     expect(startCodexCheck("conectando")).toBe("conectando");
     expect(startCodexCheck("conectado")).toBe("conectado");
+  });
+});
+
+describe("foco no cartão vindo do aviso (card 235)", () => {
+  it("o foco vai para o cartão do provedor pedido; sem a flag, o Codex não recebe foco", () => {
+    expect(focusTarget("codex", true)).toBe("codex");
+    expect(focusTarget("claude", true)).toBe("claude");
+    expect(focusTarget("codex", false)).toBeNull();
+    expect(focusTarget(undefined, true)).toBeNull();
+  });
+
+  it("focusCard foca só o título do cartão alvo", () => {
+    const focused: string[] = [];
+    const headings = { claude: { focus: () => focused.push("claude") }, codex: { focus: () => focused.push("codex") } };
+    focusCard("codex", headings);
+    focusCard(null, headings);
+    expect(focused).toEqual(["codex"]);
+    expect(() => focusCard("claude", { claude: null, codex: null })).not.toThrow();
+  });
+
+  it("os dois títulos de cartão podem receber foco", () => {
+    const html = withCodex("desconectado");
+    expect(card(html, "Claude")).toMatch(/<h3 id="[^"]+" tabindex="-1"/);
+    expect(card(html, "Codex")).toMatch(/<h3 id="[^"]+" tabindex="-1"/);
   });
 });
 
