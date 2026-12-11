@@ -38,4 +38,16 @@ describe("ReviewCardView", () => {
     expect(html).toContain("Não sei");
     expect(html).not.toContain("Responder");
   });
+
+  it("cartão de seleção: só uma opção no Tab, e cada número anunciado como atalho", () => {
+    const html = render({ id: "a", kind: "selecao", prompt: "Qual?", options: ["x", "y"], status: "pending" });
+    expect(html.match(/role="radio"[^>]*tabindex="0"/g)).toHaveLength(1);
+    expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="2"/);
+    expect(html).not.toMatch(/<kbd class="[^"]*">1<\/kbd>/);
+  });
+
+  it("cartão de texto anuncia o Ctrl+. do Não sei", () => {
+    const html = render({ id: "b", kind: "texto", prompt: "Explique.", status: "pending" });
+    expect(html).toContain('aria-keyshortcuts="Control+."');
+  });
 });

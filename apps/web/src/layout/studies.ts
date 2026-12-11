@@ -32,7 +32,10 @@ function elapsed(iso: string, now: Date): Elapsed {
   return { unit: "months", count: Math.max(1, Math.floor(days / 30)) };
 }
 
-/** Forma curta, para a barra lateral. */
+/**
+ * Forma curta, para a barra lateral. O "há" diz que é o tempo desde o último estudo (card 240): sozinho, "4 d"
+ * podia ser prazo ou sequência. As unidades seguem abreviadas para não cortar o nome do curso.
+ */
 export function relativeTime(iso: string, now: Date): string {
   const time = elapsed(iso, now);
   switch (time.unit) {
@@ -41,15 +44,15 @@ export function relativeTime(iso: string, now: Date): string {
     case "yesterday":
       return "ontem";
     case "minutes":
-      return `${time.count} min`;
+      return `há ${time.count} min`;
     case "hours":
-      return `${time.count} h`;
+      return `há ${time.count} h`;
     case "days":
-      return `${time.count} d`;
+      return `há ${time.count} d`;
     case "weeks":
-      return `${time.count} sem`;
+      return `há ${time.count} sem`;
     case "months":
-      return time.count < 2 ? "1 mês" : `${time.count} meses`;
+      return time.count < 2 ? "há 1 mês" : `há ${time.count} meses`;
   }
 }
 

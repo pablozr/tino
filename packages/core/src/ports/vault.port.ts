@@ -41,7 +41,8 @@ export interface VaultPort {
   /** Move hoje.json para sessoes/<date>.json. */
   archiveToday(): Promise<void>;
   listSessions(sinceDate: string): Promise<TodaySession[]>;
-  listCourses(): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }>;
+  /** Com courseId, só lê o curso selecionado e as suas aulas. */
+  listCourses(courseId?: string): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }>;
   readCourse(id: string): Promise<Result<Course>>;
   readLesson(ref: LessonRef): Promise<Result<Lesson>>;
   writeCourse(c: Course): Promise<void>;

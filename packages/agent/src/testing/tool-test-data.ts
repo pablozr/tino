@@ -1,8 +1,8 @@
 import type { Card, Course, Lesson, RunRecord, TutorEvent } from "@tino/core";
 import { DEFAULT_LIMITS } from "../config/limits.ts";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { defaultQueryFn } from "../run/query-fn.ts";
-import type { QueryFn } from "../run/query-fn.ts";
+import { createClaudeRuntime } from "../runtime/claude/claude-runtime.ts";
+import type { QueryFn } from "../runtime/claude/query-fn.ts";
 import type { ToolContext } from "../tools/tool-context.ts";
 import { createMemoryIndex } from "./memory-index.ts";
 import { createMemoryVault } from "./memory-vault.ts";
@@ -33,6 +33,8 @@ export const sampleCards: Card[] = [
   { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
 ];
 
+export const sampleDraftCards = sampleCards.map(({ kind: _kind, ...card }) => card);
+
 export function sampleCourse(overrides: Partial<Course> = {}): Course {
   return {
     id: "backend",
@@ -49,6 +51,28 @@ export function sampleCourse(overrides: Partial<Course> = {}): Course {
   };
 }
 
+export function largeStudyCatalog() {
+  const courses = Array.from({ length: 24 }, (_, courseIndex) => {
+    const number = courseIndex + 1;
+    return sampleCourse({
+      id: `curso-${number}`,
+      title: `Sistemas de exemplo ${number}`,
+      outline: Array.from({ length: 16 }, (_, lessonIndex) => ({
+        id: `${String(lessonIndex + 1).padStart(2, "0")}-mensageria`,
+        title: `Etapa ${lessonIndex + 1} de mensageria fictícia`,
+        concepts: [{ id: `mensageria-${number}-${lessonIndex + 1}`, label: `Mensageria ${lessonIndex + 1}` }],
+      })),
+    });
+  });
+  return {
+    courses,
+    lessons: courses.flatMap((course) => course.outline.slice(0, 12).map(({ id, title }) => ({
+      courseId: course.id,
+      lesson: sampleLesson({ id, title }),
+    }))),
+  };
+}
+
 export function createTestContext(opts: { seed?: Parameters<typeof createMemoryVault>[0]; queryFn?: QueryFn; index?: Parameters<typeof createMemoryIndex>[0]; serialize?: ToolContext["serialize"] } = {}) {
   const { vault, writes } = createMemoryVault(opts.seed);
   const events: TutorEvent[] = [];
@@ -62,7 +86,7 @@ export function createTestContext(opts: { seed?: Parameters<typeof createMemoryV
     env: {},
     cwd: ".",
     now: () => new Date("2026-11-30T12:00:00-03:00"),
-    queryFn: opts.queryFn ?? defaultQueryFn,
+    runtime: createClaudeRuntime(opts.queryFn),
     serialize: opts.serialize ?? ((task) => task()),
     fetchTitle: async () => null,
     counters: new Map(),

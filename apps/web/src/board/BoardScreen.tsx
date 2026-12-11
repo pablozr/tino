@@ -50,21 +50,26 @@ export function BoardScreen() {
     );
   }
 
+  const savedTotal = data.lanes.reduce((sum, lane) => sum + lane.columns.saved.length, data.inbox.length);
+
   return (
     <>
       <TopBar title="Quadro">
         <span className={styles.pending}>
           {data.pending} {data.pending === 1 ? "pendente" : "pendentes"} · mantido pelo orientador
         </span>
-        <div className={styles.segmented} role="group" aria-label="Agrupar">
-          <button type="button" aria-pressed={grouped} className={styles.option} onClick={() => choose(true)}>
-            Assunto
-          </button>
-          <button type="button" aria-pressed={!grouped} className={styles.option} onClick={() => choose(false)}>
-            Sem faixas
-          </button>
+        {/* Seletor e Guardar link andam juntos: em janela estreita quebram de linha como um bloco só. */}
+        <div className={styles.controls}>
+          <div className={styles.segmented} role="group" aria-label="Agrupar">
+            <button type="button" aria-pressed={grouped} className={styles.option} onClick={() => choose(true)}>
+              Assunto
+            </button>
+            <button type="button" aria-pressed={!grouped} className={styles.option} onClick={() => choose(false)}>
+              Sem faixas
+            </button>
+          </div>
+          <SaveInterest />
         </div>
-        <SaveInterest />
       </TopBar>
       <div className={styles.board}>
         {/* Só visual: cada coluna de cada faixa já tem o próprio título para o leitor de tela */}
@@ -72,10 +77,15 @@ export function BoardScreen() {
           {columnKeys.map((key) => (
             <span key={key} className={styles.head}>
               {columnLabels[key]}
-              <span className={styles.count}>{data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, key === "saved" ? data.inbox.length : 0)}</span>
+              <span className={styles.count}>{key === "saved" ? savedTotal : data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, 0)}</span>
             </span>
           ))}
         </div>
+        {savedTotal === 0 ? (
+          <div className={styles.emptySaved}>
+            <p className={styles.emptySavedText}>Nada guardado. Use Guardar link (G) para guardar um link ou assunto.</p>
+          </div>
+        ) : null}
         {grouped ? (
           <>
             <InboxLane cards={data.inbox} />

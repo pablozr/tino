@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "../../ui/Markdown.tsx";
 import { chatComponents } from "./chat-components.tsx";
+import { codeLanguage } from "./CodeBlock.tsx";
 
 function render(source: string, live = false) {
   return renderToStaticMarkup(<Markdown components={chatComponents(source, live)}>{source}</Markdown>);
@@ -29,9 +30,28 @@ describe("chatComponents", () => {
     expect(html).toContain("<img");
   });
 
+  it("dá ao svg o nome que ele mesmo traz, e só Ilustração quando não traz", () => {
+    const named = render('```svg\n<svg viewBox="0 0 4 4"><title>Líder e réplicas</title><desc>Duas cópias.</desc><rect/></svg>\n```');
+    expect(named).toContain('alt="Ilustração: Líder e réplicas. Duas cópias."');
+    expect(render('```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```')).toContain('alt="Ilustração"');
+  });
+
   it("acrescenta xmlns ao svg que não tem", () => {
     const html = render('```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```');
-    expect(html).toContain(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox'));
+    expect(html).toContain(encodeURIComponent(' xmlns="http://www.w3.org/2000/svg" viewBox'));
+  });
+
+  it("dá ao svg sem fonte a fonte do app, porque como imagem ele não herda a da página", () => {
+    const html = render('```svg\n<svg viewBox="0 0 4 4"><text>Líder</text></svg>\n```');
+    // O React escapa as aspas simples do atributo src como &#x27;.
+    expect(html).toContain(encodeURIComponent('<svg font-family="system-ui, -apple-system, '));
+    expect(html).toContain(encodeURIComponent(' sans-serif" xmlns='));
+  });
+
+  it("respeita a fonte que o svg já define", () => {
+    const html = render('```svg\n<svg xmlns="http://www.w3.org/2000/svg" font-family="monospace" viewBox="0 0 4 4"><text>x</text></svg>\n```');
+    expect(html).toContain(encodeURIComponent('font-family="monospace"'));
+    expect(html).not.toContain(encodeURIComponent("system-ui"));
   });
 
   it("mostra svg inválido como código com aviso", () => {
@@ -51,9 +71,49 @@ describe("chatComponents", () => {
     expect(html).not.toContain("<img");
   });
 
-  it("mantém código comum como pre padrão", () => {
+  it("dá ao código comum cabeçalho com a linguagem e Copiar, sem Ampliar", () => {
     const html = render("```ts\nconst a = 1;\n```");
     expect(html).toContain("const a = 1;");
+    expect(html).toContain(">ts</span>");
+    expect(html).toContain("Copiar");
     expect(html).not.toContain("Ampliar");
+  });
+
+  it("deixa o código rolável pelo teclado e com nome", () => {
+    const html = render("```ts\nconst a = 1;\n```");
+    expect(html).toMatch(/<pre[^>]*tabindex="0"/);
+    expect(html).toMatch(/<pre[^>]*role="region"/);
+    expect(html).toMatch(/<pre[^>]*aria-label="Código ts"/);
+  });
+
+  it("na aula, com realce de sintaxe, mantém cores, linguagem e foco", () => {
+    const source = "```python\nx = 1\n```";
+    const html = renderToStaticMarkup(
+      <Markdown highlight components={chatComponents(source, false)}>
+        {source}
+      </Markdown>,
+    );
+    expect(html).toContain("hljs-");
+    expect(html).toMatch(/<pre[^>]*aria-label="Código python"/);
+  });
+
+  it("código sem linguagem ganha nome genérico", () => {
+    const html = render("```\nls -la\n```");
+    expect(html).toMatch(/<pre[^>]*aria-label="Código"/);
+    expect(html).toContain("ls -la");
+  });
+});
+
+describe("codeLanguage", () => {
+  it("lê a linguagem da classe, também com o realce de sintaxe", () => {
+    expect(codeLanguage("language-ts")).toBe("ts");
+    expect(codeLanguage("hljs,language-python")).toBe("python");
+    expect(codeLanguage("hljs language-sql")).toBe("sql");
+    expect(codeLanguage("")).toBe("");
+  });
+
+  it("o código tem um aviso vivo para anunciar a cópia", () => {
+    const html = render("```ts\nconst a = 1;\n```");
+    expect(html).toContain('<span role="status" class="sr-only"></span>');
   });
 });

@@ -9,10 +9,10 @@ import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/less
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
-import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
+import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
 import { todaySessionSchema } from "../session/session.schema.ts";
-import { modelConfigSchema } from "../tutor/models.schema.ts";
+import { modelConfigSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
 
 /** GET /health: só booleanos e o rótulo da origem, nunca valores do ambiente. */
@@ -27,6 +27,45 @@ export const healthResponseSchema = z.object({
   tutor: z.object({ lastApiKeySource: z.string().nullable() }),
   index: indexStatusSchema,
   models: modelConfigSchema,
+});
+
+export const selectorEngineIdSchema = z.enum(["claude", "codex"]);
+const selectorEffortSchema = z.enum(["default", "low", "medium", "high"]);
+export const enginePreferenceSchema = z.strictObject({
+  engineId: selectorEngineIdSchema,
+  modelId: z.string().min(1),
+  effort: selectorEffortSchema,
+});
+
+export const enginePreferenceResponseSchema = z.object({
+  preference: enginePreferenceSchema.nullable(),
+});
+
+const selectorModelSchema = z.object({
+  id: z.string().min(1),
+  efforts: z.array(selectorEffortSchema).min(1),
+});
+
+const engineLoginStatusSchema = z.enum(["logged_in", "not_logged_in", "unknown"]);
+
+/** GET /api/engines. O catálogo local não comprova acesso aos modelos na conta. */
+export const enginesResponseSchema = z.object({
+  engines: z.array(z.discriminatedUnion("id", [
+    z.object({
+      id: z.literal("claude"),
+      name: z.literal("Claude"),
+      status: z.literal("available"),
+      loginStatus: engineLoginStatusSchema,
+      models: z.array(selectorModelSchema.extend({ id: modelNameSchema })).min(1),
+    }),
+    z.object({
+      id: z.literal("codex"),
+      name: z.literal("Codex"),
+      status: z.enum(["installed", "not_installed"]),
+      loginStatus: engineLoginStatusSchema,
+      models: z.array(selectorModelSchema).min(1),
+    }),
+  ])),
 });
 
 /** Corpo de toda resposta de erro da API. */
@@ -71,6 +110,8 @@ export const todayResponseSchema = z.object({
   session: todaySessionSchema.nullable(),
   needsInterview: z.boolean(),
   andamento: todayAndamentoSchema,
+  /** Dia local da próxima revisão e quantos cartões vencem até ele; `null` sem cartões. */
+  nextReview: z.object({ date: isoDateSchema, cards: z.number().int().min(1) }).nullable().optional(),
 });
 
 /** GET /api/courses/:c/trail */

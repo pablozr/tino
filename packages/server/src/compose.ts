@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createClaudeGrader, createClaudeTutor } from "@tino/agent";
+import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTutor } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
@@ -10,9 +10,11 @@ import { createSseHub } from "./http/sse.ts";
 import { createFakeGrader } from "./dev/fake-grader.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
+import { createMcpHttp } from "./mcp/read-only-http.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
+import { engineRoutes } from "./routes/engine.routes.ts";
 import { eventsRoutes } from "./routes/events.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
 import { lessonRoutes } from "./routes/lesson.routes.ts";
@@ -32,23 +34,27 @@ import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
 
 /** Liga vault, índice, orientador e rotas; `start` escuta só em 127.0.0.1 e `stop` desliga tudo na ordem inversa. */
-export function compose(config: ServerConfig, log: (message: string) => void): { start(): Promise<void>; stop(): Promise<void> } {
+export function compose(config: ServerConfig, log: (message: string) => void) {
   const now = () => new Date();
   const startedAt = now().toISOString();
-  const vault = createFileVault({ root: config.dataDir });
+  const vault = createFileVault({ root: config.dataDir, log });
   const index = createSqliteIndex({ file: config.indexFile, vaultRoot: config.dataDir, source: vault, log });
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
   const serialize = createSerialQueue();
+  const mcp = config.mcpHttp
+    ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
+    : undefined;
   const fetchTitle = (url: string) => fetchPageTitle(url);
+  const runtime = createClaudeRuntime();
   const tutor =
     config.tutor === "fake"
       ? createFakeTutor({ vault, delayMs: 120 })
-      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
+      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()
-      : createClaudeGrader({ cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
+      : createClaudeGrader({ cwd: config.dataDir, models: config.models, runtime, onRun: (record) => void runLog.write(record) });
   const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
@@ -60,9 +66,11 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
     port: config.port,
     devOrigins: config.devOrigins,
     webDist: config.webDist,
+    mcpRouter: mcp?.router,
     log,
-    routers: [
+    routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
+      engineRoutes(config.models, { file: config.enginePreferenceFile, vaultDir: config.dataDir }),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
@@ -85,18 +93,19 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   let dayWatch = { stop: () => {} };
 
   return {
+    withMcpRound: mcp?.withRound,
     async start() {
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
-      openDay().catch(logError);
+      if (!config.mcpDesktop) openDay().catch(logError);
 
       unwatch = vault.watch((topics) => {
         // A conversa não é indexada: um turno do chat não deve forçar um sync.
         if (topics.some((topic) => topic !== "conversation")) index.markDirty();
         sse.broadcast({ type: "change", topics });
-        if (topics.includes("profile")) ensureToday.ensure().catch(logError);
+        if (!config.mcpDesktop && topics.includes("profile")) ensureToday.ensure().catch(logError);
       });
-      dayWatch = startDayWatch({ now, ensure: openDay, log });
+      if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: openDay, log });
 
       await new Promise<void>((resolve, reject) => {
         server.once("error", reject);
@@ -106,8 +115,26 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
         });
       });
       log(`escutando em 127.0.0.1:${config.port} (hoje ${toLocalDate(now())})`);
+      if (config.mcpDesktop && mcp) {
+        try {
+          await mcp.offerDesktopRound({
+            vault, index, serialize, now, models: config.models,
+            limits: DEFAULT_LIMITS, cwd: config.dataDir, env: {},
+            runtime: { open() { throw new Error("Acesso do Desktop restrito a leitura."); } },
+            fetchTitle: async () => null,
+            signal: new AbortController().signal, counters: new Map(),
+            proposed: { draft: null }, parentRunId: null,
+            emit: () => {}, onCall: () => {}, onRun: () => {},
+          });
+          log("Credencial de leitura do Desktop disponível por até 10 minutos.");
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "Erro desconhecido.";
+          log(`Credencial de leitura do Desktop indisponível. ${reason}`);
+        }
+      }
     },
     async stop() {
+      mcp?.close();
       dayWatch.stop();
       unwatch();
       await tutor.close();

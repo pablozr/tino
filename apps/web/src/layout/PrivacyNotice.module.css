@@ -1,0 +1,47 @@
+.privacy summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 4px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.privacy summary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  transition: transform 0.15s;
+}
+
+.privacy[open] .chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0 8px 0 22px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.link {
+  display: inline-block;
+  margin: 8px 8px 0 22px;
+  color: var(--text-body);
+  font-size: 12px;
+}

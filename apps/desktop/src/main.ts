@@ -8,7 +8,9 @@ import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
 import { createMainWindow } from "./window/main-window";
+import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
+import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
@@ -58,20 +60,19 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       markShown: () => writeFileSync(noticeFile, new Date().toISOString()),
       show: tray.notify,
     });
+    const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
     const win = createMainWindow({
       url: pageUrl,
+      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
     });
     shown = win;
-    if (!settings.hidden) win.once("ready-to-show", () => win.show());
-    if (!settings.webUrl && !existsSync(join(paths.webDist, "index.html"))) {
-      void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent("<h1>Tino</h1><p>Rode <code>npm run build -w @tino/web</code> e abra de novo.</p>")}`);
-    }
+    if (!settings.hidden) win.once("ready-to-show", showWindow);
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
     function followServerState(state: Parameters<typeof urlForServerState>[1]): void {
-      if (!shown) return;
+      if (!shown || webMissing) return;
       const current = shown.webContents.getURL() || pageUrl;
       if (!isInsideApp(current, pageUrl)) return;
       const next = urlForServerState(current, state);
@@ -79,8 +80,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     }
 
     function showWindow(): void {
-      win.show();
-      win.focus();
+      revealWindow(win);
     }
     app.on("second-instance", showWindow);
     app.on("before-quit", (event) => {

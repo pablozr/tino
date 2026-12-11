@@ -20,4 +20,26 @@ describe("Markdown", () => {
     expect(lesson).toMatch(/^<div class="[^"]*lesson/);
     expect(chat).not.toContain("lesson");
   });
+
+  it("abre link externo em outra janela, mas nota de rodapé fica na página e não troca a rota", () => {
+    const html = renderToStaticMarkup(<Markdown>{"[site](https://example.com) e nota[^1].\n\n[^1]: Texto da nota."}</Markdown>);
+    expect(html).toContain('<a href="https://example.com" target="_blank" rel="noopener noreferrer">site</a>');
+    // a referência guarda o id para a nota poder voltar a ela
+    expect(html).toMatch(/<a id="user-content-fnref-1"[^>]*href="#user-content-fn-1"[^>]*>1<\/a>/);
+    expect(html).not.toMatch(/<a [^>]*href="#user-content-fn[^"]*"[^>]*target=/);
+  });
+
+  it("anuncia as notas de rodapé em português", () => {
+    const html = renderToStaticMarkup(<Markdown>{"nota[^1].\n\n[^1]: Texto da nota."}</Markdown>);
+    expect(html).toContain(">Notas</h2>");
+    expect(html).toContain('aria-label="Voltar à referência 1"');
+    expect(html).not.toContain("Footnotes");
+  });
+
+  it("troca imagem de fora, que a CSP bloquearia, pelo texto alternativo", () => {
+    const html = renderToStaticMarkup(<Markdown>{"Veja ![diagrama da fila](https://example.com/x.png) e ![](https://example.com/y.png)"}</Markdown>);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("Imagem: diagrama da fila");
+    expect(html).toMatch(/>Imagem<\/span>/);
+  });
 });

@@ -45,13 +45,13 @@ describe("relativeTime", () => {
 
   it.each([
     [30_000, "agora"],
-    [5 * min, "5 min"],
-    [3 * hour, "3 h"],
+    [5 * min, "há 5 min"],
+    [3 * hour, "há 3 h"],
     [30 * hour, "ontem"],
-    [3 * day, "3 d"],
-    [15 * day, "2 sem"],
-    [40 * day, "1 mês"],
-    [100 * day, "3 meses"],
+    [3 * day, "há 3 d"],
+    [15 * day, "há 2 sem"],
+    [40 * day, "há 1 mês"],
+    [100 * day, "há 3 meses"],
   ])("%d ms atrás -> %s", (elapsed, label) => {
     expect(relativeTime(ago(elapsed), now)).toBe(label);
   });

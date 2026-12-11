@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { discoverTopics } from "../discovery/run-discovery.ts";
+import { discoverTopics } from "../agents/research/run-discovery.ts";
 import { defineTool } from "./tool-spec.ts";
 
 export const discoverTopicsTool = defineTool({

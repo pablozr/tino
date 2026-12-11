@@ -37,7 +37,13 @@ describe("SidebarCourse", () => {
   it("diz o tempo por extenso no nome do link", () => {
     const html = render({ ...course, lastActivityAt: "2026-11-28T12:00:00Z" });
     expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas, há 3 dias"');
-    expect(html).toContain(">3 d<");
+    expect(html).toContain(">há 3 d<");
+  });
+
+  it("o tempo visível diz que é desde o último estudo, e o nome do link continua por extenso (card 240)", () => {
+    const html = render({ ...course, lastActivityAt: "2026-11-27T12:00:00Z" });
+    expect(html).toMatch(/<span class="[^"]*">há 4 d<\/span><\/a>/);
+    expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas, há 4 dias"');
   });
 
   it("pinta o anel de ok quando todas as aulas estão concluídas", () => {
@@ -48,7 +54,7 @@ describe("SidebarCourse", () => {
 
   it("mostra o tempo relativo só com atividade", () => {
     expect(render(course)).not.toContain("min<");
-    expect(render({ ...course, lastActivityAt: "2026-12-01T11:55:00Z" })).toContain(">5 min<");
+    expect(render({ ...course, lastActivityAt: "2026-12-01T11:55:00Z" })).toContain(">há 5 min<");
   });
 
   it("marca o estudo aberto e mostra a aula atual e a próxima", () => {
