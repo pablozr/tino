@@ -9,7 +9,7 @@ import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/less
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
-import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
+import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
 import { todaySessionSchema } from "../session/session.schema.ts";
 import { modelConfigSchema } from "../tutor/models.schema.ts";
@@ -71,6 +71,8 @@ export const todayResponseSchema = z.object({
   session: todaySessionSchema.nullable(),
   needsInterview: z.boolean(),
   andamento: todayAndamentoSchema,
+  /** Dia local da próxima revisão e quantos cartões vencem até ele; `null` sem cartões. */
+  nextReview: z.object({ date: isoDateSchema, cards: z.number().int().min(1) }).nullable().optional(),
 });
 
 /** GET /api/courses/:c/trail */
