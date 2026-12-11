@@ -1,9 +1,14 @@
 import type { OverviewCourse } from "@tino/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { StudyScreen } from "./StudyScreen.tsx";
+
+// O useChat lê os turnos com useSyncExternalStore sem snapshot de servidor, que o HTML estático exige.
+vi.mock("../tutor/useChat.ts", () => ({
+  useChat: () => ({ turn: undefined, send: vi.fn(), retry: vi.fn(), stop: vi.fn() }),
+}));
 
 const course: OverviewCourse = {
   id: "sd",
