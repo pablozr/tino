@@ -1,4 +1,15 @@
-import type { Element, ElementContent, Root, RootContent } from "hast";
+// Só a parte da árvore HTML (hast) que este passo lê; o pacote de tipos "hast" não é dependência direta do app.
+type Text = { type: "text"; value: string };
+type Element = {
+  type: "element";
+  tagName: string;
+  properties: Record<string, unknown>;
+  children: ElementContent[];
+};
+type Other = { type: "comment" | "doctype" | "raw"; value?: string };
+type ElementContent = Element | Text | Other;
+type RootContent = ElementContent;
+type Root = { type: "root"; children: RootContent[] };
 
 // Cor que só o KaTeX usa para marcar erro. Com ela o passo abaixo acha a fórmula que ele não entendeu.
 export const MATH_ERROR_COLOR = "#fe0102";
