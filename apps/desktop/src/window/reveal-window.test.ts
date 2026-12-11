@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revealWindow, type RevealableWindow } from "./reveal-window";
+import { revealWindow } from "./reveal-window";
 
 /** Janela de mentira: `ignoredShows` imita o Windows ignorando a primeira exibição de um processo aberto oculto. */
 function fakeWindow(state: { minimized?: boolean; ignoredShows?: number } = {}) {
@@ -7,7 +7,7 @@ function fakeWindow(state: { minimized?: boolean; ignoredShows?: number } = {}) 
   let visible = false;
   let ignored = state.ignoredShows ?? 0;
   const calls: string[] = [];
-  const win: RevealableWindow = {
+  const win: Parameters<typeof revealWindow>[0] = {
     isMinimized: () => minimized,
     isVisible: () => visible,
     restore: () => {

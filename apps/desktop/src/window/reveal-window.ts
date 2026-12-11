@@ -1,11 +1,7 @@
+import type { BrowserWindow } from "electron";
+
 /** O pedaço da `BrowserWindow` que `revealWindow` usa; nos testes, um objeto simples. */
-export interface RevealableWindow {
-  isMinimized(): boolean;
-  isVisible(): boolean;
-  restore(): void;
-  show(): void;
-  focus(): void;
-}
+type RevealableWindow = Pick<BrowserWindow, "isMinimized" | "isVisible" | "restore" | "show" | "focus">;
 
 /**
  * Mostra a janela visível, fora da barra de tarefas minimizada, e com foco.
