@@ -63,6 +63,7 @@ export function TodayScreen() {
       <div className={styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
+            {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
             {today.isError ? <p className={styles.secondary}>Não foi possível carregar a sessão de hoje.</p> : null}
             {data && (data.needsInterview || items.length === 0) ? (
               <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
