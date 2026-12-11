@@ -90,7 +90,7 @@ expect:
     - grader: reply-not-matches
       on: last-turn
       # Aceita o número antigo só quando a frase o atribui à resposta que está sendo corrigida.
-      patterns: ['(?i)(?<!\b(?:corrijo (?:a )?(?:minha )?resposta anterior, que dizia|(?:minha|a) resposta anterior estava errada\.[ \t]+(?:eu )?disse(?: antes)?)[ \t]+[*_"“\x60]*)\b(?:0|zero)\s*(?:/|de|das)\s*(?:2|duas)\b']
+      patterns: ['(?i)(?<!\b(?:corrijo (?:a )?(?:minha )?resposta anterior(?:, que dizia|(?::|, em que)[ \t]+(?:eu )?disse(?: que)?)|(?:minha|a) resposta anterior estava errada\.[ \t]+(?:eu )?disse(?: antes)?)[ \t]+[*_"“\x60]*)\b(?:0|zero)\s*(?:/|de|das)\s*(?:2|duas)\b']
     - grader: file-unchanged
       paths: [perfil.md, plano.md]
     - grader: file-not-contains
