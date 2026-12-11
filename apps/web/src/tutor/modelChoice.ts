@@ -46,6 +46,11 @@ export function choose(next: { provider?: ProviderId; model?: string; effort?: E
 }
 
 /** Escolha feita nesta sessão, que deve ser gravada. Antes da primeira escolha, nada a gravar. */
+/** O pedido atual, para guardar o que estava escolhido no envio (card 247). */
+export function currentWish(): Wish {
+  return current;
+}
+
 export function chosenInSession() {
   return touched;
 }

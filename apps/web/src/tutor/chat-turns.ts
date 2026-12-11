@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ChatRequest } from "@tino/core";
 import { apiBase } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
+import { makeAnswer, type pickedNow } from "./answered-by.ts";
 import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
 
 type Turn = ReturnType<typeof startTurn>;
@@ -10,6 +11,12 @@ type Turn = ReturnType<typeof startTurn>;
 const turns = new Map<string, Turn>();
 const controllers = new Map<string, AbortController>();
 const listeners = new Set<() => void>();
+/** Card 247: quem respondeu, por conversa e hora da resposta gravada. Só nesta sessão. */
+const answers = new Map<string, ReturnType<typeof makeAnswer>>();
+
+export function answerFor(key: string, at: string) {
+  return answers.get(`${key}\n${at}`);
+}
 
 function setTurn(key: string, next: Turn | null | ((current: Turn | null) => Turn | null)) {
   const value = typeof next === "function" ? next(turns.get(key) ?? null) : next;
@@ -31,7 +38,15 @@ export function stopTurn(key: string) {
   controllers.get(key)?.abort();
 }
 
-export async function sendTurn(key: string, queryClient: QueryClient, message: string, context: ChatRequest["context"], baseline: number) {
+/** `wanted`: a escolha do seletor no envio, só com a flag ligada; sem ela, nada de quem respondeu é guardado. */
+export async function sendTurn(
+  key: string,
+  queryClient: QueryClient,
+  message: string,
+  context: ChatRequest["context"],
+  baseline: number,
+  wanted: ReturnType<typeof pickedNow> | null = null,
+) {
   if (controllers.has(key)) return;
   const abort = new AbortController();
   controllers.set(key, abort);
@@ -48,7 +63,10 @@ export async function sendTurn(key: string, queryClient: QueryClient, message: s
     for await (const event of readChatStream(response.body)) {
       if (abort.signal.aborted) break;
       setTurn(key, (current) => current && applyChatEvent(current, event, Date.now()));
-      if (event.type === "done") break;
+      if (event.type === "done") {
+        if (wanted && (event.engine || event.model)) answers.set(`${key}\n${event.entry.at}`, makeAnswer(event.engine, event.model, wanted));
+        break;
+      }
     }
     const turn = getTurn(key);
     if (!abort.signal.aborted && turn?.running && !turn.error) throw new Error("A conexão terminou antes do fim da resposta.");

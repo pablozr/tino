@@ -159,7 +159,7 @@ export const conversationResponseSchema = z.object({ entries: z.array(conversati
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [
   ...tutorEventSchema.options,
-  z.object({ type: z.literal("done"), entry: conversationEntrySchema }),
+  z.object({ type: z.literal("done"), entry: conversationEntrySchema, engine: selectorEngineIdSchema.optional(), model: z.string().min(1).optional() }),
 ]);
 
 /** Eventos de GET /api/events (SSE). */
