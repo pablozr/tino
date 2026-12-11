@@ -18,6 +18,7 @@ Uma aula em JSON, no formato pedido, com:
 - Use o visual só quando ele explica mais do que o texto; no máximo um de cada formato por aula e nenhum se o texto bastar. Nada de desenho de enfeite.
 
 ## Qualidade
+- Ao marcar misconceptions, reaproveite o id e o label de um padrão listado no pedido quando o erro for o mesmo; crie id novo só para erro diferente.
 - Ensine uma ideia por aula. Prefira cenário real de produção a definição abstrata.
 - O exercício deve exigir julgamento, não decorar.
 - Cada opção errada de seleção representa um erro de raciocínio nomeado, marcado em misconceptions; nada de opção absurda só para encher.
