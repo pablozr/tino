@@ -1,17 +1,24 @@
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { evalBaselineSchema } from "@tino/core";
 import type { EvalCase } from "@tino/core";
 import { main } from "../cli.ts";
 import { DEFAULT_MODELS } from "@tino/agent";
-import { AUTHOR_INPUTS } from "../fingerprint/behavior-inputs.ts";
+import { AUTHOR_INPUTS, BEHAVIOR_INPUTS } from "../fingerprint/behavior-inputs.ts";
 import { computeFingerprint } from "../fingerprint/compute.ts";
+import { SUBAGENT_PROMPTS } from "../replay/subagent-recording.ts";
 import { sampleLesson } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { planBudget } from "./budget.ts";
 import { parseConfig } from "./config.ts";
+
+// Case directories are outside Git. The report tests exercise the real Git lookup.
+vi.mock(import("../report/write-report.ts"), async (importOriginal) => ({
+  ...await importOriginal(),
+  readGit: () => ({ commit: "unknown", dirty: true }),
+}));
 
 function caseYaml(id: string, extra: { smoke?: boolean; authorCalls?: number; rubrics?: number } = {}): string {
   const rubrics = ["realism", "pressure", "didactics", "level-fit"].slice(0, extra.rubrics ?? 0);
@@ -33,11 +40,25 @@ function caseYaml(id: string, extra: { smoke?: boolean; authorCalls?: number; ru
   ].join("\n");
 }
 
-const repoRoot = join(import.meta.dirname, "..", "..", "..", "..");
+const sourceRepo = join(import.meta.dirname, "..", "..", "..", "..");
+let repoRoot: string;
 let root: string;
 let lines: string[];
 const out = (line: string) => lines.push(line);
 const text = () => lines.join("\n");
+
+beforeAll(async () => {
+  repoRoot = await mkdtemp(join(tmpdir(), "tino-cli-repo-"));
+  // Keep the real replay prompts and SDK version in a minimal repository for hashing.
+  const dirs = [...new Set(BEHAVIOR_INPUTS.map(({ dir }) => dir))];
+  await Promise.all(dirs.map((dir) => mkdir(join(repoRoot, dir), { recursive: true })));
+  const files = ["packages/agent/package.json", ...SUBAGENT_PROMPTS.map((name) => `packages/agent/src/prompts/${name}.system.md`)];
+  await Promise.all(files.map((file) => copyFile(join(sourceRepo, file), join(repoRoot, file))));
+});
+
+afterAll(async () => {
+  if (repoRoot !== undefined) await rm(repoRoot, { recursive: true, force: true });
+});
 
 async function prepareCases() {
   root = await mkdtemp(join(tmpdir(), "tino-cli-"));
@@ -155,7 +176,7 @@ describe("--update-baseline", () => {
     await rm(join(root, "cases"), { recursive: true });
     await mkdir(join(root, "cases"));
     await writeFile(join(root, "cases", "d.case.yaml"), caseYaml("d", { smoke: true }));
-    await cp(join(repoRoot, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
+    await cp(join(sourceRepo, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
   }
 
   it("recusa modelos fora do padrão e atualização parcial sem baseline antes de gastar", async () => {
@@ -167,10 +188,10 @@ describe("--update-baseline", () => {
 
   it("grava a baseline da suíte com impressão digital e hash do caso", async () => {
     await singleCaseRoot();
-    expect(await main(["--update-baseline"], { root, repoRoot, queryFn: live(), out, env: {} })).toBe(0);
+    expect(await main(["--update-baseline"], { root, repoRoot: sourceRepo, queryFn: live(), out, env: {} })).toBe(0);
     const baseline = evalBaselineSchema.parse(JSON.parse(await readFile(join(root, "baselines", "smoke.json"), "utf8")));
     expect(baseline).toMatchObject({ suite: "smoke", trials: 1, cases: { d: { passRate: 1, trials: 1 } } });
-    expect(baseline.fingerprint).toEqual(await computeFingerprint(repoRoot));
+    expect(baseline.fingerprint).toEqual(await computeFingerprint(sourceRepo));
     expect(baseline.cases["d"]?.caseHash).toMatch(/^[0-9a-f]{16}$/);
   });
 
@@ -233,12 +254,12 @@ describe("saídas gravadas do autor", () => {
   });
 
   it("a primeira rodada grava a aula e a segunda a reproduz sem roteiro de autor", async () => {
-    const source = await readFile(join(repoRoot, "packages", "evals", "cases", "authoring", "authoring-write-planned-lesson.case.yaml"), "utf8");
+    const source = await readFile(join(sourceRepo, "packages", "evals", "cases", "authoring", "authoring-write-planned-lesson.case.yaml"), "utf8");
     await rm(join(root, "cases"), { recursive: true });
     await mkdir(join(root, "cases"));
     await writeFile(join(root, "cases", "authoring-write-planned-lesson.case.yaml"), source.replace(/judge:[^]*$/, "judge: []\n"));
-    await cp(join(repoRoot, "packages", "evals", "fixtures", "vaults", "stalled-learner"), join(root, "fixtures", "vaults", "stalled-learner"), { recursive: true });
-    await cp(join(repoRoot, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
+    await cp(join(sourceRepo, "packages", "evals", "fixtures", "vaults", "stalled-learner"), join(root, "fixtures", "vaults", "stalled-learner"), { recursive: true });
+    await cp(join(sourceRepo, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
 
     const { id: _id, ...base } = sampleLesson({ id: "03-filas" });
     const cards = [
