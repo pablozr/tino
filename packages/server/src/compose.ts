@@ -4,6 +4,8 @@ import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
+import { createEngineCatalog } from "./config/engine-catalog.ts";
+import { enginePreferenceStore } from "./config/engine-preference.ts";
 import { vaultHash } from "./config/load-config.ts";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
@@ -45,6 +47,10 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
     : undefined;
+  const preferenceStorage = { file: config.enginePreferenceFile, vaultDir: config.dataDir };
+  const chatPreference = config.enginePicker && config.tutor === "claude"
+    ? { store: enginePreferenceStore(preferenceStorage), catalog: createEngineCatalog(config.models) }
+    : undefined;
   const fetchTitle = (url: string) => fetchPageTitle(url);
   const runtime = createClaudeRuntime();
   const tutor =
@@ -70,7 +76,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models, { file: config.enginePreferenceFile, vaultDir: config.dataDir }),
+      engineRoutes(config.models, preferenceStorage),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
@@ -83,7 +89,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       boardRoutes({ vault, now }),
       savedRoutes({ vault, now, serialize, fetchTitle, log }),
       conversationRoutes({ vault, now }),
-      chatRoutes({ vault, tutor, now, log }),
+      chatRoutes({ vault, tutor, now, log, chatPreference }),
       eventsRoutes({ sse }),
     ],
   });

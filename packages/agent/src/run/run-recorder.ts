@@ -20,6 +20,7 @@ export function newCumulative() {
 export function createRunRecorder(opts: {
   kind: RunRecord["kind"];
   model: string | null;
+  effort?: RunRecord["effort"];
   promptVersions: Record<string, string>;
   now: () => Date;
   parentRunId?: string | null;
@@ -99,6 +100,7 @@ export function createRunRecorder(opts: {
         startedAt: startedAt.toISOString(),
         durationMs: Math.max(0, opts.now().getTime() - startedAt.getTime()),
         model: opts.model,
+        ...(opts.effort ? { effort: opts.effort } : {}),
         promptVersions: opts.promptVersions,
         apiKeySource,
         numTurns,

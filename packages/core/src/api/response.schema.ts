@@ -12,7 +12,7 @@ import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
 import { todaySessionSchema } from "../session/session.schema.ts";
-import { modelConfigSchema, modelNameSchema } from "../tutor/models.schema.ts";
+import { modelConfigSchema, modelEffortSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
 
 /** GET /health: só booleanos e o rótulo da origem, nunca valores do ambiente. */
@@ -30,11 +30,10 @@ export const healthResponseSchema = z.object({
 });
 
 export const selectorEngineIdSchema = z.enum(["claude", "codex"]);
-const selectorEffortSchema = z.enum(["default", "low", "medium", "high"]);
 export const enginePreferenceSchema = z.strictObject({
   engineId: selectorEngineIdSchema,
   modelId: z.string().min(1),
-  effort: selectorEffortSchema,
+  effort: modelEffortSchema,
 });
 
 export const enginePreferenceResponseSchema = z.object({
@@ -43,7 +42,7 @@ export const enginePreferenceResponseSchema = z.object({
 
 const selectorModelSchema = z.object({
   id: z.string().min(1),
-  efforts: z.array(selectorEffortSchema).min(1),
+  efforts: z.array(modelEffortSchema).min(1),
 });
 
 const engineLoginStatusSchema = z.enum(["logged_in", "not_logged_in", "unknown"]);
@@ -159,7 +158,7 @@ export const conversationResponseSchema = z.object({ entries: z.array(conversati
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [
   ...tutorEventSchema.options,
-  z.object({ type: z.literal("done"), entry: conversationEntrySchema }),
+  z.object({ type: z.literal("done"), entry: conversationEntrySchema, engine: selectorEngineIdSchema.optional(), model: z.string().min(1).optional() }),
 ]);
 
 /** Eventos de GET /api/events (SSE). */

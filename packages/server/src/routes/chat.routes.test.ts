@@ -1,9 +1,13 @@
+import { join } from "node:path";
 import { createClaudeTutor, DEFAULT_MODELS } from "@tino/agent";
 import { chatStreamEventSchema, conversationResponseSchema } from "@tino/core";
+import type { RunRecord } from "@tino/core";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFakeQuery } from "../../../agent/src/runtime/claude/fake-query.test-data.ts";
 import { assistantText, resultMessage } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
+import { createEngineCatalog } from "../config/engine-catalog.ts";
+import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -79,6 +83,50 @@ it("avisa quando falta autenticação e volta a responder após a nova tentativa
     expect(recovered.some((event) => event.type === "error")).toBe(false);
     expect(recovered.at(-1)).toMatchObject({ type: "done", entry: { text: "Vamos estudar filas." } });
     expect(fake.calls).toHaveLength(2);
+  } finally {
+    await tutor.close();
+    await close();
+  }
+});
+
+it.each([
+  { enabled: true, selected: true, effort: "high", model: "claude-sonnet-5-5", sdkEffort: "high", applies: true },
+  { enabled: true, selected: true, effort: "default", model: "claude-opus-5-5", sdkEffort: undefined, applies: true },
+  { enabled: true, selected: true, effort: "high", model: "claude-opus-5-5", sdkEffort: undefined, applies: false },
+  { enabled: true, selected: false, effort: "default", model: "claude-opus-5-5", sdkEffort: undefined, applies: false },
+  { enabled: false, selected: true, effort: "high", model: "claude-sonnet-5-5", sdkEffort: undefined, applies: false },
+] as const)("aplica apenas a preferencia Claude valida com a flag ligada: %j", async ({ enabled, selected, effort, model, sdkEffort, applies }) => {
+  const { root, vault } = await vaults.make();
+  const models = { ...DEFAULT_MODELS, chat: "haiku" as const };
+  const local = await vaults.make();
+  const store = enginePreferenceStore({ file: join(local.root, "engine-preference.json"), vaultDir: root });
+  if (selected) await store.write({ engineId: "claude", modelId: model, effort });
+
+  const fake = createFakeQuery([[assistantText("Vamos estudar filas."), resultMessage()]]);
+  const runs: RunRecord[] = [];
+  const tutor = createClaudeTutor({
+    vault, index: createFakeIndex(), cwd: root, env: {}, models, queryFn: fake.queryFn, onRun: (record) => runs.push(record),
+  });
+  const now = () => new Date(2026, 10, 30, 12);
+  const chatPreference = enabled ? { store, catalog: createEngineCatalog(models) } : undefined;
+  const { port, close } = await startTestServer(() => express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), chatPreference })));
+  try {
+    const response = await send(port, { path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: '{"message":"Oi"}' });
+    expect(response.status).toBe(200);
+    const events = response.text.trim().split("\n").map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.options.model).toBe(applies ? model : "haiku");
+    expect(fake.calls[0]?.options.effort).toBe(sdkEffort);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.model).toBe(applies ? model : "haiku");
+    expect(runs[0]?.effort).toBe(applies ? effort : undefined);
+    const done = events.at(-1);
+    expect(done).toMatchObject({ type: "done", entry: { text: "Vamos estudar filas." } });
+    if (enabled) expect(done).toMatchObject({ engine: "claude", model: applies ? model : "claude-haiku-5-5" });
+    else {
+      expect(done).not.toHaveProperty("engine");
+      expect(done).not.toHaveProperty("model");
+    }
   } finally {
     await tutor.close();
     await close();

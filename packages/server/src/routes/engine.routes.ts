@@ -2,49 +2,20 @@ import { enginePreferenceSchema } from "@tino/core";
 import type { EnginePreferenceResponse, EnginesResponse, ModelConfig } from "@tino/core";
 import { Router } from "express";
 import { createProviderStatusReader } from "../config/provider-login-status.ts";
+import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-
-// IDs fixos para o seletor da assinatura Claude. A configuração dos papéis conserva seus aliases.
-const claudeModelAliases = new Map([
-  ["haiku", "claude-haiku-5-5"],
-  ["sonnet", "claude-sonnet-5-5"],
-  ["opus", "claude-opus-5-5"],
-  ["fable", "claude-fable-5-2"],
-]);
-
-function claudeCatalogId(id: string): string {
-  return claudeModelAliases.get(id) ?? id;
-}
 
 export function engineRoutes(
   models: ModelConfig,
   storage: { file: string; vaultDir: string },
   getPath = () => process.env.PATH,
 ): Router {
-  // A rota oferece um subconjunto estável de níveis para o seletor.
-  const efforts: EnginesResponse["engines"][number]["models"][number]["efforts"] = ["default", "low", "medium", "high"];
-  const defaultEffort: typeof efforts = ["default"];
-  const claudeIds = new Set([models.chat, ...Object.values(models)].map(claudeCatalogId));
-  const claudeModels = [...claudeIds].map((id) => ({
-    id,
-    // Só ofereça esforço adicional para o modelo já suportado pelo seletor.
-    efforts: id === "claude-sonnet-5-5" ? efforts : defaultEffort,
-  }));
-  const codexModels = [
-    { id: "gpt-6.2-sol", efforts },
-    { id: "gpt-6.2-astra", efforts },
-  ];
+  const { claudeModels, codexModels, catalogPreference } = createEngineCatalog(models);
   const readCodexStatus = createProviderStatusReader("codex", getPath);
   const readClaudeStatus = createProviderStatusReader("claude", getPath);
   const store = enginePreferenceStore(storage);
-  function catalogPreference(choice: NonNullable<EnginePreferenceResponse["preference"]>): EnginePreferenceResponse["preference"] {
-    const catalog = choice.engineId === "claude" ? claudeModels : codexModels;
-    const modelId = choice.engineId === "claude" ? claudeCatalogId(choice.modelId) : choice.modelId;
-    if (!catalog.some(({ id, efforts }) => id === modelId && efforts.includes(choice.effort))) return null;
-    return { ...choice, modelId };
-  }
 
   const router = Router();
   router.get("/api/engines/preference", async (_req, res) => {

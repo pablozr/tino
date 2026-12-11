@@ -1,5 +1,5 @@
 import { toLocalDate } from "@tino/core";
-import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
+import type { ModelName, RunRecord, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
 import { consumeTurn } from "../../run/consume-query.ts";
@@ -12,6 +12,8 @@ import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
 import { scopeTools } from "../../tools/tool-sets.ts";
 import { createAsyncQueue } from "../../run/async-queue.ts";
 
+type ChatInput = Parameters<TutorPort["chat"]>[0];
+
 /**
  * Uma query do SDK em modo streaming que sobrevive entre mensagens do aluno.
  * Reabre quando o dia, o modo ou o estudo muda, fecha por inatividade e depois de qualquer falha ou interrupção.
@@ -19,6 +21,7 @@ import { createAsyncQueue } from "../../run/async-queue.ts";
 export function createLiveConversation(deps: AgentDeps) {
   let live: {
     key: string;
+    reportedModel?: string;
     query: RuntimeSession;
     iter: AsyncIterator<RuntimeEvent>;
     prompts: ReturnType<typeof createAsyncQueue<string>>;
@@ -38,7 +41,7 @@ export function createLiveConversation(deps: AgentDeps) {
     live = null;
   }
 
-  function openLive(context: TutorContext, key: string, signal: AbortSignalLike) {
+  function openLive({ context, signal }: ChatInput, key: string, model: ModelName, effort: RunRecord["effort"]) {
     const mode = context.mode === "interview" ? "interview" : "chat";
     const tutor = loadPrompt("tutor.system");
     const interview = loadPrompt("interview.system");
@@ -67,7 +70,8 @@ export function createLiveConversation(deps: AgentDeps) {
     const query = deps.runtime.open({
       output: "text",
       role: mode,
-      model: deps.models.chat,
+      model,
+      ...(effort && effort !== "default" ? { effort } : {}),
       env: deps.env,
       cwd: deps.cwd,
       tools: scopeTools(mode, ctx),
@@ -79,18 +83,20 @@ export function createLiveConversation(deps: AgentDeps) {
     live = { key, query, iter: query[Symbol.asyncIterator](), prompts, ctx, cumulative: newCumulative(), promptVersions };
   }
 
-  async function runTurn(input: { message: string; context: TutorContext; signal: AbortSignalLike }, push: (event: TutorEvent) => void) {
-    const key = `${toLocalDate(deps.now())}|${input.context.mode}|${input.context.study?.courseId ?? ""}`;
+  async function runTurn(input: ChatInput, push: (event: TutorEvent) => void) {
+    const model = input.modelChoice?.model ?? deps.models.chat;
+    const effort = input.modelChoice?.effort;
+    const key = JSON.stringify([toLocalDate(deps.now()), input.context.mode, input.context.study?.courseId, model, effort === "default" ? undefined : effort]);
     if (live && live.key !== key) closeLive();
     const isNew = live === null;
-    if (!live) openLive(input.context, key, input.signal);
+    if (!live) openLive(input, key, model, effort);
     if (!live) return;
     if (idleTimer) clearTimeout(idleTimer);
     const current = live;
 
     const session = isNew ? (openedBefore ? "reopened" : "new") : "continued";
     openedBefore = true;
-    const recorder = createRunRecorder({ kind: "chat-turn", model: deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative, session });
+    const recorder = createRunRecorder({ kind: "chat-turn", model, effort, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative, session });
     current.ctx.counters.clear();
     current.ctx.emit = push;
     current.ctx.onCall = recorder.onToolCall;
@@ -107,7 +113,11 @@ export function createLiveConversation(deps: AgentDeps) {
       const { result, assistantError, limited } = await consumeTurn(current.iter, {
         recorder,
         onMessage(message) {
-          if (message.kind === "start") deps.onApiKeySource(message.apiKeySource);
+          if (message.kind === "start") {
+            deps.onApiKeySource(message.apiKeySource);
+            current.reportedModel = message.model;
+          }
+          if (message.kind === "assistant" && message.topLevel && message.model) current.reportedModel = message.model;
           for (const event of toEvents(message)) push(event);
         },
         maxToolRounds: deps.limits.chat.maxToolRounds,
@@ -135,13 +145,15 @@ export function createLiveConversation(deps: AgentDeps) {
       deadline.clear();
     }
     deps.onRun(record);
+    const usedModel = current.reportedModel ?? model;
+    if (record.outcome === "ok" && usedModel !== "default") input.onModel?.(usedModel);
     if (live) idleTimer = setTimeout(closeLive, deps.limits.chat.idleCloseMs);
     idleTimer?.unref();
   }
 
   return {
     /** Mensagens são atendidas uma por vez; eventos saem na ordem em que chegam, inclusive os das ferramentas. */
-    async *chat(input: { message: string; context: TutorContext; signal: AbortSignalLike }): AsyncGenerator<TutorEvent> {
+    async *chat(input: ChatInput): AsyncGenerator<TutorEvent> {
       const previous = tail;
       let release: () => void = () => {};
       tail = new Promise<void>((resolve) => (release = resolve));

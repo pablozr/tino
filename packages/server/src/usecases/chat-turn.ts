@@ -1,6 +1,8 @@
 import { buildTutorContext, interruptedReply, toLocalDate } from "@tino/core";
 import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
 
+import { claudeCatalogId } from "../config/engine-catalog.ts";
+
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
  * antes de o `done` sair. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
@@ -13,6 +15,8 @@ export async function runChatTurn(deps: {
   signal: AbortSignal;
   send: (ev: ChatStreamEvent) => void;
   now: () => Date;
+  modelChoice?: Parameters<TutorPort["chat"]>[0]["modelChoice"];
+  reportModel?: boolean;
 }): Promise<void> {
   const { vault, tutor, req, signal, send, now } = deps;
   const date = toLocalDate(now());
@@ -48,8 +52,13 @@ export async function runChatTurn(deps: {
   const steps = new Map<string, Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">>>();
   const actions: AgentAction[] = [];
   let error: ConversationEntry["error"];
+  let model: string | undefined;
   try {
-    for await (const ev of tutor.chat({ message: req.message, context, signal })) {
+    for await (const ev of tutor.chat({
+      message: req.message, context, signal,
+      ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
+      ...(deps.reportModel ? { onModel: (id) => { model = claudeCatalogId(id); } } : {}),
+    })) {
       if (signal.aborted) break;
       if (ev.type === "text") {
         texts.push(ev.text);
@@ -91,5 +100,5 @@ export async function runChatTurn(deps: {
     ...(error ? { error } : {}),
   };
   await append(entry);
-  if (!signal.aborted) send({ type: "done", entry });
+  if (!signal.aborted) send({ type: "done", entry, ...(model && !error ? { engine: "claude", model } : {}) });
 }

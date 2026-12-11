@@ -3,10 +3,18 @@ import type { Lesson } from "../lesson/lesson.types.ts";
 import type { AbortSignalLike } from "../shared/abort.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { SessionDraft, TutorErrorKind } from "../session/session.types.ts";
+import type { ModelName } from "../tutor/models.types.ts";
+import type { RunRecord } from "../tutor/run-record.types.ts";
 import type { TutorContext, TutorEvent, TutorStatus } from "../tutor/tutor.types.ts";
 
 export interface TutorPort {
-  chat(input: { message: string; context: TutorContext; signal: AbortSignalLike }): AsyncIterable<TutorEvent>;
+  chat(input: {
+    message: string;
+    context: TutorContext;
+    signal: AbortSignalLike;
+    modelChoice?: { model: ModelName; effort: NonNullable<RunRecord["effort"]> };
+    onModel?: (model: string) => void;
+  }): AsyncIterable<TutorEvent>;
   generateSession(input: {
     date: string;
     dailyMinutes: number;

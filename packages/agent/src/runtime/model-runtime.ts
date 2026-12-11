@@ -21,7 +21,7 @@ export type RunRequest = {
   maxRounds: number;
   maxCostUsd?: number;
 } & (
-  | { output: "text"; role: "chat" | "interview" | "session"; tools: ScopedTools; messages: string | AsyncIterable<string> }
+  | { output: "text"; role: "chat" | "interview" | "session"; effort?: RuntimeEffort; tools: ScopedTools; messages: string | AsyncIterable<string> }
   | { output: "structured"; role: RunRecord["kind"]; effort?: RuntimeEffort; jsonSchema: Record<string, unknown>; maxCostUsd: number; messages: string | AsyncIterable<RuntimePrompt> }
 );
 
@@ -40,9 +40,9 @@ export type RuntimeResult = {
 };
 
 export type RuntimeEvent =
-  | { kind: "start"; apiKeySource: string }
+  | { kind: "start"; apiKeySource: string; model?: string }
   | { kind: "text-delta" | "thinking-delta"; text: string }
-  | { kind: "assistant"; topLevel: boolean; error?: string; blocks: AssistantBlock[] }
+  | { kind: "assistant"; topLevel: boolean; model?: string; error?: string; blocks: AssistantBlock[] }
   | { kind: "tool-results"; topLevel: boolean; results: { id: string; ok: boolean; content: unknown }[] }
   | RuntimeResult;
 
