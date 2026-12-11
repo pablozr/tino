@@ -61,6 +61,23 @@ describe("read_study_state: trilha e erros", () => {
   const mapSeed = { courses: [mapped, other], lessons: [{ courseId: "backend", lesson: sampleLesson() }, { courseId: "infra", lesson: sampleLesson({ id: "01-redes", title: "Redes" }) }] };
   const mistake = { id: "entrega-unica", label: 'acredita que "a fila" entrega uma vez', count: 3, lastAt: "2026-11-29T12:00:00.000Z", lessons: [{ courseId: "backend", lessonId: "01-filas" }] };
 
+  it("mostra atividade registrada mesmo sem conceitos firmes ou avaliações", async () => {
+    const { ctx } = createTestContext({
+      seed: mapSeed,
+      index: {
+        history: { sessions: [{ date: "2026-11-18", source: "agent", itemsTotal: 1, itemsDone: 1, minutesPlanned: 20, minutesDone: 15 }] },
+      },
+    });
+    await ctx.vault.writeProgress({ version: 1, lessons: { "backend/01-filas": { completedAt: "2026-11-18T12:00:00.000Z" } } });
+
+    const out = await readStateTool.call({}, ctx);
+    expect(out.text).toContain("aulas concluídas: 1 (1 nos últimos 14 dias)");
+    expect(out.text).toContain("dias estudados nos últimos 14: 1");
+    expect(out.text).toContain("dias desde o último estudo: 12");
+    expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
+    expect(out.text).not.toContain("  - frágeis:");
+  });
+
   it("mostra o próximo passo com a base frágil vinda do índice e a base em andamento", async () => {
     const { ctx } = createTestContext({
       seed: mapSeed,
