@@ -84,14 +84,20 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
-  await ctx.vault.writeLesson(courseId, drafted.value);
   // Relê o curso dentro da fila: a escrita da aula leva minutos e outra escrita pode ter mudado o outline.
-  await ctx.serialize(async () => {
+  const blocked = await ctx.serialize(async () => {
     const latest = await ctx.vault.readCourse(courseId);
-    if (!latest.ok || latest.value.outline.some((o) => o.id === lessonId)) return;
-    const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
-    await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
+    if (!latest.ok) return toolError("not_found", "Confira os ids com read_study_state.", [latest.error]);
+    if ((await ctx.vault.readLesson({ courseId, lessonId })).ok) {
+      return toolError("conflict", "A aula já existe. Confira os ids com read_study_state.");
+    }
+    await ctx.vault.writeLesson(courseId, drafted.value);
+    if (!latest.value.outline.some((o) => o.id === lessonId)) {
+      const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
+      await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
+    }
   });
+  if (blocked) return blocked;
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
   return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}`);
@@ -113,7 +119,12 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
-  await ctx.vault.writeCourse(drafted.value);
+  const blocked = await ctx.serialize(async () => {
+    const stillFresh = await ensureCourseIsNew(ctx, courseId);
+    if (!stillFresh.ok) return toolError(stillFresh.error.code, "Escolha outro id de curso.", stillFresh.error.issues);
+    await ctx.vault.writeCourse(drafted.value);
+  });
+  if (blocked) return blocked;
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "course", label: drafted.value.title, link: { screen: "study", courseId } } });
   const outline = drafted.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n");

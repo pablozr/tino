@@ -219,6 +219,22 @@ describe("author_course", () => {
     expect(await authorCourseTool.call({ courseId: "backend", brief: "x" }, ctx)).toMatchObject({ ok: false, code: "conflict" });
     expect(fake.calls).toHaveLength(0);
   });
+
+  it("preserva o curso criado por outra escrita enquanto o rascunho era gerado", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
+    const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    const other = sampleCourse({ id: "sistemas", title: "Curso da outra escrita" });
+    ctx.serialize = async (task) => {
+      expect(fake.calls).toHaveLength(1);
+      await ctx.vault.writeCourse(other);
+      return task();
+    };
+
+    expect(await authorCourseTool.call({ courseId: "sistemas", brief: "sistemas distribuídos" }, ctx))
+      .toMatchObject({ ok: false, code: "conflict" });
+    expect(await ctx.vault.readCourse("sistemas")).toEqual({ ok: true, value: other });
+    expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
+  });
 });
 
 describe("authorConceptMap", () => {
