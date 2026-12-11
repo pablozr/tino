@@ -38,6 +38,26 @@ describe("Configurações > Provedores (card 215)", () => {
     expect(html).not.toContain("<button");
   });
 
+  it("flag desligada: cartões sem marca, como antes (card 231)", () => {
+    const html = renderToStaticMarkup(<ProvidersSection picker={false} />);
+    expect(html).not.toContain("data-logo");
+    expect(card(html, "Claude")).toMatch(/<h3 [^>]*>Claude<\/h3>/);
+  });
+
+  it("flag ligada: a marca oficial antes do nome, decorativa e local (card 231)", () => {
+    const html = renderToStaticMarkup(<ProvidersSection picker />);
+    for (const [name, logo] of [
+      ["Claude", "claude"],
+      ["Codex", "codex"],
+    ] as const) {
+      const head = card(html, name).match(/<h3 [^>]*>(.*?)<\/h3>/)?.[1] ?? "";
+      expect(head).toMatch(new RegExp(`^<svg [^>]*data-logo="${logo}"[^>]*>.*</svg>${name}$`));
+      expect(head).toContain('aria-hidden="true"');
+      expect(head).toContain('focusable="false"');
+      expect(head).not.toMatch(/href=|src=|http/);
+    }
+  });
+
   it("flag ligada, desconectado: passo a passo como descrição do botão Conferir login", () => {
     const html = renderToStaticMarkup(<ProvidersSection picker codex="desconectado" />);
     const codex = card(html, "Codex");

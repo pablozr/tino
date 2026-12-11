@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { flags } from "../flags.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Composer.module.css";
+import { ModelPicker } from "./ModelPicker.tsx";
 
 export function Composer({
   initialDraft,
@@ -52,6 +54,7 @@ export function Composer({
           }}
         />
         <div className={styles.tools}>
+          {flags.enginePicker ? <ModelPicker /> : null}
           <button
             type="submit"
             aria-label={running ? "Parar" : "Enviar"}
