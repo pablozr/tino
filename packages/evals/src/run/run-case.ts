@@ -3,6 +3,7 @@ import type { QueryFn } from "@tino/agent";
 import type { EvalCase, EvalObservation, EvalReport, GraderResult, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { graders, invariantNames } from "../graders/registry.ts";
 import { MIN_CRITERION } from "../judge/run-judge.ts";
+import { sumRunTokens } from "../report/statistics.ts";
 import { runTrial } from "./run-trial.ts";
 
 type Trial = EvalReport["cases"][number]["trials"][number];
@@ -83,6 +84,7 @@ export async function runCase(input: {
     }
     const kind = observation.error?.kind;
     if (kind && INFRA_ERRORS.includes(kind)) stopped = kind;
+    const byRole = Object.groupBy(allRuns, ({ kind }) => kind === "judge" || kind === "grader" ? kind : "tutor");
     outcomes.push({
       runs: allRuns,
       trial: {
@@ -91,11 +93,11 @@ export async function runCase(input: {
         durationMs: observation.durationMs,
         toolRounds: Math.max(0, ...runs.map((run) => run.toolRounds)),
         apiKeySource: runs.find((run) => run.apiKeySource !== null)?.apiKeySource ?? null,
-        tokens: {
-          input: allRuns.reduce((sum, run) => sum + run.usage.inputTokens, 0),
-          output: allRuns.reduce((sum, run) => sum + run.usage.outputTokens, 0),
-          cacheRead: allRuns.reduce((sum, run) => sum + run.usage.cacheReadInputTokens, 0),
-          cacheCreation: allRuns.reduce((sum, run) => sum + run.usage.cacheCreationInputTokens, 0),
+        tokens: sumRunTokens(allRuns),
+        tokensByRole: {
+          tutor: sumRunTokens(byRole.tutor ?? []),
+          grader: sumRunTokens(byRole.grader ?? []),
+          judge: sumRunTokens(byRole.judge ?? []),
         },
         costUsdEstimate: allRuns.some((run) => run.costUsdEstimate !== null) ? allRuns.reduce((sum, run) => sum + (run.costUsdEstimate ?? 0), 0) : null,
         toolCalls: runs.flatMap((run) => run.toolCalls.map(({ name, ok, errorCode }) => ({ name, ok, errorCode }))),

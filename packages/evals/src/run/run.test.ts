@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
-import { sampleCase } from "../testing/eval.test-data.ts";
+import { sampleCase, sampleRun } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { createTinyFixtures } from "../testing/fixture.test-data.ts";
 import { runCase } from "./run-case.ts";
@@ -90,12 +90,19 @@ describe("runCase e runSuite", () => {
     const result = await runCase({
       ...base,
       fixturesDir: fixtures.dir,
-      kase: sessionCase({ expect: { code: [{ grader: "draft-proposed-once" }], judge: [] } }),
+      kase: sessionCase({ expect: { code: [{ grader: "draft-proposed-once" }], judge: [{ rubric: "session-quality", minScore: 3 }] } }),
       queryFnFor: () => createFakeQueryFn(call++ === 0 ? sessionScript() : [[{ tool: "propose_session", input: proposal }, { tool: "propose_session", input: proposal }, { result: "success" }]]),
+      judge: async () => ({ ok: true, value: { results: [], runs: [sampleRun({ kind: "judge", usage: { inputTokens: 6, outputTokens: 2, cacheReadInputTokens: 3, cacheCreationInputTokens: 4 } })] } }),
     });
     expect(result.trials.map((trial) => trial.status)).toEqual(["passed", "failed"]);
     expect(result.passRate).toBe(0.5);
     expect(result.trials[0]?.toolCalls[0]?.name).toContain("propose_session");
+    expect(result.trials[0]?.tokensByRole).toEqual({
+      tutor: { input: 1, output: 1, cacheRead: 0, cacheCreation: 0 },
+      grader: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
+      judge: { input: 6, output: 2, cacheRead: 3, cacheCreation: 4 },
+    });
+    expect(result.trials[0]?.tokens).toEqual({ input: 7, output: 3, cacheRead: 3, cacheCreation: 4 });
   });
 
   it("marca a tentativa como errored quando o orientador falha e para depois de erro de limite", async () => {
