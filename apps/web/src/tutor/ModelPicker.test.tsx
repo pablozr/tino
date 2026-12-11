@@ -72,6 +72,24 @@ describe("seletor na caixa de mensagem", () => {
     expect(html).toContain('aria-label="Provedor e modelo: Codex, Padrão do Codex, esforço alto"');
   });
 
+  it("marca oficial no botão e em cada provedor do menu, sem ser lida pelo leitor de tela", () => {
+    const closed = wrap(<ModelPicker />);
+    expect(closed).toMatch(/<button[^>]*>.*data-logo="claude"/);
+    const open = wrap(<ModelPicker initialOpen />, codex("installed"));
+    expect(open.match(/data-logo="claude"/g)).toHaveLength(2);
+    expect(open).toContain('data-logo="codex"');
+    expect(open).not.toMatch(/<svg(?![^>]*aria-hidden="true")[^>]*data-logo/);
+  });
+
+  it("uma marca de seleção em cada grupo, só no item escolhido", () => {
+    const html = wrap(<ModelPicker initialOpen />, codex("installed"));
+    const labels = html.split("<label").slice(1).map((chunk) => chunk.slice(0, chunk.indexOf("</label>")));
+    expect(labels).toHaveLength(8); // 2 provedores + 3 modelos do Claude + 3 esforços
+    // O ícone de check é o único traço (stroke) dentro dos itens; as marcas dos provedores são preenchidas.
+    for (const label of labels) expect(/stroke="currentColor"/.test(label)).toBe(/checked=""/.test(label));
+    expect(labels.filter((label) => /checked=""/.test(label))).toHaveLength(3);
+  });
+
   it("sem resposta do servidor, só o Claude aparece", () => {
     expect(providerOptions(undefined).map((item) => item.id)).toEqual(["claude"]);
     expect(providerOptions(codex("installed")).map((item) => item.disabled)).toEqual([false, false]);

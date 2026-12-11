@@ -32,6 +32,19 @@
   outline-offset: 1px;
 }
 
+/* Marcas oficiais: a área do desenho já traz a margem de respiro do kit, então o tamanho fica perto do texto. */
+.logo {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.logo[data-logo="codex"] {
+  width: 16px;
+  height: 16px;
+  color: var(--text);
+}
+
 .provider {
   color: var(--text);
   font-weight: 600;
@@ -93,35 +106,75 @@
 }
 
 .option {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: var(--h-btn);
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: var(--radius);
   color: var(--text-body);
   font-size: 13px;
   cursor: pointer;
 }
 
-.option:hover {
-  background: var(--hover);
+/* No painel (surface-2) o --hover some; o item sob o mouse usa o tom seguinte. */
+.option:not([data-disabled]):hover {
+  background: var(--active);
+}
+
+.option:has(input:focus-visible),
+.segment:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .option:has(input:checked) {
-  background: var(--active);
+  background: var(--accent-bg);
   color: var(--text);
 }
 
+/* Provedor indisponível: apagado, sem hover, e o motivo escrito ao lado ("Não instalado"). */
 .option[data-disabled] {
   color: var(--text-secondary);
-  cursor: default;
+  cursor: not-allowed;
 }
 
-.option input,
-.segment input {
+.option[data-disabled] .logo,
+.option[data-disabled] .optionName {
+  opacity: 0.5;
+}
+
+/* Rádio nativo escondido só da vista: continua no Tab, nas setas e no leitor de tela. */
+.radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  accent-color: var(--accent);
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.mark svg,
+.segmentMark {
+  width: 14px;
+  height: 14px;
+}
+
+.segmentMark {
+  flex: none;
+  color: var(--accent);
 }
 
 .optionName {
@@ -139,8 +192,9 @@
   gap: 4px;
 }
 
-/* Esforço em segmentos: o rádio fica visível pequeno, para o foco e o estado não dependerem só da cor. */
+/* Esforço em segmentos: o escolhido ganha borda, fundo e a marca de seleção, para não depender só da cor. */
 .segment {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -151,6 +205,10 @@
   color: var(--text-body);
   font-size: 12px;
   cursor: pointer;
+}
+
+.segment:hover {
+  background: var(--active);
 }
 
 .segment:has(input:checked) {
@@ -175,5 +233,20 @@
   .option:has(input:checked),
   .segment:has(input:checked) {
     outline: 1px solid Highlight;
+  }
+
+  .option:has(input:focus-visible),
+  .segment:has(input:focus-visible) {
+    outline: 2px solid Highlight;
+  }
+
+  .option[data-disabled] {
+    color: GrayText;
+  }
+
+  .mark,
+  .segmentMark,
+  .logo[data-logo="codex"] {
+    color: CanvasText;
   }
 }

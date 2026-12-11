@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon.tsx";
+import { ProviderLogo } from "../ui/ProviderLogo.tsx";
 import styles from "./ModelPicker.module.css";
 import { choose, effortName, efforts, isEffort, isProvider, modelName, providerModels, providerName, useModelChoice } from "./modelChoice.ts";
 import { useEngines } from "./useEngines.ts";
@@ -66,6 +67,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
         aria-label={`Provedor e modelo: ${summary}`}
         onClick={() => setOpen((value) => !value)}
       >
+        <ProviderLogo provider={choice.provider} className={styles.logo} />
         <span className={styles.provider}>{currentName}</span>
         <span className={styles.model}>{modelName(choice.provider, choice.model)}</span>
         <span className={styles.dot} aria-hidden="true">·</span>
@@ -92,14 +94,17 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
               <label key={provider.id} className={styles.option} data-disabled={provider.disabled || undefined}>
                 <input
                   type="radio"
+                  className={styles.radio}
                   name={`${id}-provider`}
                   value={provider.id}
                   checked={choice.provider === provider.id}
                   disabled={provider.disabled}
                   onChange={() => isProvider(provider.id) && update({ provider: provider.id }, `Provedor: ${provider.name}.`)}
                 />
+                {isProvider(provider.id) ? <ProviderLogo provider={provider.id} className={styles.logo} /> : null}
                 <span className={styles.optionName}>{provider.name}</span>
                 {provider.note ? <span className={styles.optionNote}>{provider.note}</span> : null}
+                <Mark on={choice.provider === provider.id} />
               </label>
             ))}
           </fieldset>
@@ -109,12 +114,14 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
               <label key={model.id} className={styles.option}>
                 <input
                   type="radio"
+                  className={styles.radio}
                   name={`${id}-model`}
                   value={model.id}
                   checked={choice.model === model.id}
                   onChange={() => update({ model: model.id }, `Modelo: ${model.name}.`)}
                 />
                 <span className={styles.optionName}>{model.name}</span>
+                <Mark on={choice.model === model.id} />
               </label>
             ))}
           </fieldset>
@@ -125,11 +132,13 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                 <label key={effort.id} className={styles.segment}>
                   <input
                     type="radio"
+                    className={styles.radio}
                     name={`${id}-effort`}
                     value={effort.id}
                     checked={choice.effort === effort.id}
                     onChange={() => isEffort(effort.id) && update({ effort: effort.id }, `Esforço: ${effort.name.toLowerCase()}.`)}
                   />
+                  {choice.effort === effort.id ? <Icon name="check" className={styles.segmentMark} /> : null}
                   <span>{effort.name}</span>
                 </label>
               ))}
@@ -143,4 +152,9 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       </p>
     </div>
   );
+}
+
+/** Marca de seleção do item escolhido; o espaço fica reservado para os itens não pularem. */
+function Mark({ on }: { on: boolean }) {
+  return <span className={styles.mark}>{on ? <Icon name="check" /> : null}</span>;
 }
