@@ -12,6 +12,7 @@ export const modelConfigSchema = z.object({
   chat: modelNameSchema,
   research: modelNameSchema,
   author: modelNameSchema,
+  authorMapPartial: modelNameSchema.optional(),
   grader: modelNameSchema,
   judge: modelNameSchema,
 });

@@ -41,6 +41,7 @@ describe("author_lesson", () => {
     const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });
     ctx.parentRunId = "chat-1";
+    ctx.models = { ...ctx.models, authorMapPartial: "sonnet" };
     const out = await authorLessonTool.call(lessonInput, ctx);
     expect(out).toMatchObject({ ok: true });
     expect(out.text).toContain("cursos/backend/02-cache.md");
@@ -177,7 +178,9 @@ describe("author_course", () => {
   it("grava o curso com data de hoje e lista o outline", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
     const { ctx, writes, events } = createTestContext({ queryFn: fake.queryFn });
+    ctx.models = { ...ctx.models, authorMapPartial: "sonnet" };
     const out = await authorCourseTool.call({ courseId: "sistemas", brief: "sistemas distribuídos" }, ctx);
+    expect(fake.calls[0]?.options.model).toBe("opus");
     expect(out.text).toContain("- 01-a: A");
     expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
     expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course", link: { screen: "study", courseId: "sistemas" } } });
@@ -205,11 +208,34 @@ describe("authorConceptMap", () => {
   it("devolve o curso com os conceitos mesclados, sem gravar", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: mapDraft })]]);
     const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    ctx.models = { ...ctx.models, authorMapPartial: "sonnet" };
     const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input);
     expect(result.ok && result.value.outline.map((o) => o.concepts?.[0]?.id)).toEqual(["fila", "cache", "retry"]);
     expect(result.ok && result.value.outline.map((o) => o.title)).toEqual(["Filas", "Cache", "Retries"]);
+    expect(fake.calls[0]?.options.model).toBe("opus");
     expect(fake.received[0]).toContain("- 01-filas: Filas");
     expect(writes).toEqual([]);
+  });
+
+  it.each([
+    { override: undefined, expected: "opus" },
+    { override: "sonnet", expected: "sonnet" },
+  ])("usa $expected no mapa parcial e no reparo", async ({ override, expected }) => {
+    const partial = { ...input, course: sampleCourse({ outline: [
+      { id: "01-filas", title: "Filas", concepts: [{ id: "fila", label: "Fila" }] },
+      { id: "02-cache", title: "Cache" },
+      { id: "03-retries", title: "Retries" },
+    ] }) };
+    const fake = createFakeQuery([[resultMessage({ structured: mapDraft })], [resultMessage({ structured: { outline: mapDraft.outline.slice(1) } })]]);
+    const { ctx, runs } = createTestContext({ queryFn: fake.queryFn });
+    ctx.models = { ...ctx.models, authorMapPartial: override };
+    const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, partial);
+    expect(result.ok && result.value.outline.map((item) => item.concepts?.[0]?.id)).toEqual(["fila", "cache", "retry"]);
+    expect(fake.calls.map((call) => call.options.model)).toEqual([expected]);
+    expect(runs).toEqual([
+      expect.objectContaining({ model: expected, outcome: "error", errorKind: "invalid" }),
+      expect.objectContaining({ model: expected, outcome: "ok" }),
+    ]);
   });
 
   it("repara uma vez um rascunho que altera os alvos e falha com kind invalid", async () => {
