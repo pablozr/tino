@@ -13,11 +13,39 @@ import styles from "./SettingsScreen.module.css";
  * Flag ligada (card 215): o Codex traz o passo a passo e a conferência simulada; nada sai da tela.
  * O estado do login é compartilhado com a conversa (card 216), que bloqueia o envio com o Codex desconectado.
  */
-export function ProvidersSection({ picker = flags.enginePicker }: { picker?: boolean }) {
+/** Provedor com cartão na seção; o mesmo valor de `?provedor=` da rota das Configurações. */
+type SettingsProvider = "claude" | "codex";
+
+/**
+ * Cartão que recebe o foco ao abrir a seção (card 235). Sem a flag, o Codex é só "Em breve" e não tem o que
+ * conectar: ninguém chega por ele, então o foco fica com o título da tela.
+ */
+export function focusTarget(provider: SettingsProvider | undefined, picker: boolean): SettingsProvider | null {
+  if (provider === "claude") return "claude";
+  return provider === "codex" && picker ? "codex" : null;
+}
+
+/** Leva o foco ao nome do cartão pedido; os títulos têm tabIndex -1 para poder receber o foco. */
+export function focusCard(
+  target: SettingsProvider | null,
+  headings: Record<SettingsProvider, { focus(): void } | null>,
+): void {
+  if (target) headings[target]?.focus();
+}
+
+export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SettingsProvider }) {
   const id = useId();
   const codexState = useCodexLogin();
   const checked = useRef(false);
   const codexHeading = useRef<HTMLHeadingElement>(null);
+  const claudeHeading = useRef<HTMLHeadingElement>(null);
+  const target = focusTarget(focus, picker);
+
+  // Chegando pelo aviso da conversa, o foco vai para o nome do cartão do provedor, não para o título da tela.
+  // Este efeito roda depois do da barra do topo (que foca o h1), então o cartão fica com o foco.
+  useEffect(() => {
+    focusCard(target, { claude: claudeHeading.current, codex: codexHeading.current });
+  }, [target]);
 
   // Conferência simulada: depois de um tempo, "conectando" vira "conectado".
   useEffect(() => {
@@ -48,6 +76,7 @@ export function ProvidersSection({ picker = flags.enginePicker }: { picker?: boo
           status={claudeStatus}
           tone="ok"
           logo={picker ? "claude" : undefined}
+          headingRef={claudeHeading}
         />
         {picker ? (
           <ProviderCard

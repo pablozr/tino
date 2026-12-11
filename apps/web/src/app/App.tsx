@@ -62,7 +62,7 @@ export function App() {
               /> : null}
             {route.screen === "trail" ? <TrailScreen key={route.courseId} courseId={route.courseId} /> : null}
             {route.screen === "board" ? <BoardScreen /> : null}
-            {route.screen === "settings" ? <SettingsScreen /> : null}
+            {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
           </div>
         )}
       </main>

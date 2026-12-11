@@ -2,10 +2,13 @@ import { lessonIdSchema } from "@tino/core/lesson/lesson.schema.ts";
 import { savedIdSchema } from "@tino/core/saved/saved.schema.ts";
 import { courseIdSchema } from "@tino/core/shared/id.schema.ts";
 
+/** Provedor que a tela de Configurações destaca ao abrir (card 235): o foco vai para o cartão dele. */
+type SettingsProvider = "claude" | "codex";
+
 type Route =
   | { screen: "today" }
   | { screen: "board" }
-  | { screen: "settings" }
+  | { screen: "settings"; provider?: SettingsProvider }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   | { screen: "review"; courseId: string; lessonId: string }
   | { screen: "study"; courseId: string; lesson?: string }
@@ -43,7 +46,10 @@ export function parseRoute(hash: string): Route {
     };
   }
   if (screen === "quadro") return { screen: "board" };
-  if (screen === "configuracoes") return { screen: "settings" };
+  if (screen === "configuracoes") {
+    const provider = params.get("provedor");
+    return { screen: "settings", ...(provider === "claude" || provider === "codex" ? { provider } : {}) };
+  }
   if (screen === "hoje") return { screen: "today" };
   return { screen: "tutor" };
 }
@@ -55,7 +61,7 @@ export function routeHref(route: Route): string {
     case "board":
       return "#/quadro";
     case "settings":
-      return "#/configuracoes";
+      return `#/configuracoes${route.provider ? `?provedor=${route.provider}` : ""}`;
     case "lesson":
       return `#/aula/${route.courseId}/${route.lessonId}${route.from ? `?from=${route.from}` : ""}`;
     case "review":

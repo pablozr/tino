@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
+import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
@@ -43,7 +44,7 @@ function ComposerView({
   onStop,
   picker,
   blocked,
-}: ComposerProps & { picker: boolean; blocked: string | null }) {
+}: ComposerProps & { picker: boolean; blocked: "Codex" | null }) {
   // Um rascunho vindo da rota (initialDraft) vale mais que o guardado.
   const [draft, setDraftState] = useState(() => initialDraft || (draftKey ? readDraft(draftKey) : ""));
   function setDraft(text: string) {
@@ -78,16 +79,17 @@ function ComposerView({
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId}>O {blocked} ainda não está conectado. Conecte para enviar, ou volte para o Claude.</p>
           <span className={styles.blockedActions}>
-            <a href={routeHref({ screen: "settings" })} className={styles.blockedAction}>
+            <a href={routeHref({ screen: "settings", provider: "codex" })} className={styles.blockedAction}>
               Ver como conectar
             </a>
-            <button type="button" className={styles.blockedAction} onClick={() => {
+            {/* Link leva a outra tela; botão faz uma ação aqui (card 235): cada um com a aparência do seu papel. */}
+            <Button variant="outline" className={styles.blockedButton} onClick={() => {
                 // O botão some junto com o aviso: o foco vai para a caixa, pronta para enviar.
                 choose({ provider: "claude" });
                 inputRef.current?.focus();
               }}>
               Usar o Claude
-            </button>
+            </Button>
           </span>
         </div>
       ) : null}
