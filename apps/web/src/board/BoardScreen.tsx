@@ -2,6 +2,7 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
+import { columnKeys, columnLabels } from "./BoardColumn.tsx";
 import { BoardLane } from "./BoardLane.tsx";
 import { InboxLane } from "./InboxLane.tsx";
 import { SaveInterest } from "./SaveInterest.tsx";
@@ -9,8 +10,6 @@ import styles from "./BoardScreen.module.css";
 import { useBoard } from "./useBoard.ts";
 
 const storageKey = "tino.board.grouped";
-const headers = ["saved", "todo", "week", "done"] as const;
-const labels = { saved: "Guardado", todo: "A fazer", week: "Esta semana", done: "Feito" };
 
 function readGrouped(): boolean {
   try {
@@ -68,10 +67,11 @@ export function BoardScreen() {
         <SaveInterest />
       </TopBar>
       <div className={styles.board}>
-        <div className={styles.heads}>
-          {headers.map((key) => (
+        {/* Só visual: cada coluna de cada faixa já tem o próprio título para o leitor de tela */}
+        <div className={styles.heads} aria-hidden="true">
+          {columnKeys.map((key) => (
             <span key={key} className={styles.head}>
-              {labels[key]}
+              {columnLabels[key]}
               <span className={styles.count}>{data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, key === "saved" ? data.inbox.length : 0)}</span>
             </span>
           ))}

@@ -2,8 +2,11 @@ import { BrowserWindow, shell } from "electron";
 import { isInsideApp, isOpenableExternally } from "./navigation-policy";
 import { attachZoomKeys } from "./zoom-keys";
 
-/** Fechar só esconde; `quit()` do app é que encerra. */
-export function createMainWindow(deps: { url: string; isQuitting: () => boolean; onHidden?: () => void }): BrowserWindow {
+/**
+ * Fechar só esconde; `quit()` do app é que encerra. `url` é a página do app (base da navegação permitida);
+ * `firstUrl`, quando diferente, é a que abre primeiro (ex.: o aviso de web ausente).
+ */
+export function createMainWindow(deps: { url: string; firstUrl?: string; isQuitting: () => boolean; onHidden?: () => void }): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -37,6 +40,6 @@ export function createMainWindow(deps: { url: string; isQuitting: () => boolean;
     deps.onHidden?.();
   });
 
-  void win.loadURL(deps.url);
+  void win.loadURL(deps.firstUrl ?? deps.url);
   return win;
 }

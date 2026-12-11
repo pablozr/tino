@@ -6,17 +6,40 @@
 }
 
 .row {
+  padding: 0;
+}
+
+/* O botão ocupa a linha inteira e herda o desenho dela; o anel de foco vem do :focus-visible global. */
+.open {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
+.open:focus-visible {
+  outline-offset: -2px;
+}
+
 .title {
+  min-width: 0;
   font-weight: 500;
-  white-space: nowrap;
 }
 
 .subtitle {
   flex-grow: 1;
-  min-width: 0;
+  /* Sem espaço, desce para a linha de baixo em vez de virar "2.". */
+  min-width: 6em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -32,4 +55,5 @@
   text-align: right;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

@@ -1,4 +1,5 @@
 import { routeHref } from "../app/routes.ts";
+import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
@@ -98,7 +99,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
           <div className={styles.content}>
             <LessonOutlineLine outline={outline} courseId={courseId} lessonId={lessonId} />
             <header className={styles.heading}>
-              <h1 className={styles.title}>{lesson.title}</h1>
+              <ScreenHeading title={lesson.title} className={styles.title} />
               <p className={styles.objective}>{lesson.objective}</p>
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />

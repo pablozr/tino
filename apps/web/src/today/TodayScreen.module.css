@@ -1,3 +1,11 @@
+/* Mede a largura da tela para saber quando o Andamento cai para baixo da sessão. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  container-type: inline-size;
+}
+
 .body {
   display: flex;
   flex-wrap: wrap;
@@ -29,6 +37,19 @@
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.015em;
+}
+
+.lead {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+}
+
+.nextReview {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .rationale {
@@ -63,4 +84,11 @@
 
 .link:hover {
   color: var(--text);
+}
+
+/* Com o Andamento embaixo, as linhas não esticam e não sobra vão entre a sessão e ele. */
+@container (max-width: 719.98px) {
+  .body {
+    align-content: flex-start;
+  }
 }

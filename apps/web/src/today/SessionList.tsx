@@ -4,6 +4,11 @@ import { ListRow } from "../ui/ListRow.tsx";
 import { formatMinutes } from "./format.ts";
 import styles from "./SessionList.module.css";
 
+/** Seletor do botão de uma linha, para o Hoje levar o foco junto quando j/k ou as setas trocam a linha. */
+export function sessionRowSelector(id: string): string {
+  return `[data-session-row="${CSS.escape(id)}"]`;
+}
+
 export function SessionList({
   items,
   selectedId,
@@ -17,23 +22,34 @@ export function SessionList({
   onSelect: (id: string) => void;
   onOpen: (item: SessionItem) => void;
 }) {
+  // Só uma linha fica no Tab (a escolhida, ou a primeira): a lista é uma parada só, e j/k ou as setas trocam a linha.
+  // Assim o Tab não passa por todas as linhas no caminho até a lateral (card 171).
+  const tabStopId = items.some((item) => item.id === selectedId) ? selectedId : items[0]?.id;
   return (
     <ol className={styles.list}>
       {items.map((item) => (
-        <ListRow
-          key={item.id}
-          selected={item.id === selectedId}
-          onClick={() => {
-            onSelect(item.id);
-            onOpen(item);
-          }}
-          className={styles.row}
-        >
-          <Icon name={item.status === "done" ? "check" : item.id === currentId ? "circleProgress" : "circle"} />
-          <span className={styles.title}>{item.title}</span>
-          <span className={styles.subtitle}>{item.subtitle}</span>
-          <Icon name={item.kind === "lesson" ? "book" : "recall"} className={styles.kind} />
-          <span className={styles.minutes}>{formatMinutes(item.minutes)}</span>
+        <ListRow key={item.id} selected={item.id === selectedId} className={styles.row}>
+          {/* Cada linha é um botão: abre com Enter ou Espaço, como o clique. */}
+          <button
+            type="button"
+            className={styles.open}
+            tabIndex={item.id === tabStopId ? 0 : -1}
+            aria-keyshortcuts="ArrowUp ArrowDown"
+            data-session-row={item.id}
+            onFocus={() => onSelect(item.id)}
+            onClick={() => {
+              onSelect(item.id);
+              onOpen(item);
+            }}
+          >
+            <Icon name={item.status === "done" ? "check" : item.id === currentId ? "circleProgress" : "circle"} />
+            <span className={styles.title}>{item.title}</span>
+            {/* O ícone de estado é só visual; o leitor de tela ouve se o item já foi feito ou é o próximo. */}
+            {item.status === "done" ? <span className="sr-only">, item feito</span> : item.id === currentId ? <span className="sr-only">, próximo item</span> : null}
+            <span className={styles.subtitle}>{item.subtitle}</span>
+            <Icon name={item.kind === "lesson" ? "book" : "recall"} className={styles.kind} />
+            <span className={styles.minutes}>{formatMinutes(item.minutes)}</span>
+          </button>
         </ListRow>
       ))}
     </ol>
