@@ -116,13 +116,13 @@ export function TrailMap({
             <g key={band.lessonId}>
               <title>{band.title}</title>
               <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
-              <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
+              <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--text-secondary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
                 UNIDADE {band.index + 1}
               </text>
               <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
                 {band.shortTitle}
               </text>
-              <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
+              <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--text-secondary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
                 {band.firmCount} de {band.total}
               </text>
             </g>

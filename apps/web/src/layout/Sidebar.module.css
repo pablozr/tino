@@ -100,7 +100,7 @@
 }
 
 .when {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -215,7 +215,7 @@
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 12px;
   cursor: pointer;
 }
@@ -230,7 +230,7 @@
   align-items: center;
   gap: 6px;
   padding: 16px 8px 4px;
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11.5px;
   font-weight: 500;
   list-style: none;
