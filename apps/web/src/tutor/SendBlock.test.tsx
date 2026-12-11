@@ -19,7 +19,7 @@ afterEach(() => {
 const all = ["default", "low", "medium", "high"] as const;
 /** Catálogo fictício no formato de GET /api/engines. */
 const catalog = (codex: "installed" | "not_installed" = "installed"): EnginesResponse["engines"] => [
-  { id: "claude", name: "Claude", status: "available", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
+  { id: "claude", name: "Claude", status: "available", loginStatus: "unknown", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
   { id: "codex", name: "Codex", status: codex, loginStatus: "unknown", models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
 ];
 

@@ -35,6 +35,7 @@ const catalog = (codex: "installed" | "not_installed" = "installed"): Engines =>
     id: "claude",
     name: "Claude",
     status: "available",
+    loginStatus: "unknown",
     models: [
       { id: "claude-sonnet-5-5", efforts: [...all] },
       { id: "opus", efforts: ["default"] },

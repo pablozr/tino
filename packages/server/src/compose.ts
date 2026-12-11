@@ -6,7 +6,7 @@ import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
 import { vaultHash } from "./config/load-config.ts";
-import { findCodexOnPath } from "./config/codex-login-status.ts";
+import { findOnPath } from "./config/provider-login-status.ts";
 import { enginePreferenceStore } from "./config/engine-preference.ts";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
@@ -57,7 +57,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     if (!mcp || !codexModels.some((model) => model.id === preference.modelId && model.efforts.includes(preference.effort))) {
       throw new Error("Piloto Codex indisponível.");
     }
-    const executable = await findCodexOnPath(process.env.PATH, true);
+    const executable = await findOnPath("codex", process.env.PATH, true);
     if (!executable) throw new Error("Codex CLI nativo não encontrado.");
     return {
       model: preference.modelId,
