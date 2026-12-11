@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { flags } from "../flags.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { CodexConnect, type CodexState, codexStatus, simulatedCheckMs, startCodexCheck } from "./CodexConnect.tsx";
 import styles from "./EnginesNotice.module.css";
 import privacy from "./PrivacyNotice.module.css";
 
@@ -13,13 +14,15 @@ export const engines: readonly Engine[] = [
 ];
 
 /**
- * Lista simulada do card 214, usada só com a flag `enginePicker` ligada: dois motores conectados para
- * exercitar a troca na tela. Não reflete o estado real; o contrato com o servidor vem com o card 203.
+ * Lista simulada dos cards 214 e 215, usada só com a flag `enginePicker` ligada. O Codex segue o estado
+ * simulado da conexão. Não reflete o estado real; o contrato com o servidor vem com o card 203.
  */
-export const simulatedEngines: readonly Engine[] = [
-  { id: "claude", name: "Claude", status: "Conectado, pela sua assinatura", connected: true },
-  { id: "codex", name: "Codex", status: "Conectado (simulado)", connected: true },
-];
+export function simulatedEngines(codex: CodexState): readonly Engine[] {
+  return [
+    { id: "claude", name: "Claude", status: "Conectado, pela sua assinatura", connected: true },
+    { id: "codex", name: "Codex", status: codexStatus[codex], connected: codex === "conectado" },
+  ];
+}
 
 /** Aceita a troca só para um motor da lista que esteja conectado; senão mantém a escolha atual. */
 export function pickEngine(list: readonly Engine[], current: string, next: string): string {
@@ -29,21 +32,39 @@ export function pickEngine(list: readonly Engine[], current: string, next: strin
 /**
  * Bloco Motores da lateral. Lista cada motor com o estado e traz o seletor, marcado no motor em uso.
  * Flag desligada (padrão, card 210): seletor travado enquanto só houver um motor conectado; não grava nada.
- * Flag ligada (card 214): lista simulada com dois motores; a escolha vale para as próximas conversas e
- * aparece no bloco, mas fica só na memória da tela, sem servidor e sem salvar.
+ * Flag ligada (cards 214 e 215): lista simulada. O Codex começa desconectado e traz o passo a passo de
+ * conexão; conectado, o seletor abre. A escolha vale para as próximas conversas e aparece no bloco, mas
+ * fica só na memória da tela, sem servidor e sem salvar.
  */
 export function EnginesNotice({
   list,
   current = "claude",
   picker = flags.enginePicker,
+  codex = "desconectado",
 }: {
   list?: readonly Engine[];
   current?: string;
   picker?: boolean;
+  codex?: CodexState;
 }) {
   const baseId = useId();
-  const options = list ?? (picker ? simulatedEngines : engines);
+  const [codexState, setCodexState] = useState<CodexState>(codex);
+  const options = list ?? (picker ? simulatedEngines(codexState) : engines);
   const [chosen, setChosen] = useState(current);
+  const checked = useRef(false);
+
+  // Conferência simulada: depois de um tempo, "conectando" vira "conectado". Nada sai da tela.
+  useEffect(() => {
+    if (codexState !== "conectando") return;
+    const timer = setTimeout(() => setCodexState("conectado"), simulatedCheckMs);
+    return () => clearTimeout(timer);
+  }, [codexState]);
+
+  // Ao conectar, o botão some: o foco vai para a opção do Codex, que acabou de abrir.
+  useEffect(() => {
+    if (codexState === "conectado" && checked.current) document.getElementById(`${baseId}-radio-codex`)?.focus();
+  }, [codexState, baseId]);
+
   const canSwitch = options.filter((engine) => engine.connected).length > 1;
   const chosenName = options.find((engine) => engine.id === chosen)?.name ?? chosen;
   return (
@@ -62,6 +83,7 @@ export function EnginesNotice({
                 type="radio"
                 name={`${baseId}-engine`}
                 value={engine.id}
+                id={picker ? `${baseId}-radio-${engine.id}` : undefined}
                 {...(picker
                   ? {
                       checked: engine.id === chosen,
@@ -92,6 +114,16 @@ export function EnginesNotice({
           </p>
           <p className={styles.hint}>Lista simulada: a escolha não é salva nem enviada.</p>
         </div>
+      ) : null}
+      {picker && !list ? (
+        <CodexConnect
+          id={`${baseId}-codex`}
+          state={codexState}
+          onCheck={() => {
+            checked.current = true;
+            setCodexState(startCodexCheck);
+          }}
+        />
       ) : null}
     </details>
   );
