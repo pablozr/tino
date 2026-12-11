@@ -65,5 +65,5 @@ Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turn
 - **Proteção do `main`** com fluxo de branch e PR.
 - **Cobertura de testes** no CI e no README.
 - **Releases e changelog automáticos** a partir dos Conventional Commits.
-- **Empacotamento do Electron** (decisão em aberto no ADR 0001).
+- **Empacotamento do Electron no Windows x64** (feito). O instalador NSIS por usuário é gerado por `npm run dist`, conforme o [ADR 0015](adr/0015-empacotamento-windows.md). Em aberto: assinatura de código, atualização automática, job de CI para o instalador e ícone próprio.
 - **Evals de injeção por repositório e por página web**, quando o app ler repositórios e a web.
