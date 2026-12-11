@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -13,6 +13,7 @@ const now = () => new Date(2026, 10, 30, 12, 0, 0);
 describe("buildTodayView", () => {
   it("monta o andamento com o histórico do índice", async () => {
     const { vault } = await vaults.make();
+    const listCourses = vi.spyOn(vault, "listCourses");
     const index = createFakeIndex([
       { date: "2026-11-29", source: "agent", itemsTotal: 2, itemsDone: 2, minutesPlanned: 13, minutesDone: 13 },
       { date: "2026-11-28", source: "agent", itemsTotal: 2, itemsDone: 0, minutesPlanned: 13, minutesDone: 0 },
@@ -26,6 +27,7 @@ describe("buildTodayView", () => {
     expect(view.andamento.last14[12]).toBe(true);
     expect(view.andamento.last14[11]).toBe(false);
     expect(view.andamento.sessions14).toBe(1);
+    expect(listCourses).toHaveBeenCalledExactlyOnceWith("exemplo");
   });
 
   it("conta o dia de hoje pelo arquivo, mesmo com o índice atrasado", async () => {
