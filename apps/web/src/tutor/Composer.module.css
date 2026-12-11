@@ -30,7 +30,7 @@
 }
 
 .input::placeholder {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
 }
 
 .input:focus-visible {
