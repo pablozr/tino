@@ -1,3 +1,4 @@
+import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon.tsx";
@@ -92,11 +93,13 @@ function Assistant({
 }
 
 const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry: ConversationEntry; onRetry: (() => void) | undefined }) {
+  const interrupted = entry.error?.kind === interruptedReply.kind && entry.error.message === interruptedReply.message;
   return (
     <Assistant
       text={entry.text}
       actions={entry.actions}
       error={entry.error}
+      interrupted={interrupted}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
       meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} />}
     />
