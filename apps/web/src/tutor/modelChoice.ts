@@ -71,3 +71,8 @@ export function modelName(provider: ProviderId, model: string) {
 export function effortName(effort: EffortId) {
   return efforts.find((item) => item.id === effort)?.name ?? effort;
 }
+
+/** Nome do provedor para o botão, mesmo antes de o /api/engines responder. */
+export function providerName(provider: ProviderId) {
+  return provider === "codex" ? "Codex" : "Claude";
+}

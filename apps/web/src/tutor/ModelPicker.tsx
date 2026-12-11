@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./ModelPicker.module.css";
-import { choose, effortName, efforts, isEffort, isProvider, modelName, providerModels, useModelChoice } from "./modelChoice.ts";
+import { choose, effortName, efforts, isEffort, isProvider, modelName, providerModels, providerName, useModelChoice } from "./modelChoice.ts";
 import { useEngines } from "./useEngines.ts";
 
 type ProviderOption = { id: string; name: string; note: string | null; disabled: boolean };
@@ -21,9 +21,9 @@ export function providerOptions(engines: readonly { id: string; name: string; st
  * Seletor compacto da caixa de mensagem (card 218): um botão mostra provedor, modelo e esforço atuais e abre
  * um painel com três grupos de rádio. Vale para as próximas mensagens; por enquanto não muda o agente.
  */
-export function ModelPicker() {
+export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } = {}) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [announce, setAnnounce] = useState("");
   const choice = useModelChoice();
   const engines = useEngines(true);
@@ -31,8 +31,8 @@ export function ModelPicker() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const providers = providerOptions(engines.data?.engines);
-  const providerName = providers.find((item) => item.id === choice.provider)?.name ?? "Claude";
-  const summary = `${providerName}, ${modelName(choice.provider, choice.model)}, esforço ${effortName(choice.effort).toLowerCase()}`;
+  const currentName = providerName(choice.provider);
+  const summary = `${currentName}, ${modelName(choice.provider, choice.model)}, esforço ${effortName(choice.effort).toLowerCase()}`;
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +66,7 @@ export function ModelPicker() {
         aria-label={`Provedor e modelo: ${summary}`}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className={styles.provider}>{providerName}</span>
+        <span className={styles.provider}>{currentName}</span>
         <span className={styles.model}>{modelName(choice.provider, choice.model)}</span>
         <span className={styles.dot} aria-hidden="true">·</span>
         <span className={styles.effort}>{effortName(choice.effort)}</span>
