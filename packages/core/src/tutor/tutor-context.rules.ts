@@ -6,6 +6,29 @@ import type { SavedItem } from "../saved/saved.types.ts";
 import type { TutorContext } from "./tutor.types.ts";
 
 const MAX_SAVED_OPEN = 8;
+const LONG_HISTORY_ENTRIES = 24;
+const RECENT_ENTRIES_AFTER_SUMMARY = 6;
+const MAX_HISTORY_EXCERPTS = 4;
+const MAX_EXCERPT_CHARACTERS = 140;
+
+function summarizeHistory(entries: ConversationEntry[]): NonNullable<TutorContext["historySummary"]> {
+  const valid = entries.filter((entry) => !entry.error && entry.text.trim());
+  const latest = valid.slice(-MAX_HISTORY_EXCERPTS);
+  const firstRequest = valid.find((entry) => entry.role === "user");
+  const excerpts = firstRequest && !latest.includes(firstRequest)
+    ? [firstRequest, ...latest.slice(1)]
+    : latest;
+
+  return excerpts.map(({ role, text }) => {
+    const characters = Array.from(text.trim().replace(/\s+/g, " "));
+    return {
+      role,
+      text: characters.length > MAX_EXCERPT_CHARACTERS
+        ? `${characters.slice(0, MAX_EXCERPT_CHARACTERS - 1).join("")}…`
+        : characters.join(""),
+    };
+  });
+}
 
 export function buildTutorContext(input: {
   profileExists: boolean;
@@ -24,10 +47,14 @@ export function buildTutorContext(input: {
     .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
     .slice(0, MAX_SAVED_OPEN);
   const completed = new Set(study ? completedLessonIds(study.course, study.progress) : []);
+  const compact = limit > 0 && recent.length > LONG_HISTORY_ENTRIES;
+  const keep = compact ? Math.min(limit, RECENT_ENTRIES_AFTER_SUMMARY) : limit;
+  const historySummary = compact ? summarizeHistory(recent.slice(0, -keep)) : [];
   return {
     mode: profileExists ? "normal" : "interview",
     ...(lesson ? { lesson } : {}),
-    recent: limit > 0 ? recent.slice(-limit) : [],
+    recent: keep > 0 ? recent.slice(-keep) : [],
+    ...(historySummary.length > 0 ? { historySummary } : {}),
     ...(savedFocus ? { savedFocus } : {}),
     ...(savedOpen.length > 0 ? { savedOpen } : {}),
     ...(study

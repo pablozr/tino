@@ -37,7 +37,7 @@ As opções descrevem o catálogo local. O acesso a cada modelo depende da conta
 `POST /api/engines/preference` aceita um JSON com `engineId`, `modelId` e `effort` e devolve `{ preference }`.
 Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O catálogo inclui os modelos do Codex mesmo quando o executável está ausente. O estado da instalação continua vindo de `GET /api/engines`.
 
-A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json`, por usuário da máquina e fora do cofre.
+A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora do cofre. O servidor lê e grava `engine-preference.json` nessa pasta.
 Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
 
 ## Consultar a privacidade

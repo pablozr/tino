@@ -11,7 +11,11 @@ if (!npm) throw new Error("Run this check via npm run verify.");
 await using workspace = await mkdtempDisposable(join(tmpdir(), "tino-verify-"));
 const temp = workspace.path;
 const child = spawn(process.execPath, [npm, "run", task], {
-  env: { ...process.env, TMPDIR: temp, TMP: temp, TEMP: temp },
+  env: {
+    ...process.env, TMPDIR: temp, TMP: temp, TEMP: temp,
+    LOCALAPPDATA: join(temp, "local"),
+    TINO_ENGINE_PREFERENCE_DIR: join(temp, "preference"),
+  },
   stdio: "inherit",
 });
 const exitCode = await new Promise<number>((resolve, reject) => {

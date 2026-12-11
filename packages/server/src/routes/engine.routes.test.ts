@@ -260,13 +260,15 @@ it("devolve estado desconhecido quando o status do Claude não responde", async 
   await expect(readClaudeLoginStatus(executable, 250)).resolves.toBe("unknown");
 });
 
-it("grava a escolha fora do cofre e a recupera depois de reabrir o servidor", async () => {
+it.each([false, true])("persiste a escolha fora do cofre após reinício (pasta explícita: %s)", async (isolated) => {
   await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engine-preference-"));
   const vaultDir = join(fixture.path, "vault");
   await mkdir(vaultDir);
-  const config = loadConfig(["--data-dir", vaultDir], {
-    LOCALAPPDATA: join(fixture.path, "local"),
-  });
+  const local = join(fixture.path, "local");
+  const preferenceDir = isolated ? join(fixture.path, "preference") : join(local, "Tino");
+  const args = ["--data-dir", vaultDir];
+  if (isolated) args.push("--engine-preference-dir", preferenceDir);
+  const config = loadConfig(args, { LOCALAPPDATA: local });
   if (!config.ok) throw new Error(config.error.message);
   const file = config.value.enginePreferenceFile;
   const path = "/api/engines/preference";
@@ -311,7 +313,8 @@ it("grava a escolha fora do cofre e a recupera depois de reabrir o servidor", as
     ]) {
       expect((await save(invalid)).status).toBe(400);
     }
-    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(preference);
+    expect(JSON.parse(await readFile(join(preferenceDir, "engine-preference.json"), "utf8"))).toEqual(preference);
+    if (isolated) await expect(readdir(local)).rejects.toMatchObject({ code: "ENOENT" });
     expect(await readdir(vaultDir)).toEqual([]);
   } finally {
     await server.close();
@@ -339,7 +342,7 @@ it.each(["direta", "link"])("recusa gravar dentro do cofre com pasta local %s", 
   const alias = join(fixture.path, "alias");
   if (location === "link") await symlink(vaultDir, alias, "junction");
   const local = location === "link" ? alias : join(vaultDir, "local");
-  const config = loadConfig(["--data-dir", vaultDir], { LOCALAPPDATA: local });
+  const config = loadConfig(["--data-dir", vaultDir], { TINO_ENGINE_PREFERENCE_DIR: local });
   if (!config.ok) throw new Error(config.error.message);
   const server = await startTestServer((port) =>
     createApp({

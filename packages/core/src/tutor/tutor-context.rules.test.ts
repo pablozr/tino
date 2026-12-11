@@ -32,6 +32,24 @@ describe("buildTutorContext", () => {
     expect(buildTutorContext({ profileExists: true, recent: entries(2) }).recent).toHaveLength(2);
   });
 
+  it("resume o histórico acima de 24 entradas e mantém as seis últimas inteiras", () => {
+    const history = entries(25);
+    history[0]!.text = `Quero estudar filas. ${"🙂".repeat(150)}`;
+    history[17]!.error = { kind: "unknown", message: "interrompido" };
+    const atLimit = buildTutorContext({ profileExists: true, recent: history.slice(0, 24) });
+    expect(atLimit.historySummary).toBeUndefined();
+    expect(atLimit.recent).toEqual(history.slice(12, 24));
+
+    const compact = buildTutorContext({ profileExists: true, recent: history });
+    expect(compact.recent).toEqual(history.slice(-6));
+    expect(compact.historySummary?.slice(1).map(({ text }) => text)).toEqual(["m15", "m16", "m18"]);
+    const first = compact.historySummary?.[0]?.text ?? "";
+    expect(first.startsWith("Quero estudar filas.")).toBe(true);
+    expect(first.endsWith("…")).toBe(true);
+    expect(Array.from(first)).toHaveLength(140);
+    expect(buildTutorContext({ profileExists: true, recent: history, limit: 0 }).historySummary).toBeUndefined();
+  });
+
   it("inclui a aula só quando ela vem", () => {
     const lesson = { ref: { courseId: "alfa", lessonId: "01-a" }, title: "Aula A", objective: "Entender A." };
     expect(buildTutorContext({ profileExists: true, lesson, recent: [] }).lesson).toEqual(lesson);

@@ -12,7 +12,7 @@ export const searchVaultTool = defineTool({
     try {
       hits = await ctx.index.search(input);
     } catch {
-      return toolError("precondition_failed", "O índice de busca está indisponível agora. Use read_study_state para listar cursos e aulas.");
+      return toolError("precondition_failed", "O índice de busca está indisponível agora. Use read_study_state para listar cursos e passe courseId para ver as aulas.");
     }
     if (hits.length === 0) return toolOk("Nenhum resultado.");
     return toolOk(
