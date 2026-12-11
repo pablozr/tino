@@ -3,6 +3,7 @@ import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { CollapsibleNav } from "./CollapsibleNav.tsx";
+import { PrivacyNotice } from "./PrivacyNotice.tsx";
 import styles from "./Sidebar.module.css";
 import { SidebarCourse } from "./SidebarCourse.tsx";
 import { arrangeStudies, plural } from "./studies.ts";
@@ -77,6 +78,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
         </details>
       ) : null}
       <div className={styles.spacer} />
+      <PrivacyNotice />
       {connected ? null : (
         <p role="status" className={styles.offline}>
           Reconectando ao servidor
