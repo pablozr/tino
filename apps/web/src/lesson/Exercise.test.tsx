@@ -38,6 +38,14 @@ describe("Exercise", () => {
     expect(html).toContain("hljs-keyword");
   });
 
+  it("anuncia o número de cada opção como atalho, fora do nome lido", () => {
+    const html = render(decidir);
+    expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="1"/);
+    expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="2"/);
+    expect(html).toContain('<kbd class="');
+    expect(html).not.toMatch(/<kbd class="[^"]*">1<\/kbd>/);
+  });
+
   it("mostra as opções numeradas, o campo de justificativa e os botões de certeza, sem nota nem régua", () => {
     const html = render({ kind: "decidir", prompt: "O que fazer?", options: ["A", "B"], answerLabel: "Por quê" });
     expect(html).toContain('role="radiogroup"');

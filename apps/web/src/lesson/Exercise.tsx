@@ -104,6 +104,7 @@ export function Exercise({
                 type="button"
                 role="radio"
                 aria-checked={picked === number}
+                aria-keyshortcuts={locked ? undefined : String(number)}
                 disabled={locked}
                 className={`${styles.option} ${mark === "ok" ? styles.expected : ""} ${mark === "miss" ? styles.chosenWrong : ""}`}
                 onClick={() => setOption(number)}
@@ -111,7 +112,7 @@ export function Exercise({
                 <Icon name={mark ?? (picked === number ? "circleDot" : "circle")} />
                 <span className={styles.optionLabel}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
-                {locked ? null : <Kbd>{number}</Kbd>}
+                {locked ? null : <Kbd hidden>{number}</Kbd>}
               </button>
             );
           })}

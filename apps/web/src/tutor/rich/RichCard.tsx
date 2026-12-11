@@ -28,7 +28,7 @@ export function RichCard({ title, icon, copyText, children }: { title: string; i
         </div>
       </div>
       <div className={styles.cardBody}>{children}</div>
-      <dialog ref={dialog} className={styles.dialog} onClose={() => setOpen(false)}>
+      <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={() => setOpen(false)}>
         <div className={styles.cardHead}>
           <span>{title}</span>
           <div className={styles.acts}>

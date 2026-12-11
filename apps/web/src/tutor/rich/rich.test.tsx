@@ -32,7 +32,20 @@ describe("chatComponents", () => {
 
   it("acrescenta xmlns ao svg que não tem", () => {
     const html = render('```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```');
-    expect(html).toContain(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox'));
+    expect(html).toContain(encodeURIComponent(' xmlns="http://www.w3.org/2000/svg" viewBox'));
+  });
+
+  it("dá ao svg sem fonte a fonte do app, porque como imagem ele não herda a da página", () => {
+    const html = render('```svg\n<svg viewBox="0 0 4 4"><text>Líder</text></svg>\n```');
+    // O React escapa as aspas simples do atributo src como &#x27;.
+    expect(html).toContain(encodeURIComponent('<svg font-family="system-ui, -apple-system, '));
+    expect(html).toContain(encodeURIComponent(' sans-serif" xmlns='));
+  });
+
+  it("respeita a fonte que o svg já define", () => {
+    const html = render('```svg\n<svg xmlns="http://www.w3.org/2000/svg" font-family="monospace" viewBox="0 0 4 4"><text>x</text></svg>\n```');
+    expect(html).toContain(encodeURIComponent('font-family="monospace"'));
+    expect(html).not.toContain(encodeURIComponent("system-ui"));
   });
 
   it("mostra svg inválido como código com aviso", () => {
