@@ -2,7 +2,7 @@ import type { HealthResponse, IndexPort, ModelConfig, TutorPort } from "@tino/co
 import { Router } from "express";
 
 /** Só booleanos e o rótulo da origem da chave: nenhum valor do ambiente sai daqui. */
-export function healthRoutes(deps: { tutor: TutorPort; index: IndexPort; models: ModelConfig; startedAt: string }): Router {
+export function healthRoutes(deps: { tutor: TutorPort; index: IndexPort; models: ModelConfig; startedAt: string; vaultHash: string }): Router {
   const router = Router();
   router.get("/health", (_req, res) => {
     const status = deps.tutor.status();
@@ -10,6 +10,7 @@ export function healthRoutes(deps: { tutor: TutorPort; index: IndexPort; models:
       app: "tino",
       ok: true,
       pid: process.pid,
+      vaultHash: deps.vaultHash,
       startedAt: deps.startedAt,
       env: { apiKeyWasSet: status.apiKeyWasSet, authTokenWasSet: status.authTokenWasSet },
       tutor: { lastApiKeySource: status.lastApiKeySource },
