@@ -61,56 +61,58 @@ export function TodayScreen() {
   return (
     <>
       <TopBar title="Hoje">{formatLongDate(new Date())}</TopBar>
-      <div className={styles.body}>
-        <div className={styles.main}>
-          {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
-          {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
-          {data && (data.needsInterview || items.length === 0) ? (
-            <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
-          ) : null}
-          {session && !data?.needsInterview && items.length > 0 ? (
-            <section aria-label="Sessão de hoje" className={styles.session}>
-              <div className={styles.heading}>
-                <h1 className={styles.title}>{sessionTitle(items.reduce((sum, item) => sum + item.minutes, 0))}</h1>
-                <p className={styles.rationale}>{session.rationale}</p>
-                {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
-                {session.generation.state === "running" ? (
-                  <p className={styles.notice}>O orientador está ajustando esta sessão</p>
-                ) : null}
-              </div>
-              <SessionList
-                items={items}
-                selectedId={selected?.id}
-                currentId={current?.id}
-                onSelect={setSelectedId}
-                onOpen={open}
-              />
-              {recall?.kind === "recall" ? (
-                <RecallPanel
-                  key={recall.id}
-                  question={recall.question}
-                  answer={recall.answer}
-                  onNext={() => {
-                    setStatus.mutate({ id: recall.id, status: "done" });
-                    setRecallId(undefined);
-                    setSelectedId(undefined);
-                  }}
+      <div className={styles.frame}>
+        <div className={styles.body}>
+          <div className={styles.main}>
+            {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
+            {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
+            {data && (data.needsInterview || items.length === 0) ? (
+              <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
+            ) : null}
+            {session && !data?.needsInterview && items.length > 0 ? (
+              <section aria-label="Sessão de hoje" className={styles.session}>
+                <div className={styles.heading}>
+                  <h1 className={styles.title}>{sessionTitle(items.reduce((sum, item) => sum + item.minutes, 0))}</h1>
+                  <p className={styles.rationale}>{session.rationale}</p>
+                  {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
+                  {session.generation.state === "running" ? (
+                    <p className={styles.notice}>O orientador está ajustando esta sessão</p>
+                  ) : null}
+                </div>
+                <SessionList
+                  items={items}
+                  selectedId={selected?.id}
+                  currentId={current?.id}
+                  onSelect={setSelectedId}
+                  onOpen={open}
                 />
-              ) : null}
-              <div className={styles.actions}>
-                {current ? (
-                  <Button variant="primary" onClick={() => open(current)}>
-                    Começar <Kbd>Enter</Kbd>
-                  </Button>
+                {recall?.kind === "recall" ? (
+                  <RecallPanel
+                    key={recall.id}
+                    question={recall.question}
+                    answer={recall.answer}
+                    onNext={() => {
+                      setStatus.mutate({ id: recall.id, status: "done" });
+                      setRecallId(undefined);
+                      setSelectedId(undefined);
+                    }}
+                  />
                 ) : null}
-                <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>
-                  Por que essa ordem?
-                </a>
-              </div>
-            </section>
-          ) : null}
+                <div className={styles.actions}>
+                  {current ? (
+                    <Button variant="primary" onClick={() => open(current)}>
+                      Começar <Kbd>Enter</Kbd>
+                    </Button>
+                  ) : null}
+                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>
+                    Por que essa ordem?
+                  </a>
+                </div>
+              </section>
+            ) : null}
+          </div>
+          {data ? <ProgressAside andamento={data.andamento} /> : null}
         </div>
-        {data ? <ProgressAside andamento={data.andamento} /> : null}
       </div>
     </>
   );
