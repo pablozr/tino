@@ -58,6 +58,23 @@ describe("MessageList", () => {
     expect(running).not.toContain("Refazer");
   });
 
+  it("a lista não é região viva; só o aviso pequeno é, e ele não repete o texto", () => {
+    const turn = { ...startTurn("x", 0, 0), draft: "Funções puras são", thinking: "pensando", steps: [{ id: "1", kind: "read" as const, label: "Leu a aula" }] };
+    const html = renderToStaticMarkup(<MessageList entries={entries} turn={turn} opening={null} />);
+    expect(html).not.toContain("aria-live");
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    const status = /<p role="status" class="sr-only">([^<]*)<\/p>/.exec(html)?.[1];
+    expect(status).toBe("O orientador está respondendo.");
+  });
+
+  it("marca a resposta em andamento como ocupada, e só ela", () => {
+    const running = renderToStaticMarkup(<MessageList entries={entries} turn={startTurn("x", 2, 0)} opening={null} />);
+    expect(running.match(/aria-busy="true"/g)).toHaveLength(1);
+    const done = renderToStaticMarkup(<MessageList entries={entries} turn={{ ...startTurn("x", 2, 0), running: false, text: "Pronto" }} opening={null} />);
+    expect(done).not.toContain("aria-busy");
+    expect(done).toContain("Resposta pronta.");
+  });
+
   it("durante o rascunho aplica a classe do cursor", () => {
     const turn = { ...startTurn("x", 0, 0), draft: "Ol" };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
