@@ -109,6 +109,18 @@
   vertical-align: -1px;
 }
 
+/* Fórmula da aula (MathML do KaTeX, sem o CSS dele). Em bloco: se não couber, rola na horizontal como o código. */
+.lesson :global(.katex):has(> math[display="block"]) {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.lesson math {
+  color: var(--text);
+}
+
 .imageFallback {
   color: var(--text-secondary);
   font-style: italic;
