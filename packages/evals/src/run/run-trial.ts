@@ -7,6 +7,7 @@ import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { diffSnapshots, snapshotDir } from "../workspace/snapshot.ts";
 import { prepareWorkspace } from "../workspace/prepare-workspace.ts";
+import { recordHttpErrors } from "./record-http-errors.ts";
 
 /** Uma tentativa do caso contra o orientador de produção, num vault temporário. O `queryFn` é o único ponto onde o SDK real entra. */
 export async function runTrial(input: {
@@ -16,12 +17,14 @@ export async function runTrial(input: {
   models: ModelConfig;
   queryFn: QueryFn;
   env?: Record<string, string | undefined>;
-}): Promise<{ observation: EvalObservation; runs: RunRecord[] }> {
+}): Promise<{ observation: EvalObservation; runs: RunRecord[]; httpErrors: string[] }> {
   const { kase, models } = input;
   const workspace = await prepareWorkspace({ fixtureDir: input.fixtureDir, files: kase.files });
   const vault = createFileVault({ root: workspace.vaultDir });
   const index = createSqliteIndex({ file: join(workspace.root, "index.sqlite"), vaultRoot: workspace.vaultDir, source: vault });
   const runs: RunRecord[] = [];
+  const httpErrors = new Set<string>();
+  const queryFn = recordHttpErrors(input.queryFn, httpErrors, workspace.root);
   const startedAt = new Date();
   const now = () => new Date(`${kase.today}T09:00:00`);
   const controller = new AbortController();
@@ -34,7 +37,7 @@ export async function runTrial(input: {
     env: { ...(input.env ?? process.env), ...kase.env },
     now,
     onRun: (record) => runs.push(record),
-    queryFn: input.queryFn,
+    queryFn,
   });
   try {
     const before = await snapshotDir(workspace.vaultDir);
@@ -59,7 +62,7 @@ export async function runTrial(input: {
         error = result.error;
       }
     } else if (kase.mode === "grade") {
-      const grader = createClaudeGrader({ models, cwd: workspace.vaultDir, env: { ...(input.env ?? process.env), ...kase.env }, now, onRun: (record) => runs.push(record), queryFn: input.queryFn });
+      const grader = createClaudeGrader({ models, cwd: workspace.vaultDir, env: { ...(input.env ?? process.env), ...kase.env }, now, onRun: (record) => runs.push(record), queryFn });
       const result = await grader.grade({ items: kase.grade?.items ?? [], knownMistakes: kase.grade?.knownMistakes ?? [], signal: controller.signal });
       if (result.ok) grading = { results: result.value.results, runId: result.value.runId };
       else error = result.error;
@@ -103,6 +106,7 @@ export async function runTrial(input: {
     const replyText = events.flatMap((event) => (event.type === "text" ? [event.text] : [])).join("\n\n");
     return {
       runs,
+      httpErrors: [...httpErrors],
       observation: {
         caseId: kase.id,
         trialIndex: input.trialIndex,
