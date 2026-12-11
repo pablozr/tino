@@ -1,7 +1,7 @@
 import { courseIdSchema, lessonRefSchema, searchQuerySchema } from "@tino/core";
 import type { TutorEvent } from "@tino/core";
 import { z } from "zod";
-import { TOOL_PREFIX } from "../config/agent-options.ts";
+import { TOOL_PREFIX } from "../runtime/claude/agent-options.ts";
 
 type ToolStep = Pick<Extract<TutorEvent, { type: "step_start" }>, "kind" | "label" | "detail">;
 

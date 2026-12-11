@@ -24,6 +24,13 @@
   padding: 40px 24px;
 }
 
+.message {
+  margin: 0;
+  padding: 40px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 .secondary {
   margin: 0;
   color: var(--text-secondary);
@@ -40,6 +47,9 @@
 }
 
 .hint {
+  position: sticky;
+  bottom: 16px;
+  z-index: 1;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);

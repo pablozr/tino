@@ -20,7 +20,7 @@ const header = { kind: "header" as const, caseId: "session-tiny", recordedAt: "2
 
 let fixtures: Awaited<ReturnType<typeof createTinyFixtures>>;
 beforeAll(async () => void (fixtures = await createTinyFixtures()));
-afterAll(() => fixtures.dispose());
+afterAll(() => fixtures?.dispose());
 
 describe("sanitizeMessage", () => {
   const paths = { vault: "C:\\Users\\x\\AppData\\Local\\Temp\\tino\\vault", home: "C:\\Users\\x" };

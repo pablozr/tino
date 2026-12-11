@@ -34,9 +34,70 @@ describe("SessionList", () => {
     expect(html.match(/<li/g)).toHaveLength(3);
   });
 
+  it("o leitor de tela ouve o estado de cada linha: feito, próximo ou nada", () => {
+    const html = render(undefined);
+    expect(html.match(/, item feito/g)).toHaveLength(1);
+    expect(html.match(/, próximo item/g)).toHaveLength(1);
+    expect(html.indexOf(", item feito")).toBeLessThan(html.indexOf("Filas e idempotência"));
+    expect(html.indexOf(", próximo item")).toBeGreaterThan(html.indexOf("Filas e idempotência"));
+    expect(html.indexOf(", próximo item")).toBeLessThan(html.indexOf(">Decidir<"));
+  });
+
   it("marca só o item selecionado", () => {
     const html = render("b");
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
     expect(html.indexOf("aria-current")).toBeGreaterThan(html.indexOf("Revisão"));
+  });
+
+  it("cada linha é um botão que o Tab alcança e o j/k encontra", () => {
+    const html = render("b");
+    expect(html.match(/<button type="button"[^>]*data-session-row="[abc]"/g)).toHaveLength(3);
+  });
+
+  it("só a linha escolhida fica no Tab; as outras ficam para j/k e setas", () => {
+    const html = render("b");
+    expect(html.match(/tabindex="0"[^>]*data-session-row="b"/g)).toHaveLength(1);
+    expect(html.match(/tabindex="-1"[^>]*data-session-row="[ac]"/g)).toHaveLength(2);
+    expect(html.match(/aria-keyshortcuts="ArrowUp ArrowDown"/g)).toHaveLength(3);
+  });
+
+  it("sem linha escolhida, a primeira fica no Tab", () => {
+    const html = render(undefined);
+    expect(html.match(/tabindex="0"[^>]*data-session-row="a"/g)).toHaveLength(1);
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+  });
+
+  it("subtítulo longo vai para baixo e vira descrição: o nome lido é só título, estado e minutos", () => {
+    const long = "Aula 04 · como o líder confirma escritas e como as réplicas podem atrasar quando a rede fica lenta";
+    const html = renderToStaticMarkup(
+      <SessionList
+        items={[{ id: "l", kind: "lesson", title: "Replicação com líder", subtitle: long, minutes: 20, status: "pending", lessonRef: ref }]}
+        selectedId={undefined}
+        currentId="l"
+        onSelect={() => {}}
+        onOpen={() => {}}
+      />,
+    );
+    const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(describedBy).toBeTruthy();
+    // O subtítulo é a descrição da linha e fica fora do nome (aria-hidden), inteiro no texto para o corte visual.
+    const subtitle = html.match(/<span id="([^"]+)" class="[^"]*subtitle[^"]*" aria-hidden="true">([^<]*)<\/span>/);
+    expect(subtitle?.[1]).toBe(describedBy);
+    expect(subtitle?.[2]).toBe(long);
+    // Os minutos vêm antes do subtítulo: ficam na linha do título.
+    expect(html.indexOf("20 min")).toBeLessThan(html.indexOf(long));
+    // O que sobra para o nome: título, estado e minutos.
+    const name = html
+      .replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(name).toBe("Replicação com líder , próximo item 20 min");
+  });
+
+  it("item sem subtítulo não aponta descrição", () => {
+    const html = render(undefined);
+    expect(html.match(/aria-describedby=/g)).toHaveLength(2);
+    expect(html).not.toContain('data-session-row="c" aria-describedby');
   });
 });

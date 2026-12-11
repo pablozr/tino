@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Assessment, Confidence } from "@tino/core";
-import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import { createTestContext, largeStudyCatalog, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { readLessonTool } from "./read-lesson.tool.ts";
 import { readStateTool } from "./read-state.tool.ts";
 import { searchVaultTool } from "./search-vault.tool.ts";
@@ -8,18 +8,38 @@ import { searchVaultTool } from "./search-vault.tool.ts";
 const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
 
 describe("read_study_state", () => {
-  it("lista cursos, aulas escritas e planejadas, sem perfil", async () => {
+  it("resume o catálogo e mostra uma aula escrita pendente com duração", async () => {
     const { ctx } = createTestContext({ seed });
     const out = await readStateTool.call({}, ctx);
     expect(out.ok).toBe(true);
     expect(out.text).toContain("Hoje: 2026-11-30");
     expect(out.text).toContain("Perfil (perfil.md): não existe ainda");
-    expect(out.text).toContain('- backend "Backend em produção" (cursos/backend/COURSE.md)');
-    expect(out.text).toContain("01-filas");
-    expect(out.text).toContain("[pendente]");
-    expect(out.text).toContain("02-cache");
-    expect(out.text).toContain("[planejada, ainda não escrita]");
+    expect(out.text).toContain('- backend "Backend em produção"');
+    expect(out.text).toContain('Aula escrita pendente: backend/01-filas "Filas e idempotência" (15 min)');
+    expect(out.text).not.toContain("02-cache");
     expect(out.text).toContain("Sessão de hoje: ainda não gerada");
+  });
+
+  it("detalha só o curso solicitado, com aulas escritas e planejadas distintas", async () => {
+    const { ctx } = createTestContext({ seed: largeStudyCatalog() });
+    const summary = await readStateTool.call({}, ctx);
+    const detail = await readStateTool.call({ courseId: "curso-24" }, ctx);
+    expect(summary.ok).toBe(true);
+    expect(detail.ok).toBe(true);
+    expect(summary.text).toContain('- curso-24 "Sistemas de exemplo 24"');
+    expect(summary.text).not.toContain("12-mensageria");
+    expect(summary.text).not.toContain("cursos/curso-24/");
+    expect(detail.text).toContain("cursos/curso-24/COURSE.md");
+    expect(detail.text).toContain("cursos/curso-24/12-mensageria.md) [pendente] 15 min");
+    expect(detail.text).toContain('16-mensageria "Etapa 16 de mensageria fictícia" [planejada, ainda não escrita]');
+    expect(detail.text).toContain("  - firmes: 0 de 16 conceitos");
+    expect(detail.text).not.toContain("Sistemas de exemplo 23");
+  });
+
+  it("recusa id de curso inválido ou inexistente", async () => {
+    const { ctx } = createTestContext({ seed });
+    expect(await readStateTool.call({ courseId: "../backend" }, ctx)).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(await readStateTool.call({ courseId: "desconhecido" }, ctx)).toMatchObject({ ok: false, code: "not_found" });
   });
 
   it("lista os guardados abertos, os mais novos primeiro, e omite os resolvidos", async () => {
@@ -63,7 +83,7 @@ describe("read_study_state: trilha e erros", () => {
 
   it("mostra atividade registrada mesmo sem conceitos firmes ou avaliações", async () => {
     const { ctx } = createTestContext({
-      seed: mapSeed,
+      seed: { ...mapSeed, plan: { currentCourse: "backend", dailyMinutes: 10, startedOn: "2026-11-09", weeks: 8, body: "" } },
       index: {
         history: { sessions: [{ date: "2026-11-18", source: "agent", itemsTotal: 1, itemsDone: 1, minutesPlanned: 20, minutesDone: 15 }] },
       },
@@ -74,20 +94,22 @@ describe("read_study_state: trilha e erros", () => {
     expect(out.text).toContain("aulas concluídas: 1 (1 nos últimos 14 dias)");
     expect(out.text).toContain("dias estudados nos últimos 14: 1");
     expect(out.text).toContain("dias desde o último estudo: 12");
+    expect(out.text).toContain("curso atual: Backend em produção, 1/2 aulas");
+    expect(out.text).toContain("semana do plano: 4 de 8");
     expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
     expect(out.text).not.toContain("  - frágeis:");
   });
 
   it("mostra o próximo passo com a base frágil vinda do índice e a base em andamento", async () => {
     const { ctx } = createTestContext({
-      seed: mapSeed,
+      seed: { ...mapSeed, plan: { currentCourse: "backend", dailyMinutes: 25, body: "" } },
       index: { prerequisites: [{ conceptId: "cache", requiresId: "rede", requiresLabel: "Rede" }], mistakes: [mistake] },
     });
     await ctx.vault.writeProgress({ version: 1, lessons: { "backend/01-filas": { completedAt: "2026-11-29T12:00:00.000Z" } } });
     await ctx.vault.saveAssessment(graded("a1", "infra", "01-redes", 20));
     const out = await readStateTool.call({}, ctx);
-    expect(out.text).toContain("Trilha de conceitos:");
-    expect(out.text).toContain("- backend: próximo passo Cache (aula 02-cache)");
+    expect(out.text).toContain("Trilha de conceitos");
+    expect(out.text).toContain("- backend: próximo passo Cache (aula 02-cache) [planejada, ainda não escrita]");
     expect(out.text).toContain("  - base ainda em andamento: Fila");
     expect(out.text).toContain("  - base frágil: Rede");
     expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
@@ -108,7 +130,7 @@ describe("read_study_state: trilha e erros", () => {
     const { ctx } = createTestContext({ seed: mapSeed, index: { degraded: true, mistakes: [mistake] } });
     const out = await readStateTool.call({}, ctx);
     expect(out.ok).toBe(true);
-    expect(out.text).toContain("Trilha de conceitos:");
+    expect(out.text).toContain("Trilha de conceitos");
     expect(out.text).not.toContain("Erros recorrentes");
   });
 
@@ -133,7 +155,7 @@ describe("read_study_state: trilha e erros", () => {
 
   it("omite a trilha de curso sem conceitos mapeados", async () => {
     const { ctx } = createTestContext({ seed });
-    expect((await readStateTool.call({}, ctx)).text).not.toContain("Trilha de conceitos:");
+    expect((await readStateTool.call({}, ctx)).text).not.toContain("Trilha de conceitos");
   });
 });
 

@@ -16,6 +16,7 @@ describe("loadConfig", () => {
     const config = load([]);
     expect(config).toMatchObject({ port: 47821, tutor: "claude", parent: "none", webDist: null, rebuildIndex: false, devOrigins: false });
     expect(config.dataDir).toBe(join(homedir(), "Documents", "Tino"));
+    expect(config.enginePreferenceFile).toBe(join(resolve("/local"), "Tino", "engine-preference.json"));
     expect(config.logDir).toBe(join(resolve("/local"), "Tino", "logs"));
     expect(config.indexFile).toContain(join("Tino", "index", "vault-"));
     expect(config.models.chat).toBe("claude-sonnet-5-5");
@@ -39,6 +40,14 @@ describe("loadConfig", () => {
       rebuildIndex: true,
       devOrigins: true,
     });
+  });
+
+  it("isola a preferência na pasta indicada por flag ou ambiente", () => {
+    const env = { TINO_ENGINE_PREFERENCE_DIR: ".cache/preference-env" };
+    const args = ["--data-dir", ".cache/vault"];
+    expect(load(args, env).enginePreferenceFile).toBe(resolve(cwd, ".cache/preference-env/engine-preference.json"));
+    expect(load([...args, "--engine-preference-dir", ".cache/preference-flag"], env).enginePreferenceFile)
+      .toBe(resolve(cwd, ".cache/preference-flag/engine-preference.json"));
   });
 
   it("o arquivo do índice muda com a pasta de dados", () => {

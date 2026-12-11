@@ -8,7 +8,7 @@ export const writePlanTool = defineTool({
   description: "Grava o plano de estudo (plano.md): curso atual, minutos por dia, duração em semanas e o texto do plano. Substitui o plano anterior.",
   shape: { ...planFrontmatterSchema.omit({ startedOn: true }).shape, body: z.string().min(1) },
   readOnly: false,
-  async run(input, ctx) {
+  run: (input, ctx) => ctx.serialize(async () => {
     const existing = await ctx.vault.readPlan();
     const parsed = planSchema.safeParse({ ...input, startedOn: existing?.startedOn ?? toLocalDate(ctx.now()) });
     if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", issuesFromZod(parsed.error));
@@ -21,5 +21,5 @@ export const writePlanTool = defineTool({
     ctx.index.markDirty();
     ctx.emit({ type: "action", action: { verb: existing ? "changed" : "created", target: "plan", label: "Plano de estudo" } });
     return toolOk("OK plano.md salvo.");
-  },
+  }),
 });

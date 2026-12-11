@@ -3,6 +3,12 @@ module.exports = {
   forbidden: [
     { name: "no-circular", severity: "error", from: {}, to: { circular: true } },
     {
+      name: "claude-sdk-so-no-adaptador",
+      severity: "error",
+      from: { pathNot: "^packages/agent/src/runtime/claude/" },
+      to: { path: "(^|/)@anthropic-ai/claude-agent-sdk(/|$)" },
+    },
+    {
       name: "core-puro",
       severity: "error",
       from: { path: "^packages/core/" },
