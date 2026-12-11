@@ -14,6 +14,7 @@ export function ReviewCardView({
   item,
   result,
   isLast,
+  focusPrompt = false,
   onAnswered,
   onNext,
 }: {
@@ -21,6 +22,8 @@ export function ReviewCardView({
   item: ReviewItem;
   result: AnswerCardResponse | undefined;
   isLast: boolean;
+  /** Chegou depois de outro cartão: o foco vai para a pergunta, e não fica perdido no corpo da página. */
+  focusPrompt?: boolean;
   onAnswered: (result: AnswerCardResponse) => void;
   onNext: () => void;
 }) {
@@ -29,6 +32,19 @@ export function ReviewCardView({
   const startedAt = useRef(Date.now());
   const answerCard = useAnswerCard();
   const options = card.options ?? [];
+  const promptRef = useRef<HTMLHeadingElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const answeredHere = useRef(false);
+
+  useEffect(() => {
+    if (focusPrompt && card.kind === "selecao") promptRef.current?.focus();
+    // Só ao montar: o cartão novo recebe o foco uma vez.
+  }, []);
+
+  // Respondeu a seleção aqui: o foco vai para o botão de seguir, que o Enter aciona.
+  useEffect(() => {
+    if (result && answeredHere.current) nextRef.current?.focus();
+  }, [result]);
 
   function answer(body: { option: number } | { text: string }, confidence: Confidence) {
     if (answerCard.isPending || result) return;
@@ -36,6 +52,7 @@ export function ReviewCardView({
       { ...item.lessonRef, cardId: card.id, ...("option" in body ? { option: body.option, text: "" } : body), elapsedMs: Date.now() - startedAt.current, confidence },
       {
         onSuccess: (data) => {
+          answeredHere.current = true;
           onAnswered(data);
           if (card.kind === "texto") onNext();
         },
@@ -78,7 +95,9 @@ export function ReviewCardView({
         <Icon name={card.kind === "selecao" ? "circleDot" : "lesson"} />
         {card.kind === "selecao" ? "Seleção · conferida na hora" : "Texto · corrigido no fim"}
       </span>
-      <h2 className={styles.prompt}>{card.prompt}</h2>
+      <h2 ref={promptRef} tabIndex={card.kind === "selecao" ? -1 : undefined} className={styles.prompt}>
+        {card.prompt}
+      </h2>
       {card.kind === "selecao" ? (
         <div role="radiogroup" aria-label="Opções" className={styles.options}>
           {options.map((label, index) => {
@@ -128,7 +147,7 @@ export function ReviewCardView({
       ) : null}
       {card.kind === "selecao" && result ? (
         <div className={styles.row}>
-          <Button variant="primary" onClick={onNext}>
+          <Button ref={nextRef} variant="primary" onClick={onNext}>
             {isLast ? "Ver resumo" : "Próximo cartão"} <Kbd>Enter</Kbd>
           </Button>
           {check?.correct ? null : <span className={styles.hint}>Este cartão volta antes; os certos se espaçam mais.</span>}

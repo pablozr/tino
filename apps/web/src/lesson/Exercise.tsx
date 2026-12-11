@@ -1,5 +1,5 @@
 import type { Confidence, PublicLesson, SubmitExerciseResponse } from "@tino/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -44,9 +44,22 @@ export function Exercise({
   const shownText = graded ? graded.answer.text : text;
   const hasField = answerLabel !== undefined || options === undefined;
   const hasCriteria = (graded?.criteria.length ?? 0) > 0;
+  // Depois de enviar, o foco segue para o que apareceu (pergunta ou nota), e não cai no corpo da página.
+  const focusNext = useRef(false);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!focusNext.current) return;
+    const target = question !== null ? questionRef.current : reveal ? resultRef.current : null;
+    if (!target) return;
+    focusNext.current = false;
+    target.focus();
+  }, [question, reveal]);
 
   function submit(confidence: Confidence) {
     if (locked || submitExercise.isPending) return;
+    focusNext.current = true;
     submitExercise.mutate({ ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current, confidence });
   }
 
@@ -78,8 +91,15 @@ export function Exercise({
           <FollowUpQuestion
             question={question}
             disabled={answerFollowUp.isPending}
-            onSend={(reply) => answerFollowUp.mutate({ text: reply })}
-            onSkip={() => answerFollowUp.mutate({ skip: true })}
+            ref={questionRef}
+            onSend={(reply) => {
+              focusNext.current = true;
+              answerFollowUp.mutate({ text: reply });
+            }}
+            onSkip={() => {
+              focusNext.current = true;
+              answerFollowUp.mutate({ skip: true });
+            }}
           />
           {answerFollowUp.isError ? <p className={styles.note}>Não foi possível enviar. Tente de novo.</p> : null}
         </>
@@ -87,7 +107,7 @@ export function Exercise({
       {reveal ? (
         <>
           {followUp ? <ReasoningSteps followUp={followUp} /> : null}
-          <ExerciseResult assessment={graded} />
+          <ExerciseResult ref={resultRef} assessment={graded} />
         </>
       ) : null}
       {options ? (
