@@ -39,7 +39,7 @@ export async function runStructuredQuery<T, R = T>(input: {
   env: Record<string, string>;
   cwd: string;
   system: Prompt;
-  prompt: string;
+  prompt: SDKUserMessage["message"]["content"];
   limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, string[]>;
@@ -56,7 +56,7 @@ export async function runStructuredQuery<T, R = T>(input: {
     systemPrompt: input.system.text,
   };
   const prompts = createAsyncQueue<SDKUserMessage>();
-  const push = (text: string) => prompts.push({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null });
+  const push = (content: SDKUserMessage["message"]["content"]) => prompts.push({ type: "user", message: { role: "user", content }, parent_tool_use_id: null });
   push(input.prompt);
   const query = input.queryFn({ prompt: prompts, options, tools: { call: async () => ({ ok: false, code: "precondition_failed", text: "Sem ferramentas nesta chamada." }) } });
   const iter = query[Symbol.asyncIterator]();

@@ -63,6 +63,21 @@ describe("MessageList", () => {
     expect(renderToStaticMarkup(<MessageList entries={[]} turn={limit} opening={null} />)).not.toContain("claude auth login");
   });
 
+  it("sem o campo engine, nada do motor aparece (como hoje) (card 207)", () => {
+    const html = renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} />);
+    expect(html).not.toContain("via ");
+    expect(html).not.toContain("Respondido por");
+  });
+
+  it("com o campo engine, mostra o motor discreto e o leitor de tela lê a frase inteira (card 207)", () => {
+    const withEngine = [entries[0]!, { ...entries[1]!, engine: "codex" }];
+    const html = renderToStaticMarkup(<MessageList entries={withEngine} turn={null} opening={null} />);
+    expect(html).toContain('<span aria-hidden="true">via Codex</span><span class="sr-only">Respondido por Codex</span>');
+    expect(html.match(/Respondido por/g)).toHaveLength(1);
+    const unknown = renderToStaticMarkup(<MessageList entries={[{ ...entries[1]!, engine: "outro-motor" }]} turn={null} opening={null} />);
+    expect(unknown).toContain("Respondido por outro-motor");
+  });
+
   it("entrada antiga sem activity não mostra bloco de atividade", () => {
     const html = renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} />);
     expect(html).not.toContain("Pensou");

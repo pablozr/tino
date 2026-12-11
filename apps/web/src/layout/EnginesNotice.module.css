@@ -1,0 +1,58 @@
+.engines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 0 8px 0 22px;
+  border: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.engine {
+  display: flex;
+  flex-direction: column;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.engine input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.name {
+  color: var(--text-body);
+}
+
+.status {
+  /* Alinha com o nome: largura do radio (13px) + gap. */
+  padding-left: 21px;
+}
+
+.hint {
+  margin: 2px 0 0;
+}
+
+.picked {
+  margin: 8px 0 0;
+  padding: 0 8px 0 22px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.current {
+  margin: 0;
+  color: var(--text-body);
+}
+
+.current strong {
+  font-weight: 600;
+}
