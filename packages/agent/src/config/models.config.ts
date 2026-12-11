@@ -1,4 +1,3 @@
-import type { EffortLevel } from "@anthropic-ai/claude-agent-sdk";
 import { issueFromZod, modelConfigSchema } from "@tino/core";
 import type { ModelConfig, ModelName, ModelRole, Result } from "@tino/core";
 
@@ -11,8 +10,9 @@ export const DEFAULT_MODELS = {
   judge: "opus",
 } satisfies ModelConfig;
 
-/** Esforço da sessão, da autoria e do juiz. O chat usa o padrão da CLI (ADR 0016). */
-export const EFFORT: EffortLevel = "medium";
+/** Esforço padrão da sessão e das consultas estruturadas (ADR 0016). */
+export const EFFORT = "medium";
+export const CONCEPT_MAP_EFFORT = "low";
 
 const MODEL_ENV = {
   session: "TINO_MODEL_SESSION",

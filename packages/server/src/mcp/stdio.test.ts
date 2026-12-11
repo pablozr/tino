@@ -61,17 +61,38 @@ it("repassa só as ferramentas de leitura do cofre fictício por stdio", async (
 });
 
 it.each([
-  { label: "sem opt-in", optIn: "", token: fixtureToken, host: "127.0.0.1" },
-  { label: "sem token", optIn: "1", token: "", host: "127.0.0.1" },
-  { label: "com host fora do formato local", optIn: "1", token: fixtureToken, host: "localhost" },
-])("encerra $label sem escrever no canal MCP", async ({ optIn, token, host }) => {
-  await expect(exec(process.execPath, [launcher], {
-    env: {
-      ...process.env, TINO_MCP_STDIO: optIn, TINO_MCP_ROUND_TOKEN: token,
-      TINO_MCP_ROUND_URL: `http://${host}:1/mcp/${fixtureId}`,
-    },
-    timeout: 4000,
-  })).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("MCP stdio desligado") });
+  { label: "sem opt-in", optIn: "", token: fixtureToken, host: "127.0.0.1", message: "MCP stdio desligado." },
+  { label: "sem token", optIn: "1", token: "", host: "127.0.0.1", message: "MCP stdio desligado ou sem credencial temporária válida." },
+  { label: "com host fora do formato local", optIn: "1", token: fixtureToken, host: "localhost", message: "MCP stdio desligado ou sem credencial temporária válida." },
+])("encerra $label sem escrever no canal MCP", async ({ optIn, token, host, message }) => {
+  const exitSignal = new Error("process.exit");
+  const exit = vi.spyOn(process, "exit").mockImplementation(() => { throw exitSignal; });
+  const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
+  const createTransport = vi.fn(function () {
+    throw new Error("configuração inválida tentou abrir transporte MCP");
+  });
+  vi.stubEnv("TINO_MCP_STDIO", optIn);
+  vi.stubEnv("TINO_MCP_ROUND_TOKEN", token);
+  vi.stubEnv("TINO_MCP_ROUND_URL", `http://${host}:1/mcp/${fixtureId}`);
+  vi.doMock("@modelcontextprotocol/sdk/client/streamableHttp.js", () => ({
+    StreamableHTTPClientTransport: createTransport,
+  }));
+  // Cada import roda a validação do lançador sem esperar outro Node iniciar.
+  vi.resetModules();
+  try {
+    await expect(import("./stdio.ts")).rejects.toBe(exitSignal);
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(stdout).not.toHaveBeenCalled();
+    expect(stderr).toHaveBeenCalledExactlyOnceWith(message);
+    expect(createTransport).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("@modelcontextprotocol/sdk/client/streamableHttp.js");
+    vi.unstubAllEnvs();
+    exit.mockRestore();
+    stdout.mockRestore();
+    stderr.mockRestore();
+  }
 });
 
 it("encerra com o servidor desligado e sem mostrar a credencial", async () => {
@@ -133,13 +154,13 @@ it("o lançador encerra sem credencial emitida", async () => {
   }
 });
 
-it("publica o ticket protegido e revoga o acesso quando o Desktop fecha", async () => {
+it("mantém o ticket do Desktop em leitura mesmo com escritas HTTP habilitadas", async () => {
   const { root } = await vaults.make();
   const { port, close } = await startTestServer(() => express());
   await close();
   const config = loadConfig([
     "--data-dir", root, "--index-file", join(root, "index.sqlite"), "--log-dir", join(root, "logs"),
-    "--port", String(port), "--mcp-http", "--mcp-desktop", "--rebuild-index",
+    "--port", String(port), "--mcp-http", "--mcp-http-writes", "--mcp-desktop", "--rebuild-index",
   ], {});
   if (!config.ok) throw new Error(config.error.message);
   const app = compose(config.value, () => {});
@@ -161,6 +182,15 @@ it("publica o ticket protegido e revoga o acesso quando o Desktop fecha", async 
     const path = new URL(url).pathname;
     expect((await send(port, { path, method: "DELETE" })).status).toBe(401);
     const headers = { authorization: `Bearer ${token}` };
+    const listed = await send(port, {
+      path, method: "POST",
+      headers: { ...headers, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(listed.status).toBe(200);
+    expect(JSON.parse(listed.text).result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([
+      "read_lesson", "read_study_state", "search_vault",
+    ]);
     expect((await send(port, { path, headers, method: "DELETE" })).status).toBe(204);
     expect((await send(port, { path, headers })).status).toBe(401);
     expect((await send(port, { path: ticketPath })).status).toBe(404);

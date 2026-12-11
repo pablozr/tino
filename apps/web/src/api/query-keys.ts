@@ -11,6 +11,8 @@ export const queryKeys = {
   trail: ["trail"],
   mistakes: ["mistakes"],
   calibration: ["calibration"],
+  engines: ["engines"],
+  enginePreference: ["enginePreference"],
 };
 
 // Chaves a invalidar quando o vault avisa que um assunto mudou. `lesson` é prefixo das chaves por aula.

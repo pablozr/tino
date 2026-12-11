@@ -1,6 +1,6 @@
 import type { McpServerConfig, Options } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelName } from "@tino/core";
-import { EFFORT, modelOption } from "./models.config.ts";
+import { EFFORT, modelOption } from "../../config/models.config.ts";
 
 const TOOL_SERVER_NAME = "tino";
 /** Prefixo com que o SDK enxerga uma ferramenta do servidor in-process. */
@@ -44,12 +44,13 @@ export function buildStructuredOptions(input: {
   maxTurns: number;
   maxBudgetUsd: number;
   web: boolean;
+  effort?: Options["effort"];
 }): Options {
   return {
     ...ISOLATED,
     ...(input.web ? { tools: [...WEB_TOOLS], allowedTools: [...WEB_TOOLS] } : {}),
     ...modelOption(input.model),
-    effort: EFFORT,
+    effort: input.effort ?? EFFORT,
     env: input.env,
     cwd: input.cwd,
     maxTurns: input.maxTurns,
@@ -57,3 +58,5 @@ export function buildStructuredOptions(input: {
     outputFormat: { type: "json_schema", schema: input.jsonSchema },
   };
 }
+
+export const CHAT_STREAM_OPTIONS = { includePartialMessages: true, thinking: { type: "adaptive", display: "summarized" } } satisfies Options;

@@ -1,10 +1,13 @@
 export { createClaudeTutor } from "./create-claude-tutor.ts";
 export { createClaudeGrader } from "./agents/grader/create-claude-grader.ts";
 export { DEFAULT_MODELS, modelOption, resolveModels } from "./config/models.config.ts";
-export { normalizeUrl, runStructuredQuery } from "./structured/structured-query.ts";
-export { defaultQueryFn } from "./run/query-fn.ts";
-export type { QueryFn } from "./run/query-fn.ts";
-export { TOOL_PREFIX, WEB_TOOLS } from "./config/agent-options.ts";
+export { normalizeUrl } from "./structured/structured-query.ts";
+export { runClaudeStructuredQuery as runStructuredQuery } from "./runtime/claude/structured-query.ts";
+export { createClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
+export type { ModelRuntime } from "./runtime/model-runtime.ts";
+export { defaultQueryFn } from "./runtime/claude/query-fn.ts";
+export type { QueryFn } from "./runtime/claude/query-fn.ts";
+export { TOOL_PREFIX, WEB_TOOLS } from "./runtime/claude/agent-options.ts";
 export { TOOL_SETS } from "./tools/tool-sets.ts";
 export { PROMPT_FILES } from "./agents/prompt-files.ts";
 export type { ToolContext } from "./tools/tool-context.ts";

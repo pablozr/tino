@@ -23,6 +23,7 @@
 
 .header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
 }
 
@@ -30,11 +31,16 @@
   color: var(--text-secondary);
 }
 
+/* Card 238: "Trilha" é um link, não parte do título: sublinhado e altura mínima de alvo (24px, WCAG 2.5.8). */
 .trail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   margin-left: 8px;
   margin-right: auto;
   color: var(--accent-text);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .trail:hover {
@@ -51,14 +57,22 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
 }
 
+/*
+ * Card 238: cada linha tem a altura de um botão (28px) e o link ocupa a linha toda, então o clique pega
+ * em qualquer ponto dela. O recuo negativo mantém o texto alinhado ao título "Aulas".
+ */
 .lesson,
 .planned {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--h-btn);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: var(--radius);
 }
 
 .lesson {
@@ -67,6 +81,7 @@
 }
 
 .lesson:hover {
+  background: var(--active);
   color: var(--accent);
 }
 

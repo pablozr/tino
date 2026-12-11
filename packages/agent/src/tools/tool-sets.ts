@@ -1,4 +1,4 @@
-import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
+import type { ScopedTools } from "../runtime/model-runtime.ts";
 import { sessionTools } from "../agents/session/tools.ts";
 import { chatTools, interviewTools } from "../agents/tutor/tools.ts";
 import type { ToolContext } from "./tool-context.ts";
@@ -23,18 +23,10 @@ export function createToolRunner(set: keyof typeof TOOL_SETS, ctx: ToolContext) 
   };
 }
 
-/** Servidor MCP in-process `tino` com as ferramentas do conjunto, todas ligadas ao mesmo contexto. */
-export function createToolServer(set: keyof typeof TOOL_SETS, ctx: ToolContext) {
-  const runner = createToolRunner(set, ctx);
-  return createSdkMcpServer({
-    name: "tino",
-    alwaysLoad: true,
-    timeout: toolServerTimeoutMs(ctx.limits),
-    tools: TOOL_SETS[set].map((spec) =>
-      tool(spec.name, spec.description, spec.shape, async (input) => {
-        const outcome = await runner.call(spec.name, input);
-        return { content: [{ type: "text" as const, text: outcome.text }], isError: !outcome.ok };
-      }, { annotations: { readOnlyHint: spec.readOnly } }),
-    ),
-  });
+export function scopeTools(set: keyof typeof TOOL_SETS, ctx: ToolContext): ScopedTools {
+  return {
+    definitions: TOOL_SETS[set],
+    timeoutMs: toolServerTimeoutMs(ctx.limits),
+    call: createToolRunner(set, ctx).call,
+  };
 }

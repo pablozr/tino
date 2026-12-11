@@ -1,18 +1,16 @@
-import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { toLocalDate } from "@tino/core";
 import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
-import { buildToolOptions } from "../../config/agent-options.ts";
+import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
 import { consumeTurn } from "../../run/consume-query.ts";
 import { createRunRecorder, newCumulative } from "../../run/run-recorder.ts";
 import { startDeadline } from "../../run/with-deadline.ts";
 import { loadPrompt } from "../prompt-files.ts";
 import { renderTutorContext } from "./context.prompt.ts";
-import { createSdkEventMapper } from "../../stream/map-sdk-message.ts";
+import { createTutorEventMapper } from "../../stream/map-runtime-event.ts";
 import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
-import { createToolRunner, createToolServer, TOOL_SETS } from "../../tools/tool-sets.ts";
+import { scopeTools } from "../../tools/tool-sets.ts";
 import { createAsyncQueue } from "../../run/async-queue.ts";
-import { CHAT_STREAM_OPTIONS } from "./options.ts";
 
 /**
  * Uma query do SDK em modo streaming que sobrevive entre mensagens do aluno.
@@ -21,13 +19,14 @@ import { CHAT_STREAM_OPTIONS } from "./options.ts";
 export function createLiveConversation(deps: AgentDeps) {
   let live: {
     key: string;
-    query: ReturnType<AgentDeps["queryFn"]>;
-    iter: AsyncIterator<SDKMessage>;
-    prompts: ReturnType<typeof createAsyncQueue<SDKUserMessage>>;
+    query: RuntimeSession;
+    iter: AsyncIterator<RuntimeEvent>;
+    prompts: ReturnType<typeof createAsyncQueue<string>>;
     ctx: ToolContext;
     cumulative: ReturnType<typeof newCumulative>;
     promptVersions: Record<string, string>;
   } | null = null;
+  let openedBefore = false;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let tail: Promise<void> = Promise.resolve();
 
@@ -53,9 +52,9 @@ export function createLiveConversation(deps: AgentDeps) {
       env: deps.env,
       cwd: deps.cwd,
       now: deps.now,
-      queryFn: deps.queryFn,
+      runtime: deps.runtime,
       serialize: deps.serialize,
-    fetchTitle: deps.fetchTitle,
+      fetchTitle: deps.fetchTitle,
       counters: new Map(),
       emit: () => {},
       onCall: () => {},
@@ -64,21 +63,19 @@ export function createLiveConversation(deps: AgentDeps) {
       parentRunId: null,
       proposed: { draft: null },
     };
-    const prompts = createAsyncQueue<SDKUserMessage>();
-    const options = {
-      ...buildToolOptions({
-        model: deps.models.chat,
-        env: deps.env,
-        cwd: deps.cwd,
-        toolServer: createToolServer(mode, ctx),
-        toolNames: TOOL_SETS[mode].map((t) => t.name),
-        web: mode === "chat",
-        maxTurns: deps.limits.chat.maxToolRounds + 1,
-      }),
-      ...CHAT_STREAM_OPTIONS,
+    const prompts = createAsyncQueue<string>();
+    const query = deps.runtime.open({
+      output: "text",
+      role: mode,
+      model: deps.models.chat,
+      env: deps.env,
+      cwd: deps.cwd,
+      tools: scopeTools(mode, ctx),
+      web: mode === "chat",
+      maxRounds: deps.limits.chat.maxToolRounds + 1,
       systemPrompt,
-    };
-    const query = deps.queryFn({ prompt: prompts, options, tools: createToolRunner(mode, ctx) });
+      messages: prompts,
+    });
     live = { key, query, iter: query[Symbol.asyncIterator](), prompts, ctx, cumulative: newCumulative(), promptVersions };
   }
 
@@ -91,7 +88,9 @@ export function createLiveConversation(deps: AgentDeps) {
     if (idleTimer) clearTimeout(idleTimer);
     const current = live;
 
-    const recorder = createRunRecorder({ kind: "chat-turn", model: deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative });
+    const session = isNew ? (openedBefore ? "reopened" : "new") : "continued";
+    openedBefore = true;
+    const recorder = createRunRecorder({ kind: "chat-turn", model: deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative, session });
     current.ctx.counters.clear();
     current.ctx.emit = push;
     current.ctx.onCall = recorder.onToolCall;
@@ -99,16 +98,16 @@ export function createLiveConversation(deps: AgentDeps) {
     current.ctx.parentRunId = recorder.runId;
 
     const prefix = renderTutorContext(input.context, { withRecent: isNew, today: toLocalDate(deps.now()) });
-    current.prompts.push({ type: "user", message: { role: "user", content: prefix ? `${prefix}\n\n${input.message}` : input.message }, parent_tool_use_id: null });
+    current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
-    const toEvents = createSdkEventMapper(deps.now);
+    const toEvents = createTutorEventMapper(deps.now);
     const deadline = startDeadline({ ms: deps.limits.chat.turnTimeoutMs, signal: input.signal, stop: () => void current.query.interrupt() });
     let record: RunRecord;
     try {
       const { result, assistantError, limited } = await consumeTurn(current.iter, {
         recorder,
         onMessage(message) {
-          if (message.type === "system" && message.subtype === "init") deps.onApiKeySource(message.apiKeySource);
+          if (message.kind === "start") deps.onApiKeySource(message.apiKeySource);
           for (const event of toEvents(message)) push(event);
         },
         maxToolRounds: deps.limits.chat.maxToolRounds,
@@ -125,9 +124,8 @@ export function createLiveConversation(deps: AgentDeps) {
       } else if (deadline.timedOut()) record = failure("timeout");
       else if (limited) record = failure("limit");
       else if (!result) record = failure("unknown");
-      else if (result.subtype !== "success" || result.is_error) {
-        const detail = "errors" in result ? result.errors.join("; ") : result.result;
-        record = failure(classifyError({ assistantError, subtype: result.subtype, message: detail }));
+      else if (result.kind === "error") {
+        record = failure(classifyError({ assistantError, subtype: result.subtype, message: result.message }));
       } else record = recorder.finish({ outcome: "ok", errorKind: null });
     } catch {
       push({ type: "error", kind: "unknown", message: tutorErrorMessage("unknown") });

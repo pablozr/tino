@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { DEFAULT_LIMITS, createClaudeGrader, createClaudeTutor } from "@tino/agent";
+import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTutor } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
@@ -42,16 +42,19 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
   const serialize = createSerialQueue();
-  const mcp = config.mcpHttp ? createMcpHttp({ port: config.port, serialize, now: Date.now }) : undefined;
+  const mcp = config.mcpHttp
+    ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
+    : undefined;
   const fetchTitle = (url: string) => fetchPageTitle(url);
+  const runtime = createClaudeRuntime();
   const tutor =
     config.tutor === "fake"
       ? createFakeTutor({ vault, delayMs: 120 })
-      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
+      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()
-      : createClaudeGrader({ cwd: config.dataDir, models: config.models, onRun: (record) => void runLog.write(record) });
+      : createClaudeGrader({ cwd: config.dataDir, models: config.models, runtime, onRun: (record) => void runLog.write(record) });
   const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
@@ -117,7 +120,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
           await mcp.offerDesktopRound({
             vault, index, serialize, now, models: config.models,
             limits: DEFAULT_LIMITS, cwd: config.dataDir, env: {},
-            queryFn: () => { throw new Error("Acesso do Desktop restrito a leitura."); },
+            runtime: { open() { throw new Error("Acesso do Desktop restrito a leitura."); } },
             fetchTitle: async () => null,
             signal: new AbortController().signal, counters: new Map(),
             proposed: { draft: null }, parentRunId: null,

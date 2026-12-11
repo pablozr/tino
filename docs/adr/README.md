@@ -18,13 +18,14 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0013](0013-modelo-por-tarefa.md) | Modelo por tarefa, num arquivo só | Aceito (o modelo do chat foi alterado pelo [0014](0014-chat-em-sonnet-5-5-medium.md)) |
 | [0014](0014-chat-em-sonnet-5-5-medium.md) | Chat em Sonnet 5.5 com esforço medium | Aceito |
 | [0015](0015-empacotamento-windows.md) | Empacotamento Windows | Aceito |
-| [0016](0016-effort-medium-fora-do-chat.md) | Esforço medium fora do chat | Aceito |
+| [0016](0016-effort-medium-fora-do-chat.md) | Esforço medium fora do chat | Aceito (exceção definida no [0023](0023-esforco-baixo-no-mapa-de-conceitos.md)) |
 | [0017](0017-papel-research-e-descoberta.md) | Papel `research` e descoberta de assuntos | Aceito |
 | [0018](0018-fsrs-cartoes-e-avaliacoes.md) | Corretor em lote, cartões de revisão e agenda FSRS | Aceito |
 | [0019](0019-grafo-de-conceitos-no-plano.md) | Grafo de conceitos no plano do curso | Aceito |
 | [0020](0020-dominio-revisao-e-padroes-de-erro.md) | Domínio com esquecimento, revisão por conceito e padrões de erro | Aceito |
 | [0021](0021-calibracao-de-confianca.md) | Calibração de confiança: escala, limite do chute e cálculo sem índice | Aceito |
 | [0022](0022-pergunta-sobre-o-raciocinio.md) | Pergunta sobre o raciocínio: uma pergunta, uma chance, nota só da primeira tentativa | Aceito |
+| [0023](0023-esforco-baixo-no-mapa-de-conceitos.md) | Esforço baixo na autoria do mapa de conceitos | Aceito |
 | [0027](0027-provedores-de-modelo.md) | Provedores de modelo no agente e piloto Codex CLI | Aceito |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).

@@ -2,9 +2,10 @@ import type { IndexPort, ModelConfig, RunRecord, TutorPort, VaultPort } from "@t
 import { DEFAULT_LIMITS } from "./config/limits.ts";
 import type { Limits } from "./config/limits.ts";
 import { authorConceptMap } from "./agents/author/run-authoring.ts";
-import { cleanAgentEnv } from "./env/clean-env.ts";
-import { defaultQueryFn } from "./run/query-fn.ts";
-import type { QueryFn } from "./run/query-fn.ts";
+import { cleanAgentEnv } from "./runtime/claude/clean-env.ts";
+import { createClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
+import type { QueryFn } from "./runtime/claude/query-fn.ts";
+import type { ModelRuntime } from "./runtime/model-runtime.ts";
 import { generateSession } from "./agents/session/generate-session.ts";
 import { createLiveConversation } from "./agents/tutor/live-conversation.ts";
 
@@ -17,6 +18,7 @@ export function createClaudeTutor(opts: {
   env?: Record<string, string | undefined>;
   limits?: Limits;
   queryFn?: QueryFn;
+  runtime?: ModelRuntime;
   now?: () => Date;
   serialize?: <T>(task: () => Promise<T>) => Promise<T>;
   fetchTitle?: (url: string) => Promise<string | null>;
@@ -31,7 +33,7 @@ export function createClaudeTutor(opts: {
     models: opts.models,
     env: cleaned.env,
     limits: opts.limits ?? DEFAULT_LIMITS,
-    queryFn: opts.queryFn ?? defaultQueryFn,
+    runtime: opts.runtime ?? createClaudeRuntime(opts.queryFn),
     now: opts.now ?? (() => new Date()),
     serialize: opts.serialize ?? (<T>(task: () => Promise<T>) => task()),
     fetchTitle: opts.fetchTitle ?? (async () => null),

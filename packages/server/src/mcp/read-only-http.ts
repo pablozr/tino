@@ -10,6 +10,7 @@ type Round = {
   context: ToolContext;
   token: Buffer;
   expiresAt: number;
+  allowWrites: boolean;
   desktop: boolean;
   revoke(): void;
 };
@@ -18,9 +19,9 @@ export function createMcpHttp(options: {
   port: number;
   serialize: ToolContext["serialize"];
   now: () => number;
+  allowWrites?: boolean;
 }) {
   const rounds = new Map<string, Round>();
-  const tools = TOOL_SETS.chat.filter((spec) => spec.readOnly);
   const router = Router();
   const host = `127.0.0.1:${options.port}`;
   let closed = false;
@@ -83,24 +84,33 @@ export function createMcpHttp(options: {
     const server = new McpServer({ name: "tino", version: "0.0.0" });
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true });
     res.once("close", () => void server.close());
-    for (const spec of tools) {
+    for (const spec of TOOL_SETS.chat) {
+      // Só o chat mantém a descoberta validada no contexto entre turnos.
+      if (spec.name === "read_discovery_proposal") continue;
+      if (!spec.readOnly && !round.allowWrites) continue;
       server.registerTool(spec.name, {
         description: spec.description,
         inputSchema: spec.shape,
-        annotations: { readOnlyHint: true },
-      }, (input) => options.serialize(async () => {
-        // A credencial pode vencer enquanto a chamada espera a fila ou lê o cofre.
+        annotations: { readOnlyHint: spec.readOnly },
+      }, async (input) => {
+        // As ferramentas de escrita entram na fila só na hora de gravar.
+        const serialize: ToolContext["serialize"] = (task) => options.serialize(() => {
+          if (!active(id, round)) throw new Error("Rodada indisponível.");
+          return task();
+        });
         if (!active(id, round)) throw new Error("Rodada indisponível.");
-        const outcome = await spec.call(input, round.context);
+        const outcome = spec.readOnly
+          ? await serialize(() => spec.call(input, round.context))
+          : await spec.call(input, { ...round.context, serialize });
         if (!active(id, round)) throw new Error("Rodada indisponível.");
         return { content: [{ type: "text", text: outcome.text }], isError: !outcome.ok };
-      }));
+      });
     }
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
   });
 
-  function openRound(context: ToolContext, desktop: boolean) {
+  function openRound(context: ToolContext, desktop: boolean, requestedWrites = false) {
     if (closed || context.signal.aborted) throw new Error("Rodada indisponível.");
     const id = randomUUID();
     const token = randomBytes(32).toString("base64url");
@@ -112,7 +122,8 @@ export function createMcpHttp(options: {
       rounds.delete(id);
       if (desktopTicket?.id === id) desktopTicket = undefined;
     }
-    const round = { context, token: Buffer.from(token, "ascii"), expiresAt, desktop, revoke };
+    const allowWrites = !desktop && options.allowWrites === true && requestedWrites;
+    const round = { context, token: Buffer.from(token, "ascii"), expiresAt, allowWrites, desktop, revoke };
     rounds.set(id, round);
     return { id, round, access: { url: `http://${host}/mcp/${id}`, token } };
   }
@@ -132,8 +143,12 @@ export function createMcpHttp(options: {
       }
     },
     /** Só código do servidor registra rodadas. A credencial vai apenas para o cliente da rodada. */
-    async withRound<T>(context: ToolContext, run: (access: { url: string; token: string }) => Promise<T>): Promise<T> {
-      const { round, access } = openRound(context, false);
+    async withRound<T>(
+      context: ToolContext,
+      run: (access: { url: string; token: string }) => Promise<T>,
+      scope?: { allowWrites: boolean },
+    ): Promise<T> {
+      const { round, access } = openRound(context, false, scope?.allowWrites);
       try {
         return await run(access);
       } finally {

@@ -4,15 +4,15 @@ import { join } from "node:path";
 import { chatStreamEventSchema, todayResponseSchema } from "@tino/core";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
-import { createFakeQuery } from "../../../agent/src/testing/fake-query.ts";
-import { assistantText, resultMessage } from "../../../agent/src/testing/sdk-messages.ts";
+import { createFakeQuery } from "../../../agent/src/runtime/claude/fake-query.test-data.ts";
+import { assistantText, resultMessage } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
 import { compose } from "../compose.ts";
 import { loadConfig } from "../config/load-config.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 
 const { queryFn, lookup } = vi.hoisted(() => ({ queryFn: vi.fn(), lookup: vi.fn() }));
-vi.mock("../../../agent/src/run/query-fn.ts", () => ({ defaultQueryFn: queryFn }));
+vi.mock("../../../agent/src/runtime/claude/query-fn.ts", () => ({ defaultQueryFn: queryFn }));
 vi.mock("node:dns/promises", () => ({ lookup }));
 
 const vaults = createTempVaults();

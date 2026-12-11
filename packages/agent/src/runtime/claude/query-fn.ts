@@ -1,6 +1,6 @@
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import type { Options, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { ToolOutcome } from "../tools/tool-result.ts";
+import type { ToolOutcome } from "../../tools/tool-result.ts";
 
 export type ToolRunner = { call(name: string, input: unknown): Promise<ToolOutcome> };
 

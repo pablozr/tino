@@ -55,6 +55,10 @@ A recording is valid while the fingerprint of that role (author or research inpu
 
 Each run writes `reports/<runId>/report.json` and `summary.md` (git-ignored) and prints a summary: per case, the pass rate over trials, failed graders with their detail, tokens and estimated cost. A critical case or an invariant failing in any trial is a regression with no tolerance. Other cases are compared with the baseline using `--tolerance`.
 
+Each trial's `measurements` lists the SDK runs by role, including chat, interview, session, author, research, grader and judge. The four token counters are deltas from the SDK's cumulative results. A session is `new` on its first call, `continued` when it reuses a query (including a repair), or `reopened` when chat starts a fresh query after an earlier one. A new query can still get a cache hit. Runs without a final SDK result have no reported token usage.
+
+Sizes for `read_study_state`, `read_lesson`, `search_vault`, `WebSearch` and `WebFetch` are UTF-8 bytes of the result content observed in the SDK. Strings are measured as-is and block arrays as JSON. The measurements record the size of each observed result and omit its content.
+
 ## Rechecking replies from a report offline
 
 ```sh
@@ -63,7 +67,9 @@ npm run eval:replay -- --report "packages/evals/reports/<runId>/report.json" --c
 
 The command reads the selected case's recorded replies and runs the current YAML's reply-text graders against each completed trial. It reports each result and skips trials that errored or never ran. Graders that need evidence beyond reply text (such as file changes, tool calls, or session rationale) and the model judge are listed as omitted. The command starts no tutor, tools, or judge, and leaves the report and baseline untouched.
 
-The replay exits with `0` when all executed text checks pass, `1` when a text check fails, or `2` for invalid input or zero executable checks. A replay verdict covers those checks only. Run the live eval separately if the case needs new responses or a new judgment.
+For a check scoped to the final turn, pass `--last-turn-start "0=First words of the final reply"` with the trial's recorded index. Repeat the option for each trial as needed. Copy a literal, unambiguous prefix of the final reply from the report. The prefix must start the reply text or follow the blank line that joins response blocks. Without a prefix, final-turn checks are reported as unverified and skipped. Other reply checks still run.
+
+The replay exits with `0` when all executed text checks pass, `1` when a text check fails, or `2` for invalid input, unverified final-turn checks, or zero executable checks. A replay verdict covers those checks only. Run the live eval separately if the case needs new responses or a new judgment.
 
 ## Re-recording transcripts
 

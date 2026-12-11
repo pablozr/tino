@@ -1,14 +1,17 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
+import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
 import type { PROMPT_FILES } from "../prompt-files.ts";
+import type { RuntimeEffort } from "../../runtime/model-runtime.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
 import type { ToolContext } from "../../tools/tool-context.ts";
 import { toolError, toolOk } from "../../tools/tool-result.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+import { lessonSummaries } from "./lesson-summaries.ts";
 import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
 const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
@@ -18,14 +21,14 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  * (até `limits.author.repairAttempts` vezes). Falha de infraestrutura não é repetida.
  */
 async function draftWithRepair<D, R>(
-  ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]> },
+  ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: RuntimeEffort },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
   const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
-    queryFn: ctx.queryFn,
+    runtime: ctx.runtime,
     schema: opts.schema,
     model: ctx.models.author,
     env: ctx.env,
@@ -38,6 +41,7 @@ async function draftWithRepair<D, R>(
     ],
     limits: ctx.limits.author,
     web: false,
+    effort: opts.effort,
     validate: (draft) => {
       const checked = opts.validate(draft);
       return checked.ok ? checked : { ok: false, error: issueLines(checked.error) };
@@ -64,10 +68,12 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   if (!target.ok) return toolError(target.error.code, "Confira os ids com read_study_state.", target.error.issues);
   const course = await ctx.vault.readCourse(courseId);
   if (!course.ok) return toolError("not_found", "Confira os ids com read_study_state.", [course.error]);
-  const { courses } = await ctx.vault.listCourses();
+  const { courses, issues } = await ctx.vault.listCourses();
   const written = courses.find((c) => c.id === courseId)?.lessons ?? [];
   const writtenLessons = await Promise.all(written.map((l) => ctx.vault.readLesson({ courseId, lessonId: l.id })));
-  const known = declaredMistakes(writtenLessons.flatMap((r) => (r.ok ? [r.value] : [])));
+  const readable = writtenLessons.flatMap((r) => (r.ok ? [r.value] : []));
+  const known = declaredMistakes(readable);
+  const listingIncomplete = issues.some((issue) => issue.path.startsWith(`cursos/${courseId}/`));
   const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
   ctx.emit({ type: "status", text: `Escrevendo a aula ${lessonId}. Isso leva de 30 segundos a 2 minutos.` });
@@ -80,7 +86,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       courseGoal: course.value.goal,
       lessonId,
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
-      written: written.map((l) => `- ${l.id}: ${l.title} (${l.summary})`).join("\n") || "(nenhuma ainda)",
+      written: lessonSummaries({ course: course.value, lessonId, brief, written, readable: listingIncomplete ? [] : readable }),
       planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
       studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
@@ -90,14 +96,20 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
-  await ctx.vault.writeLesson(courseId, drafted.value);
   // Relê o curso dentro da fila: a escrita da aula leva minutos e outra escrita pode ter mudado o outline.
-  await ctx.serialize(async () => {
+  const blocked = await ctx.serialize(async () => {
     const latest = await ctx.vault.readCourse(courseId);
-    if (!latest.ok || latest.value.outline.some((o) => o.id === lessonId)) return;
-    const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
-    await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
+    if (!latest.ok) return toolError("not_found", "Confira os ids com read_study_state.", [latest.error]);
+    if ((await ctx.vault.readLesson({ courseId, lessonId })).ok) {
+      return toolError("conflict", "A aula já existe. Confira os ids com read_study_state.");
+    }
+    await ctx.vault.writeLesson(courseId, drafted.value);
+    if (!latest.value.outline.some((o) => o.id === lessonId)) {
+      const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
+      await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
+    }
   });
+  if (blocked) return blocked;
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
   return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}`);
@@ -120,7 +132,12 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
-  await ctx.vault.writeCourse(drafted.value);
+  const blocked = await ctx.serialize(async () => {
+    const stillFresh = await ensureCourseIsNew(ctx, courseId);
+    if (!stillFresh.ok) return toolError(stillFresh.error.code, "Escolha outro id de curso.", stillFresh.error.issues);
+    await ctx.vault.writeCourse(drafted.value);
+  });
+  if (blocked) return blocked;
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "course", label: drafted.value.title, link: { screen: "study", courseId } } });
   const outline = drafted.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n");
@@ -136,6 +153,7 @@ export function authorConceptMap(deps: AgentDeps, input: { course: Course; lesso
   const targets = conceptMapTargets(course, lessons).map((t) => `- ${t.id}: ${t.title}${t.mustInclude.length ? ` (use obrigatoriamente: ${t.mustInclude.join(", ")})` : ""}`);
   return draftWithRepair({ ...deps, signal: input.signal, parentRunId: null }, {
     schema: conceptMapDraftSchema,
+    effort: CONCEPT_MAP_EFFORT,
     system: "author-map.system",
     user: "author-map.user",
     vars: { courseTitle: course.title, courseGoal: course.goal, fixed: fixed.join("\n") || "(nenhum)", targets: targets.join("\n") },

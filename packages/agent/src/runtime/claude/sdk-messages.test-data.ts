@@ -1,13 +1,13 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { TOOL_PREFIX } from "../config/agent-options.ts";
+import { TOOL_PREFIX } from "./agent-options.ts";
 
 /** Mensagens mínimas do SDK para os testes; o cast fica só aqui. */
 const asSdk = (message: object) => message as unknown as SDKMessage;
 
 export const initMessage = (apiKeySource = "none") => asSdk({ type: "system", subtype: "init", apiKeySource, model: "claude-sonnet-test" });
 
-export const assistantText = (text: string, error?: string) =>
-  asSdk({ type: "assistant", parent_tool_use_id: null, ...(error ? { error } : {}), message: { content: [{ type: "text", text }] } });
+export const assistantText = (text: string, error?: string, usage?: { input_tokens: number; output_tokens: number }) =>
+  asSdk({ type: "assistant", parent_tool_use_id: null, ...(error ? { error } : {}), message: { id: "msg_1", usage, content: [{ type: "text", text }] } });
 
 const streamDelta = (delta: object) => asSdk({ type: "stream_event", parent_tool_use_id: null, uuid: "uuid-1", session_id: "session-1", event: { type: "content_block_delta", index: 0, delta } });
 
