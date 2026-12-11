@@ -9,7 +9,7 @@ import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
-import { loginSteps, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
+import { loginCommand, loginSteps, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
@@ -43,6 +43,22 @@ function Meta({ at, text, onRetry, retryLabel = "Refazer" }: { at: string; text:
           {retryLabel}
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** Passos de login com o comando à mão: copiar evita erro de digitação no Terminal. */
+function LoginSteps() {
+  const { copied, copy } = useCopy(loginCommand);
+  return (
+    <div className={styles.login}>
+      <Markdown>{loginSteps}</Markdown>
+      <div>
+        <button type="button" className={styles.metaButton} onClick={copy}>
+          <Icon name="copy" />
+          {copied ? "Comando copiado" : "Copiar o comando"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -87,7 +103,7 @@ function Assistant({
       {interrupted ? <p className={styles.secondary}>Interrompido</p> : error ? (
         <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
       ) : null}
-      {!interrupted && error?.kind === "auth" ? <Markdown>{loginSteps}</Markdown> : null}
+      {!interrupted && error?.kind === "auth" ? <LoginSteps /> : null}
       {meta}
     </div>
   );

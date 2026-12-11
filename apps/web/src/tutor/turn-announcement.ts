@@ -23,7 +23,16 @@ export const loginSteps = [
   "2. Execute `claude auth login`.",
   "3. Entre no navegador com a conta da sua assinatura.",
   "4. Volte ao Tino e clique em **Tentar de novo**.",
+  "",
+  "Se o Terminal disser que `claude` não foi encontrado, instale o Claude Code antes e repita o passo 2.",
 ].join("\n");
+
+/** O comando dos passos de login, para o botão de copiar. */
+export const loginCommand = "claude auth login";
+
+/** Na primeira conversa, antes de qualquer erro: o orientador depende do login feito fora do app. */
+export const loginFirst =
+  "O orientador usa o login do Claude Code. Se você ainda não entrou, abra o Terminal, execute `claude auth login`, entre com a conta da sua assinatura e volte aqui.";
 
 const loginHint = "Falta entrar no Claude Code: os passos estão na conversa.";
 
