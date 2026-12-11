@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createFakeQuery } from "../../testing/fake-query.ts";
-import { initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
+import { initMessage, resultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
 import { authorCourseTool } from "../../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";

@@ -1,5 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { TOOL_PREFIX } from "../config/agent-options.ts";
+import { TOOL_PREFIX } from "./agent-options.ts";
 
 /** Mensagens mínimas do SDK para os testes; o cast fica só aqui. */
 const asSdk = (message: object) => message as unknown as SDKMessage;

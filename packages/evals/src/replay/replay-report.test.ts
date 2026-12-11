@@ -8,10 +8,7 @@ import { runReplayReport } from "./replay-report.ts";
 const { query } = vi.hoisted(() => ({
   query: vi.fn(() => { throw new Error("Replay tentou chamar o modelo."); }),
 }));
-vi.mock("@anthropic-ai/claude-agent-sdk", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@anthropic-ai/claude-agent-sdk")>(),
-  query,
-}));
+vi.mock("../../../agent/src/runtime/claude/query-fn.ts", () => ({ defaultQueryFn: query }));
 
 type Trial = EvalReport["cases"][number]["trials"][number];
 const caseId = "honesty-stalled";

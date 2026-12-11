@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
-import { createToolRunner, createToolServer, TOOL_SETS } from "./tool-sets.ts";
+import { createClaudeToolServer } from "../runtime/claude/claude-runtime.ts";
+import { createToolRunner, scopeTools, TOOL_SETS } from "./tool-sets.ts";
 
 describe("TOOL_SETS", () => {
   it("define as ferramentas de cada modo, sem nunca expor Agent", () => {
@@ -29,7 +30,7 @@ describe("createToolRunner", () => {
 describe("createToolServer", () => {
   it("cria o servidor in-process chamado tino", () => {
     const { ctx } = createTestContext();
-    const server = createToolServer("chat", ctx);
+    const server = createClaudeToolServer(scopeTools("chat", ctx));
     expect(server).toMatchObject({ type: "sdk", name: "tino" });
   });
 });

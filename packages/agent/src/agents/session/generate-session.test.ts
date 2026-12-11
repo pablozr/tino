@@ -2,10 +2,11 @@ import type { RunRecord } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LIMITS } from "../../config/limits.ts";
 import { DEFAULT_MODELS } from "../../config/models.config.ts";
-import { createFakeQuery } from "../../testing/fake-query.ts";
+import { createClaudeRuntime } from "../../runtime/claude/claude-runtime.ts";
+import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
 import { createMemoryIndex } from "../../testing/memory-index.ts";
 import { createMemoryVault } from "../../testing/memory-vault.ts";
-import { assistantText, initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { assistantText, initMessage, resultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
 import { generateSession } from "./generate-session.ts";
 
@@ -26,7 +27,7 @@ function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typ
         env: {},
         cwd: ".",
         now: () => new Date("2026-11-30T12:00:00-03:00"),
-        queryFn: fake.queryFn,
+        runtime: createClaudeRuntime(fake.queryFn),
         serialize: (task) => task(),
         fetchTitle: async () => null,
         onRun: (r) => void runs.push(r),

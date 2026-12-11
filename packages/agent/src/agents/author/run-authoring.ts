@@ -18,14 +18,14 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  * (até `limits.author.repairAttempts` vezes). Falha de infraestrutura não é repetida.
  */
 async function draftWithRepair<D, R>(
-  ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
+  ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
   opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]> },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
   const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
-    queryFn: ctx.queryFn,
+    runtime: ctx.runtime,
     schema: opts.schema,
     model: ctx.models.author,
     env: ctx.env,

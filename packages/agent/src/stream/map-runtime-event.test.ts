@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { assistantText, assistantToolUse, resultMessage, streamTextDelta, streamThinkingDelta, toolResultMessage } from "../testing/sdk-messages.ts";
-import { createSdkEventMapper } from "./map-sdk-message.ts";
+import { assistantText, assistantToolUse, resultMessage, streamTextDelta, streamThinkingDelta, toolResultMessage } from "../runtime/claude/sdk-messages.test-data.ts";
+import { normalizeClaudeEvent } from "../runtime/claude/normalize-event.ts";
+import { createTutorEventMapper } from "./map-runtime-event.ts";
 
 function setup() {
   const clock = { ms: Date.parse("2026-12-01T12:00:00Z") };
-  return { clock, map: createSdkEventMapper(() => new Date(clock.ms)) };
+  const map = createTutorEventMapper(() => new Date(clock.ms));
+  return { clock, map: (message: Parameters<typeof normalizeClaudeEvent>[0]) => {
+    const event = normalizeClaudeEvent(message);
+    return event ? map(event) : [];
+  } };
 }
 
-describe("createSdkEventMapper", () => {
+describe("Claude stream through createTutorEventMapper", () => {
   it("emite texto do assistente e ignora o resultado", () => {
     const { map } = setup();
     expect(map(assistantText("Olá!"))).toEqual([{ type: "text", text: "Olá!" }]);
