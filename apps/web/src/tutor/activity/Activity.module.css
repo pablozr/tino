@@ -37,7 +37,7 @@
 }
 
 .clock {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -109,7 +109,7 @@
 
 .ms {
   padding-top: 2px;
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }

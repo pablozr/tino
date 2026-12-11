@@ -64,8 +64,16 @@ function Disc({ state, next }: { state: TrailNodeState; next: boolean }) {
         <circle r={34} style={{ ...none, stroke: "var(--accent)", strokeOpacity: 0.6, strokeWidth: 2.5 }} />
       ) : null}
       <Glyph state={state} next={next} />
+      <circle className={styles.focusRing} r={focusRingRadius(state, next)} style={{ ...none, stroke: "var(--accent)", strokeWidth: 2 }} />
     </>
   );
+}
+
+// Keyboard focus ring, drawn 4px outside the outermost ring of the node.
+function focusRingRadius(state: TrailNodeState, next: boolean): number {
+  if (next) return 47;
+  if (state === "andamento") return 40;
+  return 33;
 }
 
 function Balloon() {
@@ -116,13 +124,13 @@ export function TrailMap({
             <g key={band.lessonId}>
               <title>{band.title}</title>
               <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
-              <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
+              <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--text-secondary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
                 UNIDADE {band.index + 1}
               </text>
               <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
                 {band.shortTitle}
               </text>
-              <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--icon-tertiary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
+              <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--text-secondary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
                 {band.firmCount} de {band.total}
               </text>
             </g>

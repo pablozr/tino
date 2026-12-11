@@ -13,3 +13,14 @@ export function formatMinutes(minutes: number): string {
 export function sessionTitle(totalMinutes: number): string {
   return `Sessão de ${totalMinutes} minutos`;
 }
+
+export function sessionCount(count: number): string {
+  return `${count} ${count === 1 ? "sessão" : "sessões"}`;
+}
+
+// Sem nada pendente, o texto depende de o aluno já ter um curso: "nenhuma aula escrita" só vale sem curso.
+export function emptyMessage(needsInterview: boolean, hasCourse: boolean): string {
+  if (needsInterview) return "O orientador ainda não te conhece.";
+  if (hasCourse) return "Nada pendente hoje. Peça a próxima aula ao orientador.";
+  return "Nenhuma aula escrita ainda. Diga ao orientador o que quer estudar.";
+}

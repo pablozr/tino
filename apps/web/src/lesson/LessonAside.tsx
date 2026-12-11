@@ -61,3 +61,33 @@ export function LessonAside({
     </aside>
   );
 }
+
+// Na janela estreita o "Nesta aula" lateral some e o sumário vira esta linha acima do título.
+export function LessonOutlineLine({
+  outline,
+  courseId,
+  lessonId,
+}: {
+  outline: ReturnType<typeof lessonOutline>;
+  courseId: string;
+  lessonId: string;
+}) {
+  return (
+    <nav aria-label="Nesta aula" className={styles.line}>
+      <span className={styles.lineHeading}>Nesta aula</span>
+      {outline.map((entry) => (
+        <button
+          key={entry.anchor}
+          type="button"
+          className={styles.lineItem}
+          onClick={() => document.getElementById(entry.anchor)?.scrollIntoView({ behavior: "smooth" })}
+        >
+          {entry.label}
+        </button>
+      ))}
+      <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.lineItem}>
+        Perguntar sobre esta aula
+      </a>
+    </nav>
+  );
+}
