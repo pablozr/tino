@@ -159,10 +159,23 @@ it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial
     const { url } = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
     expect((await send(port, { path: new URL(url).pathname, method: "DELETE" })).status).toBe(401);
 
-    await client.connect(new StdioClientTransport({
+    // O worker do Vitest exige a grafia exata de SystemRoot; o SDK busca SYSTEMROOT.
+    const systemRoot = process.env.SystemRoot;
+    if (!systemRoot) throw new Error("SystemRoot ausente no teste Windows.");
+    const transport = new StdioClientTransport({
       command: process.execPath, args: [launcher], stderr: "pipe",
-      env: { TINO_MCP_STDIO: "1", TINO_MCP_DESKTOP_PORT: String(port), NODE_USE_ENV_PROXY: "0" },
-    }));
+      env: {
+        SYSTEMROOT: systemRoot, TINO_MCP_STDIO: "1",
+        TINO_MCP_DESKTOP_PORT: String(port), NODE_USE_ENV_PROXY: "0",
+      },
+    });
+    let diagnostics = "";
+    transport.stderr?.on("data", (chunk: Buffer) => { diagnostics += chunk.toString("utf8"); });
+    try {
+      await client.connect(transport);
+    } catch (error) {
+      throw new Error(diagnostics.trim() || "O lançador encerrou sem diagnóstico.", { cause: error });
+    }
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name).sort()).toEqual(["read_lesson", "read_study_state", "search_vault"]);
     const result = await client.callTool({ name: "read_lesson", arguments: { courseId: "exemplo", lessonId: "01-primeira" } });
