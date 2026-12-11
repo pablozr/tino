@@ -184,17 +184,18 @@ export function TrailMap({
     const href = hrefFor(node, unit);
     if (href === null) return <g key={node.id} transform={`translate(${x} ${y})`}>{body}</g>;
     return (
-      <a key={node.id} href={href} className={styles.link} aria-label={spokenLabel(label, node.state, isNext)}>
+      <a key={node.id} href={href} className={styles.link} aria-label={spokenLabel(node.label, node.state, isNext)}>
         <g transform={`translate(${x} ${y})`}>{body}</g>
       </a>
     );
   }
 }
 
-// O nome lido diz o estado que a cor e o ícone mostram; "revisar" já vem no rótulo do frágil.
-function spokenLabel(label: string, state: TrailNodeState, next: boolean): string {
-  if (next) return `${label}, próximo passo`;
+// O nome lido diz o estado que a cor e o ícone mostram, sempre depois de vírgula: o "·" do rótulo visível vira pausa estranha no Narrador.
+export function spokenLabel(label: string, state: TrailNodeState, next: boolean): string {
+  if (next) return state === "fragil" ? `${label}, revisar, próximo passo` : `${label}, próximo passo`;
   if (state === "firme") return `${label}, firme`;
+  if (state === "fragil") return `${label}, revisar`;
   if (state === "andamento") return `${label}, em andamento`;
   return label;
 }

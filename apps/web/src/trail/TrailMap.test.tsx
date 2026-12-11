@@ -1,7 +1,7 @@
 import type { Trail } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TrailMap } from "./TrailMap.tsx";
+import { spokenLabel, TrailMap } from "./TrailMap.tsx";
 
 const trail: Trail = {
   courseId: "sd",
@@ -52,8 +52,14 @@ describe("TrailMap", () => {
 
   it("diz o estado de cada no no nome lido", () => {
     expect(html).toContain('aria-label="rede, firme"');
-    expect(html).toContain('aria-label="latência · revisar"');
+    expect(html).toContain('aria-label="latência, revisar"');
+    expect(html).not.toContain('aria-label="latência · revisar"');
     expect(html).toContain('aria-label="fila, próximo passo"');
+  });
+
+  it("o frágil que também é o próximo passo diz os dois estados", () => {
+    expect(spokenLabel("latência", "fragil", true)).toBe("latência, revisar, próximo passo");
+    expect(spokenLabel("fila", "liberado", true)).toBe("fila, próximo passo");
   });
 
   it("agrupa os nos de cada unidade com o titulo completo", () => {

@@ -34,6 +34,15 @@ describe("SessionList", () => {
     expect(html.match(/<li/g)).toHaveLength(3);
   });
 
+  it("o leitor de tela ouve o estado de cada linha: feito, próximo ou nada", () => {
+    const html = render(undefined);
+    expect(html.match(/, item feito/g)).toHaveLength(1);
+    expect(html.match(/, próximo item/g)).toHaveLength(1);
+    expect(html.indexOf(", item feito")).toBeLessThan(html.indexOf("Filas e idempotência"));
+    expect(html.indexOf(", próximo item")).toBeGreaterThan(html.indexOf("Filas e idempotência"));
+    expect(html.indexOf(", próximo item")).toBeLessThan(html.indexOf(">Decidir<"));
+  });
+
   it("marca só o item selecionado", () => {
     const html = render("b");
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);

@@ -44,6 +44,8 @@ export function SessionList({
           >
             <Icon name={item.status === "done" ? "check" : item.id === currentId ? "circleProgress" : "circle"} />
             <span className={styles.title}>{item.title}</span>
+            {/* O ícone de estado é só visual; o leitor de tela ouve se o item já foi feito ou é o próximo. */}
+            {item.status === "done" ? <span className="sr-only">, item feito</span> : item.id === currentId ? <span className="sr-only">, próximo item</span> : null}
             <span className={styles.subtitle}>{item.subtitle}</span>
             <Icon name={item.kind === "lesson" ? "book" : "recall"} className={styles.kind} />
             <span className={styles.minutes}>{formatMinutes(item.minutes)}</span>

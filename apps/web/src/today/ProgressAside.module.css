@@ -81,6 +81,19 @@
   background: var(--accent);
 }
 
+/* Alto contraste do Windows: o fundo some e os 14 quadrados sumiriam; borda para todos, cheio para dia com sessão. */
+@media (forced-colors: active) {
+  .cell,
+  .cellOn {
+    border: 1px solid CanvasText;
+  }
+
+  .cellOn {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 .note {
   color: var(--text-secondary);
   font-size: 12px;
