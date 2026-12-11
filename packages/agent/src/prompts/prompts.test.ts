@@ -21,6 +21,12 @@ describe("loadPrompt", () => {
     const text = loadPrompt("tutor.system").text;
     for (const tool of ["read_study_state", "read_lesson", "author_course", "author_lesson", "discover_topics"]) expect(text).toContain(tool);
   });
+
+  it("orienta o tutor a distinguir atividade de domínio e a evitar inferir atraso", () => {
+    const text = loadPrompt("tutor.system").text;
+    expect(text).toContain("Separe atividade registrada de domínio demonstrado");
+    expect(text).toContain("A semana do plano, sozinha, não indica atraso");
+  });
 });
 
 describe("prompt do autor de aulas", () => {
