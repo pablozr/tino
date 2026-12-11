@@ -3,6 +3,7 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { formatLongDate, sessionTitle } from "./format.ts";
@@ -63,7 +64,7 @@ export function TodayScreen() {
       <div className={styles.body}>
         <div className={styles.main}>
           {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
-          {today.isError ? <p className={styles.secondary}>Não foi possível carregar a sessão de hoje.</p> : null}
+          {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
           {data && (data.needsInterview || items.length === 0) ? (
             <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
           ) : null}

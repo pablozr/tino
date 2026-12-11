@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { routeHref } from "../app/routes.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Composer } from "../tutor/Composer.tsx";
@@ -6,6 +7,7 @@ import { ContextChips } from "../tutor/ContextChips.tsx";
 import { MessageList } from "../tutor/MessageList.tsx";
 import { useChat } from "../tutor/useChat.ts";
 import { useConversation } from "../tutor/useConversation.ts";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { StudyAside } from "./StudyAside.tsx";
 import styles from "./StudyScreen.module.css";
 
@@ -37,7 +39,19 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
     return (
       <div className={styles.card}>
         <TopBar title={course?.title ?? courseId} />
-        <p className={styles.message}>{conversation.isError ? "Não foi possível abrir a conversa." : "Abrindo o estudo…"}</p>
+        {conversation.isError || overview.isError ? (
+          <ErrorState
+            className={styles.message}
+            message="Não foi possível abrir o estudo."
+            onRetry={() => {
+              if (conversation.isError) void conversation.refetch();
+              if (overview.isError) void overview.refetch();
+            }}
+            todayHref={routeHref({ screen: "today" })}
+          />
+        ) : (
+          <p className={styles.message}>Abrindo o estudo…</p>
+        )}
       </div>
     );
   }
