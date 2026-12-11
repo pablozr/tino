@@ -10,9 +10,9 @@ export function createDiscoveryRepo(root: string, book: IssueBook) {
     const valid = discoveryFrontmatterSchema.parse(entry);
     const base = discoveryFileName(valid);
     let name = base;
-    for (let n = 2; (await readText(discoveryFile(root, name))) !== null; n++) name = `${base}-${n}`;
+    for (let n = 2; (await readText(root, discoveryFile(root, name))) !== null; n++) name = `${base}-${n}`;
     const file = discoveryFile(root, name);
-    await writeFileAtomic(file, formatDiscoveryMarkdown(valid));
+    await writeFileAtomic(root, file, formatDiscoveryMarkdown(valid));
     return relativeToRoot(root, file);
   }
 
@@ -20,7 +20,7 @@ export function createDiscoveryRepo(root: string, book: IssueBook) {
     const name = /^descobertas\/(.+)\.md$/.exec(path)?.[1];
     if (name === undefined) return { ok: false, error: { message: `Caminho de descoberta inválido: "${path}".` } };
     const file = discoveryFile(root, name);
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return { ok: false, error: { message: `Descoberta "${path}" não existe.` } };
     const parsed = parseDiscoveryMarkdown(text);
     if (parsed.ok) book.clear(path);

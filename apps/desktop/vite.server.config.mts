@@ -1,5 +1,5 @@
-import { cpSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { defineConfig } from "vite";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -19,10 +19,15 @@ export default defineConfig({
   },
   plugins: [
     {
-      // `loadPrompt` lê `<nome>.md` ao lado do módulo; no bundle esse módulo é o `main.mjs`.
+      // Preserva os caminhos relativos do loader, incorporado ao `main.mjs` no bundle.
       name: "copy-prompts",
       closeBundle() {
-        cpSync(join(root, "packages", "agent", "src", "prompts"), outDir, { recursive: true, filter: (src) => !src.endsWith(".ts") });
+        const agentsDir = join(root, "packages", "agent", "src", "agents");
+        for (const file of readdirSync(agentsDir, { encoding: "utf8", recursive: true }).filter((name) => name.endsWith(".md"))) {
+          const target = join(outDir, file);
+          mkdirSync(dirname(target), { recursive: true });
+          copyFileSync(join(agentsDir, file), target);
+        }
       },
     },
   ],

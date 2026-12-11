@@ -5,6 +5,8 @@ import type {
   boardResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
+  enginePreferenceResponseSchema,
+  enginesResponseSchema,
   followUpResponseSchema,
   healthResponseSchema,
   lessonResponseSchema,
@@ -32,6 +34,8 @@ export type SaveRequest = z.infer<typeof saveRequestSchema>;
 export type ArchiveCourseRequest = z.infer<typeof archiveCourseRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+export type EnginePreferenceResponse = z.infer<typeof enginePreferenceResponseSchema>;
+export type EnginesResponse = z.infer<typeof enginesResponseSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
 export type OverviewCourse = z.infer<typeof overviewCourseSchema>;
 export type TrailResponse = z.infer<typeof trailResponseSchema>;

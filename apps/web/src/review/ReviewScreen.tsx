@@ -1,6 +1,7 @@
 import type { AnswerCardResponse, ReviewItem } from "@tino/core";
 import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -18,18 +19,42 @@ function goToToday() {
 
 export function ReviewScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const { today } = useToday();
-  if (today.data === undefined) return null;
+  if (today.data === undefined) return <ReviewStatus state={today.isError ? "error" : "loading"} />;
   const item = today.data.session?.items.find(
     (i): i is ReviewItem => i.kind === "review" && i.lessonRef.courseId === courseId && i.lessonRef.lessonId === lessonId,
   );
-  if (item === undefined) {
-    return (
-      <p className={styles.missing}>
-        Esta revisão não está na sessão de hoje. <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a>
-      </p>
-    );
-  }
+  if (item === undefined) return <ReviewStatus state="missing" />;
   return <ReviewSession key={item.id} item={item} />;
+}
+
+const statusText = {
+  loading: "Abrindo a revisão…",
+  error: "Não foi possível abrir a revisão.",
+  missing: "Esta revisão não está na sessão de hoje.",
+} as const;
+
+// Sem a sessão em mãos, a barra fica com o caminho de volta e o texto diz o que houve.
+function ReviewStatus({ state }: { state: keyof typeof statusText }) {
+  return (
+    <>
+      <header className={styles.header}>
+        <div className={styles.crumb}>
+          <a href={routeHref({ screen: "today" })}>Hoje</a>
+          <Icon name="forward" />
+          <ScreenHeading title="Revisão" className={styles.title} />
+        </div>
+      </header>
+      <p className={styles.message}>
+        {statusText[state]}
+        {state === "loading" ? null : (
+          <>
+            {" "}
+            <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a>
+          </>
+        )}
+      </p>
+    </>
+  );
 }
 
 function ReviewSession({ item }: { item: ReviewItem }) {
@@ -53,7 +78,7 @@ function ReviewSession({ item }: { item: ReviewItem }) {
         <div className={styles.crumb}>
           <a href={routeHref({ screen: "today" })}>Hoje</a>
           <Icon name="forward" />
-          <span className={styles.title}>{item.title}</span>
+          <ScreenHeading title={item.title} className={styles.title} />
         </div>
         <div className={styles.right}>
           {current ? <span className={styles.count}>{`Cartão ${item.cards.indexOf(current) + 1} de ${item.cards.length}`}</span> : null}
@@ -63,8 +88,8 @@ function ReviewSession({ item }: { item: ReviewItem }) {
             ))}
           </div>
           {current ? (
-            <Button onClick={goToToday}>
-              Sair <Kbd>Esc</Kbd>
+            <Button aria-keyshortcuts="Escape" onClick={goToToday}>
+              Sair <Kbd hidden>Esc</Kbd>
             </Button>
           ) : null}
         </div>
@@ -78,11 +103,12 @@ function ReviewSession({ item }: { item: ReviewItem }) {
               item={item}
               result={results[current.id]}
               isLast={index === queue.length - 1}
+              focusPrompt={index > 0}
               onAnswered={(result) => setResults((all) => ({ ...all, [current.id]: result }))}
               onNext={() => setIndex((i) => i + 1)}
             />
           ) : (
-            <ReviewSummary cards={item.cards} assessments={assessments} />
+            <ReviewSummary cards={item.cards} assessments={assessments} takeFocus={queue.length > 0} />
           )}
         </div>
       </div>

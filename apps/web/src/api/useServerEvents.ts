@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import { apiBase } from "./client.ts";
 import { keysForTopics } from "./query-keys.ts";
 
+/** Sem conexão por mais que isso, a janela deixa de dizer só "Reconectando" e explica o que pode ser. */
+const STALL_MS = 10_000;
+
 export function useServerEvents() {
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(false);
+  const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
     const source = new EventSource(`${apiBase()}/api/events`);
@@ -28,5 +32,14 @@ export function useServerEvents() {
     return () => source.close();
   }, [queryClient]);
 
-  return { connected };
+  useEffect(() => {
+    if (connected) {
+      setStalled(false);
+      return;
+    }
+    const timer = setTimeout(() => setStalled(true), STALL_MS);
+    return () => clearTimeout(timer);
+  }, [connected]);
+
+  return { connected, stalled };
 }

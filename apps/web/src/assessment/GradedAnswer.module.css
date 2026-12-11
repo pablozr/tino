@@ -117,7 +117,7 @@
 }
 
 .ev.none {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-style: italic;
   border-left-color: var(--border);
 }

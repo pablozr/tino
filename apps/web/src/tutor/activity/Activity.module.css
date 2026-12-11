@@ -37,7 +37,7 @@
 }
 
 .clock {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -109,7 +109,7 @@
 
 .ms {
   padding-top: 2px;
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -136,5 +136,23 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Movimento reduzido: o texto fica parado e legível, o círculo fica parado e os passos aparecem sem deslizar. */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    background: none;
+    color: var(--text-body);
+    animation: none;
+  }
+
+  .spin,
+  .step {
+    animation: none;
+  }
+
+  .chev {
+    transition: none;
   }
 }

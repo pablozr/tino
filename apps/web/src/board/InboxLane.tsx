@@ -1,6 +1,7 @@
 import type { BoardCard as Card } from "@tino/core";
 import { Icon } from "../ui/Icon.tsx";
 import { BoardCard } from "./BoardCard.tsx";
+import { BoardColumn } from "./BoardColumn.tsx";
 import styles from "./BoardLane.module.css";
 
 export function InboxLane({ cards }: { cards: Card[] }) {
@@ -13,11 +14,7 @@ export function InboxLane({ cards }: { cards: Card[] }) {
         <span className={styles.meta}>{cards.length === 1 ? "1 guardado" : `${cards.length} guardados`}</span>
       </header>
       <div className={styles.columns}>
-        <div className={styles.column}>
-          {cards.map((card) => (
-            <BoardCard key={card.id} card={card} column="saved" courseTitle="" inbox />
-          ))}
-        </div>
+        <BoardColumn column="saved" cards={cards.map((card) => <BoardCard key={card.id} card={card} column="saved" courseTitle="" inbox />)} />
         <div />
         <div />
         <div />

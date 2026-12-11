@@ -1,7 +1,7 @@
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
 import { AUTHOR_INPUTS, BEHAVIOR_INPUTS, RESEARCH_INPUTS, listInputFiles } from "./behavior-inputs.ts";
 import { main } from "./check-fingerprint.ts";
@@ -16,11 +16,10 @@ afterEach(() => rm(tmp, { recursive: true, force: true }));
 
 /** Cópia mínima do repositório: só os arquivos que entram na impressão digital e o package.json do agente. */
 async function copyInputs() {
-  const files = [(await Promise.all(BEHAVIOR_INPUTS.map((entry) => listInputFiles(repoRoot, entry)))).flat(), ["packages/agent/package.json"]].flat();
-  for (const file of files) {
-    await mkdir(dirname(join(tmp, file)), { recursive: true });
-    await cp(join(repoRoot, file), join(tmp, file));
-  }
+  const groups = await Promise.all(BEHAVIOR_INPUTS.map((entry) => listInputFiles(repoRoot, entry)));
+  const files = [...new Set([...groups.flat(), "packages/agent/package.json"])];
+  for (const dir of new Set(files.map(dirname))) await mkdir(join(tmp, dir), { recursive: true });
+  for (const file of files) await copyFile(join(repoRoot, file), join(tmp, file));
   return files;
 }
 
@@ -28,26 +27,6 @@ async function runCheck(args: string[], env: Record<string, string | undefined> 
   const lines: string[] = [];
   const code = await main(args, { out: (line) => lines.push(line), env });
   return { code, text: lines.join("\n") };
-}
-
-async function writeBaseline(dir: string, overrides: { combined?: string; caseHash?: string } = {}) {
-  const fingerprint = await computeFingerprint(repoRoot);
-  const hashes = await computeCaseHashes(evalsDir);
-  const baseline = {
-    schemaVersion: 1,
-    suite: "smoke",
-    createdAt: "2026-12-10T09:00:00.000Z",
-    commit: "abc1234",
-    trials: 1,
-    promptVersions: {},
-    models: DEFAULT_MODELS,
-    fingerprint: { combined: overrides.combined ?? fingerprint.combined, files: fingerprint.files },
-    cases: { "session-basic": { passRate: 1, trials: 1, caseHash: overrides.caseHash ?? hashes["session-basic"] } },
-    totals: { passRate: 1, costUsdEstimate: null },
-  };
-  await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, "smoke.json"), JSON.stringify(baseline));
-  return join(dir, "smoke.json");
 }
 
 describe("entradas de comportamento", () => {
@@ -76,9 +55,9 @@ describe("entradas por papel", () => {
 
   it("mudar o prompt do autor muda só o fingerprint do autor", async () => {
     const files = await copyInputs();
-    expect(files).toContain("packages/agent/src/prompts/author-lesson.system.md");
+    expect(files).toContain("packages/agent/src/agents/author/author-lesson.system.md");
     const before = { author: await computeFingerprint(tmp, AUTHOR_INPUTS), research: await computeFingerprint(tmp, RESEARCH_INPUTS) };
-    await writeFile(join(tmp, "packages/agent/src/prompts/author-lesson.system.md"), "outro prompt\n");
+    await writeFile(join(tmp, "packages/agent/src/agents/author/author-lesson.system.md"), "outro prompt\n");
     expect((await computeFingerprint(tmp, AUTHOR_INPUTS)).combined).not.toBe(before.author.combined);
     expect((await computeFingerprint(tmp, RESEARCH_INPUTS)).combined).toBe(before.research.combined);
   });
@@ -90,14 +69,14 @@ describe("computeFingerprint", () => {
     const before = await computeFingerprint(tmp);
     const md = files.find((file) => file.endsWith(".md")) ?? "";
     await writeFile(join(tmp, md), (await readFile(join(tmp, md), "utf8")).replaceAll("\n", "\r\n"));
-    await writeFile(join(tmp, "packages/agent/src/prompts/estilo.css"), "body { color: red; }");
+    await writeFile(join(tmp, "packages/agent/src/agents/tutor/estilo.css"), "body { color: red; }");
     expect(await computeFingerprint(tmp)).toEqual(before);
   });
 
   it("muda quando um prompt muda e inclui a versão do SDK", async () => {
     await copyInputs();
     const before = await computeFingerprint(tmp);
-    await writeFile(join(tmp, "packages/agent/src/prompts/tutor.system.md"), "outro prompt\n");
+    await writeFile(join(tmp, "packages/agent/src/agents/tutor/tutor.system.md"), "outro prompt\n");
     const after = await computeFingerprint(tmp);
     expect(after.combined).not.toBe(before.combined);
     expect(Object.keys(after.files).some((key) => key.startsWith("sdk:"))).toBe(true);
@@ -105,6 +84,31 @@ describe("computeFingerprint", () => {
 });
 
 describe("check-fingerprint", () => {
+  let fingerprint: Awaited<ReturnType<typeof computeFingerprint>>;
+  let hashes: Awaited<ReturnType<typeof computeCaseHashes>>;
+  beforeAll(async () => {
+    fingerprint = await computeFingerprint(repoRoot);
+    hashes = await computeCaseHashes(evalsDir);
+  });
+
+  async function writeBaseline(dir: string, overrides: { combined?: string; caseHash?: string } = {}) {
+    const baseline = {
+      schemaVersion: 1,
+      suite: "smoke",
+      createdAt: "2026-12-10T09:00:00.000Z",
+      commit: "abc1234",
+      trials: 1,
+      promptVersions: {},
+      models: DEFAULT_MODELS,
+      fingerprint: { combined: overrides.combined ?? fingerprint.combined, files: fingerprint.files },
+      cases: { "session-basic": { passRate: 1, trials: 1, caseHash: overrides.caseHash ?? hashes["session-basic"] } },
+      totals: { passRate: 1, costUsdEstimate: null },
+    };
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "smoke.json"), JSON.stringify(baseline));
+    return join(dir, "smoke.json");
+  }
+
   it("sem baseline avisa e sai com 0", async () => {
     const result = await runCheck(["--baselines", join(tmp, "vazia")]);
     expect(result).toEqual({ code: 0, text: "eval-fingerprint: no live baseline yet (EV13 pending); skipping" });

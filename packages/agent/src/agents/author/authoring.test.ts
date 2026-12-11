@@ -1,0 +1,305 @@
+import { describe, expect, it } from "vitest";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
+import { authorCourseTool } from "../../tools/author-course.tool.ts";
+import { authorConceptMap } from "./run-authoring.ts";
+import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
+import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+
+const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
+const lessonDraft = { ...lessonBase, cards: sampleCards };
+const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A", concepts: [{ id: "a", label: "A" }] }, { id: "02-b", title: "B", concepts: [{ id: "b", label: "B", requires: ["a"] }] }, { id: "03-c", title: "C", concepts: [{ id: "c", label: "C" }] }] };
+const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
+const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
+
+describe("schemas de rascunho", () => {
+  it("aceitam um rascunho completo e viram JSON schema", () => {
+    expect(lessonDraftSchema.safeParse(lessonDraft).success).toBe(true);
+    expect(courseDraftSchema.safeParse(courseDraft).success).toBe(true);
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: courseDraft.outline.slice(0, 2) }).success).toBe(false);
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [courseDraft.outline[0], courseDraft.outline[0], courseDraft.outline[1]] }).success).toBe(false);
+  });
+
+  it("recusa item do plano sem conceitos e requires para conceito declarado depois", () => {
+    const [first, second, third] = courseDraft.outline;
+    const { concepts: _concepts, ...semConceitos } = first!;
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [semConceitos, second, third] }).success).toBe(false);
+    const paraFrente = { ...first!, concepts: [{ id: "a", label: "A", requires: ["b"] }] };
+    expect(courseDraftSchema.safeParse({ ...courseDraft, outline: [paraFrente, second, third] }).success).toBe(false);
+  });
+
+  it("exigem de 3 a 5 cartões de revisão", () => {
+    const { cards: _cards, ...semCartoes } = lessonDraft;
+    expect(lessonDraftSchema.safeParse(semCartoes).success).toBe(false);
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: sampleCards.slice(0, 2) }).success).toBe(false);
+  });
+});
+
+describe("author_lesson", () => {
+  it.each([
+    ["lessonId", { ...lessonInput, lessonId: "cache" }],
+    ["brief", { ...lessonInput, brief: "" }],
+  ])("recusa %s inválido antes de chamar o modelo ou escrever", async (field, input) => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes, events } = createTestContext({ seed, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(input, ctx);
+
+    expect(out).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(out.text).toContain(`- ${field}:`);
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
+  it("grava a aula, emite status e ação com link, e registra a run com o pai", async () => {
+    const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });
+    ctx.parentRunId = "chat-1";
+    const out = await authorLessonTool.call(lessonInput, ctx);
+    expect(out).toMatchObject({ ok: true });
+    expect(out.text).toContain("cursos/backend/02-cache.md");
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+    expect(events.map((e) => e.type)).toEqual(["status", "action"]);
+    expect(events[1]).toMatchObject({ action: { verb: "created", target: "lesson", link: { screen: "lesson", courseId: "backend", lessonId: "02-cache" } } });
+    expect(fake.calls[0]?.options.model).toBe("opus");
+    expect(fake.received[0]).toContain("foco em invalidação");
+    expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
+  });
+
+  it("pede LaTeX com dois cifrões e grava fórmulas da aula como Markdown", async () => {
+    const explanation = "### Tempo restante\nO TTL inicial é $$t_0$$.\n\n$$\nt_{restante} = t_0 - t_{decorrido}\n$$";
+    const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, explanation } })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const system = fake.calls[0]?.options.systemPrompt;
+    expect(system).toContain("`$$x^2$$`");
+    expect(system).toContain("cada `$$` em linha própria");
+    expect(system).toContain("Não use `$` sozinho, `\\href`, `\\url` nem imagens na fórmula.");
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read).toMatchObject({ ok: true, value: { explanation } });
+  });
+
+  it("envia ao modelo os conceitos que o plano define para a aula", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const outline = [{ id: "02-cache", title: "Cache", concepts: [{ id: "ttl", label: "Tempo de vida" }, { id: "invalidacao", label: "Invalidação", requires: ["ttl"] }] }];
+    const { ctx } = createTestContext({ seed: { ...seed, courses: [sampleCourse({ outline })] }, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("- ttl: Tempo de vida\n- invalidacao: Invalidação (depende de: ttl)");
+  });
+
+  it("avisa o modelo quando o plano não define conceitos para a aula", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("(o plano não define conceitos para esta aula)");
+  });
+
+  it("envia ao modelo os padrões de erro das aulas escritas e os que o aluno cometeu", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const written = sampleLesson();
+    const withMistakes = { ...written, exercise: { ...written.exercise, rubric: { ...written.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }] } } };
+    const mistakes = [{ id: "ttl-eterno", label: "acha que cache nunca expira", count: 2, lastAt: "2026-11-29T10:00:00-03:00", lessons: [{ courseId: "backend", lessonId: "01-filas" }] }];
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: "backend", lesson: withMistakes }] }, index: { mistakes }, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("- fila-entrega-unica: acha que a fila entrega uma vez só");
+    expect(fake.received[0]).toContain("- ttl-eterno: acha que cache nunca expira (2 vezes)");
+  });
+
+  it("avisa o modelo quando não há padrões declarados nem registrados", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("(nenhum ainda)");
+    expect(fake.received[0]).toContain("(nenhum registrado)");
+  });
+
+  it("grava a aula gerada com misconceptions válidos", async () => {
+    const exercise = { ...lessonDraft.exercise, rubric: { ...lessonDraft.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }] } };
+    const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, exercise } })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read.ok && read.value.exercise.rubric.misconceptions).toEqual(exercise.rubric.misconceptions);
+  });
+
+  it("grava os cartões no frontmatter e a aula relê com eles", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read.ok && read.value.cards).toEqual(sampleCards);
+  });
+
+  it("repara quando o rascunho vem sem cartões e depois grava", async () => {
+    const { cards: _cards, ...semCartoes } = lessonDraft;
+    const fake = createFakeQuery([[resultMessage({ structured: semCartoes })], [resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.received[1]).toContain("cards");
+    expect(writes).toHaveLength(1);
+  });
+
+  it("repara uma vez quando o rascunho viola o domínio e depois grava", async () => {
+    const bad = { ...lessonDraft, prerequisites: ["09-inexistente"] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.received[1]).toContain("09-inexistente");
+    expect(writes).toHaveLength(1);
+  });
+
+  it("desiste depois do reparo, sem gravar", async () => {
+    const bad = { ...lessonDraft, prerequisites: ["09-inexistente"] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: false, code: "upstream_failed" });
+    expect(fake.received).toHaveLength(2);
+    expect(writes).toEqual([]);
+  });
+
+  it("não repara falha de infraestrutura", async () => {
+    const fake = createFakeQuery([[resultMessage({ subtype: "error_max_budget_usd", errors: ["budget"] })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(lessonInput, ctx);
+    expect(out).toMatchObject({ ok: false, code: "upstream_failed" });
+    expect(out.text).toContain("limit");
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it("acrescenta ao fim do outline uma aula que não estava nele", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call({ ...lessonInput, lessonId: "04-novo" }, ctx);
+    const course = await ctx.vault.readCourse("backend");
+    expect(course.ok && course.value.outline.at(-1)).toEqual({ id: "04-novo", title: lessonDraft.title, minutes: lessonDraft.minutes });
+    expect(course.ok && course.value.outline).toHaveLength(4);
+    expect(writes).toEqual(["cursos/backend/04-novo.md", "cursos/backend/COURSE.md"]);
+  });
+
+  it("não reescreve o curso quando a aula já está no outline", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+
+  it("recusa curso inexistente e aula já escrita antes de chamar o modelo", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call({ ...lessonInput, courseId: "nada" }, ctx)).toMatchObject({ ok: false, code: "not_found" });
+    expect(await authorLessonTool.call({ ...lessonInput, lessonId: "01-filas" }, ctx)).toMatchObject({ ok: false, code: "conflict" });
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("aplica o limite de 3 por mensagem", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    for (let i = 0; i < 3; i++) await authorLessonTool.call({ ...lessonInput, lessonId: "01-filas" }, ctx);
+    expect(await authorLessonTool.call({ ...lessonInput, lessonId: "01-filas" }, ctx)).toMatchObject({ ok: false, code: "limit_exceeded" });
+  });
+});
+
+describe("author_course", () => {
+  it("envia o mesmo perfil sem marca de cache antes de dois pedidos diferentes", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })], [resultMessage({ structured: courseDraft })]]);
+    const profile = { updatedAt: "2026-11-30", repos: [], body: "Quero estudar redes com exemplos práticos.\nTenho 25 minutos por dia." };
+    const { ctx } = createTestContext({ seed: { profile }, queryFn: fake.queryFn });
+
+    expect(await authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx)).toMatchObject({ ok: true });
+    ctx.counters.clear();
+    expect(await authorCourseTool.call({ courseId: "http", brief: "Entender cabeçalhos" }, ctx)).toMatchObject({ ok: true });
+
+    const [first, second] = fake.receivedContent;
+    // Uma marca manual de 5 min aqui viria antes da marca automática de 1 h no fim.
+    const stable = { type: "text", text: `Perfil do aluno:\n${profile.body}\n\n` };
+    expect(first).toEqual([stable, { type: "text", text: "Id do curso: redes\n\nPedido do aluno:\nEstudar DNS" }]);
+    expect(second).toEqual([stable, { type: "text", text: "Id do curso: http\n\nPedido do aluno:\nEntender cabeçalhos" }]);
+    expect(Buffer.from(JSON.stringify(first?.[0]))).toEqual(Buffer.from(JSON.stringify(second?.[0])));
+    expect(fake.calls[0]?.options.systemPrompt).toEqual(fake.calls[1]?.options.systemPrompt);
+  });
+
+  it("preserva o contexto de autoria e relê mudanças no perfil", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })], [resultMessage({ structured: courseDraft })]]);
+    const profile = { updatedAt: "2026-11-30", repos: [], body: "Quero estudar redes." };
+    const { ctx } = createTestContext({ seed: { profile }, queryFn: fake.queryFn });
+    await authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx);
+    await ctx.vault.writeProfile({ ...profile, body: "Tenho 15 minutos por dia." });
+    ctx.counters.clear();
+    await authorCourseTool.call({ courseId: "http", brief: "Estudar HTTP" }, ctx);
+
+    const previous = "Id do curso: redes\n\nPerfil do aluno:\nQuero estudar redes.\n\nPedido do aluno:\nEstudar DNS";
+    expect(fake.received[0]?.split("\n\n").sort()).toEqual(previous.split("\n\n").sort());
+    expect(fake.received[1]).toContain("Perfil do aluno:\nTenho 15 minutos por dia.");
+    expect(fake.received[1]).not.toContain(profile.body);
+  });
+
+  it("grava o curso com data de hoje e lista o outline", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
+    const { ctx, writes, events } = createTestContext({ queryFn: fake.queryFn });
+    const out = await authorCourseTool.call({ courseId: "sistemas", brief: "sistemas distribuídos" }, ctx);
+    expect(out.text).toContain("- 01-a: A");
+    expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
+    expect(events.at(-1)).toMatchObject({ type: "action", action: { target: "course", link: { screen: "study", courseId: "sistemas" } } });
+    expect(fake.received[0]).toContain("(o aluno ainda não tem perfil)");
+  });
+
+  it("recusa id de curso que já existe sem chamar o modelo", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorCourseTool.call({ courseId: "backend", brief: "x" }, ctx)).toMatchObject({ ok: false, code: "conflict" });
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("preserva o curso criado por outra escrita enquanto o rascunho era gerado", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
+    const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    const other = sampleCourse({ id: "sistemas", title: "Curso da outra escrita" });
+    ctx.serialize = async (task) => {
+      expect(fake.calls).toHaveLength(1);
+      await ctx.vault.writeCourse(other);
+      return task();
+    };
+
+    expect(await authorCourseTool.call({ courseId: "sistemas", brief: "sistemas distribuídos" }, ctx))
+      .toMatchObject({ ok: false, code: "conflict" });
+    expect(await ctx.vault.readCourse("sistemas")).toEqual({ ok: true, value: other });
+    expect(writes).toEqual(["cursos/sistemas/COURSE.md"]);
+  });
+});
+
+describe("authorConceptMap", () => {
+  const mapDraft = {
+    outline: [
+      { id: "01-filas", concepts: [{ id: "fila", label: "Fila" }] },
+      { id: "02-cache", concepts: [{ id: "cache", label: "Cache", requires: ["fila"] }] },
+      { id: "03-retries", concepts: [{ id: "retry", label: "Retry" }] },
+    ],
+  };
+  const input = { course: sampleCourse(), lessons: new Map(), signal: new AbortController().signal };
+
+  it("devolve o curso com os conceitos mesclados, sem gravar", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: mapDraft })]]);
+    const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input);
+    expect(result.ok && result.value.outline.map((o) => o.concepts?.[0]?.id)).toEqual(["fila", "cache", "retry"]);
+    expect(result.ok && result.value.outline.map((o) => o.title)).toEqual(["Filas", "Cache", "Retries"]);
+    expect(fake.received[0]).toContain("- 01-filas: Filas");
+    expect(fake.calls[0]?.options).toMatchObject({ model: "opus", effort: "low" });
+    expect(fake.calls[0]?.options.thinking).toBeUndefined();
+    expect(writes).toEqual([]);
+  });
+
+  it("repara uma vez um rascunho que altera os alvos e falha com kind invalid", async () => {
+    const bad = { outline: [{ id: "01-outro", concepts: [{ id: "x", label: "X" }] }] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    const { ctx } = createTestContext({ queryFn: fake.queryFn });
+    const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input);
+    expect(result).toMatchObject({ ok: false, error: { kind: "invalid" } });
+    expect(fake.received).toHaveLength(2);
+    expect(fake.calls.map((call) => call.options.effort)).toEqual(["low"]);
+    expect(fake.received[1]).toContain("01-filas");
+  });
+});

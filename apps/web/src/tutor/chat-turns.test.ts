@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { turnText } from "./chat-stream.ts";
 import { getTurn, sendTurn, stopTurn, subscribeTurns } from "./chat-turns.ts";
 
 const encoder = new TextEncoder();
@@ -68,6 +69,27 @@ describe("chat-turns", () => {
     await first;
   });
 
+  it("o histórico do turno anterior não limpa um novo turno já em andamento", async () => {
+    const history = Promise.withResolvers<void>();
+    const refetch = vi.spyOn(queryClient, "invalidateQueries").mockImplementationOnce(() => history.promise);
+    const chat = openChat();
+    const first = sendTurn("", queryClient, "primeira", {}, 0);
+    chat.emit({ type: "done", entry: { at: "2026-05-01T10:00:00.000Z", role: "assistant", text: "pronto" } });
+    chat.end();
+    await vi.waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+
+    const nextChat = openChat();
+    const second = sendTurn("", queryClient, "segunda", {}, 0);
+    history.resolve();
+    await first;
+    expect(getTurn("")).toMatchObject({ user: "segunda", running: true });
+
+    nextChat.emit({ type: "done", entry: { at: "2026-05-01T10:00:01.000Z", role: "assistant", text: "pronto" } });
+    nextChat.end();
+    await second;
+    expect(getTurn("")).toBeNull();
+  });
+
   it("guarda um turno por conversa, sem misturar o geral com o do curso", async () => {
     openChat();
     const general = sendTurn("", queryClient, "pergunta geral", {}, 0);
@@ -78,19 +100,48 @@ describe("chat-turns", () => {
     expect(getTurn("curso-a")).toMatchObject({ user: "pergunta do curso", baseline: 2 });
     stopTurn("curso-a");
     await course;
-    expect(getTurn("curso-a")).toBeNull();
+    expect(getTurn("curso-a")).toMatchObject({ running: false, interrupted: true });
     expect(getTurn("")?.running).toBe(true);
     stopTurn("");
     await general;
   });
 
-  it("parar funciona depois de voltar à tela e deixa o turno sair", async () => {
-    openChat();
+  it("parar depois de voltar à tela mantém o rascunho e marca o turno como interrompido", async () => {
+    const chat = openChat();
     const sending = sendTurn("", queryClient, "oi", {}, 0);
+    chat.emit({ type: "text", text: "Primeiro bloco." });
+    chat.emit({ type: "text_delta", text: "Segundo bloco pela metade" });
     await tick();
     stopTurn(""); // quem chama é a tela remontada, sem ter criado o turno
     await sending;
-    expect(getTurn("")).toBeNull();
+    const stopped = getTurn("")!;
+    expect(stopped).toMatchObject({ running: false, interrupted: true, error: null, status: null });
+    expect(turnText(stopped)).toBe("Primeiro bloco.\n\nSegundo bloco pela metade");
+  });
+
+  it("mantém a resposta parcial e o erro depois de done com texto vazio", async () => {
+    const chat = openChat();
+    const sending = sendTurn("", queryClient, "oi", {}, 0);
+    chat.emit({ type: "text_delta", text: "Texto recebido antes da falha" });
+    chat.emit({ type: "error", kind: "timeout", message: "Demorou demais." });
+    chat.emit({ type: "done", entry: { at: "2026-05-01T10:00:00.000Z", role: "assistant", text: "" } });
+    chat.end();
+    await sending;
+    expect(getTurn("")).toMatchObject({
+      running: false,
+      interrupted: false,
+      draft: "Texto recebido antes da falha",
+      error: { kind: "timeout", message: "Demorou demais." },
+    });
+  });
+
+  it("mantém o rascunho se a conexão terminar sem done", async () => {
+    const chat = openChat();
+    const sending = sendTurn("", queryClient, "oi", {}, 0);
+    chat.emit({ type: "text_delta", text: "Ainda escrevendo" });
+    chat.end();
+    await sending;
+    expect(getTurn("")).toMatchObject({ running: false, draft: "Ainda escrevendo", error: { kind: "network" } });
   });
 
   it("falha de rede deixa o turno com o erro, para tentar de novo", async () => {
@@ -102,7 +153,7 @@ describe("chat-turns", () => {
     expect(getTurn("")?.error?.message).toBe("HTTP 500");
     const chat = openChat();
     const retried = sendTurn("", queryClient, "oi", {}, 0);
-    await tick();
+    chat.emit({ type: "done", entry: { at: "2026-05-01T10:00:00.000Z", role: "assistant", text: "" } });
     chat.end();
     await retried;
     expect(getTurn("")).toBeNull();
