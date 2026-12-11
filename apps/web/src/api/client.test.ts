@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiBase, getJson, postForJson, postJson } from "./client.ts";
+import { apiBase, getJson, postForJson, postJson, serverPort } from "./client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,6 +29,21 @@ describe("apiBase", () => {
     expect(apiBase()).toBe("http://127.0.0.1:47821");
     stub({ protocol: "http:", port: "50000", search: "?port=70000" });
     expect(apiBase()).toBe("");
+  });
+});
+
+describe("serverPort", () => {
+  const stub = (location: { protocol: string; port: string; search: string }) => vi.stubGlobal("location", location);
+
+  it("segue a mesma regra do apiBase", () => {
+    stub({ protocol: "app:", port: "", search: "?port=50001" });
+    expect(serverPort()).toBe(50001);
+    stub({ protocol: "app:", port: "", search: "" });
+    expect(serverPort()).toBe(47821);
+    stub({ protocol: "http:", port: "50000", search: "" });
+    expect(serverPort()).toBe(50000);
+    stub({ protocol: "http:", port: "", search: "" });
+    expect(serverPort()).toBeNull();
   });
 });
 

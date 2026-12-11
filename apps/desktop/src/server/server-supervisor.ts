@@ -32,8 +32,9 @@ export function createServerSupervisor(deps: {
   pollMs?: number;
   readyTimeoutMs?: number;
   stopTimeoutMs?: number;
+  probeTimeoutMs?: number;
 }) {
-  const { pingMs = 5000, pollMs = 300, readyTimeoutMs = 30_000, stopTimeoutMs = 3000 } = deps;
+  const { pingMs = 5000, pollMs = 300, readyTimeoutMs = 30_000, stopTimeoutMs = 3000, probeTimeoutMs = 2000 } = deps;
   let run: { child: ServerChild; stopping: boolean; done: boolean; exited: Promise<void> } | null = null;
   let state: (typeof SERVER_STATES)[number] = "stopped";
 
@@ -42,9 +43,10 @@ export function createServerSupervisor(deps: {
     deps.onState(next);
   }
 
+  /** Com tempo limite: um programa que aceita a conexão e não responde não pode prender o estado em `starting`. */
   async function probe(): Promise<z.infer<typeof healthSchema> | null> {
     try {
-      const response = await deps.fetch(`http://127.0.0.1:${deps.port}/health`);
+      const response = await deps.fetch(`http://127.0.0.1:${deps.port}/health`, { signal: AbortSignal.timeout(probeTimeoutMs) });
       const parsed = healthSchema.safeParse(await response.json());
       return parsed.success ? parsed.data : null;
     } catch {

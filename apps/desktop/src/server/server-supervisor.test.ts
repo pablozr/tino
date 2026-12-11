@@ -37,7 +37,7 @@ const waitFor = async (check: () => boolean) => {
   expect(check()).toBe(true);
 };
 
-function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChild> }) {
+function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChild>; probeTimeoutMs?: number }) {
   const fake = options.child ?? fakeChild();
   const states: string[] = [];
   const fork = vi.fn(() => fake.child);
@@ -54,6 +54,7 @@ function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChi
     pollMs: 5,
     readyTimeoutMs: 100,
     stopTimeoutMs: 30,
+    probeTimeoutMs: options.probeTimeoutMs,
   });
   return { ...fake, fork, states, supervisor, logFile };
 }
@@ -104,6 +105,18 @@ describe("createServerSupervisor", () => {
     t.supervisor.start();
     t.exit(3);
     await waitFor(() => t.states.includes("port-busy"));
+  });
+
+  it("filho que sai com 3 e porta com programa que não responde vira port-busy pelo tempo limite", async () => {
+    const silent = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason))),
+    ) as unknown as typeof fetch;
+    const t = setup({ fetch: silent, probeTimeoutMs: 20 });
+    t.supervisor.start();
+    t.exit(3);
+    await waitFor(() => t.states.includes("port-busy"));
+    expect(t.states).toEqual(["starting", "port-busy"]);
   });
 
   it("qualquer outra saída vira crashed e retry sobe de novo", async () => {
