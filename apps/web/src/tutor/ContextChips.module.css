@@ -7,13 +7,9 @@
   font-size: 12px;
 }
 
+/* Card 242: texto, não controle. Sem borda nem altura de botão; o ponto entre eles faz a separação. */
 .chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--text-body);
+  gap: 4px;
 }

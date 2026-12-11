@@ -13,6 +13,7 @@ export type TutorContext = {
   mode: "interview" | "normal";
   lesson?: { ref: LessonRef; title: string; objective: string };
   recent: ConversationEntry[];
+  historySummary?: Pick<ConversationEntry, "role" | "text">[];
   savedFocus?: SavedItem;
   savedOpen?: SavedItem[];
   study?: {
