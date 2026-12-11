@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOOL_PREFIX } from "../config/agent-options.ts";
+import { TOOL_PREFIX } from "../runtime/claude/agent-options.ts";
 import { describeToolStep } from "./tool-steps.ts";
 
 const lesson = { courseId: "algoritmos", lessonId: "03-filas" };

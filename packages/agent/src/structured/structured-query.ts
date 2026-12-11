@@ -1,15 +1,13 @@
-import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { issuesFromZod } from "@tino/core";
 import type { AbortSignalLike, ModelName, Result, RunRecord, TutorErrorKind } from "@tino/core";
-import { buildStructuredOptions } from "../config/agent-options.ts";
 import { classifyError } from "../errors/classify-error.ts";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
+import { loadPrompt, renderTemplate } from "../agents/prompt-files.ts";
 import { consumeTurn } from "../run/consume-query.ts";
-import type { QueryFn } from "../run/query-fn.ts";
+import type { ModelRuntime, RuntimeEffort, RuntimePrompt } from "../runtime/model-runtime.ts";
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
-import { createAsyncQueue } from "../session/async-queue.ts";
+import { createAsyncQueue } from "../run/async-queue.ts";
 
 type Prompt = { name: string; text: string; version: string };
 
@@ -32,33 +30,45 @@ const fetchInputSchema = z.object({ url: z.string() });
  * sem refazer o contexto. `validate` recebe as URLs que o WebFetch leu com sucesso, já normalizadas.
  * Em falha, `message` descreve o problema.
  */
-export async function runStructuredQuery<T, R = T>(input: {
-  queryFn: QueryFn;
+type StructuredQueryInput<T, R> = {
+  runtime: ModelRuntime;
   schema: z.ZodType<T>;
   model: ModelName;
   env: Record<string, string>;
   cwd: string;
   system: Prompt;
-  prompt: string;
+  prompt: RuntimePrompt;
   limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
+  effort?: RuntimeEffort;
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, string[]>;
   kind: RunRecord["kind"];
   signal: AbortSignalLike;
   now: () => Date;
   parentRunId: string | null;
   onRun: (record: RunRecord) => void;
-}): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
+};
+
+export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T, R>): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   // O Claude Code valida o schema com draft-07; o draft 2020-12 (padrão do zod) é recusado antes da chamada.
   const jsonSchema = z.toJSONSchema(input.schema, { target: "draft-7" });
-  const options = {
-    ...buildStructuredOptions({ model: input.model, env: input.env, cwd: input.cwd, jsonSchema, maxTurns: input.limits.maxTurns, maxBudgetUsd: input.limits.maxBudgetUsd, web: input.web }),
-    systemPrompt: input.system.text,
-  };
-  const prompts = createAsyncQueue<SDKUserMessage>();
-  const push = (text: string) => prompts.push({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null });
+  const prompts = createAsyncQueue<RuntimePrompt>();
+  const push = prompts.push;
   push(input.prompt);
-  const query = input.queryFn({ prompt: prompts, options, tools: { call: async () => ({ ok: false, code: "precondition_failed", text: "Sem ferramentas nesta chamada." }) } });
+  const query = input.runtime.open({
+    output: "structured",
+    role: input.kind,
+    model: input.model,
+    env: input.env,
+    cwd: input.cwd,
+    jsonSchema,
+    maxRounds: input.limits.maxTurns,
+    maxCostUsd: input.limits.maxBudgetUsd,
+    web: input.web,
+    effort: input.effort,
+    systemPrompt: input.system.text,
+    messages: prompts,
+  });
   const iter = query[Symbol.asyncIterator]();
   const cumulative = newCumulative();
   const fetchedUrls = new Set<string>();
@@ -77,18 +87,17 @@ export async function runStructuredQuery<T, R = T>(input: {
         turn = await consumeTurn(iter, {
           recorder,
           onMessage(message) {
-            if (message.type === "assistant") {
-              for (const block of message.message.content) {
-                if (block.type !== "tool_use" || block.name !== "WebFetch") continue;
+            if (message.kind === "assistant") {
+              for (const block of message.blocks) {
+                if (block.kind !== "tool-call" || block.name !== "WebFetch") continue;
                 const fetched = fetchInputSchema.safeParse(block.input);
                 if (fetched.success) pendingFetches.set(block.id, fetched.data.url);
               }
             }
-            if (message.type === "user" && Array.isArray(message.message.content)) {
-              for (const block of message.message.content) {
-                if (block.type !== "tool_result") continue;
-                const url = pendingFetches.get(block.tool_use_id);
-                if (url !== undefined && block.is_error !== true) fetchedUrls.add(normalizeUrl(url));
+            if (message.kind === "tool-results") {
+              for (const block of message.results) {
+                const url = pendingFetches.get(block.id);
+                if (url !== undefined && block.ok) fetchedUrls.add(normalizeUrl(url));
               }
             }
           },
@@ -102,11 +111,10 @@ export async function runStructuredQuery<T, R = T>(input: {
       if (input.signal.aborted) return fail("unknown", "Cancelado.", "aborted");
       if (deadline.timedOut()) return fail("timeout", "A chamada ao modelo passou do tempo limite.");
       if (!result) return fail("unknown", "O modelo não devolveu resultado.");
-      if (result.subtype !== "success" || result.is_error) {
-        const message = "errors" in result ? result.errors.join("; ") : result.result;
-        return fail(classifyError({ assistantError, subtype: result.subtype, message }), message);
+      if (result.kind === "error") {
+        return fail(classifyError({ assistantError, subtype: result.subtype, message: result.message }), result.message);
       }
-      const parsed = input.schema.safeParse(result.structured_output);
+      const parsed = input.schema.safeParse(result.structured);
       let problems: string[];
       if (parsed.success) {
         const checked = input.validate(parsed.data, { fetchedUrls });

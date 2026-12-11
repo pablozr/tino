@@ -8,9 +8,13 @@ export const serverConfigSchema = z.object({
   webDist: z.string().min(1).nullable(),
   tutor: z.enum(["claude", "fake"]),
   parent: z.enum(["utility", "stdin", "none"]),
+  enginePreferenceFile: z.string().min(1),
   logDir: z.string().min(1),
   indexFile: z.string().min(1),
   rebuildIndex: z.boolean(),
   devOrigins: z.boolean(),
+  mcpHttp: z.boolean().optional(),
+  mcpHttpWrites: z.boolean().optional(),
+  mcpDesktop: z.boolean().optional(),
   models: modelConfigSchema,
 });

@@ -1,11 +1,11 @@
-import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { RuntimeEvent, RuntimeResult } from "../runtime/model-runtime.ts";
 import type { createRunRecorder } from "./run-recorder.ts";
 
 /** Lê até o `result` do turno sem fechar o iterador (a query de conversa continua viva depois). */
 export async function consumeTurn(
-  iter: AsyncIterator<SDKMessage>,
-  opts: { recorder: ReturnType<typeof createRunRecorder>; onMessage?: (message: SDKMessage) => void; maxToolRounds: number | null; onLimit: () => void },
-): Promise<{ result: SDKResultMessage | null; assistantError: string | null; limited: boolean }> {
+  iter: AsyncIterator<RuntimeEvent>,
+  opts: { recorder: ReturnType<typeof createRunRecorder>; onMessage?: (message: RuntimeEvent) => void; maxToolRounds: number | null; onLimit: () => void },
+): Promise<{ result: RuntimeResult | null; assistantError: string | null; limited: boolean }> {
   let assistantError: string | null = null;
   let limited = false;
   for (;;) {
@@ -14,11 +14,11 @@ export async function consumeTurn(
     const message = next.value;
     opts.recorder.onMessage(message);
     opts.onMessage?.(message);
-    if (message.type === "assistant" && message.error) assistantError = message.error;
-    if (message.type === "assistant" && !limited && opts.maxToolRounds !== null && opts.recorder.toolRounds() > opts.maxToolRounds) {
+    if (message.kind === "assistant" && message.error) assistantError = message.error;
+    if (message.kind === "assistant" && !limited && opts.maxToolRounds !== null && opts.recorder.toolRounds() > opts.maxToolRounds) {
       limited = true;
       opts.onLimit();
     }
-    if (message.type === "result") return { result: message, assistantError, limited };
+    if (message.kind === "end" || message.kind === "error") return { result: message, assistantError, limited };
   }
 }

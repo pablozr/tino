@@ -1,0 +1,47 @@
+# Aulas, revisão e privacidade no Tino
+
+## Ler e escrever fórmulas nas aulas
+
+No Markdown da aula, coloque a fórmula em LaTeX entre dois pares de cifrões. Use `$$x^2 + y^2 = z^2$$` no meio de uma frase ou coloque cada par de cifrões em uma linha própria para destacar a fórmula.
+
+```markdown
+$$
+\frac{a}{b}
+$$
+```
+
+O Tino desenha a fórmula em MathML, que expõe sua estrutura ao leitor de tela. O Narrador do Windows reconheceu frações, somas e potências no teste do app empacotado. A fala seguiu o idioma de matemática do Narrador. [Conferência com o Narrador e o app empacotado](superpowers/specs/2026-12-11-formulas-narrador-e-app.md)
+
+Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar uma fórmula, ele mostra o LaTeX original como código. Na conversa, a expressão aparece como texto.
+
+## Revisar quando não há aula nova
+
+Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
+
+## Catálogo local de motores
+
+O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.
+
+O Codex também informa `loginStatus`, separado da instalação. O Tino consulta `codex login status` com limite de dois segundos para identificar o login por conta ChatGPT. Requisições simultâneas compartilham a consulta e o resultado é reutilizado por cinco segundos. Falha na consulta, modo de autenticação diferente ou CLI ausente retornam `unknown`. O Tino não abre arquivos de credenciais nem repassa a saída do comando. [Referência do comando](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-login)
+
+O Claude informa o mesmo campo consultando o JSON de `claude auth status` na CLI instalada no PATH. Só o login por conta Claude confirma `logged_in`. Sem a CLI, com outro modo de autenticação ou com falha, o estado é `unknown`. Vale o mesmo limite e reaproveitamento da consulta. O Tino devolve só o estado, sem ler arquivos de credenciais. [Comando do Claude Code](https://code.claude.com/docs/en/cli-reference#cli-commands)
+
+- **Claude** lista os modelos da configuração local, com o do chat em primeiro lugar. O seletor reúne apelidos e IDs da mesma versão em uma opção. Uma preferência antiga com apelido é resolvida para o ID da versão que aparece no catálogo. O Sonnet 5.5 oferece `low`, `medium` e `high`, e as demais opções ficam com o esforço padrão. [Modelos do Claude Code](https://code.claude.com/docs/en/model-config#model-aliases) · [Esforço no Claude](https://platform.claude.com/docs/en/build-with-claude/effort)
+- **Codex** tem uma lista fixa para o seletor, GPT-6.2 Sol e GPT-6.2 Astra, ambos com `default`, `low`, `medium` e `high`. O estado de instalação vem do executável encontrado pelo servidor. O catálogo aparece mesmo sem instalação ou login. [Modelos no Codex](https://learn.chatgpt.com/docs/models) · [Configuração do esforço](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+As opções descrevem o catálogo local. O acesso a cada modelo depende da conta e do cliente, e esta rota não comprova acesso nem altera o motor em uso.
+
+### Preferência local do seletor
+
+`GET /api/engines/preference` devolve `{ preference: null }` se não houver escolha válida no catálogo atual.
+`POST /api/engines/preference` aceita um JSON com `engineId`, `modelId` e `effort` e devolve `{ preference }`.
+Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O catálogo inclui os modelos do Codex mesmo quando o executável está ausente. O estado da instalação continua vindo de `GET /api/engines`.
+
+A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json`, por usuário da máquina e fora do cofre.
+Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
+
+## Consultar a privacidade
+
+Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
+
+Os arquivos de estudo ficam na pasta do cofre. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).

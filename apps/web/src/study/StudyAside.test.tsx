@@ -37,4 +37,12 @@ describe("StudyAside", () => {
     expect(html).toContain("planejada");
     expect(html).not.toContain("03-cache");
   });
+
+  it("a linha da aula inteira é o link, na mesma ordem de antes, depois de Trilha (card 238)", () => {
+    const html = renderToStaticMarkup(<StudyAside course={course} />);
+    const links = [...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+    expect(links).toEqual(["#/trilha/sd", "#/aula/sd/01-intro", "#/aula/sd/02-filas"]);
+    // Ícone e título ficam dentro do link: o clique pega a linha toda.
+    expect(html).toMatch(/<a href="#\/aula\/sd\/01-intro" class="[^"]*"><svg[^>]*>.*?<\/svg>Intro<\/a>/);
+  });
 });

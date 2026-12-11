@@ -1,8 +1,8 @@
 import type { Card, Course, Lesson, RunRecord, TutorEvent } from "@tino/core";
 import { DEFAULT_LIMITS } from "../config/limits.ts";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { defaultQueryFn } from "../run/query-fn.ts";
-import type { QueryFn } from "../run/query-fn.ts";
+import { createClaudeRuntime } from "../runtime/claude/claude-runtime.ts";
+import type { QueryFn } from "../runtime/claude/query-fn.ts";
 import type { ToolContext } from "../tools/tool-context.ts";
 import { createMemoryIndex } from "./memory-index.ts";
 import { createMemoryVault } from "./memory-vault.ts";
@@ -32,6 +32,8 @@ export const sampleCards: Card[] = [
   { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
   { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
 ];
+
+export const sampleDraftCards = sampleCards.map(({ kind: _kind, ...card }) => card);
 
 export function sampleCourse(overrides: Partial<Course> = {}): Course {
   return {
@@ -84,7 +86,7 @@ export function createTestContext(opts: { seed?: Parameters<typeof createMemoryV
     env: {},
     cwd: ".",
     now: () => new Date("2026-11-30T12:00:00-03:00"),
-    queryFn: opts.queryFn ?? defaultQueryFn,
+    runtime: createClaudeRuntime(opts.queryFn),
     serialize: opts.serialize ?? ((task) => task()),
     fetchTitle: async () => null,
     counters: new Map(),

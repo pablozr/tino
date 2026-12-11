@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { Result } from "@tino/core";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
+import { createFakeQuery } from "../runtime/claude/fake-query.test-data.ts";
+import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../runtime/claude/sdk-messages.test-data.ts";
+import { createClaudeRuntime } from "../runtime/claude/claude-runtime.ts";
 import { normalizeUrl, runStructuredQuery } from "./structured-query.ts";
 
 const schema = z.object({ title: z.string().min(1), items: z.array(z.string()).min(1) });
@@ -11,7 +12,7 @@ const schema = z.object({ title: z.string().min(1), items: z.array(z.string()).m
 function run(fake: ReturnType<typeof createFakeQuery>, extra: { signal?: AbortSignal; timeoutMs?: number; repairAttempts?: number; web?: boolean; validate?: (value: z.infer<typeof schema>, seen: { fetchedUrls: ReadonlySet<string> }) => Result<z.infer<typeof schema>, string[]> } = {}) {
   const runs: unknown[] = [];
   const promise = runStructuredQuery({
-    queryFn: fake.queryFn,
+    runtime: createClaudeRuntime(fake.queryFn),
     schema,
     model: DEFAULT_MODELS.author,
     env: { PATH: "x" },
@@ -54,6 +55,22 @@ describe("runStructuredQuery", () => {
   it("classifica erro de limite do SDK", async () => {
     const fake = createFakeQuery([[resultMessage({ subtype: "error_max_budget_usd", errors: ["budget"] })]]);
     expect(await run(fake).promise).toMatchObject({ ok: false, error: { kind: "limit" } });
+  });
+
+  it("registra erro e fecha a sessão se o fluxo acabar sem resultado", async () => {
+    const fake = createFakeQuery([]);
+    const queryFn = fake.queryFn;
+    fake.queryFn = (args) => ({
+      ...queryFn(args),
+      async *[Symbol.asyncIterator]() {
+        yield initMessage();
+      },
+    });
+
+    const { promise, runs } = run(fake, { repairAttempts: 1 });
+    expect(await promise).toEqual({ ok: false, error: { kind: "unknown", message: "O modelo não devolveu resultado." } });
+    expect(runs).toEqual([expect.objectContaining({ outcome: "error", errorKind: "unknown", costUsdEstimate: null })]);
+    expect(fake.state.closed).toBe(1);
   });
 
   it("classifica erro de autenticação vindo do assistente", async () => {

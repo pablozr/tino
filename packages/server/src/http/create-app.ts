@@ -5,10 +5,12 @@ import { HttpError } from "./http-error.ts";
 import { serveWeb } from "./static.ts";
 
 /** Ordem: guarda, JSON, rotas, estáticos, 404, tratador de erro. */
-export function createApp(options: { port: number; devOrigins: boolean; routers: express.Router[]; webDist: string | null; log: (message: string) => void }): express.Express {
+export function createApp(options: { port: number; devOrigins: boolean; routers: express.Router[]; webDist: string | null; log: (message: string) => void; mcpRouter?: express.Router }): express.Express {
   const app = express();
   app.disable("x-powered-by");
   app.set("etag", false);
+  // O MCP tem sua própria guarda: só aceita clientes locais nativos e com credencial.
+  if (options.mcpRouter) app.use(options.mcpRouter);
   app.use(createRequestGuard({ port: options.port, devOrigins: options.devOrigins }));
   app.use("/api", (req, _res, next) => {
     if (req.method === "POST" && !req.is("application/json")) throw new HttpError(415, "unsupported_media_type", "Envie application/json.");

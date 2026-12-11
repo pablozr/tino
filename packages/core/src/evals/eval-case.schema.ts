@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isoDateSchema } from "../shared/id.schema.ts";
 import { gradeItemSchema } from "../assessment/assessment.schema.ts";
+import { lessonIdSchema } from "../lesson/lesson.schema.ts";
 import { mistakePatternSchema } from "../mistake/mistake.schema.ts";
 import { tutorErrorKindSchema } from "../session/session.schema.ts";
 
@@ -21,6 +22,11 @@ export const evalCaseSchema = z
     files: z.record(z.string(), z.string()).default({}),
     env: z.record(z.string(), z.string()).default({}),
     turns: z.array(z.string().min(1)).min(1).max(4).optional(),
+    chatTimeline: z.array(z.strictObject({
+      courseId: kebabSchema,
+      reopen: z.literal(true).optional(),
+      completeLesson: lessonIdSchema.optional(),
+    })).min(1).max(4).optional(),
     grade: z.object({ items: z.array(gradeItemSchema).min(1).max(20), knownMistakes: z.array(mistakePatternSchema).max(30).default([]) }).optional(),
     map: z.object({ courseId: kebabSchema }).optional(),
     limits: z.object({ maxDurationMs: z.number().int().min(1), maxToolRounds: z.number().int().min(1) }).optional(),
@@ -33,6 +39,12 @@ export const evalCaseSchema = z
     }),
   })
   .superRefine((kase, ctx) => {
+    if (kase.chatTimeline && (kase.mode !== "chat" || kase.chatTimeline.length !== kase.turns?.length)) {
+      ctx.addIssue({ code: "custom", path: ["chatTimeline"], message: "informe uma etapa por turno do chat" });
+    }
+    if (kase.chatTimeline?.[0]?.reopen) {
+      ctx.addIssue({ code: "custom", path: ["chatTimeline", 0, "reopen"], message: "a reabertura exige um turno anterior" });
+    }
     if (kase.mode === "chat" && !kase.turns) {
       ctx.addIssue({ code: "custom", path: ["turns"], message: 'casos do modo "chat" exigem turns' });
     }

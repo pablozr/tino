@@ -1,13 +1,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { assessmentId, reviewCardKey, seedCards } from "@tino/core";
 import type { Confidence, GraderPort } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScriptedGrader } from "../testing/scripted-grader.ts";
-import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
-import { answerCard } from "./answer-card.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
-import { createEnsureToday } from "./ensure-today.ts";
 import { createGradePending } from "./grade-pending.ts";
 import { submitExercise } from "./submit-exercise.ts";
 
@@ -20,14 +18,36 @@ const cards = [1, 2, 3]
   .map((n) => `  - id: txt-${n}\n    kind: texto\n    prompt: Explique ${n}.\n    rubric:\n      criteria:\n        - Cita ${n}`)
   .join("\n");
 
-/** A aula 01 com três cartões de texto, a revisão do dia montada e os três já respondidos (avaliações pendentes). */
-async function setup(confidence: Confidence = "acho") {
+/** A aula 01 com três cartões de texto já respondidos, aguardando correção. */
+async function setup(confidence: Confidence | null = "acho") {
   const { vault, root } = await vaults.make();
   const file = join(root, "cursos", "exemplo", "01-primeira.md");
   await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `cards:\n${cards}\ncheck:`));
-  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
-  const deps = { vault, now, gradePending: async () => {}, log: () => {} };
-  for (const n of [1, 2, 3]) await answerCard(deps, { ...ref, cardId: `txt-${n}`, text: `resposta ${n}`, elapsedMs: 1000, confidence });
+  const lesson = await vault.readLesson(ref);
+  if (!lesson.ok) throw new Error(lesson.error.message);
+  const at = now();
+  const state = seedCards(await vault.readReviewState(), lesson.value, ref.courseId, null, at);
+  for (const n of [1, 2, 3]) {
+    const cardId = "txt-" + n;
+    const item = { target: "card" as const, ...ref, cardId };
+    const answeredAt = at.toISOString();
+    const id = assessmentId(item, answeredAt);
+    await vault.saveAssessment({
+      id,
+      item,
+      answer: { text: "resposta " + n, ...(confidence === null ? {} : { confidence }) },
+      answeredAt,
+      elapsedMs: 1000,
+      status: "pendente",
+      score: null,
+      option: null,
+      criteria: [],
+      gradedBy: null,
+      gradedAt: null,
+    });
+    state.cards[reviewCardKey(ref, cardId)]!.pendingAssessmentId = id;
+  }
+  await vault.writeReviewState(state);
   return vault;
 }
 
@@ -57,8 +77,7 @@ describe("gradePending", () => {
   });
 
   it("avaliação antiga, sem certeza, é corrigida sem limite no rating", async () => {
-    const vault = await setup();
-    for (const a of await vault.listAssessments()) await vault.saveAssessment({ ...a, answer: { text: a.answer.text } });
+    const vault = await setup(null);
     await createGradePending({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() })();
     const state = await vault.readReviewState();
     for (const n of [1, 2, 3]) expect(state.cards[`exemplo/01-primeira#txt-${n}`]?.log).toMatchObject([{ rating: 4 }]);

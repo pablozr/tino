@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openIndexDatabase } from "../schema/open-database.ts";
 import { createFakeSource } from "../testing/fake-source.ts";
 import { sampleCourse, sampleDiscovery, sampleLesson, sampleSession } from "../testing/sample-data.ts";
@@ -63,6 +63,26 @@ describe("reconcile", () => {
     expect(second).toMatchObject({ scanned: 2, added: 0, updated: 0, removed: 0 });
   });
 
+  it("reaproveita a leitura de documentos alterados ao montar as arestas", async () => {
+    vault.putCourse(conceptCourse());
+    vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", concepts: ["entrega"] }));
+    const readCourse = vi.spyOn(vault.source, "readCourse");
+    const readLesson = vi.spyOn(vault.source, "readLesson");
+
+    await sync();
+    expect(readCourse).toHaveBeenCalledExactlyOnceWith("sistemas");
+    expect(readLesson).toHaveBeenCalledTimes(2);
+    expect(count("SELECT count(*) FROM concept_requires WHERE concept_id = 'entrega' AND requires_id = 'fila'")).toBe(1);
+
+    readCourse.mockClear();
+    readLesson.mockClear();
+    vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", title: "Outbox atualizado", concepts: ["entrega"] }));
+    expect(await sync()).toMatchObject({ updated: 1 });
+    expect(readCourse).toHaveBeenCalledExactlyOnceWith("sistemas");
+    expect(readLesson.mock.calls.map(([ref]) => ref.lessonId).sort()).toEqual(["03-filas", "04-outbox"]);
+    expect(count("SELECT count(*) FROM concept_requires WHERE concept_id = 'entrega' AND requires_id = 'fila'")).toBe(1);
+  });
+
   it("editar uma aula reindexa só ela", async () => {
     await sync();
     vault.putLesson("sistemas", sampleLesson({ title: "Filas, de novo" }));
@@ -70,6 +90,26 @@ describe("reconcile", () => {
     expect(report).toMatchObject({ added: 0, updated: 1, removed: 0 });
     expect(count("SELECT title FROM lessons")).toBe("Filas, de novo");
     expect(count("SELECT count(*) FROM search WHERE kind = 'lesson'")).toBe(1);
+  });
+
+  it("desfaz a sincronização inteira se a gravação de um documento falhar", async () => {
+    await sync();
+    const course = sampleCourse();
+    const lesson = sampleLesson();
+    vault.putCourse({ ...course, title: "Curso revisado" });
+    vault.putLesson(course.id, { ...lesson, title: "Aula revisada" });
+    db.exec(`CREATE TRIGGER reject_lesson AFTER UPDATE ON documents
+      WHEN NEW.kind = 'lesson'
+      BEGIN SELECT RAISE(ABORT, 'Falha de gravação fictícia'); END`);
+
+    await expect(sync()).rejects.toThrow("Falha de gravação fictícia");
+    expect(db.prepare("SELECT title FROM courses").get()).toEqual({ title: course.title });
+    expect(db.prepare("SELECT title FROM lessons").get()).toEqual({ title: lesson.title });
+    expect(db.prepare("SELECT title FROM search ORDER BY kind").all()).toEqual([{ title: course.title }, { title: lesson.title }]);
+
+    db.exec("DROP TRIGGER reject_lesson");
+    expect(await sync()).toMatchObject({ updated: 2, removed: 0, invalid: 0 });
+    expect(db.prepare("SELECT title FROM search ORDER BY kind").all()).toEqual([{ title: "Curso revisado" }, { title: "Aula revisada" }]);
   });
 
   it("apagar o curso apaga aulas, outline e busca", async () => {

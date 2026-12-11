@@ -3,6 +3,14 @@
   font-size: 12px;
 }
 
+/* Card 239: seletor e Guardar link num bloco só, à direita; se faltar espaço, o bloco inteiro desce de linha. */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .segmented {
   display: flex;
   gap: 2px;
@@ -27,8 +35,10 @@
   color: var(--text);
 }
 
+/* Mede a largura do Quadro: abaixo dela as colunas refluem (ver BoardLane.module.css). */
 .board {
   padding: 24px;
+  container-type: inline-size;
 }
 
 .heads {
@@ -51,8 +61,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Guardado vazio (card 239): a frase ocupa a coluna Guardado; em quadro estreito, a linha toda. */
+.emptySaved {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.emptySavedText {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .message {
   padding: 40px;
   color: var(--text-secondary);
   font-size: 14px;
+}
+
+/* Quadro estreito: as colunas refluem e cada uma mostra o próprio título; a linha de cabeçalhos sai. */
+@container (max-width: 639.98px) {
+  .heads {
+    display: none;
+  }
+
+  .emptySaved {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Alto contraste do Windows: borda nos botões e a opção ligada em Highlight, já que o fundo é forçado. */
+@media (forced-colors: active) {
+  .option {
+    border: 1px solid ButtonText;
+  }
+
+  .option[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
