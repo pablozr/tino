@@ -96,6 +96,21 @@
   height: 12px;
 }
 
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login .metaButton {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.login .metaButton:hover {
+  color: var(--text-body);
+}
+
 /* Alto contraste do Windows: o fundo some e o botão viraria texto solto. */
 @media (forced-colors: active) {
   .metaButton {

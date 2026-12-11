@@ -10,12 +10,19 @@ import { MessageList } from "./MessageList.tsx";
 import styles from "./TutorScreen.module.css";
 import { useChat } from "./useChat.ts";
 import { useConversation } from "./useConversation.ts";
+import { loginFirst } from "./turn-announcement.ts";
 import { useFollowScroll } from "./useFollowScroll.ts";
 
 const orderQuestion = "Por que essa ordem na sessão de hoje?";
 const savedQuestion = "Quero decidir o que fazer com este guardado.";
 const firstOpening = "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.";
 const opening = "Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.";
+
+/** Na primeira conversa, a abertura também diz que é preciso entrar no Claude Code; com o login já visto, não repete. */
+export function openingText(profileExists: boolean, credentialSource: string | null): string {
+  if (profileExists) return opening;
+  return credentialSource === "oauth" ? firstOpening : `${firstOpening}\n\n${loginFirst}`;
+}
 
 export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; draft: string | undefined; saved: string | undefined }) {
   const conversation = useConversation();
@@ -65,7 +72,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
               entries={entries}
               turn={turn}
               onRetry={() => retry(entries, context)}
-              opening={entries.length === 0 && !turn && overview ? (overview.profileExists ? opening : firstOpening) : null}
+              opening={entries.length === 0 && !turn && overview ? openingText(overview.profileExists, overview.tutor.lastApiKeySource) : null}
             />
           </div>
         </div>
