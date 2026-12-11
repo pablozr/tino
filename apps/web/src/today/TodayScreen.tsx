@@ -72,7 +72,7 @@ export function TodayScreen() {
             {session && !data?.needsInterview && items.length > 0 ? (
               <section aria-label="Sessão de hoje" className={styles.session}>
                 <div className={styles.heading}>
-                  <h1 className={styles.title}>{sessionTitle(items.reduce((sum, item) => sum + item.minutes, 0))}</h1>
+                  <h2 className={styles.title}>{sessionTitle(items.reduce((sum, item) => sum + item.minutes, 0))}</h2>
                   <p className={styles.rationale}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (

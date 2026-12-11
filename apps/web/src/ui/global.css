@@ -79,6 +79,11 @@ textarea {
   outline-offset: 1px;
 }
 
+/* O h1 da tela recebe o foco só para o leitor de tela anunciar a troca; não é um controle */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* Texto só para leitor de tela: fora da vista, mas na árvore de acessibilidade. */
 .sr-only {
   position: absolute;

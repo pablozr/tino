@@ -10,6 +10,9 @@
 }
 
 .title {
+  margin: 0;
   color: var(--text);
+  font-size: inherit;
   font-weight: 500;
+  line-height: inherit;
 }
