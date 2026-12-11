@@ -76,6 +76,7 @@ describe("author_lesson", () => {
     const system = fake.calls[0]?.options.systemPrompt;
     expect(system).toContain("`$$x^2$$`");
     expect(system).toContain("cada `$$` em linha própria");
+    expect(system).toContain("Não use `$` sozinho, `\\href`, `\\url` nem imagens na fórmula.");
     const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
     expect(read).toMatchObject({ ok: true, value: { explanation } });
   });
