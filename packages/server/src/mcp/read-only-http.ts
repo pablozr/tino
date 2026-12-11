@@ -85,6 +85,8 @@ export function createMcpHttp(options: {
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true });
     res.once("close", () => void server.close());
     for (const spec of TOOL_SETS.chat) {
+      // S? o chat mant?m a descoberta validada no contexto entre turnos.
+      if (spec.name === "read_discovery_proposal") continue;
       if (!spec.readOnly && !round.allowWrites) continue;
       server.registerTool(spec.name, {
         description: spec.description,
