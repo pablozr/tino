@@ -28,7 +28,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   const callsFile = join(fixture.path, "calls.txt");
   const config = loadConfig(["--model-chat", "claude-sonnet-5-5"], {
     TINO_MODEL_RESEARCH: "default",
-    TINO_MODEL_GRADER: "opus",
+    TINO_MODEL_GRADER: "sonnet",
     TINO_MODEL_JUDGE: "claude-ficticio",
   });
   if (!config.ok) throw new Error(config.error.message);
@@ -43,9 +43,9 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
     id: "claude", name: "Claude", status: "available", loginStatus: "unknown",
     models: [
       { id: "claude-sonnet-5-5", efforts },
-      { id: "haiku", efforts: ["default"] },
+      { id: "claude-haiku-5-5", efforts: ["default"] },
       { id: "default", efforts: ["default"] },
-      { id: "opus", efforts: ["default"] },
+      { id: "claude-opus-5-5", efforts: ["default"] },
       { id: "claude-ficticio", efforts: ["default"] },
     ],
   };
@@ -241,6 +241,15 @@ it("grava a escolha fora do cofre e a recupera depois de reabrir o servidor", as
     }
     const initial = { engineId: "claude", modelId: config.value.models.chat, effort: "default" };
     expect((await save(initial)).json).toEqual({ preference: initial });
+
+    const legacy = { engineId: "claude", modelId: "opus", effort: "default" };
+    const normalized = { ...legacy, modelId: "claude-opus-5-5" };
+    await writeFile(file, JSON.stringify(legacy));
+    expect((await send(server.port, { path })).json).toEqual({ preference: normalized });
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(legacy);
+    expect((await save(legacy)).json).toEqual({ preference: normalized });
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(normalized);
+
     const saved = await save(preference);
     expect(saved.status).toBe(200);
     expect(enginePreferenceResponseSchema.parse(saved.json)).toEqual({ preference });
