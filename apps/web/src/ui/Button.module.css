@@ -50,4 +50,26 @@
   .button {
     border: 1px solid ButtonText;
   }
+
+  /* O fundo Highlight fica, mas o texto forçado ganha a placa da cor da página e some: as cores do principal ficam fixas. */
+  .primary {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .primary kbd {
+    border: 1px solid HighlightText;
+    background: transparent;
+  }
+
+  .primary:disabled {
+    border-color: GrayText;
+    background: Canvas;
+    color: GrayText;
+  }
+
+  .primary:disabled kbd {
+    border-color: GrayText;
+  }
 }

@@ -343,4 +343,15 @@
   .studyLink[aria-current="page"] * {
     color: inherit;
   }
+
+  /* O anel do curso pinta com tokens que viram Highlight, a cor do fundo: na tela atual ele usa HighlightText. */
+  .studyLink[aria-current="page"] .ring {
+    --accent-text: HighlightText;
+    --ok: HighlightText;
+    --border-strong: HighlightText;
+  }
+
+  .studyLink[aria-current="page"] .ring circle:first-child {
+    opacity: 0.4;
+  }
 }
