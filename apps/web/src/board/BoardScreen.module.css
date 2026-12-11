@@ -65,3 +65,16 @@
     display: none;
   }
 }
+
+/* Alto contraste do Windows: borda nos botões e a opção ligada em Highlight, já que o fundo é forçado. */
+@media (forced-colors: active) {
+  .option {
+    border: 1px solid ButtonText;
+  }
+
+  .option[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

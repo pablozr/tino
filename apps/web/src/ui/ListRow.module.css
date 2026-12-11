@@ -15,3 +15,11 @@
 .selected {
   background: var(--hover);
 }
+
+/* Alto contraste do Windows: o fundo é forçado e a linha escolhida sumiria; ela ganha contorno. */
+@media (forced-colors: active) {
+  .selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

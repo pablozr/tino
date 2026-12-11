@@ -179,3 +179,10 @@
 :global(svg[id^="mermaid-"] .flowchart-label text) {
   text-anchor: middle;
 }
+
+/* Alto contraste do Windows: o fundo some e o botão viraria texto solto. */
+@media (forced-colors: active) {
+  .act {
+    border: 1px solid ButtonText;
+  }
+}
