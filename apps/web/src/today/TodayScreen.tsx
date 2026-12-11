@@ -32,7 +32,10 @@ export function TodayScreen() {
   const minutes = items.reduce((sum, item) => sum + item.minutes, 0);
   // Dia só de revisão: há revisão e nenhuma aula, então a tela diz isso e o botão leva direto à revisão.
   const reviewOnly = items.some((item) => item.kind === "review") && !items.some((item) => item.kind === "lesson");
-  const reviewCards = items.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.length : 0), 0);
+  // O resumo conta só o que falta: itens e cartões já feitos saem da conta.
+  const pending = items.filter((item) => item.status === "pending");
+  const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
+  const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
   // Sem nada pendente hoje, a tela diz quando os cartões voltam.
   const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date()) : undefined;
 
@@ -82,7 +85,7 @@ export function TodayScreen() {
               <section aria-label="Sessão de hoje" className={styles.session}>
                 <div className={styles.heading}>
                   <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes)}</h2>
-                  {reviewOnly ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, minutes)}</p> : null}
+                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes)}</p> : null}
                   <p className={styles.rationale}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (

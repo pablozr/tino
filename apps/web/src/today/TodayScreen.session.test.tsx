@@ -109,10 +109,25 @@ describe("TodayScreen com a sessão do dia", () => {
       expect(html).not.toContain("Começar a revisão");
     });
 
+    it("com itens feitos e pendentes, o resumo soma só o que falta", () => {
+      const other = { ...review, id: "review-sd-02-filas", title: "Revisão: Filas", minutes: 4, lessonRef: { courseId: "sd", lessonId: "02-filas" } };
+      const items = [{ ...session.items[0]!, status: "done" as const }, { ...review, status: "done" as const }, other];
+      const html = render({ session: { ...reviewDay, items }, needsInterview: false, andamento });
+      expect(html).toContain("Nenhuma aula nova hoje. Revise 2 cartões em 4 minutos para firmar o que já estudou.");
+      expect(html).not.toContain("em 12 minutos");
+    });
+
+    it("conta só os cartões ainda não respondidos da revisão pendente", () => {
+      const partial = { ...review, cards: [{ ...review.cards[0]!, status: "answered" as const }, review.cards[1]!] };
+      const html = render({ session: { ...reviewDay, items: [partial] }, needsInterview: false, andamento });
+      expect(html).toContain("Revise 1 cartão em 3 minutos");
+    });
+
     it("com a revisão feita, não oferece o Começar", () => {
       const html = render({ session: { ...reviewDay, items: [{ ...review, status: "done" as const }] }, needsInterview: false, andamento });
       expect(html).toContain("Hoje é dia de revisão");
       expect(html).not.toContain("Começar");
+      expect(html).not.toContain("Nenhuma aula nova hoje.");
     });
   });
   describe("próxima revisão", () => {
