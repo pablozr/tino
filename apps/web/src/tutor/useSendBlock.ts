@@ -1,17 +1,17 @@
 import { useCodexLogin } from "../settings/codexLogin.ts";
 import { resolveChoice, useModelChoice } from "./modelChoice.ts";
-import { useEngines } from "./useEngines.ts";
 
 /**
- * Card 216: com a flag `enginePicker`, a conversa não envia com um provedor desconectado.
- * O rascunho fica; só o envio espera. Hoje só o Codex pode estar desconectado, pelo login simulado das
- * Configurações (card 215). Devolve o nome do provedor que impede o envio, ou null.
+ * Card 216, com o login real do card 223: com a flag `enginePicker`, a conversa avisa quando o provedor escolhido
+ * não está pronto. "blocked": o Codex confirmou que não há login, o envio espera e o rascunho fica.
+ * "unknown": não deu para confirmar o login; o aviso é neutro e o envio continua livre.
+ * Hoje só o Codex tem login a conferir; o Claude real vem no card 227.
  */
-export function useSendBlock(enabled: boolean): "Codex" | null {
+export function useSendBlock(enabled: boolean): { provider: "Codex"; kind: "blocked" | "unknown" } | null {
   const wish = useModelChoice();
-  const engines = useEngines(enabled);
-  const codex = useCodexLogin();
-  if (!enabled) return null;
-  const choice = resolveChoice(wish, engines.data?.engines);
-  return choice.provider === "codex" && codex !== "conectado" ? "Codex" : null;
+  const login = useCodexLogin(enabled);
+  if (!enabled || login.state === "conferindo" || login.state === "conectado") return null;
+  // Codex não instalado já cai no Claude no seletor.
+  if (resolveChoice(wish, login.engines).provider !== "codex") return null;
+  return { provider: "Codex", kind: login.state === "desconectado" ? "blocked" : "unknown" };
 }

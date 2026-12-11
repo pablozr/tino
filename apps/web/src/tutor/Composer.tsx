@@ -26,13 +26,13 @@ export function Composer(props: ComposerProps) {
   return flags.enginePicker ? (
     <PickerComposer {...props} />
   ) : (
-    <ComposerView {...props} draftKey={undefined} picker={false} blocked={null} />
+    <ComposerView {...props} draftKey={undefined} picker={false} notice={null} />
   );
 }
 
 function PickerComposer(props: ComposerProps) {
-  const blocked = useSendBlock(true);
-  return <ComposerView {...props} picker blocked={blocked} />;
+  const notice = useSendBlock(true);
+  return <ComposerView {...props} picker notice={notice} />;
 }
 
 function ComposerView({
@@ -43,8 +43,9 @@ function ComposerView({
   onSend,
   onStop,
   picker,
-  blocked,
-}: ComposerProps & { picker: boolean; blocked: "Codex" | null }) {
+  notice,
+}: ComposerProps & { picker: boolean; notice: ReturnType<typeof useSendBlock> }) {
+  const blocked = notice?.kind === "blocked" ? notice.provider : null;
   // Um rascunho vindo da rota (initialDraft) vale mais que o guardado.
   const [draft, setDraftState] = useState(() => initialDraft || (draftKey ? readDraft(draftKey) : ""));
   function setDraft(text: string) {
@@ -74,13 +75,17 @@ function ComposerView({
 
   return (
     <div className={styles.wrap}>
-      {blocked ? (
-        <div className={styles.blocked}>
+      {notice ? (
+        <div className={notice.kind === "blocked" ? styles.blocked : `${styles.blocked} ${styles.unsure}`}>
           <Icon name="info" className={styles.blockedIcon} />
-          <p id={noticeId}>O {blocked} ainda não está conectado. Conecte para enviar, ou volte para o Claude.</p>
+          <p id={noticeId}>
+            {notice.kind === "blocked"
+              ? `O ${notice.provider} ainda não está conectado. Conecte para enviar, ou volte para o Claude.`
+              : `Não deu para confirmar o login do ${notice.provider}. Você pode enviar; se a resposta falhar, confira o login.`}
+          </p>
           <span className={styles.blockedActions}>
             <a href={routeHref({ screen: "settings", provider: "codex" })} className={styles.blockedAction}>
-              Ver como conectar
+              {notice.kind === "blocked" ? "Ver como conectar" : "Conferir o login"}
             </a>
             {/* Link leva a outra tela; botão faz uma ação aqui (card 235): cada um com a aparência do seu papel. */}
             <Button variant="outline" className={styles.blockedButton} onClick={() => {
@@ -107,7 +112,7 @@ function ComposerView({
           ref={inputRef}
           rows={1}
           aria-label="Mensagem"
-          aria-describedby={blocked ? noticeId : undefined}
+          aria-describedby={notice ? noticeId : undefined}
           placeholder={placeholder}
           className={styles.input}
           autoFocus

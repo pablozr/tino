@@ -1,37 +1,15 @@
-import { useSyncExternalStore } from "react";
-import { type codexStatus, startCodexCheck } from "./providers.ts";
+import { useEngines } from "../tutor/useEngines.ts";
+import { codexState } from "./providers.ts";
 
 /**
- * Login simulado do Codex (cards 215 e 216), compartilhado entre Configurações > Provedores e a conversa:
- * conferir o login no cartão libera o envio com o Codex no chat. Vive só na memória da tela.
+ * Login do Codex como o servidor informa (card 223), compartilhado entre Configurações > Provedores e a
+ * conversa (card 216): as duas telas leem a mesma consulta de GET /api/engines. Conferir de novo só pede a lista
+ * outra vez; o tino não lê credencial nem faz login.
  */
-type CodexState = keyof typeof codexStatus;
-
-let current: CodexState = "desconectado";
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-const snapshot = () => current;
-
-export function useCodexLogin() {
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
-}
-
-export function setCodexLogin(next: CodexState) {
-  current = next;
-  for (const listener of listeners) listener();
-}
-
-/** Pedido de conferência: só sai de "desconectado" (ver `startCodexCheck`). */
-export function requestCodexCheck() {
-  setCodexLogin(startCodexCheck(current));
-}
-
-/** Volta ao começo. Usado nos testes. */
-export function resetCodexLogin() {
-  setCodexLogin("desconectado");
+export function useCodexLogin(enabled: boolean) {
+  const engines = useEngines(enabled);
+  const list = engines.data?.engines;
+  // Sem resposta do servidor, o estado fica neutro, como um login que não deu para confirmar.
+  const state = list ? codexState(list) : engines.isError ? "desconhecido" : "conferindo";
+  return { state, engines: list, check: () => engines.refetch() };
 }
