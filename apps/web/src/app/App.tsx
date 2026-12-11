@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { postJson, serverPort } from "../api/client.ts";
+import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { ServerNotice } from "../layout/ServerNotice.tsx";
@@ -33,7 +33,7 @@ export function App() {
     <div className={styles.app}>
       <Sidebar connected={connected} />
       <main className={styles.main}>
-        {stalled ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
+        {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />

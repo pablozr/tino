@@ -119,6 +119,14 @@ describe("createServerSupervisor", () => {
     expect(t.states).toEqual(["starting", "port-busy"]);
   });
 
+  it("filho que sai com 4 (outro Tino com outro cofre) vira port-busy, sem reaproveitar", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 999 }) });
+    t.supervisor.start();
+    t.exit(4);
+    await waitFor(() => t.states.includes("port-busy"));
+    expect(t.states).not.toContain("reused");
+  });
+
   it("qualquer outra saída vira crashed e retry sobe de novo", async () => {
     const t = setup({ fetch: healthFetch(null) });
     t.supervisor.start();

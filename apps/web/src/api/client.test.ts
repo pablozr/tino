@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiBase, getJson, postForJson, postJson, serverPort } from "./client.ts";
+import { apiBase, getJson, postForJson, postJson, serverPort, serverPortBusy } from "./client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,6 +44,15 @@ describe("serverPort", () => {
     expect(serverPort()).toBe(50000);
     stub({ protocol: "http:", port: "", search: "" });
     expect(serverPort()).toBeNull();
+  });
+});
+
+describe("serverPortBusy", () => {
+  it("só é verdadeiro com ?server=port-busy, que o desktop põe", () => {
+    vi.stubGlobal("location", { protocol: "app:", port: "", search: "?port=50001&server=port-busy" });
+    expect(serverPortBusy()).toBe(true);
+    vi.stubGlobal("location", { protocol: "app:", port: "", search: "?port=50001" });
+    expect(serverPortBusy()).toBe(false);
   });
 });
 

@@ -20,6 +20,8 @@ export const healthResponseSchema = z.object({
   app: z.literal("tino"),
   ok: z.boolean(),
   pid: z.number().int(),
+  /** Hash curto do caminho do cofre, para saber se outro Tino na porta usa o mesmo cofre; nunca o caminho. */
+  vaultHash: z.string().regex(/^[0-9a-f]{12}$/),
   startedAt: z.string(),
   env: z.object({ apiKeyWasSet: z.boolean(), authTokenWasSet: z.boolean() }),
   tutor: z.object({ lastApiKeySource: z.string().nullable() }),

@@ -72,6 +72,26 @@ describe("reconcile", () => {
     expect(count("SELECT count(*) FROM search WHERE kind = 'lesson'")).toBe(1);
   });
 
+  it("desfaz a sincronização inteira se a gravação de um documento falhar", async () => {
+    await sync();
+    const course = sampleCourse();
+    const lesson = sampleLesson();
+    vault.putCourse({ ...course, title: "Curso revisado" });
+    vault.putLesson(course.id, { ...lesson, title: "Aula revisada" });
+    db.exec(`CREATE TRIGGER reject_lesson AFTER UPDATE ON documents
+      WHEN NEW.kind = 'lesson'
+      BEGIN SELECT RAISE(ABORT, 'Falha de gravação fictícia'); END`);
+
+    await expect(sync()).rejects.toThrow("Falha de gravação fictícia");
+    expect(db.prepare("SELECT title FROM courses").get()).toEqual({ title: course.title });
+    expect(db.prepare("SELECT title FROM lessons").get()).toEqual({ title: lesson.title });
+    expect(db.prepare("SELECT title FROM search ORDER BY kind").all()).toEqual([{ title: course.title }, { title: lesson.title }]);
+
+    db.exec("DROP TRIGGER reject_lesson");
+    expect(await sync()).toMatchObject({ updated: 2, removed: 0, invalid: 0 });
+    expect(db.prepare("SELECT title FROM search ORDER BY kind").all()).toEqual([{ title: "Curso revisado" }, { title: "Aula revisada" }]);
+  });
+
   it("apagar o curso apaga aulas, outline e busca", async () => {
     await sync();
     vault.remove("cursos/sistemas/COURSE.md");

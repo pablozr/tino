@@ -14,16 +14,63 @@ export function arrangeStudies(courses: OverviewCourse[], currentId: string | nu
   return { visible, hidden, archived: byRecent(courses.filter((course) => course.archived)) };
 }
 
-export function relativeTime(iso: string, now: Date): string {
+type Elapsed =
+  | { unit: "now" }
+  | { unit: "yesterday" }
+  | { unit: "minutes" | "hours" | "days" | "weeks" | "months"; count: number };
+
+function elapsed(iso: string, now: Date): Elapsed {
   const minutes = Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 60_000));
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return { unit: "now" };
+  if (minutes < 60) return { unit: "minutes", count: minutes };
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h`;
+  if (hours < 24) return { unit: "hours", count: hours };
   const days = Math.floor(hours / 24);
-  if (days < 2) return "ontem";
-  if (days < 7) return `${days} d`;
-  if (days < 30) return `${Math.floor(days / 7)} sem`;
-  const months = Math.floor(days / 30);
-  return months < 2 ? "1 mês" : `${months} meses`;
+  if (days < 2) return { unit: "yesterday" };
+  if (days < 7) return { unit: "days", count: days };
+  if (days < 30) return { unit: "weeks", count: Math.floor(days / 7) };
+  return { unit: "months", count: Math.max(1, Math.floor(days / 30)) };
+}
+
+/** Forma curta, para a barra lateral. */
+export function relativeTime(iso: string, now: Date): string {
+  const time = elapsed(iso, now);
+  switch (time.unit) {
+    case "now":
+      return "agora";
+    case "yesterday":
+      return "ontem";
+    case "minutes":
+      return `${time.count} min`;
+    case "hours":
+      return `${time.count} h`;
+    case "days":
+      return `${time.count} d`;
+    case "weeks":
+      return `${time.count} sem`;
+    case "months":
+      return time.count < 2 ? "1 mês" : `${time.count} meses`;
+  }
+}
+
+const spokenUnits = {
+  minutes: ["minuto", "minutos"],
+  hours: ["hora", "horas"],
+  days: ["dia", "dias"],
+  weeks: ["semana", "semanas"],
+  months: ["mês", "meses"],
+} as const;
+
+/** Forma por extenso, para o leitor de tela ("há 3 dias" em vez de "3 d"). */
+export function spokenRelativeTime(iso: string, now: Date): string {
+  const time = elapsed(iso, now);
+  if (time.unit === "now") return "agora";
+  if (time.unit === "yesterday") return "ontem";
+  const [one, many] = spokenUnits[time.unit];
+  return `há ${time.count} ${time.count === 1 ? one : many}`;
+}
+
+/** "1 pendente", "2 pendentes". */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
 }
