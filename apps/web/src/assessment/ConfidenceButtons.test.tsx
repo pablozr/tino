@@ -13,6 +13,13 @@ describe("ConfidenceButtons", () => {
     expect(html).not.toContain('disabled=""');
   });
 
+  it("anuncia o atalho pelo aria-keyshortcuts e tira o Alt 1 do nome lido do botão", () => {
+    const html = renderToStaticMarkup(<ConfidenceButtons disabled={false} onPick={() => {}} />);
+    expect(html).toContain('aria-keyshortcuts="Alt+1"');
+    expect(html).toContain('aria-keyshortcuts="Alt+3"');
+    expect(html.match(/<kbd [^>]*aria-hidden="true"/g)).toHaveLength(3);
+  });
+
   it("desabilita os três botões quando está desabilitado", () => {
     const html = renderToStaticMarkup(<ConfidenceButtons disabled onPick={() => {}} />);
     expect(html.match(/disabled=""/g)).toHaveLength(3);

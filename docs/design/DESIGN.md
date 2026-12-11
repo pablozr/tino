@@ -24,7 +24,6 @@ A warm near-black with a single ember accent. Core ramp: `#0A0908`, `#12100E`, `
 | `--icon-tertiary` | `#85796D` | Quiet icons |
 | `--accent-text` | `#E0A47C` | Accent-colored text |
 | `--accent-bg` | `rgba(212, 137, 90, 0.13)` | Accent tint |
-| `--focus-ring` | `#6B4430` | Focus ring |
 | `--progress-mid` | `#3A312A` | In-progress segment |
 | `--segment-active` | `#1F1B18` | Active segmented control |
 

@@ -18,6 +18,11 @@ export function serverPort(): number | null {
   return location.port ? Number(location.port) : null;
 }
 
+/** O desktop abre a página com `?server=port-busy` quando a porta tem outro programa, mesmo um que responde (outro Tino com outro cofre). */
+export function serverPortBusy(): boolean {
+  return new URLSearchParams(location.search).get("server") === "port-busy";
+}
+
 function checkOk(response: Response): void {
   if (!response.ok) throw new Error(`${response.url}: HTTP ${response.status}`);
 }

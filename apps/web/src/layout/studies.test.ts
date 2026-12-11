@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OverviewCourse } from "@tino/core";
-import { arrangeStudies, relativeTime } from "./studies.ts";
+import { arrangeStudies, plural, relativeTime, spokenRelativeTime } from "./studies.ts";
 
 function study(id: string, lastActivityAt: string | null, archived = false): OverviewCourse {
   return { id, title: id, goal: "g", lessons: [], planned: [], total: 0, done: 0, completed: [], next: null, archived, lastActivityAt };
@@ -45,14 +45,37 @@ describe("relativeTime", () => {
 
   it.each([
     [30_000, "agora"],
-    [5 * min, "5 min"],
-    [3 * hour, "3 h"],
+    [5 * min, "há 5 min"],
+    [3 * hour, "há 3 h"],
     [30 * hour, "ontem"],
-    [3 * day, "3 d"],
-    [15 * day, "2 sem"],
-    [40 * day, "1 mês"],
-    [100 * day, "3 meses"],
+    [3 * day, "há 3 d"],
+    [15 * day, "há 2 sem"],
+    [40 * day, "há 1 mês"],
+    [100 * day, "há 3 meses"],
   ])("%d ms atrás -> %s", (elapsed, label) => {
     expect(relativeTime(ago(elapsed), now)).toBe(label);
+  });
+
+  it.each([
+    [30_000, "agora"],
+    [1 * min, "há 1 minuto"],
+    [5 * min, "há 5 minutos"],
+    [1 * hour, "há 1 hora"],
+    [3 * hour, "há 3 horas"],
+    [30 * hour, "ontem"],
+    [3 * day, "há 3 dias"],
+    [7 * day, "há 1 semana"],
+    [15 * day, "há 2 semanas"],
+    [40 * day, "há 1 mês"],
+    [100 * day, "há 3 meses"],
+  ])("por extenso: %d ms atrás -> %s", (elapsed, label) => {
+    expect(spokenRelativeTime(ago(elapsed), now)).toBe(label);
+  });
+});
+
+describe("plural", () => {
+  it("concorda com a quantidade", () => {
+    expect(plural(1, "pendente", "pendentes")).toBe("1 pendente");
+    expect(plural(2, "pendente", "pendentes")).toBe("2 pendentes");
   });
 });
