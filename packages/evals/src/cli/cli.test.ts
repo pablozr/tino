@@ -39,7 +39,7 @@ let lines: string[];
 const out = (line: string) => lines.push(line);
 const text = () => lines.join("\n");
 
-beforeEach(async () => {
+async function prepareCases() {
   root = await mkdtemp(join(tmpdir(), "tino-cli-"));
   lines = [];
   await mkdir(join(root, "cases"), { recursive: true });
@@ -47,9 +47,11 @@ beforeEach(async () => {
   await writeFile(join(root, "cases", "a.case.yaml"), caseYaml("a", { smoke: true, authorCalls: 1, rubrics: 2 }));
   await writeFile(join(root, "cases", "b.case.yaml"), caseYaml("b", { smoke: true, rubrics: 1 }));
   await writeFile(join(root, "cases", "c.case.yaml"), caseYaml("c", { authorCalls: 2 }));
-});
+}
 
-afterEach(() => rm(root, { recursive: true, force: true }));
+function removeCases() {
+  return rm(root, { recursive: true, force: true });
+}
 
 const queryFn = createFakeQueryFn([]);
 
@@ -95,6 +97,9 @@ describe("planBudget", () => {
 });
 
 describe("main", () => {
+  beforeEach(prepareCases);
+  afterEach(removeCases);
+
   it("dry run imprime o plano sem chamar o modelo, mesmo com CI, e nunca imprime o ambiente", async () => {
     const code = await main(["--suite", "full", "--dry-run"], { root, repoRoot, queryFn, out, env: { CI: "true", ANTHROPIC_API_KEY: "segredo-123", PATH: "x" } });
     expect(code).toBe(0);
@@ -141,6 +146,9 @@ describe("main", () => {
 });
 
 describe("--update-baseline", () => {
+  beforeEach(prepareCases);
+  afterEach(removeCases);
+
   const live = () => createFakeQueryFn([[{ text: "Oi, tudo bem?" }, { result: "success" }]]);
 
   async function singleCaseRoot() {
@@ -183,6 +191,9 @@ describe("--update-baseline", () => {
 });
 
 describe("saídas gravadas do autor", () => {
+  beforeEach(prepareCases);
+  afterEach(removeCases);
+
   const recording = (fingerprint: string) => ({
     caseId: "c",
     recordedAt: "2026-12-10T09:00:00.000Z",
