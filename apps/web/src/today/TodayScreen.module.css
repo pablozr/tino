@@ -39,6 +39,12 @@
   letter-spacing: -0.015em;
 }
 
+.lead {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+}
+
 .rationale {
   margin: 0;
   max-width: 560px;
