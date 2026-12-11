@@ -11,7 +11,7 @@ export function createStudiesRepo(root: string, book: IssueBook) {
   const rel = relativeToRoot(root, file);
 
   async function readStudies(): Promise<Studies> {
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return { version: 1, archived: [] };
     const parsed = parseJsonText(text, studiesSchema);
     if (!parsed.ok) {
@@ -23,7 +23,7 @@ export function createStudiesRepo(root: string, book: IssueBook) {
   }
 
   async function writeStudies(studies: Studies): Promise<void> {
-    await writeFileAtomic(file, `${serializeJson(studiesSchema, studies, "estudos.json", 2)}\n`);
+    await writeFileAtomic(root, file, `${serializeJson(studiesSchema, studies, "estudos.json", 2)}\n`);
     book.clear(rel);
   }
 

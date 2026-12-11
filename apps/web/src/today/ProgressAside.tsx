@@ -1,6 +1,7 @@
 import type { TodayAndamento } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { sessionCount } from "./format.ts";
 import styles from "./ProgressAside.module.css";
 
 export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
@@ -39,7 +40,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
       <div className={styles.history}>
         <div className={styles.historyHeader}>
           <span className={styles.label}>Últimos 14 dias</span>
-          <span className={styles.number}>{sessions14} sessões</span>
+          <span className={styles.number}>{sessionCount(sessions14)}</span>
         </div>
         <div
           role="img"

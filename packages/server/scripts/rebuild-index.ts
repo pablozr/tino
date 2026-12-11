@@ -8,7 +8,7 @@ if (!config.ok) {
   process.exit(2);
 }
 
-const vault = createFileVault({ root: config.value.dataDir });
+const vault = createFileVault({ root: config.value.dataDir, log: console.error });
 const index = createSqliteIndex({ file: config.value.indexFile, vaultRoot: config.value.dataDir, source: vault, log: console.error });
 const report = await index.rebuild();
 index.close();

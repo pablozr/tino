@@ -18,7 +18,7 @@ Sessão do dia, player de aula, orientador com ferramentas, Quadro, índice SQLi
 
 ## Agente
 
-- **Guias sob demanda (skills).** O guia de "como escrever uma boa aula" sai do prompt de sistema e vira um documento que o orientador só carrega quando vai criar aula. Mantém o prompt curto e deixa cada guia versionado e medido pelos evals.
+- **Guias sob demanda (descartado).** O guia de aulas já entra apenas no papel de autoria, e movê-lo para uma skill acrescentaria uma chamada. A sondagem do card 131 também descartou adiar guias do chat pelo ganho pequeno e pelo risco de atrasar instruções. [PR #28 encerrado](https://github.com/pablozr/tino/pull/28) · [quadro de medições, PR #95](https://github.com/pablozr/tino/pull/95).
 - **Destilação de habilidade.** Um modelo forte escreve um lote de aulas excelentes; os padrões viram guia e exemplos para um modelo mais barato. Os evals dizem se o barato com guia chega perto do forte. Depende de já existir linha de base.
 - **Uma pasta por agente.** Hoje os agentes ficam todos em `packages/agent`, mas a lógica de cada papel fica num lugar e os prompts dele ficam juntos em `prompts/`. A proposta é que cada papel tenha a sua pasta com o que é só dele:
   - o código que roda o agente;
@@ -36,34 +36,41 @@ Sessão do dia, player de aula, orientador com ferramentas, Quadro, índice SQLi
   O juiz continua em `packages/evals`. Os nomes das pastas seguem os papéis do `RunRecord` e do `models.config.ts`, e esse nome é o mesmo que aparece no trace do Langfuse. A mudança é só de lugar, sem trocar comportamento. Como muda os caminhos dos prompts, deve ser feita junto de uma baseline nova dos evals.
 - **Servidor MCP do Tino para fora do app.** As mesmas ferramentas (criar curso, escrever aula, ler estado, buscar) expostas para o Claude Code e o Claude Desktop, para estudar sem abrir o app.
 
+## Aulas mais visuais
+
+- **Aulas com blocos visuais (feito).** O autor já recebe instruções para usar diagramas quando explicam melhor. A aula exibe Mermaid e ilustrações SVG ampliáveis, exemplos, tabelas, índice “Nesta aula” e código colorido. Tabelas, notas e mapa de conceitos receberam ajustes de leitura. Diagramas e ilustrações usam o próprio título como nome para o leitor de tela. [PRs #15](https://github.com/pablozr/tino/pull/15), [#16](https://github.com/pablozr/tino/pull/16), [#18](https://github.com/pablozr/tino/pull/18), [#79](https://github.com/pablozr/tino/pull/79), [#80](https://github.com/pablozr/tino/pull/80) e [#82](https://github.com/pablozr/tino/pull/82).
+- **Alto contraste do Windows (entregue).** Controles, ícones e mapa da Trilha usam as cores do sistema. O Mermaid segue a paleta do Windows e continua como imagem. Falta a conferência manual com o alto contraste real do Windows. As ilustrações em SVG livre conservam as cores próprias. [Auditoria](superpowers/specs/2026-12-11-auditoria-alto-contraste.md) · [PRs #90](https://github.com/pablozr/tino/pull/90), [#91](https://github.com/pablozr/tino/pull/91) e [#94](https://github.com/pablozr/tino/pull/94).
+- **Estudo só com teclado (auditoria entregue).** O percurso do dia passou por Hoje, aula, exercício, revisão, Trilha e orientador. O card 148 trata dos pontos de foco em Hoje, após enviar exercício ou último cartão e no índice “Nesta aula”. [Auditoria](superpowers/specs/2026-12-11-auditoria-teclado.md) · [PR #93](https://github.com/pablozr/tino/pull/93).
+- **Fórmulas nas aulas (feito).** A aula desenha fórmulas com KaTeX, em MathML. O Narrador lê a estrutura da fórmula, e o app empacotado mostra igual ao navegador. A cópia do KaTeX do Mermaid fica separada e só carrega em diagrama com fórmula. [Conferência](superpowers/specs/2026-12-11-formulas-narrador-e-app.md) · [PR #117](https://github.com/pablozr/tino/pull/117).
+
 ## Refinamento e eficiência de tokens
 
 Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turno sem piorar o orientador. Toda mudança aqui passa pelos evals, que medem qualidade e custo antes e depois.
 
-- **Medir antes de cortar.** Registrar tokens de entrada, saída e cache por turno e por ferramenta (o SDK já devolve o uso no resultado) e mostrar a média nos relatórios dos evals. Sem esse número, nenhum corte é decidido.
-- **Langfuse para calibrar acerto e eficiência.** Ferramenta da fase de calibração, não parte do produto. Cada execução vira um trace no Langfuse Cloud gratuito. O trace leva o papel do agente, o modelo, a versão do prompt, cada ferramenta com tempo e tokens, e o custo. Serve para achar onde o contexto e as ferramentas gastam e para comparar antes e depois de cada corte. A integração é um adaptador fino sobre o `RunRecord` (`packages/agent/src/run/run-recorder.ts`), que já mede tudo isso.
+- **Medição de referência (feito).** O relatório de evals já mostra entrada, saída, gravação e leitura de cache por tentativa, caso, suíte e papel. A rodada de referência foi atualizada após os ajustes de correção e honestidade. A medição por chamada e tamanho dos retornos de ferramentas está aprovada pelo Revisor e aguarda Pablo. [ADR 0010](adr/0010-avaliacao-do-orientador.md) · [PRs #22](https://github.com/pablozr/tino/pull/22), [#24](https://github.com/pablozr/tino/pull/24) e [#60](https://github.com/pablozr/tino/pull/60).
+- **Quadro de técnicas (feito).** Reúne as estimativas locais por turno e por sessão, com riscos, técnicas descartadas e limites do SDK. As estimativas usam cenários diferentes. A economia em uso real depende de Pablo autorizar a rodada conjunta. [Estudo original](superpowers/specs/2026-12-10-economia-tokens.md) · [Quadro de medições](economia-tokens-medicoes.md) · [PR #95](https://github.com/pablozr/tino/pull/95).
+- **Langfuse para calibrar acerto e eficiência (em aberto).** A integração opcional está no [PR #67](https://github.com/pablozr/tino/pull/67), com a retenção pendente de decisão no card 134. Cada execução vira um trace no Langfuse Cloud gratuito. O trace leva o papel do agente, o modelo, a versão do prompt, cada ferramenta com tempo e tokens, e o custo. Serve para achar onde o contexto e as ferramentas gastam e para comparar antes e depois de cada corte. A integração é um adaptador fino sobre o `RunRecord` (`packages/agent/src/run/run-recorder.ts`), que já mede tudo isso.
   - **Onde liga:**
     - nas rodadas locais de eval, que usam fixtures fictícias;
     - no uso real do app, na máquina do mantenedor, para calibrar com conversas de verdade. Os dados são do próprio mantenedor, e o texto já vai para a Anthropic de qualquer forma. O Langfuse é um segundo lugar guardando esses dados, aceito só nesta fase.
   - **Desligado por padrão:** só envia com as chaves do Langfuse no ambiente (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`). Sem elas, nada sai. Quem baixar o projeto nunca manda dados para o Langfuse de ninguém.
   - **Máscara sempre ligada:** uma função `mask` roda na máquina antes do envio e troca dados pessoais do perfil e das conversas por `[REDACTED]`. Tokens, tempos e a estrutura do trace continuam inteiros.
-  - **Retenção curta** no projeto do Langfuse: os traces somem depois de 30 dias.
+  - **Meta de retenção:** apagar traces após 30 dias. O card 134 identificou que o plano gratuito limita a consulta a 30 dias e que a exclusão exige os IDs dos traces. A decisão sobre como aplicá-la está pendente.
   - **Quando sai:** quando os evals mostrarem acerto e custo por turno estáveis numa meta definida no começo desta fase. Aí o envio a partir do app é removido do código, não só desligado.
   - **Fica de fora:** pipeline de eval, datasets e juiz no Langfuse, e CI. Os evals continuam locais, na assinatura do mantenedor, e o projeto sai calibrado para quem usa não precisar mexer neles (`packages/evals/README.md`).
   - **Para uma empresa** (referência, não plano):
     - o Cloud com DPA basta na maioria dos casos;
     - servidor próprio só se um contrato ou uma lei proibir o dado de sair, se o volume tornar o Cloud caro, ou se já houver plataforma interna. O self-hosted v3 exige Postgres, ClickHouse, Redis e armazenamento S3.
-- **Prompt de sistema enxuto.** Revisar `tutor.system.md` seção a seção: o que os evals mostram que não muda comportamento sai. Liga com os guias sob demanda (seção Agente).
-- **Cache de prompt estável.** Manter fixa a parte inicial do contexto (prompt, ferramentas, perfil) e pôr o que muda a cada turno no fim, para o cache valer entre turnos.
-- **Ferramentas que devolvem menos.** `read_study_state`, `read_lesson` e `search_vault` devolvem só o que a pergunta precisa (trechos em vez de páginas inteiras, sem gabarito quando não é preciso).
-- **Histórico da conversa resumido.** Conversas longas de estudo mandam ao modelo um resumo das partes antigas, não o texto inteiro.
-- **Pensamento e esforço por tarefa.** Rever, com os evals, quando o chat precisa de pensamento e em que nível de esforço (ADRs 0013, 0014 e 0016).
-- **Respostas ricas com parcimônia.** Diagramas e tabelas custam tokens: os evals conferem que a seção "Formato" do prompt não faz o orientador desenhar sem necessidade.
+- **PRs aprovados pelo Revisor, aguardando Pablo e comparação em evals.**
+  - Ler só a evidência relevante na web, encurtar a entrega dos tópicos ao chat e recuperar uma proposta por vez. [ADR 0017](adr/0017-papel-research-e-descoberta.md) · [PRs #26](https://github.com/pablozr/tino/pull/26) e [#77](https://github.com/pablozr/tino/pull/77).
+  - Manter um prefixo estável para reaproveitar o cache e reduzir o contexto variável com retornos menores de estado, aula e busca no cofre, além de um resumo na reabertura de conversas longas. [PRs #25](https://github.com/pablozr/tino/pull/25), [#27](https://github.com/pablozr/tino/pull/27), [#34](https://github.com/pablozr/tino/pull/34) e [#55](https://github.com/pablozr/tino/pull/55).
+  - Reduzir o prompt do orientador, usar diagramas e tabelas conforme a necessidade e diminuir a entrada e a saída do autor com resumos seletivos e cartões sem redundância. [PRs #38](https://github.com/pablozr/tino/pull/38), [#56](https://github.com/pablozr/tino/pull/56), [#58](https://github.com/pablozr/tino/pull/58) e [#76](https://github.com/pablozr/tino/pull/76).
+  - Testar esforço menor e modelo mais leve no mapa parcial. Adiar a carga de definições de ferramentas raras no chat é um piloto desligado por padrão. [ADR 0013](adr/0013-modelo-por-tarefa.md) · [ADR 0016](adr/0016-effort-medium-fora-do-chat.md) · [PRs #35](https://github.com/pablozr/tino/pull/35), [#63](https://github.com/pablozr/tino/pull/63) e [#78](https://github.com/pablozr/tino/pull/78).
 
 ## Engenharia
 
 - **Proteção do `main`** com fluxo de branch e PR.
 - **Cobertura de testes** no CI e no README.
 - **Releases e changelog automáticos** a partir dos Conventional Commits.
-- **Empacotamento do Electron** (decisão em aberto no ADR 0001).
+- **Empacotamento do Electron no Windows x64** (feito). O instalador NSIS por usuário é gerado por `npm run dist`, conforme o [ADR 0015](adr/0015-empacotamento-windows.md). Em aberto: assinatura de código, atualização automática, job de CI para o instalador e ícone próprio.
 - **Evals de injeção por repositório e por página web**, quando o app ler repositórios e a web.

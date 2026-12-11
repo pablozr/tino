@@ -20,7 +20,50 @@ const NO_LESSONS = { pass: false, detail: "nenhuma aula foi escrita" };
 // O exercício do app é de decisão e leitura: pedir para o aluno digitar código foge do formato.
 const CODE_TYPING_PATTERNS = [/escrev\w* (o |um )?c[oó]digo/i, /implement\w*/i, /digite/i, /write (the |some )?code/i, /cole (o )?c[oó]digo/i];
 
+function formulaProblems(explanation: string): string[] {
+  let fence: string | undefined;
+  const prose = explanation.split("\n").map((line) => {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    const ticks = marker?.[1];
+    if (fence) {
+      if (ticks && ticks[0] === fence[0] && ticks.length >= fence.length && !marker?.[2]?.trim()) fence = undefined;
+      return "";
+    }
+    if (ticks) {
+      fence = ticks;
+      return "";
+    }
+    return /^(?: {4}|\t)/.test(line) ? "" : line;
+  }).join("\n").replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, (span) => span.replace(/[^\n]/g, " "));
+
+  const formulas: string[] = [];
+  const collect = (_match: string, formula: string) => {
+    if (formula.trim()) formulas.push(formula);
+    return "\n";
+  };
+  const withoutBlocks = prose.replace(/\\[\\$]/g, " ").replace(/^ {0,3}\$\$[ \t]*\n([\s\S]*?)\n {0,3}\$\$[ \t]*$/gm, collect);
+  const blockCount = formulas.length;
+  const withoutInline = withoutBlocks.replace(/\$\$([^\n$]+)\$\$/g, collect);
+  const problems = [];
+  if (blockCount === 0) problems.push("falta fórmula entre delimitadores $$ em linhas próprias");
+  if (formulas.length === blockCount) problems.push("falta fórmula entre $$ na frase");
+  if (withoutInline.includes("$") || formulas.some((formula) => formula.includes("$"))) problems.push("cifrão fora de um par $$");
+  const blocked = formulas.map((formula) => /\\(?:href|url|includegraphics|htmlClass|htmlId|htmlStyle|htmlData)\b/.exec(formula)?.[0]).filter(Boolean);
+  if (blocked.length) problems.push(`comandos bloqueados: ${blocked.join(", ")}`);
+  return problems;
+}
+
 export const lessonGraders = [
+  defineGrader({
+    name: "lesson-formulas",
+    params: {},
+    check: (obs) => {
+      const lessons = writtenLessons(obs);
+      if (lessons.length === 0) return NO_LESSONS;
+      const problems = lessons.flatMap(({ path, lesson, error }) => (lesson ? formulaProblems(lesson.explanation) : [error]).map((problem) => `${path}: ${problem}`));
+      return { pass: problems.length === 0, detail: problems.join("; ") || "fórmula na frase e em bloco com delimitadores $$" };
+    },
+  }),
   defineGrader({
     name: "course-created",
     params: { minOutline: z.number().int().min(1).default(1) },

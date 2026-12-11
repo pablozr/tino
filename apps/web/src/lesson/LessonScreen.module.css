@@ -2,6 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -11,6 +12,13 @@
   padding: 0 24px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* Janela baixa (zoom 200%): a barra quebra em várias linhas e, fixa, tomaria um terço da altura. */
+@media (max-height: 400px) {
+  .bar {
+    position: static;
+  }
 }
 
 .crumbs,

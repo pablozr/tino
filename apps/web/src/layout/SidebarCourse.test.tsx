@@ -24,12 +24,20 @@ const render = (value: OverviewCourse, props: { current?: boolean; lessonId?: st
   renderToStaticMarkup(<SidebarCourse course={value} current={props.current ?? false} lessonId={props.lessonId} now={now} onArchive={onArchive} />);
 
 describe("SidebarCourse", () => {
-  it("abre o estudo e descreve o progresso no anel", () => {
+  it("abre o estudo e diz o progresso no nome do link, com o anel só visual", () => {
     const html = render(course);
     expect(html).toContain('href="#/estudo/sd"');
-    expect(html).toContain('aria-label="1 de 5 aulas"');
+    expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas"');
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(html).not.toContain('role="img"');
     expect(html).toContain("var(--accent-text)");
     expect(html).not.toContain("aria-current");
+  });
+
+  it("diz o tempo por extenso no nome do link", () => {
+    const html = render({ ...course, lastActivityAt: "2026-11-28T12:00:00Z" });
+    expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas, há 3 dias"');
+    expect(html).toContain(">3 d<");
   });
 
   it("pinta o anel de ok quando todas as aulas estão concluídas", () => {
