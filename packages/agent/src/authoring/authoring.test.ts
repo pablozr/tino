@@ -37,6 +37,21 @@ describe("schemas de rascunho", () => {
 });
 
 describe("author_lesson", () => {
+  it.each([
+    ["lessonId", { ...lessonInput, lessonId: "cache" }],
+    ["brief", { ...lessonInput, brief: "" }],
+  ])("recusa %s inválido antes de chamar o modelo ou escrever", async (field, input) => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes, events } = createTestContext({ seed, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(input, ctx);
+
+    expect(out).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(out.text).toContain(`- ${field}:`);
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
   it("grava a aula, emite status e ação com link, e registra a run com o pai", async () => {
     const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });
