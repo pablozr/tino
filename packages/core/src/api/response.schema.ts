@@ -59,6 +59,7 @@ export const enginesResponseSchema = z.object({
       id: z.literal("codex"),
       name: z.literal("Codex"),
       status: z.enum(["installed", "not_installed"]),
+      loginStatus: z.enum(["logged_in", "not_logged_in", "unknown"]),
       models: z.array(selectorModelSchema).min(1),
     }),
   ])),
