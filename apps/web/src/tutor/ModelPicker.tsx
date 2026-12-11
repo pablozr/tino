@@ -19,6 +19,11 @@ export function providerOptions(engines: readonly { id: "claude" | "codex"; name
   }));
 }
 
+/** Grava só com o painel fechado e só quando a escolha difere da salva: uma escolha completa, uma gravação. */
+export function shouldSave(open: boolean, saveKey: string | null, savedKey: string | null): boolean {
+  return !open && saveKey !== null && saveKey !== savedKey;
+}
+
 /**
  * Seletor compacto da caixa de mensagem (card 218): um botão mostra provedor, modelo e esforço atuais e abre
  * um painel com três grupos de rádio. As opções vêm do catálogo local; por enquanto a escolha não muda o agente.
@@ -47,6 +52,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   useEffect(() => adoptSaved(savedPreference), [savedPreference]);
 
   // Grava a escolha efetiva (já cruzada com o catálogo) quando a pessoa escolhe algo diferente do que está salvo.
+  // Card 249: com o painel aberto, cada clique só muda a escolha; a gravação sai uma vez, ao fechar.
   const toSave =
     chosenInSession() && choice.model && choice.effort
       ? { engineId: choice.provider, modelId: choice.model.id, effort: choice.effort }
@@ -55,11 +61,11 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const savedKey = savedPreference ? `${savedPreference.engineId}|${savedPreference.modelId}|${savedPreference.effort}` : null;
   const { mutate: persist } = save;
   useEffect(() => {
-    if (!toSave || saveKey === savedKey) return;
+    if (!shouldSave(open, saveKey, savedKey) || !toSave) return;
     persist(toSave, { onError: () => setAnnounce("Não deu para guardar a escolha. Ela vale até fechar o app.") });
     // A chave resume a escolha; o objeto muda a cada renderização.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha
-  }, [saveKey]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha e de o painel fechar
+  }, [saveKey, open]);
 
   useEffect(() => {
     if (!open) return;

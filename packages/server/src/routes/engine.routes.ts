@@ -61,8 +61,10 @@ export function engineRoutes(
     const body: EnginePreferenceResponse = { preference };
     res.set("Cache-Control", "no-store").json(body);
   });
-  router.get("/api/engines", async (_req, res) => {
-    const [codex, claude] = await Promise.all([readCodexStatus(), readClaudeStatus()]);
+  router.get("/api/engines", async (req, res) => {
+    // ?fresh=1: o botão "Conferir login" lê o status de novo em vez de usar o cache de 5 s (card 249).
+    const fresh = req.query.fresh === "1";
+    const [codex, claude] = await Promise.all([readCodexStatus(fresh), readClaudeStatus(fresh)]);
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: "available", loginStatus: claude.loginStatus, models: claudeModels },

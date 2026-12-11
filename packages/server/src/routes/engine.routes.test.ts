@@ -91,6 +91,12 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
     await writeFile(executable, correctArgs + `echo Not logged in >&2\n${exit} 1\n`);
     const cached = await send(server.port, { path: "/api/engines" });
     expect(cached.json).toEqual(present.json);
+    // Card 249: "Conferir login" pede ?fresh=1 e vê o estado novo antes de o cache vencer.
+    const fresh = await send(server.port, { path: "/api/engines?fresh=1" });
+    expect(fresh.json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "not_logged_in" }],
+    });
+    expect((await send(server.port, { path: "/api/engines" })).json).toEqual(fresh.json);
     advanceCache();
     const signedOut = await send(server.port, { path: "/api/engines" });
     expect(signedOut.json).toEqual({
