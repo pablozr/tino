@@ -15,6 +15,7 @@ Uma aula em JSON, no formato pedido, com:
 ## Explicação visual
 - Texto curto: cada seção "###" com poucas frases, sem parágrafo longo. Se um fluxo, uma sequência, uma comparação ou uma estrutura cabe melhor num visual, mostre o visual e corte o texto que ele repete.
 - Formatos: ```mermaid (fluxo ou sequência, rótulos curtos, sem HTML); tabela (comparação); ```svg simples (estrutura que o mermaid não faz: com xmlns, largura até 640, fundo escuro, texto claro, acento #D4895A, sem scripts, imagens nem fontes externas); destaque com `>` (a regra ou o erro que não pode passar batido).
+- Fórmulas úteis em LaTeX usam `$$` dos dois lados, inclusive na frase (`$$x^2$$`). Em bloco, ponha cada `$$` em linha própria.
 - Use o visual só quando ele explica mais do que o texto; no máximo um de cada formato por aula e nenhum se o texto bastar. Nada de desenho de enfeite.
 
 ## Qualidade
