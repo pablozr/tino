@@ -1,10 +1,10 @@
 import type { SelectorEngineId } from "@tino/core";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { flags } from "../flags.ts";
 import { Button } from "../ui/Button.tsx";
 import { ProviderCard } from "./ProviderCard.tsx";
-import { useCodexLogin } from "./codexLogin.ts";
-import { claudeStatus, codexCheckResult, codexSoon, codexState, codexStatus } from "./providers.ts";
+import { useProviderLogin } from "./providerLogin.ts";
+import { checkResult, claudeStatus, codexSoon, loginState, loginStatusText } from "./providers.ts";
 import styles from "./SettingsScreen.module.css";
 
 /**
@@ -28,7 +28,7 @@ export function focusCard(
  * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
  * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
  * Flag desligada (padrão): Claude conectado e Codex "Em breve", como o antigo bloco Motores.
- * Flag ligada: o cartão do Codex mostra o login como o servidor informa (card 223) e o passo a passo.
+ * Flag ligada: os dois cartões mostram o login como o servidor informa (cards 223 e 227) e o passo a passo.
  */
 export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SelectorEngineId }) {
   const id = useId();
@@ -52,18 +52,16 @@ export function ProvidersSection({ picker = flags.enginePicker, focus }: { picke
         guarda senha.
       </p>
       <ul className={styles.cards}>
-        <ProviderCard
-          id={`${id}-claude`}
-          name="Claude"
-          status={claudeStatus}
-          tone="ok"
-          logo={picker ? "claude" : undefined}
-          headingRef={claudeHeading}
-        />
         {picker ? (
-          <CodexCard id={`${id}-codex`} heading={codexHeading} />
+          <>
+            <LoginCard id={`${id}-claude`} {...claude} heading={claudeHeading} />
+            <LoginCard id={`${id}-codex`} {...codex} heading={codexHeading} />
+          </>
         ) : (
-          <ProviderCard id={`${id}-codex`} name="Codex" status={codexSoon} tone="off" />
+          <>
+            <ProviderCard id={`${id}-claude`} name="Claude" status={claudeStatus} tone="ok" headingRef={claudeHeading} />
+            <ProviderCard id={`${id}-codex`} name="Codex" status={codexSoon} tone="off" />
+          </>
         )}
       </ul>
     </section>
@@ -78,8 +76,34 @@ const tones = {
   conectado: "ok",
 } as const;
 
-function CodexCard({ id, heading }: { id: string; heading: RefObject<HTMLHeadingElement | null> }) {
-  const login = useCodexLogin(true);
+type Provider = { provider: "claude" | "codex"; name: "Claude" | "Codex"; steps: ReactNode[] };
+
+const claude: Provider = {
+  provider: "claude",
+  name: "Claude",
+  steps: [
+    "Abra o Terminal.",
+    <>
+      Execute <code>claude auth login</code> e entre com a conta da sua assinatura do Claude.
+    </>,
+    "Volte aqui e confira o login.",
+  ],
+};
+
+const codex: Provider = {
+  provider: "codex",
+  name: "Codex",
+  steps: ["Instale o Codex CLI no computador.", "Faça login no Codex com a sua conta do ChatGPT.", "Volte aqui e confira o login."],
+};
+
+function LoginCard({
+  id,
+  provider,
+  name,
+  steps,
+  heading,
+}: Provider & { id: string; heading: RefObject<HTMLHeadingElement | null> }) {
+  const login = useProviderLogin(provider, true);
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState("");
   const state = asking ? "conferindo" : login.state;
@@ -87,28 +111,28 @@ function CodexCard({ id, heading }: { id: string; heading: RefObject<HTMLHeading
 
   async function check() {
     setAsking(true);
-    setSaid(codexCheckResult.conferindo);
+    setSaid(checkResult(name, "conferindo"));
     const result = await login.check();
-    const next = result.data ? codexState(result.data.engines) : "desconhecido";
+    const next = result.data ? loginState(result.data.engines, provider) : "desconhecido";
     setAsking(false);
-    setSaid(codexCheckResult[next]);
+    setSaid(checkResult(name, next));
     // Ao conectar, o botão some: o foco volta para o nome do cartão, sem cair no começo da página.
     if (next === "conectado") heading.current?.focus();
   }
 
   return (
-    <ProviderCard id={id} name="Codex" status={codexStatus[state]} tone={tones[state]} logo="codex" headingRef={heading}>
+    <ProviderCard id={id} name={name} status={loginStatusText[provider][state]} tone={tones[state]} logo={provider} headingRef={heading}>
       {showSteps ? (
         <>
           <ol id={`${id}-steps`} className={styles.steps}>
-            <li>Instale o Codex CLI no computador.</li>
-            <li>Faça login no Codex com a sua conta do ChatGPT.</li>
-            <li>Volte aqui e confira o login.</li>
+            {steps.map((step, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, sempre na mesma ordem.
+              <li key={index}>{step}</li>
+            ))}
           </ol>
           {state === "desconhecido" ? (
             <p className={styles.note}>
-              Não deu para confirmar o login agora. Você ainda pode enviar com o Codex; se a resposta falhar, confira de
-              novo.
+              {`Não deu para confirmar o login agora. Você ainda pode enviar com o ${name}; se a resposta falhar, confira de novo.`}
             </p>
           ) : null}
           {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
