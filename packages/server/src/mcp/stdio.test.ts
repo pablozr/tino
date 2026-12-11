@@ -133,13 +133,13 @@ it("o lançador encerra sem credencial emitida", async () => {
   }
 });
 
-it("publica o ticket protegido e revoga o acesso quando o Desktop fecha", async () => {
+it("mantém o ticket do Desktop em leitura mesmo com escritas HTTP habilitadas", async () => {
   const { root } = await vaults.make();
   const { port, close } = await startTestServer(() => express());
   await close();
   const config = loadConfig([
     "--data-dir", root, "--index-file", join(root, "index.sqlite"), "--log-dir", join(root, "logs"),
-    "--port", String(port), "--mcp-http", "--mcp-desktop", "--rebuild-index",
+    "--port", String(port), "--mcp-http", "--mcp-http-writes", "--mcp-desktop", "--rebuild-index",
   ], {});
   if (!config.ok) throw new Error(config.error.message);
   const app = compose(config.value, () => {});
@@ -161,6 +161,15 @@ it("publica o ticket protegido e revoga o acesso quando o Desktop fecha", async 
     const path = new URL(url).pathname;
     expect((await send(port, { path, method: "DELETE" })).status).toBe(401);
     const headers = { authorization: `Bearer ${token}` };
+    const listed = await send(port, {
+      path, method: "POST",
+      headers: { ...headers, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(listed.status).toBe(200);
+    expect(JSON.parse(listed.text).result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([
+      "read_lesson", "read_study_state", "search_vault",
+    ]);
     expect((await send(port, { path, headers, method: "DELETE" })).status).toBe(204);
     expect((await send(port, { path, headers })).status).toBe(401);
     expect((await send(port, { path: ticketPath })).status).toBe(404);

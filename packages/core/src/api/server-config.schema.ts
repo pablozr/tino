@@ -14,6 +14,7 @@ export const serverConfigSchema = z.object({
   rebuildIndex: z.boolean(),
   devOrigins: z.boolean(),
   mcpHttp: z.boolean().optional(),
+  mcpHttpWrites: z.boolean().optional(),
   mcpDesktop: z.boolean().optional(),
   models: modelConfigSchema,
 });

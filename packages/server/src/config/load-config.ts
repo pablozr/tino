@@ -30,6 +30,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
         "rebuild-index": { type: "boolean" },
         "dev-origins": { type: "boolean", default: false },
         "mcp-http": { type: "boolean", default: false },
+        "mcp-http-writes": { type: "boolean", default: false },
         "mcp-desktop": { type: "boolean", default: false },
         "model-session": { type: "string" },
         "model-chat": { type: "string" },
@@ -70,6 +71,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     rebuildIndex: flags["rebuild-index"] ?? false,
     devOrigins: flags["dev-origins"],
     mcpHttp: flags["mcp-http"],
+    mcpHttpWrites: flags["mcp-http-writes"],
     mcpDesktop: flags["mcp-desktop"],
     models: models.value,
   });

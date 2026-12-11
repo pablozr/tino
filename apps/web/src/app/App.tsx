@@ -8,6 +8,7 @@ import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
+import { SettingsScreen } from "../settings/SettingsScreen.tsx";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
 import { StudyScreen } from "../study/StudyScreen.tsx";
 import { TrailScreen } from "../trail/TrailScreen.tsx";
@@ -61,6 +62,7 @@ export function App() {
               /> : null}
             {route.screen === "trail" ? <TrailScreen key={route.courseId} courseId={route.courseId} /> : null}
             {route.screen === "board" ? <BoardScreen /> : null}
+            {route.screen === "settings" ? <SettingsScreen /> : null}
           </div>
         )}
       </main>
