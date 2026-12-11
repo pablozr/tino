@@ -23,6 +23,13 @@ describe("conversationEntrySchema", () => {
     expect(conversationEntrySchema.parse(JSON.parse(JSON.stringify(entry)))).toEqual(entry);
   });
 
+  it("motor da resposta é opcional: entrada antiga sem o campo segue válida e o campo faz roundtrip (card 207)", () => {
+    expect(conversationEntrySchema.parse(base)).not.toHaveProperty("engine");
+    const entry = { ...base, engine: "codex" };
+    expect(conversationEntrySchema.parse(JSON.parse(JSON.stringify(entry)))).toEqual(entry);
+    expect(conversationEntrySchema.safeParse({ ...base, engine: "" }).success).toBe(false);
+  });
+
   it("recusa passo sem rótulo ou com duração negativa", () => {
     expect(conversationEntrySchema.safeParse({ ...base, activity: { ms: 1, steps: [{ kind: "read", label: "", ok: true, ms: 1 }] } }).success).toBe(false);
     expect(conversationEntrySchema.safeParse({ ...base, activity: { ms: -1, steps: [] } }).success).toBe(false);

@@ -1,11 +1,14 @@
 import { useEffect } from "react";
-import { postJson } from "../api/client.ts";
+import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
+import { ServerNotice } from "../layout/ServerNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
+import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
+import { SettingsScreen } from "../settings/SettingsScreen.tsx";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
 import { StudyScreen } from "../study/StudyScreen.tsx";
 import { TrailScreen } from "../trail/TrailScreen.tsx";
@@ -16,7 +19,7 @@ import { useRoute } from "./useRoute.ts";
 
 export function App() {
   const route = useRoute();
-  const { connected } = useServerEvents();
+  const { connected, stalled } = useServerEvents();
   const overview = useOverview().data;
 
   useEffect(() => {
@@ -30,8 +33,10 @@ export function App() {
 
   return (
     <div className={styles.app}>
+      <SkipLink />
       <Sidebar connected={connected} />
-      <main className={styles.main}>
+      <main id={contentId} tabIndex={-1} className={styles.main}>
+        {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
@@ -57,6 +62,7 @@ export function App() {
               /> : null}
             {route.screen === "trail" ? <TrailScreen key={route.courseId} courseId={route.courseId} /> : null}
             {route.screen === "board" ? <BoardScreen /> : null}
+            {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
           </div>
         )}
       </main>

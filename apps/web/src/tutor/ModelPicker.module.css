@@ -1,0 +1,261 @@
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+/* Botão compacto, no estilo de um chip: provedor em destaque, modelo e esforço em tom secundário. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: var(--h-btn);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  border-color: var(--border-strong);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Marcas oficiais: a área do desenho já traz a margem de respiro do kit, então o tamanho fica perto do texto. */
+.logo {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.logo[data-logo="codex"] {
+  width: 16px;
+  height: 16px;
+  color: var(--text);
+}
+
+.provider {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.model,
+.effort {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  color: var(--icon-tertiary);
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+  color: var(--icon-tertiary);
+}
+
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(-90deg);
+}
+
+/* Painel acima da caixa de mensagem, alinhado à esquerda do botão. */
+.panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 280px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 4px;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--h-btn);
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-body);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* No painel (surface-2) o --hover some; o item sob o mouse usa o tom seguinte. */
+.option:not([data-disabled]):hover {
+  background: var(--active);
+}
+
+.option:has(input:focus-visible),
+.segment:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.option:has(input:checked) {
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+/* Provedor indisponível: apagado, sem hover, e o motivo escrito ao lado ("Não instalado"). */
+.option[data-disabled] {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.option[data-disabled] .logo,
+.option[data-disabled] .optionName {
+  opacity: 0.5;
+}
+
+/* Rádio nativo escondido só da vista: continua no Tab, nas setas e no leitor de tela. */
+.radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.mark svg,
+.segmentMark {
+  width: 14px;
+  height: 14px;
+}
+
+.segmentMark {
+  flex: none;
+  color: var(--accent);
+}
+
+.optionName {
+  flex: 1;
+}
+
+.optionNote {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+/* Uma coluna por nível que o modelo oferece (de 1 a 4). */
+.segments {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+/* Esforço em segmentos: o escolhido ganha borda, fundo e a marca de seleção, para não depender só da cor. */
+.segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--h-btn);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-body);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.segment:hover {
+  background: var(--active);
+}
+
+.segment:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+.hint {
+  margin: 4px 0 0;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.note {
+  margin: 0;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (forced-colors: active) {
+  .trigger {
+    border-color: ButtonText;
+  }
+
+  .option:has(input:checked),
+  .segment:has(input:checked) {
+    outline: 1px solid Highlight;
+  }
+
+  .option:has(input:focus-visible),
+  .segment:has(input:focus-visible) {
+    outline: 2px solid Highlight;
+  }
+
+  .option[data-disabled] {
+    color: GrayText;
+  }
+
+  .mark,
+  .segmentMark,
+  .logo[data-logo="codex"] {
+    color: CanvasText;
+  }
+}

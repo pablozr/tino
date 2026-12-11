@@ -38,6 +38,14 @@ describe("Exercise", () => {
     expect(html).toContain("hljs-keyword");
   });
 
+  it("anuncia o número de cada opção como atalho, fora do nome lido", () => {
+    const html = render(decidir);
+    expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="1"/);
+    expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="2"/);
+    expect(html).toContain('<kbd class="');
+    expect(html).not.toMatch(/<kbd class="[^"]*">1<\/kbd>/);
+  });
+
   it("mostra as opções numeradas, o campo de justificativa e os botões de certeza, sem nota nem régua", () => {
     const html = render({ kind: "decidir", prompt: "O que fazer?", options: ["A", "B"], answerLabel: "Por quê" });
     expect(html).toContain('role="radiogroup"');
@@ -81,5 +89,11 @@ describe("Exercise", () => {
     const html = render({ kind: "explicar", prompt: "Explique." });
     expect(html).toContain("<textarea");
     expect(html).not.toContain("radiogroup");
+  });
+
+  it("só uma opção fica no Tab: as setas movem dentro do grupo", () => {
+    const html = render(decidir);
+    expect(html.match(/role="radio"[^>]*tabindex="0"/g)).toHaveLength(1);
+    expect(html.match(/role="radio"[^>]*tabindex="-1"/g)).toHaveLength(1);
   });
 });

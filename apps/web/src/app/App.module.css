@@ -14,7 +14,14 @@
   gap: 8px;
 }
 
+/* O foco chega aqui pelo Pular para o conteúdo; o próximo Tab já cai no conteúdo. */
+.main:focus {
+  outline: none;
+}
+
 .panel {
+  /* Posicionado: o que é absolute lá dentro (ex.: título .sr-only das notas) rola com o painel, não com a página. */
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;

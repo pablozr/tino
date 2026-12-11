@@ -16,6 +16,7 @@ describe("loadConfig", () => {
     const config = load([]);
     expect(config).toMatchObject({ port: 47821, tutor: "claude", parent: "none", webDist: null, rebuildIndex: false, devOrigins: false });
     expect(config.dataDir).toBe(join(homedir(), "Documents", "Tino"));
+    expect(config.enginePreferenceFile).toBe(join(resolve("/local"), "Tino", "engine-preference.json"));
     expect(config.logDir).toBe(join(resolve("/local"), "Tino", "logs"));
     expect(config.indexFile).toContain(join("Tino", "index", "vault-"));
     expect(config.models.chat).toBe("claude-sonnet-5-5");

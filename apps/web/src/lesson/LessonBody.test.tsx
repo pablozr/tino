@@ -8,10 +8,10 @@ function render(explanation: string) {
 }
 
 describe("LessonBody", () => {
-  it("dá a cada ### a âncora do sumário", () => {
+  it("dá a cada ### a âncora do sumário, como h2 logo abaixo do título da aula", () => {
     const html = render("Intro\n\n### Entrega pelo menos uma vez\n\ntexto\n\n### Entrega pelo menos uma vez\n");
-    expect(html).toContain('<h3 id="entrega-pelo-menos-uma-vez">');
-    expect(html).toContain('<h3 id="entrega-pelo-menos-uma-vez-2">');
+    expect(html).toContain('<h2 id="entrega-pelo-menos-uma-vez">');
+    expect(html).toContain('<h2 id="entrega-pelo-menos-uma-vez-2">');
   });
 
   it("descarta HTML embutido em vez de renderizá-lo", () => {
@@ -39,7 +39,7 @@ describe("LessonBody", () => {
     expect(html).toContain("callout");
     expect(html).toContain("<img");
     expect(html).toContain("Diagrama");
-    expect(html).toContain('<h3 id="opcoes">');
+    expect(html).toContain('<h2 id="opcoes">');
   });
 
   it("mantém a aula de pé com svg e diagrama inválidos, mostrando o código", () => {
@@ -77,6 +77,23 @@ describe("LessonBody", () => {
     expect(html).not.toContain("SVG inválido");
     expect(html).toContain("<img");
     expect(html).toContain("Diagrama");
+  });
+
+  it("#### vira h3, sem pular nível depois da seção", () => {
+    const html = render("### Seção\n\n#### Detalhe\n\ntexto");
+    expect(html).toContain("<h3>Detalhe</h3>");
+    expect(html).not.toContain("<h4");
+  });
+
+  it("deixa o quadro da tabela alcançável pelo teclado e anunciado como região", () => {
+    const html = render("| a | b |\n| - | - |\n| 1 | 2 |");
+    expect(html).toMatch(/<div class="[^"]*tableWrap[^"]*" tabindex="0" role="region" aria-label="Tabela"><table>/);
+  });
+
+  it("dá nome ao diálogo de ampliar", () => {
+    const html = render("| a | b |\n| - | - |\n| 1 | 2 |");
+    expect(html).toContain('<dialog class="');
+    expect(html).toMatch(/<dialog [^>]*aria-label="Tabela"/);
   });
 
   it("aula antiga, só de texto, continua sendo texto", () => {
