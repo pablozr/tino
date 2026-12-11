@@ -88,8 +88,8 @@ function ReviewSession({ item }: { item: ReviewItem }) {
             ))}
           </div>
           {current ? (
-            <Button onClick={goToToday}>
-              Sair <Kbd>Esc</Kbd>
+            <Button aria-keyshortcuts="Escape" onClick={goToToday}>
+              Sair <Kbd hidden>Esc</Kbd>
             </Button>
           ) : null}
         </div>

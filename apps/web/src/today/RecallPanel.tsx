@@ -26,8 +26,8 @@ export function RecallPanel({ question, answer, onNext }: { question: string; an
         </>
       ) : (
         <div>
-          <Button variant="outline" onClick={() => setRevealed(true)}>
-            Mostrar resposta <Kbd>Espaço</Kbd>
+          <Button variant="outline" aria-keyshortcuts="Space" onClick={() => setRevealed(true)}>
+            Mostrar resposta <Kbd hidden>Espaço</Kbd>
           </Button>
         </div>
       )}

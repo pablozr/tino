@@ -111,4 +111,9 @@ describe("codeLanguage", () => {
     expect(codeLanguage("hljs language-sql")).toBe("sql");
     expect(codeLanguage("")).toBe("");
   });
+
+  it("o código tem um aviso vivo para anunciar a cópia", () => {
+    const html = render("```ts\nconst a = 1;\n```");
+    expect(html).toContain('<span role="status" class="sr-only"></span>');
+  });
 });
