@@ -1,15 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type { RunRecord } from "@tino/core";
-import { z } from "zod";
 import { WEB_TOOLS } from "../config/agent-options.ts";
 import { TOOL_SETS } from "../tools/tool-sets.ts";
+import { recordLangfuseTrace } from "./langfuse-ledger.ts";
+import { langfuseProject } from "./langfuse-project.ts";
 
-const TRACE_ENDPOINT = "https://cloud.langfuse.com/api/public/otel/v1/traces";
 const REDACTED = "[REDACTED]";
-const credentialsSchema = z.object({
-  LANGFUSE_PUBLIC_KEY: z.string().trim().min(1),
-  LANGFUSE_SECRET_KEY: z.string().trim().min(1),
-});
 const toolNames = new Set([...WEB_TOOLS, ...Object.values(TOOL_SETS).flat().map(({ name }) => name)]);
 const promptName = /^(tutor|interview|session|author-(course|lesson|map)|discover-topics|grade-answers|follow-up|structured-repair)\.(system|user)$/;
 const promptVersion = /^[a-f0-9]{12}(?:\+[a-f0-9]{12})?$/;
@@ -34,12 +30,12 @@ function mask(record: RunRecord) {
 
 const attr = (key: string, stringValue: string) => ({ key, value: { stringValue } });
 
-function tracePayload(record: RunRecord) {
+function tracePayload(record: RunRecord, traceId: string) {
   const { role, model, prompts, tools } = mask(record);
   const startTime = BigInt(Date.parse(record.startedAt)) * 1_000_000n;
   const duration = BigInt(Math.round(record.durationMs * 1_000_000));
   const span = {
-    traceId: randomBytes(16).toString("hex"),
+    traceId,
     spanId: randomBytes(8).toString("hex"),
     name: role,
     kind: 1,
@@ -70,35 +66,39 @@ function tracePayload(record: RunRecord) {
   }] };
 }
 
-/** Mantém o registro local e tenta a exportação em segundo plano com as duas chaves, fora do CI. */
+/** Mantém o registro local e tenta a exportação em segundo plano no projeto fictício configurado, fora do CI. */
 export function withLangfuse(
   env: Record<string, string | undefined>,
   onRun: (record: RunRecord) => void = () => {},
   fetchTrace: typeof fetch = fetch,
 ) {
-  const credentials = credentialsSchema.safeParse(env);
-  if (env["CI"] !== undefined || !credentials.success) return onRun;
-  const { LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY } = credentials.data;
-  const authorization = "Basic " + Buffer.from(LANGFUSE_PUBLIC_KEY + ":" + LANGFUSE_SECRET_KEY).toString("base64");
+  const project = langfuseProject(env, fetchTrace);
+  if (!project) return onRun;
+  let verified: Promise<void> | undefined;
   return (record: RunRecord) => {
     onRun(record);
     if (record.kind === "judge") return;
     return (async () => {
       try {
-        const response = await fetchTrace(TRACE_ENDPOINT, {
+        verified ??= project.verify().catch(error => {
+          verified = undefined;
+          throw error;
+        });
+        await verified;
+        const traceId = randomBytes(16).toString("hex");
+        const body = JSON.stringify(tracePayload(record, traceId));
+        recordLangfuseTrace(project.file, project.origin, project.id, traceId, Date.parse(record.startedAt));
+        const response = await project.request("/api/public/otel/v1/traces", {
           method: "POST",
           headers: {
-            authorization,
             "content-type": "application/json",
             "x-langfuse-ingestion-version": "4",
           },
-          body: JSON.stringify(tracePayload(record)),
-          signal: AbortSignal.timeout(2_000),
-          redirect: "error",
+          body,
         });
         await response.body?.cancel();
       } catch {
-        // Métricas são opcionais. Nenhuma resposta do serviço ou credencial vai para o log.
+        // Métricas são opcionais. O ID permanece registrado mesmo se a entrega for incerta.
       }
     })();
   };
