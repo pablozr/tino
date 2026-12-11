@@ -10,6 +10,7 @@ import { createSseHub } from "./http/sse.ts";
 import { createFakeGrader } from "./dev/fake-grader.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
+import { createMcpHttp } from "./mcp/read-only-http.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
@@ -32,7 +33,7 @@ import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
 
 /** Liga vault, índice, orientador e rotas; `start` escuta só em 127.0.0.1 e `stop` desliga tudo na ordem inversa. */
-export function compose(config: ServerConfig, log: (message: string) => void): { start(): Promise<void>; stop(): Promise<void> } {
+export function compose(config: ServerConfig, log: (message: string) => void) {
   const now = () => new Date();
   const startedAt = now().toISOString();
   const vault = createFileVault({ root: config.dataDir, log });
@@ -40,6 +41,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
   const serialize = createSerialQueue();
+  const mcp = config.mcpHttp ? createMcpHttp({ port: config.port, serialize, now: Date.now }) : undefined;
   const fetchTitle = (url: string) => fetchPageTitle(url);
   const tutor =
     config.tutor === "fake"
@@ -60,6 +62,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
     port: config.port,
     devOrigins: config.devOrigins,
     webDist: config.webDist,
+    mcpRouter: mcp?.router,
     log,
     routers: [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
@@ -85,6 +88,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
   let dayWatch = { stop: () => {} };
 
   return {
+    withMcpRound: mcp?.withRound,
     async start() {
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
@@ -108,6 +112,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
       log(`escutando em 127.0.0.1:${config.port} (hoje ${toLocalDate(now())})`);
     },
     async stop() {
+      mcp?.close();
       dayWatch.stop();
       unwatch();
       await tutor.close();

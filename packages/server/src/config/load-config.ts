@@ -29,6 +29,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
         "index-file": { type: "string" },
         "rebuild-index": { type: "boolean" },
         "dev-origins": { type: "boolean", default: false },
+        "mcp-http": { type: "boolean", default: false },
         "model-session": { type: "string" },
         "model-chat": { type: "string" },
         "model-author": { type: "string" },
@@ -63,6 +64,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash(dataDir)}.sqlite`)),
     rebuildIndex: flags["rebuild-index"] ?? false,
     devOrigins: flags["dev-origins"],
+    mcpHttp: flags["mcp-http"],
     models: models.value,
   });
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: issueFromZod(parsed.error) };
