@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { graderOutputSchema, validateGradedItem } from "@tino/core";
 import type { AbortSignalLike, GradeItem, GraderBatch, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
-import type { Limits } from "../config/limits.ts";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
-import type { QueryFn } from "../run/query-fn.ts";
-import { runStructuredQuery } from "../structured/structured-query.ts";
+import type { Limits } from "../../config/limits.ts";
+import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import type { QueryFn } from "../../run/query-fn.ts";
+import { runStructuredQuery } from "../../structured/structured-query.ts";
 
 type GradingDeps = {
   models: ModelConfig;

@@ -1,12 +1,12 @@
 import type { RunRecord, TutorContext, TutorEvent } from "@tino/core";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LIMITS } from "../config/limits.ts";
-import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { createMemoryIndex } from "../testing/memory-index.ts";
-import { createMemoryVault } from "../testing/memory-vault.ts";
-import { assistantText, initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { createAsyncQueue } from "./async-queue.ts";
+import { DEFAULT_LIMITS } from "../../config/limits.ts";
+import { DEFAULT_MODELS } from "../../config/models.config.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { createMemoryIndex } from "../../testing/memory-index.ts";
+import { createMemoryVault } from "../../testing/memory-vault.ts";
+import { assistantText, initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { createAsyncQueue } from "../../run/async-queue.ts";
 import { createLiveConversation } from "./live-conversation.ts";
 
 const normal: TutorContext = { mode: "normal", recent: [] };

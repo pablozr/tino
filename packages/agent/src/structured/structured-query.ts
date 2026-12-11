@@ -4,12 +4,12 @@ import { issuesFromZod } from "@tino/core";
 import type { AbortSignalLike, ModelName, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { buildStructuredOptions } from "../config/agent-options.ts";
 import { classifyError } from "../errors/classify-error.ts";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
+import { loadPrompt, renderTemplate } from "../agents/prompt-files.ts";
 import { consumeTurn } from "../run/consume-query.ts";
 import type { QueryFn } from "../run/query-fn.ts";
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
-import { createAsyncQueue } from "../session/async-queue.ts";
+import { createAsyncQueue } from "../run/async-queue.ts";
 
 type Prompt = { name: string; text: string; version: string };
 

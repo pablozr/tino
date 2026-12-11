@@ -1,12 +1,13 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
-import { runStructuredQuery } from "../structured/structured-query.ts";
-import type { ToolContext } from "../tools/tool-context.ts";
-import { toolError, toolOk } from "../tools/tool-result.ts";
-import type { ToolOutcome } from "../tools/tool-result.ts";
-import type { AgentDeps } from "../tools/tool-context.ts";
+import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import type { PROMPT_FILES } from "../prompt-files.ts";
+import { runStructuredQuery } from "../../structured/structured-query.ts";
+import type { ToolContext } from "../../tools/tool-context.ts";
+import { toolError, toolOk } from "../../tools/tool-result.ts";
+import type { ToolOutcome } from "../../tools/tool-result.ts";
+import type { AgentDeps } from "../../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
@@ -18,7 +19,7 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: string; user: string; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);

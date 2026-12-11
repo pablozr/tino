@@ -76,9 +76,9 @@ describe("entradas por papel", () => {
 
   it("mudar o prompt do autor muda só o fingerprint do autor", async () => {
     const files = await copyInputs();
-    expect(files).toContain("packages/agent/src/prompts/author-lesson.system.md");
+    expect(files).toContain("packages/agent/src/agents/author/author-lesson.system.md");
     const before = { author: await computeFingerprint(tmp, AUTHOR_INPUTS), research: await computeFingerprint(tmp, RESEARCH_INPUTS) };
-    await writeFile(join(tmp, "packages/agent/src/prompts/author-lesson.system.md"), "outro prompt\n");
+    await writeFile(join(tmp, "packages/agent/src/agents/author/author-lesson.system.md"), "outro prompt\n");
     expect((await computeFingerprint(tmp, AUTHOR_INPUTS)).combined).not.toBe(before.author.combined);
     expect((await computeFingerprint(tmp, RESEARCH_INPUTS)).combined).toBe(before.research.combined);
   });
@@ -90,14 +90,14 @@ describe("computeFingerprint", () => {
     const before = await computeFingerprint(tmp);
     const md = files.find((file) => file.endsWith(".md")) ?? "";
     await writeFile(join(tmp, md), (await readFile(join(tmp, md), "utf8")).replaceAll("\n", "\r\n"));
-    await writeFile(join(tmp, "packages/agent/src/prompts/estilo.css"), "body { color: red; }");
+    await writeFile(join(tmp, "packages/agent/src/agents/tutor/estilo.css"), "body { color: red; }");
     expect(await computeFingerprint(tmp)).toEqual(before);
   });
 
   it("muda quando um prompt muda e inclui a versão do SDK", async () => {
     await copyInputs();
     const before = await computeFingerprint(tmp);
-    await writeFile(join(tmp, "packages/agent/src/prompts/tutor.system.md"), "outro prompt\n");
+    await writeFile(join(tmp, "packages/agent/src/agents/tutor/tutor.system.md"), "outro prompt\n");
     const after = await computeFingerprint(tmp);
     expect(after.combined).not.toBe(before.combined);
     expect(Object.keys(after.files).some((key) => key.startsWith("sdk:"))).toBe(true);
