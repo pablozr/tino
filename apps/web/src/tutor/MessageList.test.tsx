@@ -70,6 +70,15 @@ describe("MessageList", () => {
     expect(html).not.toContain("streaming");
   });
 
+  it("mostra a marca da resposta interrompida quando reabre a conversa gravada", () => {
+    const saved = [entries[0]!, { ...entries[1]!, text: "Começo da resposta", error: { kind: "unknown" as const, message: "Resposta interrompida." } }];
+    const html = renderToStaticMarkup(<MessageList entries={saved} turn={null} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("Começo da resposta");
+    expect(html).toContain("Interrompido");
+    expect(html).toContain("Tentar de novo");
+    expect(html).not.toContain("erro inesperado");
+  });
+
   it("a lista não é região viva; só o aviso pequeno é, e ele não repete o texto", () => {
     const turn = { ...startTurn("x", 0, 0), draft: "Funções puras são", thinking: "pensando", steps: [{ id: "1", kind: "read" as const, label: "Leu a aula" }] };
     const html = renderToStaticMarkup(<MessageList entries={entries} turn={turn} opening={null} />);

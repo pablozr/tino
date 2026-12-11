@@ -1,4 +1,4 @@
-import { buildTutorContext, toLocalDate } from "@tino/core";
+import { buildTutorContext, interruptedReply, toLocalDate } from "@tino/core";
 import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
 
 /**
@@ -50,7 +50,7 @@ export async function runChatTurn(deps: {
   let error: ConversationEntry["error"];
   try {
     for await (const ev of tutor.chat({ message: req.message, context, signal })) {
-      if (signal.aborted) return;
+      if (signal.aborted) break;
       if (ev.type === "text") {
         texts.push(ev.text);
         draft = "";
@@ -68,22 +68,28 @@ export async function runChatTurn(deps: {
       send(ev);
     }
   } catch {
-    if (signal.aborted) return;
-    error ??= { kind: "unknown", message: "O orientador falhou no meio da resposta." };
-    send({ type: "error", ...error });
+    if (!signal.aborted) {
+      error ??= { kind: "unknown", message: "O orientador falhou no meio da resposta." };
+      send({ type: "error", ...error });
+    }
   }
 
-  if (signal.aborted) return;
+  const interrupted = signal.aborted;
   if (draft) texts.push(draft);
+  const text = texts.join("\n\n");
+  if (interrupted) {
+    if (text.trim() === "") return;
+    error = interruptedReply;
+  }
   const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));
   const entry: ConversationEntry = {
     at: now().toISOString(),
     role: "assistant",
-    text: texts.join("\n\n"),
+    text,
     ...(lastActivity ? { activity: { ms: Math.max(0, lastActivity.getTime() - started.getTime()), steps: finished } } : {}),
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),
   };
   await append(entry);
-  send({ type: "done", entry });
+  if (!signal.aborted) send({ type: "done", entry });
 }

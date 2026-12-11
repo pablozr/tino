@@ -41,3 +41,6 @@ export const conversationEntrySchema = z.object({
   error: z.object({ kind: tutorErrorKindSchema, message: z.string() }).optional(),
   activity: turnActivitySchema.optional(),
 });
+
+// Usa o campo de erro que já existe nos arquivos de conversa.
+export const interruptedReply = { kind: "unknown", message: "Resposta interrompida." } as const satisfies z.infer<typeof conversationEntrySchema>["error"];
