@@ -1,7 +1,7 @@
 import { courseSchema, issuesFromZod, lessonSchema, toLocalDate } from "@tino/core";
 import type { Course, Issue, Lesson, Result } from "@tino/core";
-import type { ToolContext } from "../tools/tool-context.ts";
-import type { ToolErrorCode } from "../tools/tool-result.ts";
+import type { ToolContext } from "../../tools/tool-context.ts";
+import type { ToolErrorCode } from "../../tools/tool-result.ts";
 import type { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import type { z } from "zod";
 

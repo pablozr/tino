@@ -1,17 +1,18 @@
 import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { toLocalDate } from "@tino/core";
 import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
-import { buildToolOptions, CHAT_STREAM_OPTIONS } from "../config/agent-options.ts";
-import { classifyError, tutorErrorMessage } from "../errors/classify-error.ts";
-import { consumeTurn } from "../run/consume-query.ts";
-import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
-import { startDeadline } from "../run/with-deadline.ts";
-import { loadPrompt } from "../prompts/prompt-files.ts";
-import { renderTutorContext } from "../prompts/context.prompt.ts";
-import { createSdkEventMapper } from "../stream/map-sdk-message.ts";
-import type { AgentDeps, ToolContext } from "../tools/tool-context.ts";
-import { createToolRunner, createToolServer, TOOL_SETS } from "../tools/tool-sets.ts";
-import { createAsyncQueue } from "./async-queue.ts";
+import { buildToolOptions } from "../../config/agent-options.ts";
+import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
+import { consumeTurn } from "../../run/consume-query.ts";
+import { createRunRecorder, newCumulative } from "../../run/run-recorder.ts";
+import { startDeadline } from "../../run/with-deadline.ts";
+import { loadPrompt } from "../prompt-files.ts";
+import { renderTutorContext } from "./context.prompt.ts";
+import { createSdkEventMapper } from "../../stream/map-sdk-message.ts";
+import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
+import { createToolRunner, createToolServer, TOOL_SETS } from "../../tools/tool-sets.ts";
+import { createAsyncQueue } from "../../run/async-queue.ts";
+import { CHAT_STREAM_OPTIONS } from "./options.ts";
 
 /**
  * Uma query do SDK em modo streaming que sobrevive entre mensagens do aluno.

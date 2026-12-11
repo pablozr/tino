@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { FollowUpItem, RunRecord } from "@tino/core";
-import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { resultMessage } from "../testing/sdk-messages.ts";
+import { DEFAULT_MODELS } from "../../config/models.config.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { resultMessage } from "../../testing/sdk-messages.ts";
 import { createClaudeGrader } from "./create-claude-grader.ts";
 import { answerMark } from "./run-grading.ts";
 

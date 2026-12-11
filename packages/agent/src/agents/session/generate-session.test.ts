@@ -1,12 +1,12 @@
 import type { RunRecord } from "@tino/core";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LIMITS } from "../config/limits.ts";
-import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { createMemoryIndex } from "../testing/memory-index.ts";
-import { createMemoryVault } from "../testing/memory-vault.ts";
-import { assistantText, initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import { DEFAULT_LIMITS } from "../../config/limits.ts";
+import { DEFAULT_MODELS } from "../../config/models.config.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { createMemoryIndex } from "../../testing/memory-index.ts";
+import { createMemoryVault } from "../../testing/memory-vault.ts";
+import { assistantText, initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
 import { generateSession } from "./generate-session.ts";
 
 const draft = { rationale: "Começar pela aula de filas.", items: [{ kind: "lesson", lessonRef: { courseId: "backend", lessonId: "01-filas" } }] };

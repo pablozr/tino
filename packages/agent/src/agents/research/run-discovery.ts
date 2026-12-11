@@ -1,9 +1,9 @@
 import { discoveryBody, discoverySchema, toLocalDate } from "@tino/core";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
-import { normalizeUrl, runStructuredQuery } from "../structured/structured-query.ts";
-import type { ToolContext } from "../tools/tool-context.ts";
-import { toolError, toolOk } from "../tools/tool-result.ts";
-import type { ToolOutcome } from "../tools/tool-result.ts";
+import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import { normalizeUrl, runStructuredQuery } from "../../structured/structured-query.ts";
+import type { ToolContext } from "../../tools/tool-context.ts";
+import { toolError, toolOk } from "../../tools/tool-result.ts";
+import type { ToolOutcome } from "../../tools/tool-result.ts";
 
 const ANCHOR_HOSTS = ["anthropic.com", "openai.com"];
 
