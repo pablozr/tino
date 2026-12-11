@@ -59,7 +59,7 @@ export function renderSummary(report: EvalReport): string {
   const bySuite = Map.groupBy(byCase, ({ suite }) => suite);
   lines.push(
     "", "## Recorded tokens", "",
-    "Each aggregate shows total / mean per trial / median per trial. Failed and errored trials count; skipped trials do not. Failed judge batches may omit usage.",
+    "Each aggregate shows total / mean per trial / median per trial. Failed and errored trials count; skipped trials do not. SDK calls without a final result may omit usage.",
     "",
     `| Scope | Trials | ${tokenColumns} |`,
     "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -88,6 +88,19 @@ export function renderSummary(report: EvalReport): string {
       `| Case | Trial index | Status | ${tokenColumns} |`,
       "| --- | ---: | --- | ---: | ---: | ---: | ---: |",
       ...byCase.flatMap(({ id, trials }) => trials.map((trial) => `| ${id} | ${trial.index} | ${trial.status} | ${tokenFields.map((field) => trial.tokens[field]).join(" | ")} |`)),
+    );
+  }
+  const measurements = byCase.flatMap(({ id, trials }) => trials.flatMap(({ index, measurements = [] }) =>
+    measurements.map((run) => `| ${id} | ${index} | ${run.role} | ${run.model ?? "n/a"} | ${run.prompts.join(", ")} | ${run.session ?? "n/a"} | ${tokenFields.map((field) => run.tokens[field]).join(" | ")} | ${run.toolResults.map(({ name, bytes }) => `${name}: ${bytes}`).join(", ") || "—"} |`),
+  ));
+  if (measurements.length > 0) {
+    lines.push(
+      "", "### By call and role", "",
+      "One row per run record, including repair turns. Tool sizes are UTF-8 bytes of the SDK tool result content (strings as-is, block arrays as JSON). Only observed results are listed. Session tracks the SDK query lifecycle, independently of cache hits.",
+      "",
+      `| Case | Trial index | Role | Model | Prompts | Session | ${tokenColumns} | Tool results (bytes per call) |`,
+      "| --- | ---: | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |",
+      ...measurements,
     );
   }
   return `${lines.join("\n")}\n`;

@@ -27,7 +27,7 @@ export async function judgeMaterial(input: {
   minScore: number;
   critical: boolean;
   env?: Record<string, string | undefined>;
-}): Promise<Result<{ result: GraderResult; runs: RunRecord[] }, Failure>> {
+}): Promise<Result<{ result: GraderResult; runs: RunRecord[] }, Failure & { runs: RunRecord[] }>> {
   const { rubric } = input.entry;
   const ids = rubric.criteria.map((criterion) => criterion.id);
   const schema = judgeVerdictSchema.superRefine((verdict, ctx) => {
@@ -52,7 +52,7 @@ export async function judgeMaterial(input: {
     parentRunId: null,
     onRun: (record) => runs.push(record),
   });
-  if (!outcome.ok) return outcome;
+  if (!outcome.ok) return { ok: false, error: { ...outcome.error, runs } };
   const scores = outcome.value.criteria.map((criterion) => criterion.score);
   const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
   const weak = outcome.value.criteria.filter((criterion) => criterion.score < MIN_CRITERION).map((criterion) => criterion.id);
@@ -107,14 +107,14 @@ function materialOf(observation: EvalObservation, kase: EvalCase, rubricId: stri
 
 /** Juiz do runner: uma chamada por rubrica pedida no caso. A primeira falha encerra e a tentativa vira `errored`. */
 export function createJudge(deps: { queryFn: QueryFn; models: ModelConfig; system: { name: string; text: string; version: string }; rubrics: Record<string, RubricEntry>; env?: Record<string, string | undefined> }) {
-  return async (observation: EvalObservation, kase: EvalCase): Promise<Result<{ results: GraderResult[]; runs: RunRecord[] }, Failure>> => {
+  return async (observation: EvalObservation, kase: EvalCase): Promise<Result<{ results: GraderResult[]; runs: RunRecord[] }, Failure & { runs: RunRecord[] }>> => {
     const results: GraderResult[] = [];
     const runs: RunRecord[] = [];
     for (const { rubric, minScore } of kase.expect.judge) {
       const entry = deps.rubrics[rubric];
-      if (!entry) return { ok: false, error: { kind: "invalid", message: `Rubrica "${rubric}" não existe.` } };
+      if (!entry) return { ok: false, error: { kind: "invalid", message: `Rubrica "${rubric}" não existe.`, runs } };
       const judged = await judgeMaterial({ queryFn: deps.queryFn, models: deps.models, system: deps.system, entry, material: materialOf(observation, kase, rubric), minScore, critical: kase.critical, env: deps.env });
-      if (!judged.ok) return judged;
+      if (!judged.ok) return { ok: false, error: { ...judged.error, runs: [...runs, ...judged.error.runs] } };
       results.push(judged.value.result);
       runs.push(...judged.value.runs);
     }
