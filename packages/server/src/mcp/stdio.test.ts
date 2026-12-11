@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import express from "express";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createTestContext } from "../../../agent/src/testing/tool-test-data.ts";
 import { compose } from "../compose.ts";
 import { loadConfig } from "../config/load-config.ts";
@@ -12,7 +12,7 @@ import { createApp } from "../http/create-app.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
-import { desktopCredential } from "./desktop-credential.ts";
+import * as windowsCredential from "./desktop-credential.ts";
 import { createMcpHttp } from "./read-only-http.ts";
 
 const launcher = join(import.meta.dirname, "stdio.ts");
@@ -133,7 +133,46 @@ it("o lançador encerra sem credencial emitida", async () => {
   }
 });
 
-it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial de leitura selada pelo Windows", async () => {
+it("publica o ticket protegido e revoga o acesso quando o Desktop fecha", async () => {
+  const { root } = await vaults.make();
+  const { port, close } = await startTestServer(() => express());
+  await close();
+  const config = loadConfig([
+    "--data-dir", root, "--index-file", join(root, "index.sqlite"), "--log-dir", join(root, "logs"),
+    "--port", String(port), "--mcp-http", "--mcp-desktop", "--rebuild-index",
+  ], {});
+  if (!config.ok) throw new Error(config.error.message);
+  const app = compose(config.value, () => {});
+  const sealed = Buffer.from("ticket-ficticio").toString("base64");
+  const protect = vi.spyOn(windowsCredential, "desktopCredential").mockResolvedValue(sealed);
+  const ticketPath = "/mcp/desktop-ticket";
+  try {
+    await app.start();
+    expect((await send(port, { path: "/api/today/ensure", method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status).toBe(404);
+    expect((await send(port, { path: ticketPath, headers: { origin: "http://127.0.0.1" } })).status).toBe(403);
+    const ticket = await send(port, { path: ticketPath });
+    expect(ticket.status).toBe(200);
+    expect(ticket.headers["cache-control"]).toBe("no-store");
+    expect(ticket.text).toBe(sealed);
+    expect(protect).toHaveBeenCalledTimes(1);
+    expect(protect).toHaveBeenCalledWith("seal", expect.any(String));
+    const input = protect.mock.calls[0]![1];
+    const { url, token } = JSON.parse(Buffer.from(input, "base64").toString("utf8"));
+    const path = new URL(url).pathname;
+    expect((await send(port, { path, method: "DELETE" })).status).toBe(401);
+    const headers = { authorization: `Bearer ${token}` };
+    expect((await send(port, { path, headers, method: "DELETE" })).status).toBe(204);
+    expect((await send(port, { path, headers })).status).toBe(401);
+    expect((await send(port, { path: ticketPath })).status).toBe(404);
+  } finally {
+    protect.mockRestore();
+    await app.stop();
+  }
+});
+
+// A integração com DPAPI no filho requer Windows local; o CI roda HTTP com um selo
+// fictício e continua rodando DPAPI real no teste de expiração abaixo.
+it.skipIf(process.platform !== "win32" || process.env.GITHUB_ACTIONS === "true")("emite e revoga por stdio uma credencial de leitura selada pelo Windows", async () => {
   const { root } = await vaults.make();
   const { port, close } = await startTestServer(() => express());
   await close();
@@ -155,7 +194,7 @@ it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial
     const ticket = await send(port, { path: ticketPath });
     expect(ticket.status, messages.join("\n") || "Credencial não publicada pelo servidor.").toBe(200);
     expect(ticket.headers["cache-control"]).toBe("no-store");
-    const plaintext = await desktopCredential("unseal", ticket.text);
+    const plaintext = await windowsCredential.desktopCredential("unseal", ticket.text);
     const { url } = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
     expect((await send(port, { path: new URL(url).pathname, method: "DELETE" })).status).toBe(401);
 
@@ -200,7 +239,7 @@ it.skipIf(process.platform !== "win32")("recusa a credencial do Desktop depois d
     await mcp.offerDesktopRound(ctx);
     const ticket = await send(listener.port, { path: "/mcp/desktop-ticket" });
     expect(ticket.status).toBe(200);
-    const plaintext = await desktopCredential("unseal", ticket.text);
+    const plaintext = await windowsCredential.desktopCredential("unseal", ticket.text);
     const { url, token } = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
     const path = new URL(url).pathname;
     const headers = { authorization: `Bearer ${token}` };

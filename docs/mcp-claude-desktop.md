@@ -40,4 +40,6 @@ O encerramento normal do lançador revoga a rodada. Para revogar imediatamente, 
 
 Chamadas internas ainda podem receber `TINO_MCP_ROUND_URL` e `TINO_MCP_ROUND_TOKEN` no ambiente do processo pai. O modo de proxy do Node é recusado nos dois caminhos.
 
+No Windows local, `npm run test -w @tino/server` testa a emissão e a abertura da credencial pelo lançador em outro processo. Essa integração fica fora do GitHub Actions, onde o lançador encerrou repetidamente ao obter a credencial. O CI verifica a emissão e a revogação HTTP com um selo fictício, o lançador stdio com credencial temporária de teste e a expiração com DPAPI real no Windows.
+
 [Configuração local do Claude Desktop](https://py.sdk.modelcontextprotocol.io/get-started/real-host/) · [Transportes MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [Proteção de dados do Windows](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata)
