@@ -192,3 +192,17 @@ Teclas de navegação; texto digitado fora da conta.
 
 - Os títulos e seções que recebem foco do app ("Nota", "Revisão concluída", título das telas) não têm anel, como esperado para foco vindo do app. A caixa de mensagem e os nós do mapa mostram o foco pela borda e pelo círculo desenhado, como no 146.
 - No exercício, enviar não muda a região de aviso. Quem usa leitor de tela ouve o nome da seção "Nota" ao receber o foco, mas não um aviso separado. Não é perda de foco; fica como observação.
+
+## Caminho até a lateral (card 171)
+
+Base: `origin/main` em `c508236`. Mesmo roteiro do 160, prints e medidas em `mockups/171/` (`_antes-fluxo171.json` e `_depois-fluxo171.json`).
+
+A lista do Hoje virou uma parada só no Tab: só a linha escolhida (ou a primeira) tem `tabindex="0"`; as outras ficam com `-1` e continuam alcançáveis por j/k e pelas setas, que já levam o foco à linha (ganho do 148 mantido). As linhas anunciam `aria-keyshortcuts="ArrowUp ArrowDown"`.
+
+| Passo | O que | Antes (171) | Depois (171) | Foco no fim |
+| --- | --- | --- | --- | --- |
+| 2 | Hoje: chegar em "Começar" e abrir | 4 | 2 | título da aula, igual |
+| 16 | Curso na lateral → Trilha → primeiro nó | 18 (12 Tabs até o curso) | 16 (10 Tabs) | nó do mapa, igual |
+| | **Total do roteiro** | **256** | **252** | nenhum outro passo mudou |
+
+- Antes do 148 eram 9 Tabs até o curso. Sobra 1 Tab, que é a parada da lista: tirar essa também desfaria o item 1 do 146.

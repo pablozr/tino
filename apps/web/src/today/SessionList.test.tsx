@@ -44,4 +44,17 @@ describe("SessionList", () => {
     const html = render("b");
     expect(html.match(/<button type="button"[^>]*data-session-row="[abc]"/g)).toHaveLength(3);
   });
+
+  it("só a linha escolhida fica no Tab; as outras ficam para j/k e setas", () => {
+    const html = render("b");
+    expect(html.match(/tabindex="0"[^>]*data-session-row="b"/g)).toHaveLength(1);
+    expect(html.match(/tabindex="-1"[^>]*data-session-row="[ac]"/g)).toHaveLength(2);
+    expect(html.match(/aria-keyshortcuts="ArrowUp ArrowDown"/g)).toHaveLength(3);
+  });
+
+  it("sem linha escolhida, a primeira fica no Tab", () => {
+    const html = render(undefined);
+    expect(html.match(/tabindex="0"[^>]*data-session-row="a"/g)).toHaveLength(1);
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+  });
 });
