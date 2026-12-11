@@ -10,6 +10,8 @@ export type ScopedTools = {
 
 export type RuntimePrompt = string | { type: "text"; text: string }[];
 
+export type RuntimeEffort = "low" | "medium" | "high";
+
 export type RunRequest = {
   model: ModelName;
   systemPrompt: string;
@@ -20,7 +22,7 @@ export type RunRequest = {
   maxCostUsd?: number;
 } & (
   | { output: "text"; role: "chat" | "interview" | "session"; tools: ScopedTools; messages: string | AsyncIterable<string> }
-  | { output: "structured"; role: RunRecord["kind"]; jsonSchema: Record<string, unknown>; maxCostUsd: number; messages: string | AsyncIterable<RuntimePrompt> }
+  | { output: "structured"; role: RunRecord["kind"]; effort?: RuntimeEffort; jsonSchema: Record<string, unknown>; maxCostUsd: number; messages: string | AsyncIterable<RuntimePrompt> }
 );
 
 type AssistantBlock = { kind: "text"; text: string } | { kind: "tool-call"; id: string; name: string; input: unknown };

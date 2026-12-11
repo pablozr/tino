@@ -33,7 +33,7 @@ export function createClaudeRuntime(queryFn: QueryFn = defaultQueryFn): ModelRun
       const { model, env, cwd, web, systemPrompt } = request;
       const common = { model, env, cwd, web, maxTurns: request.maxRounds };
       const options = request.output === "structured"
-        ? buildStructuredOptions({ ...common, maxBudgetUsd: request.maxCostUsd, jsonSchema: request.jsonSchema })
+        ? buildStructuredOptions({ ...common, maxBudgetUsd: request.maxCostUsd, jsonSchema: request.jsonSchema, effort: request.effort })
         : {
             ...buildToolOptions({
               ...common,

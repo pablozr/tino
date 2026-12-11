@@ -1,14 +1,17 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
+import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
 import type { PROMPT_FILES } from "../prompt-files.ts";
+import type { RuntimeEffort } from "../../runtime/model-runtime.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
 import type { ToolContext } from "../../tools/tool-context.ts";
 import { toolError, toolOk } from "../../tools/tool-result.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+import { lessonSummaries } from "./lesson-summaries.ts";
 import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
 const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
@@ -19,7 +22,7 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]> },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: RuntimeEffort },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
@@ -38,6 +41,7 @@ async function draftWithRepair<D, R>(
     ],
     limits: ctx.limits.author,
     web: false,
+    effort: opts.effort,
     validate: (draft) => {
       const checked = opts.validate(draft);
       return checked.ok ? checked : { ok: false, error: issueLines(checked.error) };
@@ -64,10 +68,12 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   if (!target.ok) return toolError(target.error.code, "Confira os ids com read_study_state.", target.error.issues);
   const course = await ctx.vault.readCourse(courseId);
   if (!course.ok) return toolError("not_found", "Confira os ids com read_study_state.", [course.error]);
-  const { courses } = await ctx.vault.listCourses();
+  const { courses, issues } = await ctx.vault.listCourses();
   const written = courses.find((c) => c.id === courseId)?.lessons ?? [];
   const writtenLessons = await Promise.all(written.map((l) => ctx.vault.readLesson({ courseId, lessonId: l.id })));
-  const known = declaredMistakes(writtenLessons.flatMap((r) => (r.ok ? [r.value] : [])));
+  const readable = writtenLessons.flatMap((r) => (r.ok ? [r.value] : []));
+  const known = declaredMistakes(readable);
+  const listingIncomplete = issues.some((issue) => issue.path.startsWith(`cursos/${courseId}/`));
   const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
   ctx.emit({ type: "status", text: `Escrevendo a aula ${lessonId}. Isso leva de 30 segundos a 2 minutos.` });
@@ -80,7 +86,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       courseGoal: course.value.goal,
       lessonId,
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
-      written: written.map((l) => `- ${l.id}: ${l.title} (${l.summary})`).join("\n") || "(nenhuma ainda)",
+      written: lessonSummaries({ course: course.value, lessonId, brief, written, readable: listingIncomplete ? [] : readable }),
       planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
       studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
@@ -147,6 +153,7 @@ export function authorConceptMap(deps: AgentDeps, input: { course: Course; lesso
   const targets = conceptMapTargets(course, lessons).map((t) => `- ${t.id}: ${t.title}${t.mustInclude.length ? ` (use obrigatoriamente: ${t.mustInclude.join(", ")})` : ""}`);
   return draftWithRepair({ ...deps, signal: input.signal, parentRunId: null }, {
     schema: conceptMapDraftSchema,
+    effort: CONCEPT_MAP_EFFORT,
     system: "author-map.system",
     user: "author-map.user",
     vars: { courseTitle: course.title, courseGoal: course.goal, fixed: fixed.join("\n") || "(nenhum)", targets: targets.join("\n") },

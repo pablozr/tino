@@ -4,7 +4,7 @@ import type { AbortSignalLike, ModelName, Result, RunRecord, TutorErrorKind } fr
 import { classifyError } from "../errors/classify-error.ts";
 import { loadPrompt, renderTemplate } from "../agents/prompt-files.ts";
 import { consumeTurn } from "../run/consume-query.ts";
-import type { ModelRuntime, RuntimePrompt } from "../runtime/model-runtime.ts";
+import type { ModelRuntime, RuntimeEffort, RuntimePrompt } from "../runtime/model-runtime.ts";
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
 import { createAsyncQueue } from "../run/async-queue.ts";
@@ -40,6 +40,7 @@ type StructuredQueryInput<T, R> = {
   prompt: RuntimePrompt;
   limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
+  effort?: RuntimeEffort;
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, string[]>;
   kind: RunRecord["kind"];
   signal: AbortSignalLike;
@@ -64,6 +65,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
     maxRounds: input.limits.maxTurns,
     maxCostUsd: input.limits.maxBudgetUsd,
     web: input.web,
+    effort: input.effort,
     systemPrompt: input.system.text,
     messages: prompts,
   });

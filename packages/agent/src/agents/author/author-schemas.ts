@@ -1,8 +1,12 @@
-import { cardsSchema, checkOutlineConcepts, courseSchema, lessonSchema, outlineConceptsSchema, outlineItemSchema } from "@tino/core";
+import { cardSchema, checkOutlineConcepts, courseSchema, lessonSchema, outlineConceptsSchema, outlineItemSchema } from "@tino/core";
 import { z } from "zod";
 
-/** O que o modelo escreve: o que o core já exige de uma aula, menos o id (vem do pedido), e com cartões de revisão obrigatórios. */
-export const lessonDraftSchema = lessonSchema.omit({ id: true }).extend({ cards: cardsSchema });
+const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
+
+/** O id da aula vem do pedido e o tipo do cartão vem da presença de opções. */
+export const lessonDraftSchema = lessonSchema.omit({ id: true }).extend({
+  cards: z.array(z.object(cardDraftShape)).min(3).max(5),
+});
 
 /** O que o modelo escreve de um curso: id e data vêm do pedido. */
 export const courseDraftSchema = courseSchema

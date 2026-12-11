@@ -1,13 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "../layout/Sidebar.tsx";
+import { resetCodexLogin, setCodexLogin } from "./codexLogin.ts";
 import { ProvidersSection } from "./ProvidersSection.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 import { startCodexCheck } from "./providers.ts";
 
 // A lateral lê a rota pelo hash; aqui a tela aberta é a de Configurações.
 vi.mock("../app/useRoute.ts", () => ({ useRoute: () => ({ screen: "settings" }) }));
+
+afterEach(() => resetCodexLogin());
+
+/** Renderiza a seção com o login simulado do Codex no estado pedido (o estado é compartilhado com o chat). */
+function withCodex(state: "desconectado" | "conectando" | "conectado") {
+  setCodexLogin(state);
+  return renderToStaticMarkup(<ProvidersSection picker />);
+}
 
 // Corta o HTML no começo de cada cartão (o li com aria-labelledby) e devolve o do provedor pedido.
 const card = (html: string, name: string) =>
@@ -38,8 +47,28 @@ describe("Configurações > Provedores (card 215)", () => {
     expect(html).not.toContain("<button");
   });
 
+  it("flag desligada: cartões sem marca, como antes (card 231)", () => {
+    const html = renderToStaticMarkup(<ProvidersSection picker={false} />);
+    expect(html).not.toContain("data-logo");
+    expect(card(html, "Claude")).toMatch(/<h3 [^>]*>Claude<\/h3>/);
+  });
+
+  it("flag ligada: a marca oficial antes do nome, decorativa e local (card 231)", () => {
+    const html = renderToStaticMarkup(<ProvidersSection picker />);
+    for (const [name, logo] of [
+      ["Claude", "claude"],
+      ["Codex", "codex"],
+    ] as const) {
+      const head = card(html, name).match(/<h3 [^>]*>(.*?)<\/h3>/)?.[1] ?? "";
+      expect(head).toMatch(new RegExp(`^<svg [^>]*data-logo="${logo}"[^>]*>.*</svg>${name}$`));
+      expect(head).toContain('aria-hidden="true"');
+      expect(head).toContain('focusable="false"');
+      expect(head).not.toMatch(/href=|src=|http/);
+    }
+  });
+
   it("flag ligada, desconectado: passo a passo como descrição do botão Conferir login", () => {
-    const html = renderToStaticMarkup(<ProvidersSection picker codex="desconectado" />);
+    const html = withCodex("desconectado");
     const codex = card(html, "Codex");
     expect(codex).toContain("Não conectado</span>");
     expect(codex).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Instale o Codex CLI no computador.<\/li><li>Faça login no Codex com a sua conta do ChatGPT.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
@@ -49,14 +78,14 @@ describe("Configurações > Provedores (card 215)", () => {
   });
 
   it("flag ligada, conferindo: botão segue focável com aria-disabled e o leitor de tela ouve o estado", () => {
-    const codex = card(renderToStaticMarkup(<ProvidersSection picker codex="conectando" />), "Codex");
+    const codex = card(withCodex("conectando"), "Codex");
     expect(codex).toContain('data-tone="wait"');
     expect(codex).toMatch(/<button type="button" class="[^"]*" data-provider-login="" aria-describedby="[^"]+" aria-disabled="true">Conferindo…<\/button>/);
     expect(codex).toContain('<p role="status" class="sr-only">Conferindo o login do Codex…</p>');
   });
 
   it("flag ligada, conectado: selo verde, sem passos nem botão", () => {
-    const codex = card(renderToStaticMarkup(<ProvidersSection picker codex="conectado" />), "Codex");
+    const codex = card(withCodex("conectado"), "Codex");
     expect(codex).toContain('data-tone="ok"');
     expect(codex).toContain("Conectado, pela sua assinatura do ChatGPT</span>");
     expect(codex).not.toContain("<ol");
@@ -66,7 +95,7 @@ describe("Configurações > Provedores (card 215)", () => {
 
   it("nunca pede senha nem guarda credencial: nenhum campo de texto", () => {
     for (const state of ["desconectado", "conectando", "conectado"] as const) {
-      expect(renderToStaticMarkup(<ProvidersSection picker codex={state} />)).not.toMatch(/<input|<textarea|password/i);
+      expect(withCodex(state)).not.toMatch(/<input|<textarea|password/i);
     }
   });
 

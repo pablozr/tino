@@ -130,3 +130,62 @@
     opacity: 1;
   }
 }
+
+/* Card 216: aviso acima da caixa quando o provedor escolhido não está conectado. */
+.blocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--partial);
+  border-radius: var(--radius-lg);
+  background: var(--partial-bg);
+  color: var(--text-body);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.blockedIcon {
+  color: var(--partial);
+}
+
+.blocked p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+.blockedActions {
+  display: flex;
+  gap: 12px;
+}
+
+.blockedAction {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.blockedAction:hover {
+  color: var(--text);
+}
+
+.blockedAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .blocked {
+    border-color: CanvasText;
+  }
+}

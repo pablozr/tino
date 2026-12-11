@@ -53,10 +53,31 @@
 }
 
 .cardName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
+}
+
+/* Marcas oficiais (card 231), no mesmo tamanho do seletor da conversa (218); decorativas, fora do nome acessível. */
+.cardLogo {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* A faísca ocupa a mesma caixa de 16px da flor, para os nomes dos cartões começarem na mesma coluna. */
+.cardLogo[data-logo="claude"] {
+  margin: 0 1px;
+}
+
+.cardLogo[data-logo="codex"] {
+  width: 16px;
+  height: 16px;
+  color: var(--text);
 }
 
 .badge {
@@ -101,5 +122,9 @@
 @media (forced-colors: active) {
   .badge {
     border-color: CanvasText;
+  }
+
+  .cardLogo[data-logo="codex"] {
+    color: CanvasText;
   }
 }
