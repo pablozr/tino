@@ -57,6 +57,14 @@ describe("BoardLane", () => {
     expect(html).toContain("Saga");
   });
 
+  it("dá a cada coluna com cartões um título para o leitor e uma lista", () => {
+    const html = renderToStaticMarkup(<BoardLane lanes={[lane]} titled />);
+    expect(html).toContain('<h3 class="sr-only">A fazer</h3><ul');
+    expect(html).toMatch(/<li>.*Outbox.*<\/li>/);
+    expect(html).not.toContain(">Guardado</h3>");
+    expect(html).not.toContain(">Feito</h3>");
+  });
+
   it("sem faixas junta os cursos e esconde o cabeçalho", () => {
     const other = { ...lane, courseId: "db", title: "Bancos", columns: { ...lane.columns, todo: [{ ...card, id: "c", title: "Índices" }] } };
     const html = renderToStaticMarkup(<BoardLane lanes={[lane, other]} titled={false} />);
