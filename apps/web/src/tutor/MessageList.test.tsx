@@ -29,6 +29,33 @@ describe("MessageList", () => {
     expect(html).toContain("O orientador não respondeu: o limite da assinatura foi atingido.");
   });
 
+  it("erro de login mostra os passos para entrar no Claude Code e Tentar de novo", () => {
+    const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "auth" as const, message: "401" } };
+    const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("O orientador não respondeu: não foi possível entrar com a assinatura.");
+    expect(html).toContain("<ol>");
+    expect(html).toContain("Abra o Terminal.");
+    expect(html).toContain("<code>claude auth login</code>");
+    expect(html).toContain("Entre no navegador com a conta da sua assinatura.");
+    expect(html).toContain("Volte ao Tino e clique em <strong>Tentar de novo</strong>.");
+    expect(html).toContain("Falta entrar no Claude Code: os passos estão na conversa.");
+    expect(html.match(/Abra o Terminal/g)).toHaveLength(1);
+    expect(html).toContain("Tentar de novo</button>");
+  });
+
+  it("os passos de login só aparecem no erro de login", () => {
+    const saved = [entries[0]!, { ...entries[1]!, error: { kind: "auth" as const, message: "401" } }];
+    expect(renderToStaticMarkup(<MessageList entries={saved} turn={null} opening={null} />)).toContain("claude auth login");
+    expect(renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} />)).not.toContain("claude auth login");
+    const ok = { ...startTurn("x", 0, 0), running: false, draft: "Resposta pronta aqui" };
+    const done = renderToStaticMarkup(<MessageList entries={[]} turn={ok} opening={null} />);
+    expect(done).toContain("Resposta pronta aqui");
+    expect(done).not.toContain("claude auth login");
+    expect(done).not.toContain("Falta entrar");
+    const limit = { ...startTurn("x", 0, 0), running: false, error: { kind: "limit" as const, message: "429" } };
+    expect(renderToStaticMarkup(<MessageList entries={[]} turn={limit} opening={null} />)).not.toContain("claude auth login");
+  });
+
   it("entrada antiga sem activity não mostra bloco de atividade", () => {
     const html = renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} />);
     expect(html).not.toContain("Pensou");

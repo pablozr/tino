@@ -9,7 +9,7 @@ import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
-import { nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
+import { loginSteps, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
@@ -87,6 +87,7 @@ function Assistant({
       {interrupted ? <p className={styles.secondary}>Interrompido</p> : error ? (
         <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
       ) : null}
+      {!interrupted && error?.kind === "auth" ? <Markdown>{loginSteps}</Markdown> : null}
       {meta}
     </div>
   );
