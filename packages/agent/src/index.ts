@@ -4,6 +4,7 @@ export { DEFAULT_MODELS, modelOption, resolveModels } from "./config/models.conf
 export { normalizeUrl } from "./structured/structured-query.ts";
 export { runClaudeStructuredQuery as runStructuredQuery } from "./runtime/claude/structured-query.ts";
 export { createClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
+export { createCodexRuntime } from "./runtime/codex/codex-runtime.ts";
 export type { ModelRuntime } from "./runtime/model-runtime.ts";
 export { defaultQueryFn } from "./runtime/claude/query-fn.ts";
 export type { QueryFn } from "./runtime/claude/query-fn.ts";

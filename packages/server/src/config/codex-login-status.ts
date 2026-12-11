@@ -7,9 +7,9 @@ import { delimiter, isAbsolute, join } from "node:path";
 type LoginStatus = Extract<EnginesResponse["engines"][number], { id: "codex" }>["loginStatus"];
 const STATUS_TTL_MS = 5_000;
 
-async function findCodexOnPath(path: string | undefined): Promise<string | null> {
+export async function findCodexOnPath(path: string | undefined, nativeOnly = false): Promise<string | null> {
   const windows = process.platform === "win32";
-  const names = windows ? ["codex.exe", "codex.cmd", "codex.bat", "codex.com"] : ["codex"];
+  const names = windows ? (nativeOnly ? ["codex.exe"] : ["codex.exe", "codex.cmd", "codex.bat", "codex.com"]) : ["codex"];
   for (const entry of (path ?? "").split(delimiter)) {
     const directory = windows ? entry.replace(/^"(.*)"$/, "$1") : entry;
     // Ignore entradas relativas e caminhos UNC no PATH.

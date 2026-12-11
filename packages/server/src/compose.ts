@@ -1,20 +1,24 @@
 import { createServer } from "node:http";
-import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTutor } from "@tino/agent";
+import { dirname, join } from "node:path";
+import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTutor, createCodexRuntime } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
 import { vaultHash } from "./config/load-config.ts";
+import { findCodexOnPath } from "./config/codex-login-status.ts";
+import { enginePreferenceStore } from "./config/engine-preference.ts";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
 import { createFakeGrader } from "./dev/fake-grader.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
 import { createMcpHttp } from "./mcp/read-only-http.ts";
+import { codexCli } from "./mcp/run-codex-cli.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
-import { engineRoutes } from "./routes/engine.routes.ts";
+import { codexModels, engineRoutes } from "./routes/engine.routes.ts";
 import { eventsRoutes } from "./routes/events.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
 import { lessonRoutes } from "./routes/lesson.routes.ts";
@@ -45,12 +49,36 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
     : undefined;
+  const engineStorage = { file: config.enginePreferenceFile, vaultDir: config.dataDir };
+  const preferences = enginePreferenceStore(engineStorage);
+  const selectChatRuntime: NonNullable<Parameters<typeof createClaudeTutor>[0]["selectChatRuntime"]> = async () => {
+    const preference = await preferences.read();
+    if (preference?.engineId !== "codex") return null;
+    if (!mcp || !codexModels.some((model) => model.id === preference.modelId && model.efforts.includes(preference.effort))) {
+      throw new Error("Piloto Codex indisponível.");
+    }
+    const executable = await findCodexOnPath(process.env.PATH, true);
+    if (!executable) throw new Error("Codex CLI nativo não encontrado.");
+    return {
+      model: preference.modelId,
+      open: (ctx) => createCodexRuntime({
+        model: preference.modelId,
+        effort: preference.effort,
+        runCli: codexCli(executable, join(dirname(config.enginePreferenceFile), "codex-pilot"), config.dataDir),
+        withRound: (signal, run) => mcp.withRound({ ...ctx, signal }, run, { maxCalls: ctx.limits.chat.maxToolRounds }),
+      }),
+    };
+  };
   const fetchTitle = (url: string) => fetchPageTitle(url);
   const runtime = createClaudeRuntime();
   const tutor =
     config.tutor === "fake"
       ? createFakeTutor({ vault, delayMs: 120 })
-      : createClaudeTutor({ vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle, onRun: (record) => void runLog.write(record) });
+      : createClaudeTutor({
+        vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle,
+        ...(mcp ? { selectChatRuntime } : {}),
+        onRun: (record) => void runLog.write(record),
+      });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()
@@ -70,7 +98,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models, { file: config.enginePreferenceFile, vaultDir: config.dataDir }),
+      engineRoutes(config.models, engineStorage),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),

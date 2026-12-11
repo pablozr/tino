@@ -13,6 +13,7 @@ type Round = {
   allowWrites: boolean;
   desktop: boolean;
   revoke(): void;
+  remainingCalls: number | undefined;
 };
 
 export function createMcpHttp(options: {
@@ -99,6 +100,10 @@ export function createMcpHttp(options: {
           return task();
         });
         if (!active(id, round)) throw new Error("Rodada indisponível.");
+        if (round.remainingCalls !== undefined) {
+          if (round.remainingCalls === 0) throw new Error("Limite de leituras da rodada atingido.");
+          round.remainingCalls -= 1;
+        }
         const outcome = spec.readOnly
           ? await serialize(() => spec.call(input, round.context))
           : await spec.call(input, { ...round.context, serialize });
@@ -110,7 +115,7 @@ export function createMcpHttp(options: {
     await transport.handleRequest(req, res, req.body);
   });
 
-  function openRound(context: ToolContext, desktop: boolean, requestedWrites = false) {
+  function openRound(context: ToolContext, desktop: boolean, requestedWrites = false, maxCalls?: number) {
     if (closed || context.signal.aborted) throw new Error("Rodada indisponível.");
     const id = randomUUID();
     const token = randomBytes(32).toString("base64url");
@@ -123,7 +128,7 @@ export function createMcpHttp(options: {
       if (desktopTicket?.id === id) desktopTicket = undefined;
     }
     const allowWrites = !desktop && options.allowWrites === true && requestedWrites;
-    const round = { context, token: Buffer.from(token, "ascii"), expiresAt, allowWrites, desktop, revoke };
+    const round = { context, token: Buffer.from(token, "ascii"), expiresAt, allowWrites, desktop, revoke, remainingCalls: maxCalls };
     rounds.set(id, round);
     return { id, round, access: { url: `http://${host}/mcp/${id}`, token } };
   }
@@ -146,9 +151,9 @@ export function createMcpHttp(options: {
     async withRound<T>(
       context: ToolContext,
       run: (access: { url: string; token: string }) => Promise<T>,
-      scope?: { allowWrites: boolean },
+      scope?: { allowWrites?: boolean; maxCalls?: number },
     ): Promise<T> {
-      const { round, access } = openRound(context, false, scope?.allowWrites);
+      const { round, access } = openRound(context, false, scope?.allowWrites, scope?.maxCalls);
       try {
         return await run(access);
       } finally {

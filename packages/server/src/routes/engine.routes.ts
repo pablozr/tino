@@ -6,23 +6,24 @@ import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 
+const efforts: EnginesResponse["engines"][number]["models"][number]["efforts"] = ["default", "low", "medium", "high"];
+export const codexModels = [
+  { id: "gpt-6.2-sol", efforts },
+  { id: "gpt-6.2-astra", efforts },
+];
+
 export function engineRoutes(
   models: ModelConfig,
   storage: { file: string; vaultDir: string },
   getPath = () => process.env.PATH,
 ): Router {
   // A rota oferece um subconjunto estável de níveis para o seletor.
-  const efforts: EnginesResponse["engines"][number]["models"][number]["efforts"] = ["default", "low", "medium", "high"];
   const defaultEffort: typeof efforts = ["default"];
   const claudeModels = [...new Set([models.chat, ...Object.values(models)])].map((id) => ({
     id,
     // Aliases sem versão fixa e IDs fora do catálogo podem resolver para modelos com outros níveis.
     efforts: id === "claude-sonnet-5-5" ? efforts : defaultEffort,
   }));
-  const codexModels = [
-    { id: "gpt-6.2-sol", efforts },
-    { id: "gpt-6.2-astra", efforts },
-  ];
   const readCodexStatus = createCodexStatusReader(getPath);
   const store = enginePreferenceStore(storage);
   function isInCatalog(choice: NonNullable<EnginePreferenceResponse["preference"]>) {

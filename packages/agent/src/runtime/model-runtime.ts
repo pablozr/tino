@@ -35,7 +35,7 @@ export type RuntimeResult = {
   structured?: unknown;
   numTurns: number;
   deniedTools: string[];
-  cumulativeCostUsd: number;
+  cumulativeCostUsd: number | null;
   cumulativeUsage: Usage;
 };
 

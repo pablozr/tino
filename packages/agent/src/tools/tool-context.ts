@@ -32,4 +32,5 @@ export type ToolContext = {
 /** O que o conversador e o gerador de sessão recebem da composição; o resto do contexto é por turno. */
 export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun"> & {
   onApiKeySource: (source: string) => void;
+  selectChatRuntime?: () => Promise<{ model: string; open: (ctx: ToolContext) => ModelRuntime } | null>;
 };
