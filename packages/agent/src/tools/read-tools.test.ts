@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Assessment, Confidence } from "@tino/core";
-import { createTestContext, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { readLessonTool } from "./read-lesson.tool.ts";
 import { readStateTool } from "./read-state.tool.ts";
 import { searchVaultTool } from "./search-vault.tool.ts";
@@ -138,11 +138,55 @@ describe("read_study_state: trilha e erros", () => {
 });
 
 describe("read_lesson", () => {
-  it("devolve a aula com o caminho", async () => {
+  const ref = { courseId: "backend", lessonId: "01-filas" };
+  const lesson = sampleLesson({ cards: sampleCards });
+
+  it("devolve o início da explicação, com referência e sem outras seções", async () => {
     const { ctx } = createTestContext({ seed });
-    const out = await readLessonTool.call({ courseId: "backend", lessonId: "01-filas" }, ctx);
+    const out = await readLessonTool.call(ref, ctx);
     expect(out.text).toContain("# cursos/backend/01-filas.md");
     expect(out.text).toContain("Filas e idempotência");
+    expect(out.text).toContain("Texto da explicação.");
+    expect(out.text).not.toContain("Um exemplo");
+    expect(out.text).not.toContain("expectedOption");
+  });
+
+  it.each([
+    { section: "exercise", prompt: lesson.exercise.prompt, answer: lesson.exercise.rubric.criteria[0] },
+    { section: "check", prompt: lesson.check!.question, answer: lesson.check!.answer },
+    { section: "cards", prompt: sampleCards[0]!.prompt, answer: sampleCards[0]!.rubric.criteria[0] },
+  ])("só inclui o gabarito de $section quando pedido", async ({ section, prompt, answer }) => {
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson }] } });
+    const out = await readLessonTool.call({ ...ref, section }, ctx);
+    expect(out.text).toContain(prompt);
+    expect(out.text).not.toContain(answer);
+    expect(out.text).not.toContain("expectedOption");
+    expect((await readLessonTool.call({ ...ref, section, includeAnswers: true }, ctx)).text).toContain(answer);
+  });
+
+  it("recupera uma explicação longa na ordem, sem perder texto no limite do trecho", async () => {
+    const explanation = "Num caixa fictício, a fila pode repetir o evento de crédito. ".repeat(23)
+      + "📚" + "Grave a chave antes de confirmar o processamento.\n".repeat(180);
+    const long = sampleLesson({ explanation });
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: long }] } });
+    let offset = 0;
+    const excerpts = [];
+
+    do {
+      const out = await readLessonTool.call({ ...ref, offset }, ctx);
+      expect(out.ok).toBe(true);
+      const body = out.text.slice(out.text.indexOf("\n\n") + 2);
+      const continuation = /\n\nPara continuar,[^\n]+offset: (\d+)\.$/.exec(body);
+      excerpts.push(body.slice(0, continuation?.index ?? body.length));
+      offset = continuation ? Number(continuation[1]) : 0;
+    } while (offset > 0 && excerpts.length < 20);
+
+    expect(excerpts.length).toBeGreaterThan(1);
+    expect(excerpts.join("")).toBe(explanation);
+    expect(await readLessonTool.call({ ...ref, offset: explanation.length }, ctx))
+      .toMatchObject({ ok: false, code: "invalid_input" });
+    expect((await readLessonTool.call({ ...ref, section: "example" }, ctx)).text).toContain(long.example);
+    expect((await readLessonTool.call({ ...ref, section: "overview" }, ctx)).text).toContain(long.objective);
   });
 
   it("recusa aula inexistente com not_found", async () => {
@@ -165,6 +209,29 @@ describe("search_vault", () => {
     const { ctx } = createTestContext({ seed, index: { hits: [found] } });
     const out = await searchVaultTool.call({ text: "medir" }, ctx);
     expect(out.text).toBe('- descobertas/2026-11-30-avaliacao.md "Avaliação": medir');
+  });
+
+  it("faz uma primeira busca curta e permite recuperar resultados de um cofre maior", async () => {
+    const { ctx } = createTestContext({ seed });
+    const hits = Array.from({ length: 96 }, (_, index) => ({
+      ...hit,
+      path: `cursos/backend/${String(index + 1).padStart(2, "0")}-mensagens.md`,
+      title: `Entrega de mensagens ${index + 1}`,
+      snippet: `O serviço ${index + 1} usa «idempotência» para impedir a cobrança repetida após uma falha.`,
+    }));
+    const search = vi.spyOn(ctx.index, "search").mockImplementation(async ({ limit = 8, offset = 0 }) => hits.slice(offset, offset + limit));
+    const query = { text: "idempotência", courseId: "backend", kinds: ["lesson"] };
+    const first = await searchVaultTool.call(query, ctx);
+    const next = await searchVaultTool.call({ ...query, offset: 4, limit: 8 }, ctx);
+
+    expect(search).toHaveBeenNthCalledWith(1, { ...query, limit: 4 });
+    expect(first.text).toContain(hits[3]!.path);
+    expect(first.text).not.toContain(hits[4]!.path);
+    expect(first.text).toContain("offset: 4");
+    expect(search).toHaveBeenNthCalledWith(2, { ...query, offset: 4, limit: 8 });
+    expect(next.text).toContain(hits[4]!.path);
+    expect(next.text).toContain(hits[11]!.path);
+    expect(next.text).not.toContain(hits[3]!.path);
   });
 
   it("explica quando o índice está degradado", async () => {

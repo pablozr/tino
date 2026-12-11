@@ -2,10 +2,16 @@ import { searchQuerySchema } from "@tino/core";
 import { defineTool } from "./tool-spec.ts";
 import { toolError, toolOk } from "./tool-result.ts";
 
+const DEFAULT_LIMIT = 4;
+
 export const searchVaultTool = defineTool({
   name: "search_vault",
-  description: "Busca por texto nas aulas, nos cursos e nas descobertas de assuntos já gravadas. Devolve título, trecho e caminho de cada resultado.",
-  shape: searchQuerySchema.shape,
+  description: "Busca nas aulas, cursos e descobertas gravados. Devolve título, trecho e caminho. Use courseId e kinds para focar a busca ou offset para ver mais resultados.",
+  shape: {
+    ...searchQuerySchema.shape,
+    limit: searchQuerySchema.shape.limit.default(DEFAULT_LIMIT),
+    offset: searchQuerySchema.shape.offset.describe("Posição inicial. Use o próximo offset com o mesmo texto e filtros."),
+  },
   readOnly: true,
   async run(input, ctx) {
     let hits;
@@ -15,10 +21,9 @@ export const searchVaultTool = defineTool({
       return toolError("precondition_failed", "O índice de busca está indisponível agora. Use read_study_state para listar cursos e aulas.");
     }
     if (hits.length === 0) return toolOk("Nenhum resultado.");
-    return toolOk(
-      hits
-        .map((h) => `- ${h.path} "${h.title}": ${h.snippet}`)
-        .join("\n"),
-    );
+
+    const lines = hits.map((h) => `- ${h.path} "${h.title}": ${h.snippet}`);
+    if (hits.length === input.limit) lines.push(`Para buscar mais com os mesmos filtros, use offset: ${(input.offset ?? 0) + hits.length}.`);
+    return toolOk(lines.join("\n"));
   },
 });
