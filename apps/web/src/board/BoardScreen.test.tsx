@@ -6,7 +6,8 @@ import { BoardScreen } from "./BoardScreen.tsx";
 
 describe("BoardScreen sem dados", () => {
   it("com erro, oferece tentar de novo e voltar ao Hoje", async () => {
-    const client = new QueryClient();
+    // Sem isso, montar uma consulta com erro e sem dados volta a buscar e o HTML estático mostra "Abrindo".
+    const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     await client.prefetchQuery({ queryKey: queryKeys.board, queryFn: () => Promise.reject(new Error("rede")), retry: false });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client}>
