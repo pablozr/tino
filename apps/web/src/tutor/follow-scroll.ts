@@ -11,6 +11,11 @@ type ScrollBox = { scrollTop: number; scrollHeight: number; clientHeight: number
 export function createFollower(box: ScrollBox) {
   let following = true;
   let lastTop = box.scrollTop;
+  /** Rola até o fim e guarda onde parou: subir a partir daqui é de quem lê, mesmo se o evento de rolagem não vier. */
+  const toEnd = () => {
+    box.scrollTop = box.scrollHeight;
+    lastTop = box.scrollTop;
+  };
   return {
     following: () => following,
     onScroll() {
@@ -21,12 +26,12 @@ export function createFollower(box: ScrollBox) {
     },
     /** O conteúdo mudou de tamanho: texto novo, cartão ou diagrama que terminou de desenhar. */
     onResize() {
-      if (following) box.scrollTop = box.scrollHeight;
+      if (following) toEnd();
     },
     /** Pergunta nova: volta a seguir mesmo se estava lendo mais acima. */
     follow() {
       following = true;
-      box.scrollTop = box.scrollHeight;
+      toEnd();
     },
   };
 }
