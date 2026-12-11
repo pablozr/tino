@@ -1,6 +1,8 @@
 import { mermaidSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { diagramAlt, mermaidText } from "./diagram-label.ts";
+import { baseThemeVariables, forcedThemeVariables, rgbToHex } from "./mermaid-theme.ts";
+import type { MermaidTheme } from "./mermaid-theme.ts";
 import { RichCard } from "./RichCard.tsx";
 import { SvgImage } from "./SvgBlock.tsx";
 import styles from "./rich.module.css";
@@ -8,29 +10,58 @@ import styles from "./rich.module.css";
 let loading: Promise<typeof import("mermaid").default> | undefined;
 
 function loadMermaid() {
-  loading ??= import("mermaid").then(({ default: mermaid }) => {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      htmlLabels: false,
-      flowchart: { htmlLabels: false },
-      theme: "base",
-      fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-      themeVariables: {
-        darkMode: true,
-        background: "#171412",
-        primaryColor: "#2A1B14",
-        primaryTextColor: "#EDE7DF",
-        primaryBorderColor: "#D4895A",
-        lineColor: "#9A8E81",
-        secondaryColor: "#1F1B18",
-        tertiaryColor: "#12100E",
-        textColor: "#C9C0B4",
-      },
-    });
-    return mermaid;
-  });
+  loading ??= import("mermaid").then(({ default: mermaid }) => mermaid);
   return loading;
+}
+
+// A configuração do mermaid é global: cada desenho a refaz com o tema do momento antes de desenhar.
+function themeConfig(themeVariables: MermaidTheme) {
+  return {
+    startOnLoad: false,
+    securityLevel: "strict" as const,
+    htmlLabels: false,
+    flowchart: { htmlLabels: false },
+    theme: "base" as const,
+    fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    themeVariables,
+  };
+}
+
+const forcedQuery = "(forced-colors: active)";
+const darkQuery = "(prefers-color-scheme: dark)";
+
+// "normal" fora do alto contraste; no modo forçado, escuro ou claro, para redesenhar quando o usuário troca.
+type ColorMode = "normal" | "forced-dark" | "forced-light";
+
+function colorMode(): ColorMode {
+  const media = globalThis.matchMedia;
+  if (!media?.(forcedQuery).matches) return "normal";
+  return media(darkQuery).matches ? "forced-dark" : "forced-light";
+}
+
+function subscribeColorMode(onChange: () => void) {
+  const queries = [forcedQuery, darkQuery].map((query) => globalThis.matchMedia?.(query)).filter((list) => list !== undefined);
+  for (const list of queries) list.addEventListener("change", onChange);
+  return () => {
+    for (const list of queries) list.removeEventListener("change", onChange);
+  };
+}
+
+/** Lê a cor real de uma cor do sistema (`Canvas`, `CanvasText`) num span de prova; a imagem não enxerga essas cores. */
+function systemColor(name: string, fallback: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = name;
+  probe.style.forcedColorAdjust = "none";
+  document.body.append(probe);
+  const hex = rgbToHex(getComputedStyle(probe).color);
+  probe.remove();
+  return hex ?? fallback;
+}
+
+function themeFor(mode: ColorMode): MermaidTheme {
+  if (mode === "normal") return baseThemeVariables;
+  const dark = mode === "forced-dark";
+  return forcedThemeVariables({ canvas: systemColor("Canvas", dark ? "#000000" : "#ffffff"), text: systemColor("CanvasText", dark ? "#ffffff" : "#000000") });
 }
 
 type Drawing = { status: "loading" } | { status: "ready"; svg: string } | { status: "error" };
@@ -38,13 +69,17 @@ type Drawing = { status: "loading" } | { status: "ready"; svg: string } | { stat
 export function MermaidBlock({ source }: { source: string }) {
   const id = `mermaid-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const parsed = mermaidSourceSchema.safeParse(source);
+  const mode = useSyncExternalStore(subscribeColorMode, colorMode, () => "normal" as const);
   const [drawing, setDrawing] = useState<Drawing>(parsed.success ? { status: "loading" } : { status: "error" });
 
   useEffect(() => {
     if (!parsed.success) return;
     let cancelled = false;
     loadMermaid()
-      .then((mermaid) => mermaid.render(id, parsed.data))
+      .then((mermaid) => {
+        mermaid.initialize(themeConfig(themeFor(mode)));
+        return mermaid.render(id, parsed.data);
+      })
       .then(({ svg }) => {
         // O mermaid entrega width="100%" e o tamanho real em style max-width; como imagem, 100% esticaria um diagrama
         // pequeno até a largura da aula. Com a largura real, o desenho só encolhe (max-width: 100%), nunca cresce.
@@ -59,7 +94,7 @@ export function MermaidBlock({ source }: { source: string }) {
     return () => {
       cancelled = true;
     };
-  }, [id, parsed.success, parsed.data]);
+  }, [id, parsed.success, parsed.data, mode]);
 
   return (
     <RichCard title="Diagrama" icon="board" copyText={source}>
