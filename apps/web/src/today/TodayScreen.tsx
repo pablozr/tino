@@ -6,7 +6,7 @@ import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
-import { formatLongDate, reviewOnlySummary, sessionTitle } from "./format.ts";
+import { formatLongDate, nextReviewText, reviewOnlySummary, sessionTitle } from "./format.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 import { RecallPanel } from "./RecallPanel.tsx";
 import { SessionList, sessionRowSelector } from "./SessionList.tsx";
@@ -33,6 +33,8 @@ export function TodayScreen() {
   // Dia só de revisão: há revisão e nenhuma aula, então a tela diz isso e o botão leva direto à revisão.
   const reviewOnly = items.some((item) => item.kind === "review") && !items.some((item) => item.kind === "lesson");
   const reviewCards = items.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.length : 0), 0);
+  // Sem nada pendente hoje, a tela diz quando os cartões voltam.
+  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date()) : undefined;
 
   function open(item: SessionItem) {
     if (item.kind === "lesson") {
@@ -74,7 +76,7 @@ export function TodayScreen() {
             {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
             {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
             {data && (data.needsInterview || items.length === 0) ? (
-              <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
+              <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
             ) : null}
             {session && !data?.needsInterview && items.length > 0 ? (
               <section aria-label="Sessão de hoje" className={styles.session}>
@@ -94,6 +96,7 @@ export function TodayScreen() {
                   onSelect={setSelectedId}
                   onOpen={open}
                 />
+                {nextReview ? <p className={styles.nextReview}>{nextReview}</p> : null}
                 {recall?.kind === "recall" ? (
                   <RecallPanel
                     key={recall.id}

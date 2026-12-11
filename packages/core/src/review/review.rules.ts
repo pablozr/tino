@@ -3,6 +3,7 @@ import type { Card as FsrsCard } from "ts-fsrs";
 import type { Confidence } from "../calibration/calibration.types.ts";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
+import { addDays, toLocalDate } from "../shared/date.rules.ts";
 import { REVIEW_SCORE } from "./review.schema.ts";
 import type { FsrsCardState, ReviewCard, ReviewState } from "./review.types.ts";
 
@@ -94,6 +95,21 @@ export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, 
     cards[key] = firstScore === null ? fresh : applyRating(fresh, ratingFor({ score: firstScore, kind: card.kind, elapsedMs: null, confidence }), now, null);
   }
   return { ...state, cards };
+}
+
+/**
+ * Dia local da próxima revisão e quantos cartões vencem até esse dia, contando só os cartões sem correção pendente. Só lê, não reagenda.
+ * Com a sessão de hoje já montada, o que vence hoje só entra amanhã.
+ */
+export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boolean): { date: string; cards: number } | null {
+  const days = Object.values(state.cards)
+    .filter((card) => card.pendingAssessmentId === null)
+    .map((card) => toLocalDate(new Date(card.fsrs.due)));
+  if (days.length === 0) return null;
+  const soonest = todayBuilt ? addDays(today, 1) : today;
+  const earliest = days.reduce((min, day) => (day < min ? day : min));
+  const date = earliest < soonest ? soonest : earliest;
+  return { date, cards: days.filter((day) => day <= date).length };
 }
 
 const EARLY_MAX_CARDS = 3;

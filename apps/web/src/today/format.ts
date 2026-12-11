@@ -21,6 +21,20 @@ export function reviewOnlySummary(cards: number, minutes: number): string {
   return `Nenhuma aula nova hoje. Revise ${cardText} em ${minuteText} para firmar o que já estudou.`;
 }
 
+// "AAAA-MM-DD" no fuso local, igual ao servidor (ambos rodam na mesma máquina).
+function localDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+
+// Hoje, amanhã ou o dia por extenso ("quinta, 17 de dezembro"), com a quantidade de cartões que vencem até lá.
+export function nextReviewText(next: { date: string; cards: number }, now: Date): string {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const [y = 1970, m = 1, d = 1] = next.date.split("-").map(Number);
+  const long = formatLongDate(new Date(y, m - 1, d));
+  const day = next.date <= localDate(now) ? "hoje" : next.date === localDate(tomorrow) ? "amanhã" : long.charAt(0).toLowerCase() + long.slice(1);
+  return `Próxima revisão: ${day}, com ${next.cards} ${next.cards === 1 ? "cartão" : "cartões"}.`;
+}
+
 export function sessionCount(count: number): string {
   return `${count} ${count === 1 ? "sessão" : "sessões"}`;
 }
