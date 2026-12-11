@@ -23,7 +23,8 @@ export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Pro
 
 /** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas. */
 export function buildLesson(lessonId: string, writtenIds: string[], draft: z.infer<typeof lessonDraftSchema>): Result<Lesson, Issue[]> {
-  const parsed = lessonSchema.safeParse({ id: lessonId, ...draft });
+  const cards = draft.cards.map((card) => ({ ...card, kind: card.options ? "selecao" : "texto" }));
+  const parsed = lessonSchema.safeParse({ id: lessonId, ...draft, cards });
   if (!parsed.success) return { ok: false, error: issuesFromZod(parsed.error) };
   const missing = (parsed.data.prerequisites ?? []).filter((id) => !writtenIds.includes(id));
   if (missing.length > 0) return { ok: false, error: [{ path: "prerequisites", message: `pré-requisitos sem aula escrita no curso: ${missing.join(", ")}` }] };

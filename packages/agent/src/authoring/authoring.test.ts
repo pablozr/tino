@@ -1,14 +1,17 @@
+import { formatLessonMarkdown, lessonSchema } from "@tino/core";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createFakeQuery } from "../testing/fake-query.ts";
 import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleDraftCards, sampleLesson } from "../testing/tool-test-data.ts";
 import { authorCourseTool } from "../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";
 import { authorLessonTool } from "../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+import { buildLesson } from "./persist.ts";
 
 const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
-const lessonDraft = { ...lessonBase, cards: sampleCards };
+const lessonDraft = { ...lessonBase, cards: sampleDraftCards };
 const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A", concepts: [{ id: "a", label: "A" }] }, { id: "02-b", title: "B", concepts: [{ id: "b", label: "B", requires: ["a"] }] }, { id: "03-c", title: "C", concepts: [{ id: "c", label: "C" }] }] };
 const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
 const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
@@ -32,7 +35,27 @@ describe("schemas de rascunho", () => {
   it("exigem de 3 a 5 cartões de revisão", () => {
     const { cards: _cards, ...semCartoes } = lessonDraft;
     expect(lessonDraftSchema.safeParse(semCartoes).success).toBe(false);
-    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: sampleCards.slice(0, 2) }).success).toBe(false);
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: sampleDraftCards.slice(0, 2) }).success).toBe(false);
+  });
+
+  it("omite o tipo do cartão no esquema enviado ao modelo", () => {
+    const schema = z.toJSONSchema(lessonDraftSchema, { target: "draft-7" });
+    expect(schema.properties?.cards).toMatchObject({ items: { properties: { id: {}, prompt: {}, rubric: {} } } });
+    expect(schema.properties?.cards).not.toMatchObject({ items: { properties: { kind: {} } } });
+  });
+
+  it.each([
+    { name: "aula simples", body: lessonBase, cards: sampleCards },
+    {
+      name: "aula com lista e código",
+      body: { ...lessonBase, explanation: "### Entrega segura\n\n- Receba o evento.\n- Grave o id.", example: "```ts\nconst id = evento.id;\n```" },
+      cards: [...sampleCards, { ...sampleCards[0]!, id: "chave" }, { ...sampleCards[1]!, id: "garantia" }],
+    },
+  ])("preserva a aula formatada ao reconstruir os tipos dos cartões ($name)", ({ body, cards }) => {
+    const id = "02-cache";
+    const draft = lessonDraftSchema.parse({ ...body, cards: cards.map(({ kind: _kind, ...card }) => card) });
+    const lesson = buildLesson(id, [], draft);
+    expect(lesson.ok && formatLessonMarkdown(lesson.value)).toEqual(formatLessonMarkdown(lessonSchema.parse({ id, ...body, cards })));
   });
 });
 

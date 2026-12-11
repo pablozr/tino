@@ -33,6 +33,8 @@ export const sampleCards: Card[] = [
   { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
 ];
 
+export const sampleDraftCards = sampleCards.map(({ kind: _kind, ...card }) => card);
+
 export function sampleCourse(overrides: Partial<Course> = {}): Course {
   return {
     id: "backend",
