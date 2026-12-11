@@ -186,9 +186,11 @@
   font-size: 11px;
 }
 
+/* Uma coluna por nível que o modelo oferece (de 1 a 4). */
 .segments {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 4px;
 }
 
@@ -215,6 +217,13 @@
   border-color: var(--accent);
   background: var(--accent-bg);
   color: var(--text);
+}
+
+.hint {
+  margin: 4px 0 0;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
 }
 
 .note {

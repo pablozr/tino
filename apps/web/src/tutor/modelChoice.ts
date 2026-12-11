@@ -1,31 +1,21 @@
+import type { EnginesResponse } from "@tino/core";
 import { useSyncExternalStore } from "react";
 
 /**
  * Card 218: escolha de provedor, modelo e esforço na caixa de mensagem, atrás da flag `enginePicker`.
- * Os provedores e o estado de instalação vêm de GET /api/engines; os modelos e os níveis de esforço são
- * uma lista simulada do front. A escolha vive só na memória da tela e ainda não chega ao agente (card 203).
+ * Provedores, modelos e níveis de esforço vêm do catálogo local em GET /api/engines (cards 217 e 219).
+ * A escolha vive só na memória da tela e ainda não chega ao agente (card 203).
+ *
+ * O que fica guardado é o pedido da pessoa; `resolveChoice` cruza o pedido com o catálogo, para um modelo
+ * ou esforço que sumiu do catálogo cair no primeiro disponível, em vez de mostrar uma escolha inválida.
  */
-export const providerModels = {
-  claude: [
-    { id: "sonnet", name: "Sonnet" },
-    { id: "opus", name: "Opus" },
-    { id: "haiku", name: "Haiku" },
-  ],
-  codex: [{ id: "codex-default", name: "Padrão do Codex" }],
-} as const;
+type Engine = EnginesResponse["engines"][number];
+type ProviderId = Engine["id"];
+type Effort = Engine["models"][number]["efforts"][number];
+type Wish = { provider: ProviderId; model: string | null; effort: Effort | null };
 
-export const efforts = [
-  { id: "low", name: "Baixo" },
-  { id: "medium", name: "Médio" },
-  { id: "high", name: "Alto" },
-] as const;
-
-type ProviderId = keyof typeof providerModels;
-type EffortId = (typeof efforts)[number]["id"];
-type Choice = { provider: ProviderId; model: string; effort: EffortId };
-
-const initial: Choice = { provider: "claude", model: "sonnet", effort: "medium" };
-let current: Choice = initial;
+const initial: Wish = { provider: "claude", model: null, effort: null };
+let current: Wish = initial;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -39,40 +29,73 @@ export function useModelChoice() {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-export function isProvider(id: string): id is ProviderId {
-  return id in providerModels;
-}
-
-export function isEffort(id: string): id is EffortId {
-  return efforts.some((effort) => effort.id === id);
-}
-
-/** Troca de provedor leva ao primeiro modelo dele; troca de modelo só vale para um modelo do provedor atual. */
-export function choose(next: { provider?: ProviderId; model?: string; effort?: EffortId }) {
-  const provider = next.provider ?? current.provider;
-  const models: readonly { id: string }[] = providerModels[provider];
-  const wanted = next.model ?? (provider === current.provider ? current.model : models[0]?.id);
-  const model = models.some((item) => item.id === wanted) ? (wanted as string) : (models[0]?.id ?? "");
-  current = { provider, model, effort: next.effort ?? current.effort };
+function notify() {
   for (const listener of listeners) listener();
+}
+
+/** Trocar de provedor volta ao primeiro modelo dele; o esforço pedido continua valendo se o modelo novo tiver. */
+export function choose(next: { provider?: ProviderId; model?: string; effort?: Effort }) {
+  const provider = next.provider ?? current.provider;
+  const model = next.model ?? (provider === current.provider ? current.model : null);
+  current = { provider, model, effort: next.effort ?? current.effort };
+  notify();
 }
 
 /** Volta à escolha inicial. Usado nos testes. */
 export function resetModelChoice() {
   current = initial;
-  for (const listener of listeners) listener();
+  notify();
 }
 
-export function modelName(provider: ProviderId, model: string) {
-  const models: readonly { id: string; name: string }[] = providerModels[provider];
-  return models.find((item) => item.id === model)?.name ?? model;
+const effortNames: Record<Effort, string> = { default: "Padrão", low: "Baixo", medium: "Médio", high: "Alto" };
+
+export function effortName(effort: Effort) {
+  return effortNames[effort];
 }
 
-export function effortName(effort: EffortId) {
-  return efforts.find((item) => item.id === effort)?.name ?? effort;
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** Nome curto do modelo a partir do id do catálogo: "claude-sonnet-5-5" vira "Sonnet 5.5", "gpt-6.2-sol" vira "GPT-6.2 Sol". */
+export function modelName(id: string) {
+  const claude = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(id);
+  if (claude) return `${capital(claude[1] ?? "")} ${claude[2]}.${claude[3]}`;
+  const gpt = /^gpt-([\d.]+)-([a-z]+)$/.exec(id);
+  if (gpt) return `GPT-${gpt[1]} ${capital(gpt[2] ?? "")}`;
+  if (id === "default") return "Padrão do Claude";
+  if (/^[a-z]+$/.test(id)) return capital(id);
+  return id;
 }
 
 /** Nome do provedor para o botão, mesmo antes de o /api/engines responder. */
 export function providerName(provider: ProviderId) {
   return provider === "codex" ? "Codex" : "Claude";
+}
+
+type ResolvedChoice = {
+  provider: ProviderId;
+  models: { id: string; name: string }[];
+  model: { id: string; name: string } | null;
+  efforts: Effort[];
+  effort: Effort | null;
+};
+
+/**
+ * Escolha efetiva diante do catálogo. Sem catálogo ainda, só o provedor. Provedor fora do catálogo ou não
+ * instalado volta ao Claude, que está sempre disponível.
+ */
+export function resolveChoice(wish: Wish, engines: readonly Engine[] | undefined): ResolvedChoice {
+  if (!engines) return { provider: wish.provider, models: [], model: null, efforts: [], effort: null };
+  const wanted = engines.find((engine) => engine.id === wish.provider);
+  const engine = wanted && wanted.status !== "not_installed" ? wanted : engines.find((item) => item.id === "claude");
+  if (!engine) return { provider: "claude", models: [], model: null, efforts: [], effort: null };
+  const picked = engine.models.find((model) => model.id === wish.model) ?? engine.models[0];
+  const efforts: Effort[] = picked ? [...picked.efforts] : [];
+  const effort = wish.effort && efforts.includes(wish.effort) ? wish.effort : (efforts[0] ?? null);
+  return {
+    provider: engine.id,
+    models: engine.models.map((model) => ({ id: model.id, name: modelName(model.id) })),
+    model: picked ? { id: picked.id, name: modelName(picked.id) } : null,
+    efforts,
+    effort,
+  };
 }

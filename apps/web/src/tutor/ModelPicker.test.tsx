@@ -1,9 +1,10 @@
+import type { EnginesResponse } from "@tino/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { Composer } from "./Composer.tsx";
-import { choose, resetModelChoice } from "./modelChoice.ts";
+import { choose, modelName, resetModelChoice, resolveChoice } from "./modelChoice.ts";
 import { ModelPicker, providerOptions } from "./ModelPicker.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: false }));
@@ -14,7 +15,7 @@ afterEach(() => {
   resetModelChoice();
 });
 
-type Engines = { id: string; name: string; status: string }[];
+type Engines = EnginesResponse["engines"];
 
 function wrap(node: React.ReactNode, engines?: Engines) {
   const client = new QueryClient();
@@ -22,90 +23,141 @@ function wrap(node: React.ReactNode, engines?: Engines) {
   return renderToStaticMarkup(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
 
+const all = ["default", "low", "medium", "high"] as const;
 const composer = () => <Composer initialDraft="" running={false} onSend={() => {}} onStop={() => {}} />;
-const codex = (status: string): Engines => [
-  { id: "claude", name: "Claude", status: "available" },
-  { id: "codex", name: "Codex", status },
+/** Catálogo fictício no formato de GET /api/engines (card 219). */
+const catalog = (codex: "installed" | "not_installed" = "installed"): Engines => [
+  {
+    id: "claude",
+    name: "Claude",
+    status: "available",
+    models: [
+      { id: "claude-sonnet-5-5", efforts: [...all] },
+      { id: "opus", efforts: ["default"] },
+    ],
+  },
+  {
+    id: "codex",
+    name: "Codex",
+    status: codex,
+    models: [
+      { id: "gpt-6.2-sol", efforts: [...all] },
+      { id: "gpt-6.2-astra", efforts: [...all] },
+    ],
+  },
 ];
 
 describe("seletor na caixa de mensagem", () => {
   it("flag desligada: a caixa fica igual, sem seletor", () => {
-    const html = wrap(composer());
+    const html = wrap(composer(), catalog());
     expect(html).not.toContain("aria-haspopup");
     expect(html).not.toContain("Provedor");
   });
 
-  it("flag ligada: botão compacto com provedor, modelo e esforço atuais", () => {
+  it("flag ligada: botão compacto com provedor, primeiro modelo do catálogo e o primeiro esforço dele", () => {
     flagState.enginePicker = true;
-    const html = wrap(composer());
+    const html = wrap(composer(), catalog());
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-label="Provedor e modelo: Claude, Sonnet, esforço médio"');
-    expect(html).toContain("Sonnet");
-    expect(html).toContain("Médio");
+    expect(html).toContain('aria-label="Provedor e modelo: Claude, Sonnet 5.5, esforço padrão"');
     expect(html).not.toContain('role="dialog"');
     expect(html).toContain('role="status"');
   });
 
-  it("aberto: três grupos de rádio, com a escolha atual marcada e a nota de simulação", () => {
-    const html = wrap(<ModelPicker initialOpen />, codex("installed"));
+  it("antes do catálogo chegar, o botão mostra só o provedor", () => {
+    const html = wrap(<ModelPicker initialOpen />);
+    expect(html).toContain('aria-label="Provedor e modelo: Claude, carregando os modelos"');
+    expect(html).toContain("Carregando os modelos");
+    expect(html).not.toContain(">Modelo</legend>");
+  });
+
+  it("aberto: provedor, modelos e esforços do catálogo, com a escolha atual marcada", () => {
+    const html = wrap(<ModelPicker initialOpen />, catalog());
     expect(html).toContain('aria-expanded="true"');
     expect(html).toMatch(/aria-controls="([^"]+)"[\s\S]*id="\1" role="dialog" aria-label="Provedor, modelo e esforço"/);
     for (const legend of ["Provedor", "Modelo", "Esforço"]) expect(html).toContain(`>${legend}</legend>`);
     expect(html).toMatch(/checked="" value="claude"/);
-    expect(html).toMatch(/checked="" value="sonnet"/);
-    expect(html).toMatch(/checked="" value="medium"/);
-    expect(html).toMatch(/value="codex"\/>/);
+    expect(html).toMatch(/checked="" value="claude-sonnet-5-5"/);
+    expect(html).toMatch(/checked="" value="default"/);
+    for (const name of ["Sonnet 5.5", "Opus", "Padrão", "Baixo", "Médio", "Alto"]) expect(html).toContain(`>${name}</span>`);
     expect(html).toContain("ainda responde com o Claude");
   });
 
   it("Codex não instalado fica desativado, com o motivo em texto", () => {
-    const html = wrap(<ModelPicker initialOpen />, codex("not_installed"));
+    const html = wrap(<ModelPicker initialOpen />, catalog("not_installed"));
     expect(html).toMatch(/disabled="" name="[^"]+" value="codex"/);
     expect(html).toContain("Não instalado");
   });
 
-  it("a escolha vale para o próximo render e aparece no botão", () => {
+  it("a escolha aparece no botão", () => {
     choose({ provider: "codex" });
     choose({ effort: "high" });
-    const html = wrap(<ModelPicker />);
-    expect(html).toContain('aria-label="Provedor e modelo: Codex, Padrão do Codex, esforço alto"');
+    const html = wrap(<ModelPicker />, catalog());
+    expect(html).toContain('aria-label="Provedor e modelo: Codex, GPT-6.2 Sol, esforço alto"');
   });
 
   it("marca oficial no botão e em cada provedor do menu, sem ser lida pelo leitor de tela", () => {
-    const closed = wrap(<ModelPicker />);
+    const closed = wrap(<ModelPicker />, catalog());
     expect(closed).toMatch(/<button[^>]*>.*data-logo="claude"/);
-    const open = wrap(<ModelPicker initialOpen />, codex("installed"));
+    const open = wrap(<ModelPicker initialOpen />, catalog());
     expect(open.match(/data-logo="claude"/g)).toHaveLength(2);
     expect(open).toContain('data-logo="codex"');
     expect(open).not.toMatch(/<svg(?![^>]*aria-hidden="true")[^>]*data-logo/);
   });
 
   it("uma marca de seleção em cada grupo, só no item escolhido", () => {
-    const html = wrap(<ModelPicker initialOpen />, codex("installed"));
+    const html = wrap(<ModelPicker initialOpen />, catalog());
     const labels = html.split("<label").slice(1).map((chunk) => chunk.slice(0, chunk.indexOf("</label>")));
-    expect(labels).toHaveLength(8); // 2 provedores + 3 modelos do Claude + 3 esforços
+    expect(labels).toHaveLength(8); // 2 provedores + 2 modelos do Claude + 4 esforços
     // O ícone de check é o único traço (stroke) dentro dos itens; as marcas dos provedores são preenchidas.
     for (const label of labels) expect(/stroke="currentColor"/.test(label)).toBe(/checked=""/.test(label));
     expect(labels.filter((label) => /checked=""/.test(label))).toHaveLength(3);
   });
 
-  it("sem resposta do servidor, só o Claude aparece", () => {
+  it("modelo só com o esforço padrão: um segmento e a explicação", () => {
+    choose({ model: "opus" });
+    const html = wrap(<ModelPicker initialOpen />, catalog());
+    expect(html).toContain("Este modelo só tem o esforço padrão.");
+    expect(html).not.toContain('value="high"');
+  });
+
+  it("providerOptions: sem resposta do servidor, só o Claude", () => {
     expect(providerOptions(undefined).map((item) => item.id)).toEqual(["claude"]);
-    expect(providerOptions(codex("installed")).map((item) => item.disabled)).toEqual([false, false]);
+    expect(providerOptions(catalog()).map((item) => item.disabled)).toEqual([false, false]);
   });
 });
 
-describe("choose", () => {
-  it("trocar de provedor leva ao primeiro modelo dele e mantém o esforço", () => {
+describe("resolveChoice", () => {
+  const wish = (provider: "claude" | "codex", model: string | null, effort: "default" | "low" | "medium" | "high" | null) => ({ provider, model, effort });
+
+  it("trocar de provedor leva ao primeiro modelo dele e mantém o esforço pedido", () => {
     choose({ effort: "low" });
     choose({ provider: "codex" });
-    const html = wrap(<ModelPicker />, codex("installed"));
-    expect(html).toContain("Codex, Padrão do Codex, esforço baixo");
+    expect(wrap(<ModelPicker />, catalog())).toContain("Codex, GPT-6.2 Sol, esforço baixo");
   });
 
-  it("ignora um modelo que não é do provedor atual", () => {
-    choose({ model: "codex-default" });
-    expect(wrap(<ModelPicker />)).toContain("Claude, Sonnet, esforço médio");
+  it("modelo fora do catálogo cai no primeiro; esforço que o modelo não tem cai no primeiro dele", () => {
+    const choice = resolveChoice(wish("claude", "claude-nao-existe", "high"), catalog());
+    expect(choice.model?.id).toBe("claude-sonnet-5-5");
+    expect(choice.effort).toBe("high");
+    expect(resolveChoice(wish("claude", "opus", "high"), catalog()).effort).toBe("default");
+  });
+
+  it("provedor não instalado volta ao Claude", () => {
+    expect(resolveChoice(wish("codex", null, null), catalog("not_installed")).provider).toBe("claude");
+  });
+
+  it("sem catálogo, nada de modelo nem esforço", () => {
+    expect(resolveChoice(wish("codex", null, null), undefined)).toMatchObject({ provider: "codex", model: null, effort: null });
+  });
+});
+
+describe("modelName", () => {
+  it("encurta os ids do catálogo", () => {
+    expect(modelName("claude-sonnet-5-5")).toBe("Sonnet 5.5");
+    expect(modelName("gpt-6.2-astra")).toBe("GPT-6.2 Astra");
+    expect(modelName("haiku")).toBe("Haiku");
+    expect(modelName("default")).toBe("Padrão do Claude");
+    expect(modelName("claude-3-7-sonnet-latest")).toBe("claude-3-7-sonnet-latest");
   });
 });

@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { ProviderLogo } from "../ui/ProviderLogo.tsx";
 import styles from "./ModelPicker.module.css";
-import { choose, effortName, efforts, isEffort, isProvider, modelName, providerModels, providerName, useModelChoice } from "./modelChoice.ts";
+import { choose, effortName, providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
 import { useEngines } from "./useEngines.ts";
 
-type ProviderOption = { id: string; name: string; note: string | null; disabled: boolean };
+type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
 
 /** Provedores do /api/engines. Sem resposta ainda, só o Claude, que está sempre disponível. */
-export function providerOptions(engines: readonly { id: string; name: string; status: string }[] | undefined): ProviderOption[] {
+export function providerOptions(engines: readonly { id: "claude" | "codex"; name: string; status: string }[] | undefined): ProviderOption[] {
   if (!engines) return [{ id: "claude", name: "Claude", note: null, disabled: false }];
   return engines.map((engine) => ({
     id: engine.id,
@@ -20,20 +20,24 @@ export function providerOptions(engines: readonly { id: string; name: string; st
 
 /**
  * Seletor compacto da caixa de mensagem (card 218): um botão mostra provedor, modelo e esforço atuais e abre
- * um painel com três grupos de rádio. Vale para as próximas mensagens; por enquanto não muda o agente.
+ * um painel com três grupos de rádio. As opções vêm do catálogo local; por enquanto a escolha não muda o agente.
  */
 export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } = {}) {
   const id = useId();
   const [open, setOpen] = useState(initialOpen);
   const [announce, setAnnounce] = useState("");
-  const choice = useModelChoice();
+  const wish = useModelChoice();
   const engines = useEngines(true);
+  const choice = resolveChoice(wish, engines.data?.engines);
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const providers = providerOptions(engines.data?.engines);
   const currentName = providerName(choice.provider);
-  const summary = `${currentName}, ${modelName(choice.provider, choice.model)}, esforço ${effortName(choice.effort).toLowerCase()}`;
+  const summary =
+    choice.model && choice.effort
+      ? `${currentName}, ${choice.model.name}, esforço ${effortName(choice.effort).toLowerCase()}`
+      : `${currentName}, carregando os modelos`;
 
   useEffect(() => {
     if (!open) return;
@@ -69,9 +73,13 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       >
         <ProviderLogo provider={choice.provider} className={styles.logo} />
         <span className={styles.provider}>{currentName}</span>
-        <span className={styles.model}>{modelName(choice.provider, choice.model)}</span>
-        <span className={styles.dot} aria-hidden="true">·</span>
-        <span className={styles.effort}>{effortName(choice.effort)}</span>
+        {choice.model && choice.effort ? (
+          <>
+            <span className={styles.model}>{choice.model.name}</span>
+            <span className={styles.dot} aria-hidden="true">·</span>
+            <span className={styles.effort}>{effortName(choice.effort)}</span>
+          </>
+        ) : null}
         <Icon name="chevron" className={styles.chevron} />
       </button>
       {open ? (
@@ -99,52 +107,58 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                   value={provider.id}
                   checked={choice.provider === provider.id}
                   disabled={provider.disabled}
-                  onChange={() => isProvider(provider.id) && update({ provider: provider.id }, `Provedor: ${provider.name}.`)}
+                  onChange={() => update({ provider: provider.id }, `Provedor: ${provider.name}.`)}
                 />
-                {isProvider(provider.id) ? <ProviderLogo provider={provider.id} className={styles.logo} /> : null}
+                <ProviderLogo provider={provider.id} className={styles.logo} />
                 <span className={styles.optionName}>{provider.name}</span>
                 {provider.note ? <span className={styles.optionNote}>{provider.note}</span> : null}
                 <Mark on={choice.provider === provider.id} />
               </label>
             ))}
           </fieldset>
+          {choice.models.length === 0 ? <p className={styles.note}>{engines.isError ? "Não deu para ler os modelos agora." : "Carregando os modelos…"}</p> : null}
+          {choice.models.length > 0 ? (
           <fieldset className={styles.group}>
             <legend className={styles.legend}>Modelo</legend>
-            {providerModels[choice.provider].map((model) => (
+            {choice.models.map((model) => (
               <label key={model.id} className={styles.option}>
                 <input
                   type="radio"
                   className={styles.radio}
                   name={`${id}-model`}
                   value={model.id}
-                  checked={choice.model === model.id}
+                  checked={choice.model?.id === model.id}
                   onChange={() => update({ model: model.id }, `Modelo: ${model.name}.`)}
                 />
                 <span className={styles.optionName}>{model.name}</span>
-                <Mark on={choice.model === model.id} />
+                <Mark on={choice.model?.id === model.id} />
               </label>
             ))}
           </fieldset>
+          ) : null}
+          {choice.efforts.length > 0 ? (
           <fieldset className={styles.group}>
             <legend className={styles.legend}>Esforço</legend>
             <div className={styles.segments}>
-              {efforts.map((effort) => (
-                <label key={effort.id} className={styles.segment}>
+              {choice.efforts.map((effort) => (
+                <label key={effort} className={styles.segment}>
                   <input
                     type="radio"
                     className={styles.radio}
                     name={`${id}-effort`}
-                    value={effort.id}
-                    checked={choice.effort === effort.id}
-                    onChange={() => isEffort(effort.id) && update({ effort: effort.id }, `Esforço: ${effort.name.toLowerCase()}.`)}
+                    value={effort}
+                    checked={choice.effort === effort}
+                    onChange={() => update({ effort }, `Esforço: ${effortName(effort).toLowerCase()}.`)}
                   />
-                  {choice.effort === effort.id ? <Icon name="check" className={styles.segmentMark} /> : null}
-                  <span>{effort.name}</span>
+                  {choice.effort === effort ? <Icon name="check" className={styles.segmentMark} /> : null}
+                  <span>{effortName(effort)}</span>
                 </label>
               ))}
             </div>
+            {choice.efforts.length === 1 ? <p className={styles.hint}>Este modelo só tem o esforço padrão.</p> : null}
           </fieldset>
-          <p className={styles.note}>Modelos e esforço simulados: vale para as próximas mensagens, e o tino ainda responde com o Claude.</p>
+          ) : null}
+          <p className={styles.note}>A escolha vale para as próximas mensagens. Por enquanto o tino ainda responde com o Claude da configuração.</p>
         </div>
       ) : null}
       <p role="status" className="sr-only">
