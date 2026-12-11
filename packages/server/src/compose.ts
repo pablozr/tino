@@ -122,8 +122,9 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
             emit: () => {}, onCall: () => {}, onRun: () => {},
           });
           log("Credencial de leitura do Desktop disponível por até 10 minutos.");
-        } catch {
-          log("Credencial de leitura do Desktop indisponível.");
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "Erro desconhecido.";
+          log(`Credencial de leitura do Desktop indisponível. ${reason}`);
         }
       }
     },

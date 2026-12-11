@@ -142,7 +142,10 @@ it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial
     "--port", String(port), "--mcp-http", "--mcp-desktop", "--rebuild-index",
   ], {});
   if (!config.ok) throw new Error(config.error.message);
-  const app = compose(config.value, () => {});
+  const messages: string[] = [];
+  const app = compose(config.value, (message) => {
+    if (message.startsWith("Credencial de leitura do Desktop indisponível.")) messages.push(message);
+  });
   const client = new Client({ name: "desktop-test", version: "0.0.0" });
   const ticketPath = "/mcp/desktop-ticket";
   try {
@@ -150,7 +153,7 @@ it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial
     expect((await send(port, { path: "/api/today/ensure", method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status).toBe(404);
     expect((await send(port, { path: ticketPath, headers: { origin: "http://127.0.0.1" } })).status).toBe(403);
     const ticket = await send(port, { path: ticketPath });
-    expect(ticket.status).toBe(200);
+    expect(ticket.status, messages.join("\n") || "Credencial não publicada pelo servidor.").toBe(200);
     expect(ticket.headers["cache-control"]).toBe("no-store");
     const plaintext = await desktopCredential("unseal", ticket.text);
     const { url } = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
@@ -170,7 +173,7 @@ it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial
     await client.close();
     await app.stop();
   }
-}, 15000);
+}, 50_000); // Três operações do DPAPI, mais a inicialização do servidor e do cliente.
 
 it.skipIf(process.platform !== "win32")("recusa a credencial do Desktop depois do vencimento", async () => {
   let now = 0;
@@ -196,4 +199,4 @@ it.skipIf(process.platform !== "win32")("recusa a credencial do Desktop depois d
     mcp.close();
     await listener.close();
   }
-}, 10000);
+}, 35_000); // Duas operações do DPAPI.
