@@ -1,13 +1,19 @@
 import { enginePreferenceResponseSchema, enginesResponseSchema } from "@tino/core";
+import * as fs from "node:fs/promises";
 import { chmod, mkdir, mkdtempDisposable, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { expect, it, vi } from "vitest";
-import { readCodexLoginStatus } from "../config/codex-login-status.ts";
+import { readClaudeLoginStatus, readCodexLoginStatus } from "../config/provider-login-status.ts";
 import { loadConfig } from "../config/load-config.ts";
 import { createApp } from "../http/create-app.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { engineRoutes } from "./engine.routes.ts";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>();
+  return { ...actual, readFile: vi.fn(actual.readFile), open: vi.fn(actual.open) };
+});
 
 it("lista os motores, identifica a instalação e consulta apenas o status de login do Codex", async () => {
   await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
@@ -34,7 +40,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   );
   const efforts = ["default", "low", "medium", "high"];
   const claude = {
-    id: "claude", name: "Claude", status: "available",
+    id: "claude", name: "Claude", status: "available", loginStatus: "unknown",
     models: [
       { id: "claude-sonnet-5-5", efforts },
       { id: "haiku", efforts: ["default"] },
@@ -144,6 +150,68 @@ it("devolve estado desconhecido quando a CLI excede o tempo limite", async () =>
   const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
   await writeFile(executable, script, { mode: 0o700 });
   await expect(readCodexLoginStatus(executable, 250)).resolves.toBe("unknown");
+});
+
+it("informa a conta Claude pelo comando de status sem abrir a credencial", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "claude.cmd" : "claude");
+  const credential = join(fixture.path, ".credentials.json");
+  await writeFile(credential, "credencial ficticia, sem dados de login");
+  const read = vi.mocked(fs.readFile).mockClear();
+  const open = vi.mocked(fs.open).mockClear();
+  const config = loadConfig(["--data-dir", join(fixture.path, "vault")], {});
+  if (!config.ok) throw new Error(config.error.message);
+  const server = await startTestServer((port) =>
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [
+      engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir: config.value.dataDir }, () => fixture.path),
+    ] }),
+  );
+  const correctArgs = windows
+    ? '@echo off\r\nif not "%~1 %~2"=="auth status" exit /b 9\r\nif defined ANTHROPIC_API_KEY exit /b 9\r\n'
+    : '#!/bin/sh\n[ "$*" = "auth status" ] && [ -z "$ANTHROPIC_API_KEY" ] || exit 9\n';
+  let now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+  const states = [
+    [0, '{"loggedIn":true,"authMethod":"claude.ai","email":"ficticio@example.test"}', "logged_in"],
+    [1, '{"loggedIn":false,"authMethod":"none"}', "not_logged_in"],
+    [0, '{"loggedIn":true,"authMethod":"api_key"}', "unknown"],
+    [1, '{"loggedIn":true,"authMethod":"claude.ai"}', "unknown"],
+    [1, 'erro ficticio', "unknown"],
+  ] as const;
+  vi.stubEnv("ANTHROPIC_API_KEY", "chave-ficticia");
+  vi.stubEnv("CLAUDE_CONFIG_DIR", fixture.path);
+  try {
+    const absent = await send(server.port, { path: "/api/engines" });
+    expect(enginesResponseSchema.parse(absent.json).engines[0]).toMatchObject({
+      id: "claude", status: "available", loginStatus: "unknown",
+    });
+    for (const [exitCode, output, loginStatus] of states) {
+      const result = windows ? `echo ${output}\r\nexit /b ${exitCode}\r\n` : `printf '%s\\n' '${output}'\nexit ${exitCode}\n`;
+      await writeFile(executable, correctArgs + result, { mode: 0o700 });
+      now += 5_001;
+      const response = await send(server.port, { path: "/api/engines" });
+      expect(response.status).toBe(200);
+      expect(enginesResponseSchema.parse(response.json).engines[0]).toMatchObject({
+        id: "claude", status: "available", loginStatus,
+      });
+      expect(response.text).not.toContain("ficticio@example.test");
+    }
+    expect([...read.mock.calls, ...open.mock.calls].map(([file]) => String(file))).not.toContain(credential);
+  } finally {
+    vi.unstubAllEnvs();
+    clock.mockRestore();
+    await server.close();
+  }
+});
+
+it("devolve estado desconhecido quando o status do Claude não responde", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "claude.cmd" : "claude");
+  const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
+  await writeFile(executable, script, { mode: 0o700 });
+  await expect(readClaudeLoginStatus(executable, 250)).resolves.toBe("unknown");
 });
 
 it("grava a escolha fora do cofre e a recupera depois de reabrir o servidor", async () => {

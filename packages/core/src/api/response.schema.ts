@@ -46,6 +46,8 @@ const selectorModelSchema = z.object({
   efforts: z.array(selectorEffortSchema).min(1),
 });
 
+const engineLoginStatusSchema = z.enum(["logged_in", "not_logged_in", "unknown"]);
+
 /** GET /api/engines. O catálogo local não comprova acesso aos modelos na conta. */
 export const enginesResponseSchema = z.object({
   engines: z.array(z.discriminatedUnion("id", [
@@ -53,13 +55,14 @@ export const enginesResponseSchema = z.object({
       id: z.literal("claude"),
       name: z.literal("Claude"),
       status: z.literal("available"),
+      loginStatus: engineLoginStatusSchema,
       models: z.array(selectorModelSchema.extend({ id: modelNameSchema })).min(1),
     }),
     z.object({
       id: z.literal("codex"),
       name: z.literal("Codex"),
       status: z.enum(["installed", "not_installed"]),
-      loginStatus: z.enum(["logged_in", "not_logged_in", "unknown"]),
+      loginStatus: engineLoginStatusSchema,
       models: z.array(selectorModelSchema).min(1),
     }),
   ])),
