@@ -91,7 +91,8 @@ function Balloon() {
 function inkFor(state: TrailNodeState, next: boolean): string {
   if (next) return "var(--text)";
   if (state === "fragil") return "var(--partial)";
-  if (state === "trancado") return "var(--icon-tertiary)";
+  // --icon-tertiary daria 4,48:1 no painel, abaixo de 4,5:1 para texto; --text-secondary dá 5,6:1.
+  if (state === "trancado") return "var(--text-secondary)";
   return "var(--text-body)";
 }
 
@@ -120,67 +121,80 @@ export function TrailMap({
         {layout.bands.map((band) => {
           const look = bandStyle[band.tone];
           const muted = band.tone === "neutral";
+          // Cada unidade é um grupo com nome completo; a faixa desenhada (título encurtado) fica fora da leitura.
           return (
-            <g key={band.lessonId}>
-              <title>{band.title}</title>
-              <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
-              <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--text-secondary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
-                UNIDADE {band.index + 1}
-              </text>
-              <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
-                {band.shortTitle}
-              </text>
-              <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--text-secondary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
-                {band.firmCount} de {band.total}
-              </text>
-            </g>
-          );
-        })}
-        {layout.nodes.map(({ node, unit, x, y, isNext, label, lines }) => {
-          const body: ReactNode = (
-            <g ref={isNext ? nextRef : undefined}>
-              <title>{label}</title>
-              <Disc state={node.state} next={isNext} />
-              {isNext ? <Balloon /> : null}
-              <text y={isNext ? 55 : 50} className={styles.label} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
-                {lines.map((line, i) => (
-                  <tspan key={i} x={0} dy={i === 0 ? 0 : 14}>
-                    {line}
-                  </tspan>
-                ))}
-              </text>
-            </g>
-          );
-          if (node.state === "trancado") {
-            return (
-              <g
-                key={node.id}
-                transform={`translate(${x} ${y})`}
-                role="button"
-                tabIndex={0}
-                aria-label={`${node.label}, trancado`}
-                className={styles.locked}
-                onClick={() => onLocked(node)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onLocked(node);
-                  }
-                }}
-              >
-                {body}
+            <g key={band.lessonId} role="group" aria-label={`Unidade ${band.index + 1}: ${band.title}, ${band.firmCount} de ${band.total} firmes`}>
+              <g aria-hidden="true">
+                <title>{band.title}</title>
+                <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
+                <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--text-secondary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
+                  UNIDADE {band.index + 1}
+                </text>
+                <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
+                  {band.shortTitle}
+                </text>
+                <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--text-secondary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
+                  {band.firmCount} de {band.total}
+                </text>
               </g>
-            );
-          }
-          const href = hrefFor(node, unit);
-          if (href === null) return <g key={node.id} transform={`translate(${x} ${y})`}>{body}</g>;
-          return (
-            <a key={node.id} href={href} className={styles.link} aria-label={label}>
-              <g transform={`translate(${x} ${y})`}>{body}</g>
-            </a>
+              {layout.nodes.filter((item) => item.unit.lessonId === band.lessonId).map(renderNode)}
+            </g>
           );
         })}
       </svg>
     </div>
   );
+
+  function renderNode({ node, unit, x, y, isNext, label, lines }: (typeof layout.nodes)[number]) {
+    const body: ReactNode = (
+      <g ref={isNext ? nextRef : undefined}>
+        <title>{label}</title>
+        <Disc state={node.state} next={isNext} />
+        {isNext ? <Balloon /> : null}
+        <text y={isNext ? 55 : 50} className={styles.label} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
+          {lines.map((line, i) => (
+            <tspan key={i} x={0} dy={i === 0 ? 0 : 14}>
+              {line}
+            </tspan>
+          ))}
+        </text>
+      </g>
+    );
+    if (node.state === "trancado") {
+      return (
+        <g
+          key={node.id}
+          transform={`translate(${x} ${y})`}
+          role="button"
+          tabIndex={0}
+          aria-label={`${node.label}, trancado`}
+          className={styles.locked}
+          onClick={() => onLocked(node)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onLocked(node);
+            }
+          }}
+        >
+          {body}
+        </g>
+      );
+    }
+    const href = hrefFor(node, unit);
+    if (href === null) return <g key={node.id} transform={`translate(${x} ${y})`}>{body}</g>;
+    return (
+      <a key={node.id} href={href} className={styles.link} aria-label={spokenLabel(label, node.state, isNext)}>
+        <g transform={`translate(${x} ${y})`}>{body}</g>
+      </a>
+    );
+  }
+}
+
+// O nome lido diz o estado que a cor e o ícone mostram; "revisar" já vem no rótulo do frágil.
+function spokenLabel(label: string, state: TrailNodeState, next: boolean): string {
+  if (next) return `${label}, próximo passo`;
+  if (state === "firme") return `${label}, firme`;
+  if (state === "andamento") return `${label}, em andamento`;
+  return label;
 }
