@@ -14,6 +14,8 @@ Live runs spend the owner's Claude subscription. Nothing here calls the real SDK
 
 Cases live in `cases/<suite>/<id>.case.yaml` and use fictional vaults from `fixtures/vaults/`.
 
+For a course-chat case, set `chatTimeline` with one entry per `turns` item. Each entry selects a `courseId`. The first visit loads that course's conversation from the fixture, and the attempt keeps separate histories per course. `completeLesson` updates the temporary vault's progress before the turn. `reopen: true` closes the current SDK query before that turn while keeping the same vault and histories.
+
 ## Suites and calls
 
 Calls per case: `trials x (1 + authorCalls + researchCalls)` for the tutor plus `trials x rubrics` for the judge. The maximum counts one repair per authoring or research call. Trials are adaptive by default (see "Adaptive trials"), so the first number below is the best case and the nominal number is the worst case.

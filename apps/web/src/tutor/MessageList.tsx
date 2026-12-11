@@ -27,12 +27,38 @@ function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) 
   );
 }
 
-function Meta({ at, text, onRetry, retryLabel = "Refazer" }: { at: string; text: string; onRetry: (() => void) | undefined; retryLabel?: string }) {
+const engineNames: Record<string, string> = { claude: "Claude", codex: "Codex" };
+
+/** Nome do motor para a tela; um motor desconhecido aparece como veio gravado. */
+export function engineLabel(engine: string): string {
+  return engineNames[engine.toLowerCase()] ?? engine;
+}
+
+function Meta({
+  at,
+  text,
+  onRetry,
+  retryLabel = "Refazer",
+  engine,
+}: {
+  at: string;
+  text: string;
+  onRetry: (() => void) | undefined;
+  retryLabel?: string;
+  engine?: string | undefined;
+}) {
   const { copied, copy } = useCopy(text);
 
   return (
     <div className={styles.meta}>
       <span>{formatMessageTime(at, new Date())}</span>
+      {/* Card 207: só aparece quando a entrada traz o motor (ADR 0027); hoje nenhuma traz. */}
+      {engine ? (
+        <span>
+          <span aria-hidden="true">{`via ${engineLabel(engine)}`}</span>
+          <span className="sr-only">{`Respondido por ${engineLabel(engine)}`}</span>
+        </span>
+      ) : null}
       <button type="button" className={styles.metaButton} onClick={copy}>
         <Icon name="copy" />
         {copied ? "Copiado" : "Copiar"}
@@ -118,7 +144,7 @@ const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry:
       error={entry.error}
       interrupted={interrupted}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
-      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} />}
+      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} />}
     />
   );
 });

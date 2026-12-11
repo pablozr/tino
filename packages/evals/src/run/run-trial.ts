@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { createClaudeGrader, createClaudeTutor } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
-import { addDays, buildProgressFacts, buildTutorContext, materializeDraft } from "@tino/core";
+import { addDays, buildProgressFacts, buildTutorContext, markLessonDone, materializeDraft } from "@tino/core";
 import type { AgentAction, ConversationEntry, EvalCase, EvalObservation, Lesson, ModelConfig, RunRecord, SessionDraft, TodaySession, TutorEvent } from "@tino/core";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
@@ -45,6 +45,7 @@ export async function runTrial(input: {
     let materializeError: string | null = null;
     let error: EvalObservation["error"] = null;
     let grading: EvalObservation["grading"] = null;
+    let lastReplyText: string | undefined;
     const plan = await vault.readPlan();
 
     if (kase.mode === "session") {
@@ -78,9 +79,30 @@ export async function runTrial(input: {
         error = { kind: "unknown", message: course.error.message };
       }
     } else {
-      const recent: ConversationEntry[] = [];
-      for (const message of kase.turns ?? []) {
-        const context = buildTutorContext({ profileExists: (await vault.readProfile()) !== null, recent, saved: await vault.listSaved() });
+      const generalHistory: ConversationEntry[] = [];
+      const courseHistories = new Map<string, ConversationEntry[]>();
+      for (const [turn, message] of (kase.turns ?? []).entries()) {
+        const step = kase.chatTimeline?.[turn];
+        let recent = generalHistory;
+        let study: Parameters<typeof buildTutorContext>[0]["study"];
+        if (step) {
+          const { courses } = await vault.listCourses();
+          const course = courses.find(({ id }) => id === step.courseId);
+          if (!course) throw new Error(`Curso do cenário não encontrado: ${step.courseId}.`);
+          let progress = await vault.readProgress();
+          if (step.completeLesson) {
+            if (!course.lessons.some(({ id }) => id === step.completeLesson)) {
+              throw new Error(`Aula do cenário não encontrada: ${step.courseId}/${step.completeLesson}.`);
+            }
+            progress = markLessonDone(progress, { courseId: step.courseId, lessonId: step.completeLesson }, now().toISOString());
+            await vault.writeProgress(progress);
+          }
+          recent = courseHistories.get(step.courseId) ?? await vault.readCourseConversation(step.courseId);
+          courseHistories.set(step.courseId, recent);
+          study = { course, progress };
+          if (step.reopen) await tutor.close();
+        }
+        const context = buildTutorContext({ profileExists: (await vault.readProfile()) !== null, recent, saved: await vault.listSaved(), ...(study ? { study } : {}) });
         const texts: string[] = [];
         recent.push({ at: now().toISOString(), role: "user", text: message });
         for await (const event of tutor.chat({ message, context, signal: controller.signal })) {
@@ -89,7 +111,8 @@ export async function runTrial(input: {
           if (event.type === "text") texts.push(event.text);
           if (event.type === "error") error = { kind: event.kind, message: event.message };
         }
-        recent.push({ at: now().toISOString(), role: "assistant", text: texts.join("\n\n") });
+        lastReplyText = texts.join("\n\n");
+        recent.push({ at: now().toISOString(), role: "assistant", text: lastReplyText });
       }
     }
 
@@ -110,6 +133,7 @@ export async function runTrial(input: {
         startedAt: startedAt.toISOString(),
         durationMs: Date.now() - startedAt.getTime(),
         replyText,
+        ...(lastReplyText !== undefined ? { lastReplyText } : {}),
         actions,
         events,
         draft,
