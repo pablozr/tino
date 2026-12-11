@@ -17,6 +17,16 @@ export const announcements = {
   stopped: "Resposta interrompida.",
 };
 
+/** Passos mostrados na conversa quando falta entrar no Claude Code. A região viva só avisa que eles existem. */
+export const loginSteps = [
+  "1. Abra o Terminal.",
+  "2. Execute `claude auth login`.",
+  "3. Entre no navegador com a conta da sua assinatura.",
+  "4. Volte ao Tino e clique em **Tentar de novo**.",
+].join("\n");
+
+const loginHint = "Falta entrar no Claude Code: os passos estão na conversa.";
+
 export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: boolean): string {
   const message = partial ? "A resposta parou no meio" : "O orientador não respondeu";
   return `${message}: ${errorReasons[error.kind] ?? errorReasons.unknown}.`;
@@ -30,6 +40,9 @@ export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: bo
 export function nextAnnouncement(previous: string, turn: Turn | null): string {
   if (!turn) return previous === announcements.responding ? announcements.stopped : previous;
   if (turn.interrupted) return announcements.stopped;
-  if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "");
+  if (turn.error) {
+    const message = replyErrorMessage(turn.error, turnText(turn) !== "");
+    return turn.error.kind === "auth" ? `${message} ${loginHint}` : message;
+  }
   return turn.running ? announcements.responding : announcements.ready;
 }
