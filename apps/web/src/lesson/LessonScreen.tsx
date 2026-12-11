@@ -6,7 +6,7 @@ import { Icon } from "../ui/Icon.tsx";
 import { CheckBlock } from "./CheckBlock.tsx";
 import { ExampleCallout } from "./ExampleCallout.tsx";
 import { Exercise } from "./Exercise.tsx";
-import { LessonAside } from "./LessonAside.tsx";
+import { LessonAside, LessonOutlineLine } from "./LessonAside.tsx";
 import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonScreen.module.css";
 import { lessonOutline } from "./outline.ts";
@@ -86,6 +86,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
       <div className={styles.body}>
         <article className={styles.article}>
           <div className={styles.content}>
+            <LessonOutlineLine outline={outline} courseId={courseId} lessonId={lessonId} />
             <header className={styles.heading}>
               <h1 className={styles.title}>{lesson.title}</h1>
               <p className={styles.objective}>{lesson.objective}</p>
