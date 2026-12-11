@@ -37,6 +37,14 @@ describe("ProgressAside", () => {
     expect(html).toContain("0 sessões");
   });
 
+  it("usa o singular com uma sessão", () => {
+    const html = renderToStaticMarkup(
+      <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 1, streakNote: null, trail: null }} />,
+    );
+    expect(html).toContain("1 sessão<");
+    expect(html).not.toContain("1 sessões");
+  });
+
   it("liga ao próximo passo da trilha quando existe", () => {
     const html = renderToStaticMarkup(
       <ProgressAside

@@ -9,6 +9,7 @@ import { formatLongDate, sessionTitle } from "./format.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 import { RecallPanel } from "./RecallPanel.tsx";
 import { SessionList } from "./SessionList.tsx";
+import { TodayEmpty } from "./TodayEmpty.tsx";
 import styles from "./TodayScreen.module.css";
 import { useToday } from "./useToday.ts";
 
@@ -56,10 +57,6 @@ export function TodayScreen() {
     if (selected) open(selected);
   });
 
-  const emptyMessage = data?.needsInterview
-    ? "O orientador ainda não te conhece."
-    : "Nenhuma aula escrita ainda. Diga ao orientador o que quer estudar.";
-
   return (
     <>
       <TopBar title="Hoje">{formatLongDate(new Date())}</TopBar>
@@ -68,14 +65,7 @@ export function TodayScreen() {
           <div className={styles.main}>
             {today.isError ? <p className={styles.secondary}>Não foi possível carregar a sessão de hoje.</p> : null}
             {data && (data.needsInterview || items.length === 0) ? (
-              <section aria-label="Sessão de hoje" className={styles.empty}>
-                <p className={styles.secondary}>{emptyMessage}</p>
-                <div>
-                  <Button variant="primary" onClick={goToTutor}>
-                    Começar a conversa
-                  </Button>
-                </div>
-              </section>
+              <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
             ) : null}
             {session && !data?.needsInterview && items.length > 0 ? (
               <section aria-label="Sessão de hoje" className={styles.session}>
