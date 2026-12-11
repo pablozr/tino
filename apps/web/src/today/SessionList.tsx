@@ -22,14 +22,19 @@ export function SessionList({
   onSelect: (id: string) => void;
   onOpen: (item: SessionItem) => void;
 }) {
+  // Só uma linha fica no Tab (a escolhida, ou a primeira): a lista é uma parada só, e j/k ou as setas trocam a linha.
+  // Assim o Tab não passa por todas as linhas no caminho até a lateral (card 171).
+  const tabStopId = items.some((item) => item.id === selectedId) ? selectedId : items[0]?.id;
   return (
     <ol className={styles.list}>
       {items.map((item) => (
         <ListRow key={item.id} selected={item.id === selectedId} className={styles.row}>
-          {/* Cada linha é um botão: entra no Tab e abre com Enter ou Espaço, como o clique. */}
+          {/* Cada linha é um botão: abre com Enter ou Espaço, como o clique. */}
           <button
             type="button"
             className={styles.open}
+            tabIndex={item.id === tabStopId ? 0 : -1}
+            aria-keyshortcuts="ArrowUp ArrowDown"
             data-session-row={item.id}
             onFocus={() => onSelect(item.id)}
             onClick={() => {
