@@ -1,10 +1,10 @@
 import type { SelectorEngineId } from "@tino/core";
-import { useEffect, useId, useRef } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { flags } from "../flags.ts";
 import { Button } from "../ui/Button.tsx";
 import { ProviderCard } from "./ProviderCard.tsx";
-import { requestCodexCheck, setCodexLogin, useCodexLogin } from "./codexLogin.ts";
-import { claudeStatus, codexSoon, codexStatus, simulatedCheckMs } from "./providers.ts";
+import { useCodexLogin } from "./codexLogin.ts";
+import { claudeStatus, codexCheckResult, codexSoon, codexState, codexStatus } from "./providers.ts";
 import styles from "./SettingsScreen.module.css";
 
 /**
@@ -28,13 +28,10 @@ export function focusCard(
  * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
  * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
  * Flag desligada (padrão): Claude conectado e Codex "Em breve", como o antigo bloco Motores.
- * Flag ligada (card 215): o Codex traz o passo a passo e a conferência simulada; nada sai da tela.
- * O estado do login é compartilhado com a conversa (card 216), que bloqueia o envio com o Codex desconectado.
+ * Flag ligada: o cartão do Codex mostra o login como o servidor informa (card 223) e o passo a passo.
  */
 export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SelectorEngineId }) {
   const id = useId();
-  const codexState = useCodexLogin();
-  const checked = useRef(false);
   const codexHeading = useRef<HTMLHeadingElement>(null);
   const claudeHeading = useRef<HTMLHeadingElement>(null);
   const target = focusTarget(focus, picker);
@@ -45,19 +42,6 @@ export function ProvidersSection({ picker = flags.enginePicker, focus }: { picke
     focusCard(target, { claude: claudeHeading.current, codex: codexHeading.current });
   }, [target]);
 
-  // Conferência simulada: depois de um tempo, "conectando" vira "conectado".
-  useEffect(() => {
-    if (codexState !== "conectando") return;
-    const timer = setTimeout(() => setCodexLogin("conectado"), simulatedCheckMs);
-    return () => clearTimeout(timer);
-  }, [codexState]);
-
-  // Ao conectar, o botão some: o foco volta para o nome do cartão, sem cair no começo da página.
-  useEffect(() => {
-    if (codexState === "conectado" && checked.current) codexHeading.current?.focus();
-  }, [codexState]);
-
-  const busy = codexState === "conectando";
   return (
     <section className={styles.section} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className={styles.sectionTitle}>
@@ -77,51 +61,72 @@ export function ProvidersSection({ picker = flags.enginePicker, focus }: { picke
           headingRef={claudeHeading}
         />
         {picker ? (
-          <ProviderCard
-            id={`${id}-codex`}
-            name="Codex"
-            status={codexStatus[codexState]}
-            tone={codexState === "conectado" ? "ok" : busy ? "wait" : "off"}
-            logo="codex"
-            headingRef={codexHeading}
-          >
-            {codexState === "conectado" ? null : (
-              <>
-                <ol id={`${id}-codex-steps`} className={styles.steps}>
-                  <li>Instale o Codex CLI no computador.</li>
-                  <li>Faça login no Codex com a sua conta do ChatGPT.</li>
-                  <li>Volte aqui e confira o login.</li>
-                </ol>
-                {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
-                <Button
-                  variant="outline"
-                  data-provider-login=""
-                  aria-describedby={`${id}-codex-steps`}
-                  aria-disabled={busy || undefined}
-                  onClick={
-                    busy
-                      ? undefined
-                      : () => {
-                          checked.current = true;
-                          requestCodexCheck();
-                        }
-                  }
-                >
-                  {busy ? "Conferindo…" : "Conferir login"}
-                </Button>
-              </>
-            )}
-            {/* O selo já mostra o estado; este aviso só existe para o leitor de tela ouvir a mudança. */}
-            <p role="status" className="sr-only">
-              {codexState === "conectado" ? "Codex conectado." : null}
-              {busy ? "Conferindo o login do Codex…" : null}
-            </p>
-            <p className={styles.note}>Estado simulado: nada é salvo nem enviado.</p>
-          </ProviderCard>
+          <CodexCard id={`${id}-codex`} heading={codexHeading} />
         ) : (
           <ProviderCard id={`${id}-codex`} name="Codex" status={codexSoon} tone="off" />
         )}
       </ul>
     </section>
+  );
+}
+
+const tones = {
+  conferindo: "wait",
+  naoInstalado: "off",
+  desconectado: "off",
+  desconhecido: "unknown",
+  conectado: "ok",
+} as const;
+
+function CodexCard({ id, heading }: { id: string; heading: RefObject<HTMLHeadingElement | null> }) {
+  const login = useCodexLogin(true);
+  const [asking, setAsking] = useState(false);
+  const [said, setSaid] = useState("");
+  const state = asking ? "conferindo" : login.state;
+  const showSteps = state !== "conectado" && !(state === "conferindo" && !login.engines);
+
+  async function check() {
+    setAsking(true);
+    setSaid(codexCheckResult.conferindo);
+    const result = await login.check();
+    const next = result.data ? codexState(result.data.engines) : "desconhecido";
+    setAsking(false);
+    setSaid(codexCheckResult[next]);
+    // Ao conectar, o botão some: o foco volta para o nome do cartão, sem cair no começo da página.
+    if (next === "conectado") heading.current?.focus();
+  }
+
+  return (
+    <ProviderCard id={id} name="Codex" status={codexStatus[state]} tone={tones[state]} logo="codex" headingRef={heading}>
+      {showSteps ? (
+        <>
+          <ol id={`${id}-steps`} className={styles.steps}>
+            <li>Instale o Codex CLI no computador.</li>
+            <li>Faça login no Codex com a sua conta do ChatGPT.</li>
+            <li>Volte aqui e confira o login.</li>
+          </ol>
+          {state === "desconhecido" ? (
+            <p className={styles.note}>
+              Não deu para confirmar o login agora. Você ainda pode enviar com o Codex; se a resposta falhar, confira de
+              novo.
+            </p>
+          ) : null}
+          {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
+          <Button
+            variant="outline"
+            data-provider-login=""
+            aria-describedby={`${id}-steps`}
+            aria-disabled={asking || undefined}
+            onClick={asking ? undefined : () => void check()}
+          >
+            {asking ? "Conferindo…" : "Conferir login"}
+          </Button>
+        </>
+      ) : null}
+      {/* O selo já mostra o estado; este aviso só existe para o leitor de tela ouvir o resultado da conferência. */}
+      <p role="status" className="sr-only">
+        {said}
+      </p>
+    </ProviderCard>
   );
 }

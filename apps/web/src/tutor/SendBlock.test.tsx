@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
-import { resetCodexLogin, setCodexLogin } from "../settings/codexLogin.ts";
 import { Composer } from "./Composer.tsx";
 import { choose, resetModelChoice } from "./modelChoice.ts";
 
@@ -13,19 +12,19 @@ vi.mock("../flags.ts", () => ({ flags: flagState }));
 afterEach(() => {
   flagState.enginePicker = true;
   resetModelChoice();
-  resetCodexLogin();
 });
 
 const all = ["default", "low", "medium", "high"] as const;
-/** Catálogo fictício no formato de GET /api/engines. */
-const catalog = (codex: "installed" | "not_installed" = "installed"): EnginesResponse["engines"] => [
+type Login = "logged_in" | "not_logged_in" | "unknown";
+/** Catálogo fictício no formato de GET /api/engines, com o login do Codex como o servidor informa (card 223). */
+const catalog = (loginStatus: Login = "not_logged_in", codex: "installed" | "not_installed" = "installed"): EnginesResponse["engines"] => [
   { id: "claude", name: "Claude", status: "available", loginStatus: "unknown", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
-  { id: "codex", name: "Codex", status: codex, loginStatus: "unknown", models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
+  { id: "codex", name: "Codex", status: codex, loginStatus, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
 ];
 
-function render({ running = false, engines = catalog() }: { running?: boolean; engines?: EnginesResponse["engines"] } = {}) {
+function render({ running = false, engines = catalog() }: { running?: boolean; engines?: EnginesResponse["engines"] | null } = {}) {
   const client = new QueryClient();
-  client.setQueryData(queryKeys.engines, { engines });
+  if (engines) client.setQueryData(queryKeys.engines, { engines });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <Composer initialDraft="explica filas" running={running} onSend={() => {}} onStop={() => {}} />
@@ -73,14 +72,32 @@ describe("aviso de provedor desconectado (card 216)", () => {
     expect(button).not.toContain("blockedAction");
   });
 
-  it("Codex conferindo o login ainda pausa o envio; conectado, libera", () => {
+  it("Codex conectado no servidor: sem aviso e envio livre", () => {
     choose({ provider: "codex" });
-    setCodexLogin("conectando");
-    expect(render()).toContain("não está conectado");
-    setCodexLogin("conectado");
-    const html = render();
+    const html = render({ engines: catalog("logged_in") });
+    expect(html).not.toContain("não está conectado");
+    expect(html).not.toContain("confirmar o login");
+    expect(sendButton(html)).not.toContain("disabled");
+  });
+
+  it("login que não deu para confirmar: aviso neutro, envio livre", () => {
+    choose({ provider: "codex" });
+    const html = render({ engines: catalog("unknown") });
+    expect(html).toContain("Não deu para confirmar o login do Codex. Você pode enviar; se a resposta falhar, confira o login.");
+    expect(html).toContain(">Conferir o login</a>");
     expect(html).not.toContain("não está conectado");
     expect(sendButton(html)).not.toContain("disabled");
+    expect(sendButton(html)).not.toContain("aria-describedby");
+    const [, noticeId] = html.match(/<p id="([^"]+)">Não deu/) ?? [];
+    expect(html).toMatch(new RegExp(`<textarea[^>]*aria-describedby="${noticeId}"`));
+    expect(html).not.toContain("Envio pausado");
+  });
+
+  it("enquanto a lista do servidor não chega, nada de aviso", () => {
+    choose({ provider: "codex" });
+    const html = render({ engines: null });
+    expect(html).not.toContain("não está conectado");
+    expect(html).not.toContain("confirmar o login");
   });
 
   it("respondendo, o botão de parar continua ativo mesmo com o aviso", () => {
@@ -93,7 +110,7 @@ describe("aviso de provedor desconectado (card 216)", () => {
 
   it("Codex não instalado não pode ficar escolhido: a conversa volta ao Claude, sem aviso", () => {
     choose({ provider: "codex" });
-    expect(render({ engines: catalog("not_installed") })).not.toContain("não está conectado");
+    expect(render({ engines: catalog("unknown", "not_installed") })).not.toContain("não está conectado");
   });
 
   it("flag desligada: nada muda", () => {

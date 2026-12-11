@@ -3,7 +3,7 @@ import { Icon } from "../ui/Icon.tsx";
 import { ProviderLogo } from "../ui/ProviderLogo.tsx";
 import styles from "./SettingsScreen.module.css";
 
-const badgeIcon = { ok: "check", wait: "clock", off: "circleDashed" } as const;
+const badgeIcon = { ok: "check", wait: "clock", off: "circleDashed", unknown: "info" } as const;
 
 /**
  * Cartão de um provedor: nome, selo de estado (ícone e texto, para não depender só da cor) e o conteúdo

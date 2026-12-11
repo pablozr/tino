@@ -152,6 +152,16 @@
   color: var(--partial);
 }
 
+/* Login não confirmado: aviso neutro, sem a cor de alerta, porque o envio continua livre. */
+.unsure {
+  border-left-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.unsure .blockedIcon {
+  color: var(--text-secondary);
+}
+
 .blocked p {
   flex: 1 1 240px;
   margin: 0;
