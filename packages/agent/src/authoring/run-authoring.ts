@@ -18,10 +18,11 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: string; user: string; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
+  opts: { schema: z.ZodType<D>; system: string; user: string; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]> },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
+  const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
     queryFn: ctx.queryFn,
     schema: opts.schema,
@@ -29,7 +30,11 @@ async function draftWithRepair<D, R>(
     env: ctx.env,
     cwd: ctx.cwd,
     system: { ...system, version: `${system.version}+${user.version}` },
-    prompt: renderTemplate(user.text, opts.vars),
+    // O Claude Code escolhe a duração do cache, inclusive depois do bloco do perfil.
+    prompt: opts.profile === undefined ? request : [
+      { type: "text", text: `Perfil do aluno:\n${opts.profile}\n\n` },
+      { type: "text", text: request },
+    ],
     limits: ctx.limits.author,
     web: false,
     validate: (draft) => {
@@ -108,7 +113,8 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
     schema: courseDraftSchema,
     system: "author-course.system",
     user: "author-course.user",
-    vars: { courseId, profile: profile?.body ?? "(o aluno ainda não tem perfil)", brief },
+    vars: { courseId, brief },
+    profile: profile?.body ?? "(o aluno ainda não tem perfil)",
     validate: (draft) => buildCourse(courseId, ctx.now(), draft),
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);

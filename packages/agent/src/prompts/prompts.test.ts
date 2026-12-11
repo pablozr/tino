@@ -56,7 +56,7 @@ describe("renderTemplate", () => {
     expect(rendered).toContain("Conceitos desta aula no plano:\n- cache: Cache");
     expect(rendered).toContain("já declarados nas aulas deste curso:\n- ref-vs-copia: confunde referência com cópia");
     expect(rendered).toContain("nos últimos 60 dias:\n- ttl-eterno: acha que cache nunca expira (2 vezes)");
-    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b" })).toContain("Id do curso: c");
+    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", brief: "b" })).toContain("Id do curso: c");
     const map = { courseTitle: "t", courseGoal: "g", fixed: "(nenhum)", targets: "- 01-a: A" };
     expect(renderTemplate(loadPrompt("author-map.user").text, map)).toContain("- 01-a: A");
   });

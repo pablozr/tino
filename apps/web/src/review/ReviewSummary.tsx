@@ -16,6 +16,34 @@ function goToToday() {
   location.hash = routeHref({ screen: "today" });
 }
 
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/**
+ * Placar por tipo de cartão, só quando há cartão de texto (card 205): escolha é conferida na hora, texto vai ao avaliador.
+ * Ex.: "Escolha: 1 certo de 1 · Texto: 2 em correção".
+ */
+export function scoreBreakdown(cards: ReviewItem["cards"], tones: ReturnType<typeof cardTone>[]): string | null {
+  const choice = tones.filter((_, index) => cards[index]?.kind === "selecao");
+  const text = tones.filter((_, index) => cards[index]?.kind !== "selecao");
+  if (text.length === 0) return null;
+  const parts: string[] = [];
+  if (choice.length > 0) {
+    parts.push(`Escolha: ${plural(choice.filter((tone) => tone === "ok").length, "certo", "certos")} de ${choice.length}`);
+  }
+  const graded = text.filter((tone) => tone !== "wait" && tone !== "todo").length;
+  const pending = text.filter((tone) => tone === "wait").length;
+  const unanswered = text.filter((tone) => tone === "todo").length;
+  const textParts = [
+    graded > 0 ? plural(graded, "corrigido", "corrigidos") : null,
+    pending > 0 ? `${pending} em correção` : null,
+    unanswered > 0 ? `${unanswered} sem resposta` : null,
+  ].filter((part) => part !== null);
+  parts.push(`Texto: ${textParts.join(", ")}`);
+  return parts.join(" · ");
+}
+
 /**
  * Resumo do fim da revisão; `assessments` está alinhado por índice com `cards`.
  * `takeFocus`: chegou respondendo o último cartão, então o título recebe o foco no lugar do botão que sumiu.
@@ -42,8 +70,7 @@ export function ReviewSummary({
   const pendingCount = tones.filter((tone) => tone === "wait").length;
   const okArc = (okCount / cards.length) * CIRCUMFERENCE;
   const pendingArc = (pendingCount / cards.length) * CIRCUMFERENCE;
-  const selectionIndexes = cards.flatMap((card, index) => (card.kind === "selecao" ? [index] : []));
-  const selectionOk = selectionIndexes.filter((index) => tones[index] === "ok").length;
+  const breakdown = scoreBreakdown(cards, tones);
   const minutes = Math.max(1, Math.round(assessments.reduce((sum, a) => sum + (a?.elapsedMs ?? 0), 0) / 60000));
 
   return (
@@ -76,10 +103,11 @@ export function ReviewSummary({
             />
           </svg>
           <div>
-            {selectionIndexes.length > 0 ? (
+            {/* Card 205: com resposta em correção, a fração enganaria (soaria como erro); mostra só os certos até agora. */}
+            {pendingCount > 0 ? (
               <>
-                <b>{`${selectionOk}/${selectionIndexes.length}`}</b>
-                <small>na seleção</small>
+                <b>{okCount}</b>
+                <small>{okCount === 1 ? "certo" : "certos"}</small>
               </>
             ) : (
               <>
@@ -99,6 +127,7 @@ export function ReviewSummary({
             <b>{cards.length}</b>
             <b>{minutes} min</b>
           </div>
+          {breakdown ? <p className={styles.breakdown}>{breakdown}</p> : null}
         </div>
       </div>
 

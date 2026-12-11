@@ -17,7 +17,5 @@ Padrões de erro já declarados nas aulas deste curso:
 Padrões de erro que o aluno já cometeu nos últimos 60 dias:
 {{studentMistakes}}
 
-Ao marcar misconceptions, reaproveite o id e o label de um padrão acima quando o erro for o mesmo; crie id novo só para erro diferente.
-
 Pedido do aluno:
 {{brief}}

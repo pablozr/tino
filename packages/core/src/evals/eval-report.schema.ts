@@ -41,6 +41,7 @@ const trialSchema = z.object({
   })).optional(),
   costUsdEstimate: z.number().min(0).nullable(),
   toolCalls: z.array(z.object({ name: z.string().min(1), ok: z.boolean(), errorCode: z.string().nullable() })),
+  httpErrors: z.array(z.string()).optional(),
   graders: z.array(graderResultSchema),
   reply: z.string(),
 });

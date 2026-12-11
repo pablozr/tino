@@ -41,6 +41,9 @@ export function renderSummary(report: EvalReport): string {
     kase.trials.flatMap((trial) => trial.graders.filter((grader) => !grader.pass).map((grader) => `- ${kase.id} #${trial.index}: ${grader.name}${grader.critical ? " (critical)" : ""}: ${grader.detail}`)),
   );
   if (failures.length > 0) lines.push("", "## Failed graders", "", ...failures);
+  const httpErrors = report.cases.flatMap((kase) => kase.trials.flatMap((trial) =>
+    (trial.httpErrors ?? []).flatMap((error) => [`- ${kase.id} #${trial.index}`, "", `      ${error}`, ""])));
+  if (httpErrors.length > 0) lines.push("", "## SDK HTTP errors", "", ...httpErrors);
   if (replayed.length > 0) {
     lines.push("", "## Replayed subagent outputs", "", ...replayed.map(([caseId, prompts]) => `- ${caseId}: ${prompts.join(", ")}`), "", "Judge rubrics didactics, level-fit and discovery-fit were skipped on those trials; use --live-subagents to run them live.");
   }
