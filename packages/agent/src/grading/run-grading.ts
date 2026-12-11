@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { graderOutputSchema, validateGradedItem } from "@tino/core";
 import type { AbortSignalLike, GradeItem, GraderBatch, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import type { Limits } from "../config/limits.ts";
@@ -17,19 +18,32 @@ type GradingDeps = {
 
 const MAX_KNOWN_MISTAKES = 30;
 
-const renderItem = (item: GradeItem) =>
-  [
+/**
+ * Marca que identifica o fim da resposta no prompt, derivada do próprio texto: o aluno não consegue escrevê-la de antemão.
+ * Se a resposta fingir fechar `</resposta>` ou abrir outro `<item>`, isso continua dentro dela, porque o fim de verdade leva a marca.
+ */
+export const answerMark = (answer: string): string => {
+  for (let attempt = 0; ; attempt += 1) {
+    const mark = createHash("sha256").update(`${attempt}:${answer}`).digest("hex").slice(0, 8);
+    if (!answer.includes(mark)) return mark;
+  }
+};
+
+const renderItem = (item: GradeItem) => {
+  const mark = answerMark(item.answer);
+  return [
     `<item id="${item.id}">`,
     `Enunciado: ${item.prompt}`,
     ...(item.context !== undefined ? [`Contexto: ${item.context}`] : []),
     "Critérios:",
     ...item.criteria.map((criterion, i) => `${i + 1}. ${criterion}`),
     ...(item.withReasoning === true ? ["Devolva também reasoning para este item."] : []),
-    `<resposta id="${item.id}">`,
+    `<resposta id="${item.id}" marca="${mark}">`,
     item.answer,
-    "</resposta>",
+    `</resposta marca="${mark}">`,
     "</item>",
   ].join("\n");
+};
 
 /**
  * Corrige um lote de respostas num query só, sem ferramentas. O prompt leva só os campos de `GradeItem`.
