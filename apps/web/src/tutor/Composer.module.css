@@ -110,7 +110,23 @@
     outline-offset: 1px;
   }
 
+  /* Cores fixas como no botão principal; desligado fica em GrayText, sem a opacidade. */
   .send {
+    forced-color-adjust: none;
     border: 1px solid ButtonText;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .stop {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .send:disabled {
+    border-color: GrayText;
+    background: Canvas;
+    color: GrayText;
+    opacity: 1;
   }
 }
