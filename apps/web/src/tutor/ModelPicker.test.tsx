@@ -1,10 +1,10 @@
-import type { EnginesResponse } from "@tino/core";
+import type { EnginePreferenceResponse, EnginesResponse } from "@tino/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { Composer } from "./Composer.tsx";
-import { choose, modelName, resetModelChoice, resolveChoice } from "./modelChoice.ts";
+import { adoptSaved, choose, chosenInSession, modelName, resetModelChoice, resolveChoice, useModelChoice } from "./modelChoice.ts";
 import { ModelPicker, providerOptions } from "./ModelPicker.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: false }));
@@ -17,9 +17,13 @@ afterEach(() => {
 
 type Engines = EnginesResponse["engines"];
 
-function wrap(node: React.ReactNode, engines?: Engines) {
+type Saved = EnginePreferenceResponse["preference"];
+
+/** `saved` é a resposta de GET /api/engines/preference; "pendente" simula a leitura ainda em curso. */
+function wrap(node: React.ReactNode, engines?: Engines, saved: Saved | "pendente" = null) {
   const client = new QueryClient();
   if (engines) client.setQueryData(queryKeys.engines, { engines });
+  if (saved !== "pendente") client.setQueryData(queryKeys.enginePreference, { preference: saved });
   return renderToStaticMarkup(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
 
@@ -126,6 +130,49 @@ describe("seletor na caixa de mensagem", () => {
     expect(providerOptions(catalog()).map((item) => item.disabled)).toEqual([false, false]);
   });
 });
+
+describe("escolha lembrada pelo servidor (card 228)", () => {
+  const sonnetAlto: Saved = { engineId: "claude", modelId: "claude-sonnet-5-5", effort: "high" };
+
+  it("enquanto a preferência salva não chega, o botão não pisca o padrão", () => {
+    flagState.enginePicker = true;
+    const html = wrap(<ModelPicker />, catalog(), "pendente");
+    expect(html).toContain('aria-label="Provedor e modelo: Claude, carregando os modelos"');
+  });
+
+  it("a preferência salva vira a escolha do seletor", () => {
+    flagState.enginePicker = true;
+    adoptSaved({ engineId: "codex", modelId: "gpt-6.2-astra", effort: "medium" });
+    const html = wrap(<ModelPicker />, catalog(), { engineId: "codex", modelId: "gpt-6.2-astra", effort: "medium" });
+    expect(html).toContain('aria-label="Provedor e modelo: Codex, GPT-6.2 Astra, esforço médio"');
+    expect(chosenInSession()).toBe(false);
+  });
+
+  it("modelo salvo que saiu do catálogo cai no padrão do provedor, sem erro", () => {
+    flagState.enginePicker = true;
+    adoptSaved({ engineId: "claude", modelId: "claude-antigo-4-0", effort: "low" });
+    const html = wrap(<ModelPicker />, catalog(), null);
+    expect(html).toContain('aria-label="Provedor e modelo: Claude, Sonnet 5.5, esforço baixo"');
+  });
+
+  it("a escolha feita nesta sessão não é trocada pela preferência que chega depois", () => {
+    choose({ provider: "codex" });
+    adoptSaved(sonnetAlto);
+    expect(chosenInSession()).toBe(true);
+    const html = renderToStaticMarkup(<Probe />);
+    expect(html).toBe("codex");
+  });
+
+  it("sem preferência salva, fica o padrão", () => {
+    adoptSaved(null);
+    expect(renderToStaticMarkup(<Probe />)).toBe("claude");
+    expect(chosenInSession()).toBe(false);
+  });
+});
+
+function Probe() {
+  return <>{useModelChoice().provider}</>;
+}
 
 describe("resolveChoice", () => {
   const wish = (provider: "claude" | "codex", model: string | null, effort: "default" | "low" | "medium" | "high" | null) => ({ provider, model, effort });

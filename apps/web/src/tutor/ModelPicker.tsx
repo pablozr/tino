@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { ProviderLogo } from "../ui/ProviderLogo.tsx";
 import styles from "./ModelPicker.module.css";
-import { choose, effortName, providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
+import { adoptSaved, choose, chosenInSession, effortName, providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
+import { useEnginePreference, useSaveEnginePreference } from "./useEnginePreference.ts";
 import { useEngines } from "./useEngines.ts";
 
 type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
@@ -28,7 +29,10 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const [announce, setAnnounce] = useState("");
   const wish = useModelChoice();
   const engines = useEngines(true);
-  const choice = resolveChoice(wish, engines.data?.engines);
+  const saved = useEnginePreference(true);
+  const save = useSaveEnginePreference();
+  // Enquanto a preferência salva não chega, mostra "carregando" em vez de piscar o padrão. Se a leitura falhar, segue no padrão.
+  const choice = resolveChoice(wish, saved.isPending ? undefined : engines.data?.engines);
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -38,6 +42,24 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
     choice.model && choice.effort
       ? `${currentName}, ${choice.model.name}, esforço ${effortName(choice.effort).toLowerCase()}`
       : `${currentName}, carregando os modelos`;
+
+  const savedPreference = saved.data?.preference ?? null;
+  useEffect(() => adoptSaved(savedPreference), [savedPreference]);
+
+  // Grava a escolha efetiva (já cruzada com o catálogo) quando a pessoa escolhe algo diferente do que está salvo.
+  const toSave =
+    chosenInSession() && choice.model && choice.effort
+      ? { engineId: choice.provider, modelId: choice.model.id, effort: choice.effort }
+      : null;
+  const saveKey = toSave ? `${toSave.engineId}|${toSave.modelId}|${toSave.effort}` : null;
+  const savedKey = savedPreference ? `${savedPreference.engineId}|${savedPreference.modelId}|${savedPreference.effort}` : null;
+  const { mutate: persist } = save;
+  useEffect(() => {
+    if (!toSave || saveKey === savedKey) return;
+    persist(toSave, { onError: () => setAnnounce("Não deu para guardar a escolha. Ela vale até fechar o app.") });
+    // A chave resume a escolha; o objeto muda a cada renderização.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha
+  }, [saveKey]);
 
   useEffect(() => {
     if (!open) return;

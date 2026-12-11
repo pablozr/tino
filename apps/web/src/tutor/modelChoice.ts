@@ -1,10 +1,11 @@
-import type { EnginesResponse } from "@tino/core";
+import type { EnginePreferenceResponse, EnginesResponse } from "@tino/core";
 import { useSyncExternalStore } from "react";
 
 /**
  * Card 218: escolha de provedor, modelo e esforço na caixa de mensagem, atrás da flag `enginePicker`.
  * Provedores, modelos e níveis de esforço vêm do catálogo local em GET /api/engines (cards 217 e 219).
- * A escolha vive só na memória da tela e ainda não chega ao agente (card 203).
+ * Card 228: a escolha é lembrada pela preferência local do servidor (GET/POST /api/engines/preference, card 220).
+ * Ela ainda não chega ao agente (card 203).
  *
  * O que fica guardado é o pedido da pessoa; `resolveChoice` cruza o pedido com o catálogo, para um modelo
  * ou esforço que sumiu do catálogo cair no primeiro disponível, em vez de mostrar uma escolha inválida.
@@ -16,6 +17,8 @@ type Wish = { provider: ProviderId; model: string | null; effort: Effort | null 
 
 const initial: Wish = { provider: "claude", model: null, effort: null };
 let current: Wish = initial;
+// Depois de a pessoa escolher nesta sessão, a preferência salva que chegar atrasada não passa por cima.
+let touched = false;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -38,12 +41,27 @@ export function choose(next: { provider?: ProviderId; model?: string; effort?: E
   const provider = next.provider ?? current.provider;
   const model = next.model ?? (provider === current.provider ? current.model : null);
   current = { provider, model, effort: next.effort ?? current.effort };
+  touched = true;
+  notify();
+}
+
+/** Escolha feita nesta sessão, que deve ser gravada. Antes da primeira escolha, nada a gravar. */
+export function chosenInSession() {
+  return touched;
+}
+
+/** Usa a preferência salva no servidor, a menos que a pessoa já tenha escolhido nesta sessão. */
+export function adoptSaved(saved: EnginePreferenceResponse["preference"]) {
+  if (touched || !saved) return;
+  if (current.provider === saved.engineId && current.model === saved.modelId && current.effort === saved.effort) return;
+  current = { provider: saved.engineId, model: saved.modelId, effort: saved.effort };
   notify();
 }
 
 /** Volta à escolha inicial. Usado nos testes. */
 export function resetModelChoice() {
   current = initial;
+  touched = false;
   notify();
 }
 
