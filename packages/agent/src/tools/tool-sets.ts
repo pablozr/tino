@@ -1,4 +1,5 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
 import { authorCourseTool } from "./author-course.tool.ts";
 import { authorLessonTool } from "./author-lesson.tool.ts";
 import { discoverTopicsTool } from "./discover-topics.tool.ts";
@@ -21,6 +22,8 @@ export const TOOL_SETS = {
   session: [readStateTool, readLessonTool, searchVaultTool, proposeSessionTool],
 };
 
+const RARE_CHAT_TOOLS = new Set(["author_lesson", "author_course", "discover_topics", "write_profile", "write_plan"]);
+
 /** Executa uma ferramenta do conjunto pelo nome simples (sem o prefixo mcp__tino__). */
 export function createToolRunner(set: keyof typeof TOOL_SETS, ctx: ToolContext) {
   return {
@@ -35,15 +38,19 @@ export function createToolRunner(set: keyof typeof TOOL_SETS, ctx: ToolContext) 
 /** Servidor MCP in-process `tino` com as ferramentas do conjunto, todas ligadas ao mesmo contexto. */
 export function createToolServer(set: keyof typeof TOOL_SETS, ctx: ToolContext) {
   const runner = createToolRunner(set, ctx);
+  const deferRare = set === "chat" && z.literal("1").safeParse(ctx.env.TINO_DEFER_RARE_TOOLS).success;
   return createSdkMcpServer({
     name: "tino",
-    alwaysLoad: true,
+    alwaysLoad: !deferRare,
     timeout: toolServerTimeoutMs(ctx.limits),
     tools: TOOL_SETS[set].map((spec) =>
       tool(spec.name, spec.description, spec.shape, async (input) => {
         const outcome = await runner.call(spec.name, input);
         return { content: [{ type: "text" as const, text: outcome.text }], isError: !outcome.ok };
-      }, { annotations: { readOnlyHint: spec.readOnly } }),
+      }, {
+        annotations: { readOnlyHint: spec.readOnly },
+        ...(deferRare && !RARE_CHAT_TOOLS.has(spec.name) ? { alwaysLoad: true } : {}),
+      }),
     ),
   });
 }
