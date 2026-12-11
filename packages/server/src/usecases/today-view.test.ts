@@ -50,6 +50,16 @@ describe("buildTodayView", () => {
     expect(view.session).toBeNull();
   });
 
+  it("com a sessão de hoje montada, a próxima revisão dos cartões novos fica para amanhã", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+    const cards = Object.keys((await vault.readReviewState()).cards).length;
+
+    const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect(cards).toBeGreaterThan(0);
+    expect(view.nextReview).toEqual({ date: "2026-12-01", cards });
+  });
+
   it("não mostra próximo passo da trilha quando o curso não tem conceitos", async () => {
     const { vault } = await vaults.make();
     const view = await buildTodayView({ vault, index: createFakeIndex(), now });

@@ -45,6 +45,13 @@
   font-size: 14px;
 }
 
+.nextReview {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .rationale {
   margin: 0;
   max-width: 560px;

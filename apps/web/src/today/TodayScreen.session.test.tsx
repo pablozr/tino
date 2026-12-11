@@ -130,4 +130,31 @@ describe("TodayScreen com a sessão do dia", () => {
       expect(html).not.toContain("Nenhuma aula nova hoje.");
     });
   });
+  describe("próxima revisão", () => {
+    const nextReview = { date: "2099-01-15", cards: 3 };
+    const allDone = { ...session, items: session.items.map((item) => ({ ...item, status: "done" as const })) };
+
+    it("com a sessão toda feita, diz quando é a próxima revisão", () => {
+      const html = render({ session: allDone, needsInterview: false, andamento, nextReview });
+      expect(html).toContain("Próxima revisão: ");
+      expect(html).toContain("com 3 cartões.");
+    });
+
+    it("com item pendente, não mostra a próxima revisão", () => {
+      const html = render({ session, needsInterview: false, andamento, nextReview });
+      expect(html).not.toContain("Próxima revisão");
+    });
+
+    it("sem perfil, mostra a próxima revisão e mantém o convite para o orientador", () => {
+      const html = render({ session: null, needsInterview: true, andamento, nextReview });
+      expect(html).toContain("Próxima revisão: ");
+      expect(html).toContain("O orientador ainda não te conhece.");
+      expect(html).toContain("Começar a conversa");
+    });
+
+    it("sem cartões, não fala de revisão", () => {
+      const html = render({ session: allDone, needsInterview: false, andamento, nextReview: null });
+      expect(html).not.toContain("Próxima revisão");
+    });
+  });
 });
