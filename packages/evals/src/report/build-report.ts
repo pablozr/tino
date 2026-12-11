@@ -1,14 +1,8 @@
 import type { EvalBaseline, EvalReport, ModelConfig, RunRecord } from "@tino/core";
 import { compareBaseline } from "./compare-baseline.ts";
+import { median, sumRunTokens } from "./statistics.ts";
 
 type CaseResult = EvalReport["cases"][number] & { runs: RunRecord[]; stopped: string | null };
-
-function median(values: number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
-}
 
 /**
  * Monta o relatório. Código de saída: 1 se houve falha crítica ou regressão contra a baseline;
@@ -32,7 +26,6 @@ export function buildReport(input: {
   const runs = input.cases.flatMap((kase) => kase.runs);
   const costs = runs.map((run) => run.costUsdEstimate).filter((cost): cost is number => cost !== null);
   const durations = scored.map((trial) => trial.durationMs);
-  const sum = (pick: (run: RunRecord) => number) => runs.reduce((total, run) => total + pick(run), 0);
 
   const suites: EvalReport["suites"] = {};
   for (const kase of input.cases) {
@@ -64,12 +57,7 @@ export function buildReport(input: {
       passRate: scored.length === 0 ? 0 : count("passed") / scored.length,
       subjectCalls: runs.filter((run) => run.kind !== "judge").length,
       judgeCalls: runs.filter((run) => run.kind === "judge").length,
-      tokens: {
-        input: sum((run) => run.usage.inputTokens),
-        output: sum((run) => run.usage.outputTokens),
-        cacheRead: sum((run) => run.usage.cacheReadInputTokens),
-        cacheCreation: sum((run) => run.usage.cacheCreationInputTokens),
-      },
+      tokens: sumRunTokens(runs),
       costUsdEstimate: costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0),
       durationMs: { median: median(durations), max: Math.max(0, ...durations) },
     },

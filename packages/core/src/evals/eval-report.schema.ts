@@ -29,6 +29,7 @@ const trialSchema = z.object({
   toolRounds: countSchema,
   apiKeySource: z.string().nullable(),
   tokens: tokensSchema,
+  tokensByRole: z.object({ tutor: tokensSchema, grader: tokensSchema, judge: tokensSchema }).optional(),
   costUsdEstimate: z.number().min(0).nullable(),
   toolCalls: z.array(z.object({ name: z.string().min(1), ok: z.boolean(), errorCode: z.string().nullable() })),
   graders: z.array(graderResultSchema),

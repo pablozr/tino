@@ -1,6 +1,19 @@
 import type { EvalReport } from "@tino/core";
+import { median } from "./statistics.ts";
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
+const tokenFields = ["input", "output", "cacheRead", "cacheCreation"] as const;
+const tokenColumns = "Input | Output | Cache read | Cache creation";
+type Trial = EvalReport["cases"][number]["trials"][number];
+
+function tokenStats(label: string, samples: readonly Trial["tokens"][]): string {
+  const stats = tokenFields.map((field) => {
+    const values = samples.map((sample) => sample[field]);
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return values.length === 0 ? "0 / n/a / n/a" : `${total} / ${(total / values.length).toFixed(2)} / ${median(values)}`;
+  });
+  return `| ${label} | ${samples.length} | ${stats.join(" | ")} |`;
+}
 
 /** Resumo em markdown para ler no terminal ou colar numa issue. Mostra primeiro o que falhou. */
 export function renderSummary(report: EvalReport): string {
@@ -36,6 +49,43 @@ export function renderSummary(report: EvalReport): string {
     lines.push("", `## Baseline (${report.baseline.path})`, "", "Regressions:", ...(report.baseline.regressions.length > 0 ? report.baseline.regressions.map(change) : ["- none"]), "", "Improvements:", ...(report.baseline.improvements.length > 0 ? report.baseline.improvements.map(change) : ["- none"]));
   } else {
     lines.push("", "No baseline to compare against.");
+  }
+
+  const byCase = report.cases.map(({ id, suite, trials }) => ({ id, suite, trials: trials.filter(({ status }) => status !== "skipped") }));
+  const attempts = byCase.flatMap(({ trials }) => trials);
+  const bySuite = Map.groupBy(byCase, ({ suite }) => suite);
+  lines.push(
+    "", "## Recorded tokens", "",
+    "Each aggregate shows total / mean per trial / median per trial. Failed and errored trials count; skipped trials do not. Failed judge batches may omit usage.",
+    "",
+    `| Scope | Trials | ${tokenColumns} |`,
+    "| --- | ---: | ---: | ---: | ---: | ---: |",
+    tokenStats("All trials", attempts.map(({ tokens }) => tokens)),
+    ...Array.from(bySuite, ([suite, cases]) => tokenStats(`Suite: ${suite}`, cases.flatMap(({ trials }) => trials.map(({ tokens }) => tokens)))),
+    ...byCase.map(({ id, trials }) => tokenStats(`Case: ${id}`, trials.map(({ tokens }) => tokens))),
+  );
+
+  const roles = attempts.flatMap(({ tokensByRole }) => tokensByRole === undefined ? [] : [tokensByRole]);
+  if (roles.length > 0 && roles.length === attempts.length) {
+    lines.push(
+      "", "### By role", "",
+      "Tutor includes authoring and research. Trials with no usage for a role count as zero for that role.",
+      "",
+      `| Role | Trials | ${tokenColumns} |`,
+      "| --- | ---: | ---: | ---: | ---: | ---: |",
+      tokenStats("Tutor", roles.map(({ tutor }) => tutor)),
+      tokenStats("Grader", roles.map(({ grader }) => grader)),
+      tokenStats("Judge", roles.map(({ judge }) => judge)),
+    );
+  }
+
+  if (attempts.length > 0) {
+    lines.push(
+      "", "### By trial", "",
+      `| Case | Trial index | Status | ${tokenColumns} |`,
+      "| --- | ---: | --- | ---: | ---: | ---: | ---: |",
+      ...byCase.flatMap(({ id, trials }) => trials.map((trial) => `| ${id} | ${trial.index} | ${trial.status} | ${tokenFields.map((field) => trial.tokens[field]).join(" | ")} |`)),
+    );
   }
   return `${lines.join("\n")}\n`;
 }
