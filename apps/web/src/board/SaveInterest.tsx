@@ -34,9 +34,9 @@ export function SaveInterest() {
 
   return (
     <div className={styles.anchor}>
-      <Button aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <Button aria-expanded={open} aria-keyshortcuts="G" onClick={() => (open ? close() : setOpen(true))}>
         <Icon name="plus" />
-        Guardar link <Kbd>G</Kbd>
+        Guardar link <Kbd hidden>G</Kbd>
       </Button>
       {open ? (
         <div className={styles.popover}>

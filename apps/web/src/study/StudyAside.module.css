@@ -12,6 +12,15 @@
   box-shadow: var(--shadow);
 }
 
+/* Empilhada embaixo da conversa (ver StudyScreen.module.css): altura do conteúdo, sem rolagem própria. */
+@container (max-width: 639.98px) {
+  .aside {
+    flex: none;
+    overflow: visible;
+    padding: 24px;
+  }
+}
+
 .header {
   display: flex;
   justify-content: space-between;

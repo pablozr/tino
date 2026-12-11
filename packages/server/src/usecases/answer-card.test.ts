@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { dueCards } from "@tino/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -143,4 +143,28 @@ describe("answerCard", () => {
     await vault.archiveToday();
     await expect(answerCard(deps, { ...ref, cardId: "sel", option: 2, text: "", elapsedMs: 1, confidence: "acho" })).rejects.toMatchObject({ status: 409 });
   });
+});
+
+it("aceita as respostas aos cartões de replicação do cofre de exemplo", async () => {
+  const { vault, root } = await vaults.make();
+  await cp(join(import.meta.dirname, "../../../../scripts/sample-vault"), root, { recursive: true });
+  const sampleRef = { courseId: "sistemas-distribuidos", lessonId: "04-replicacao" };
+  const progress = await vault.readProgress();
+  await vault.writeProgress({
+    ...progress,
+    lessons: { ...progress.lessons, "sistemas-distribuidos/04-replicacao": { completedAt: now().toISOString() } },
+  });
+
+  const log = () => {};
+  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log, serialize: createSerialQueue() }).ensure();
+  const today = await vault.readToday();
+  const review = today?.items.find((item) => item.kind === "review" && item.lessonRef.courseId === sampleRef.courseId && item.lessonRef.lessonId === sampleRef.lessonId);
+  if (review?.kind !== "review") throw new Error("A revisão de replicação não foi gerada.");
+  expect(review.cards.map((card) => card.id)).toEqual(["c1", "c2", "c3"]);
+  const deps = { vault, now, gradePending: async () => {}, log };
+  for (const card of review.cards) {
+    const answer = { ...sampleRef, cardId: card.id, elapsedMs: 1000, confidence: "acho" as const };
+    const result = await answerCard(deps, { ...answer, ...(card.kind === "selecao" ? { option: 2, text: "" } : { text: "Resposta fictícia." }) });
+    expect(result.assessment.status).toBe(card.kind === "selecao" ? "corrigida" : "pendente");
+  }
 });

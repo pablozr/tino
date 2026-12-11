@@ -53,6 +53,25 @@ describe("corretores de aulas", () => {
     expect(runGrader("lesson-cards-misconceptions", {}).pass).toBe(false);
   });
 
+  it("lesson-formulas exige matemática na frase e no bloco fora de código", () => {
+    const inline = "A probabilidade condicional é $$P(A \\mid B)$$.";
+    const block = "$$\nP(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}\n$$";
+    const grade = (explanation: string) => runGrader("lesson-formulas", {}, written([sampleLesson({ explanation })]));
+    expect(grade(`${inline}\n\n${block}`).pass).toBe(true);
+    expect(grade(`${inline}\n\n${block}\n\nExemplo literal: \\$5.`).pass).toBe(true);
+    expect(grade(inline).pass).toBe(false);
+    expect(grade(`${block}\n\n${block}`).pass).toBe(false);
+    expect(grade(`${inline}\n\n${block}\n\nVeja $x$.`).detail).toContain("cifrão fora");
+    expect(grade("`$$x$$`\n\n````md\n$$\ny\n$$\n`````").pass).toBe(false);
+    expect(grade(`${inline}\n\n    $$\n    y\n    $$`).pass).toBe(false);
+    expect(grade(`${inline}\n\n$$\n\n$$`).pass).toBe(false);
+    for (const command of ["\\href", "\\url", "\\includegraphics", "\\htmlStyle"]) {
+      expect(grade(`${inline}\n\n${block}\n\nVeja $$${command}{x}$$.`).detail).toContain(command);
+      expect(grade(`${inline}\n\n$$\n${command}{x}\n$$`).detail).toContain(command);
+    }
+    expect(runGrader("lesson-formulas", {}).pass).toBe(false);
+  });
+
   it("lesson-minutes-between", () => {
     expect(runGrader("lesson-minutes-between", { min: 10, max: 20 }, written()).pass).toBe(true);
     expect(runGrader("lesson-minutes-between", { min: 10, max: 20 }, written([sampleLesson({ minutes: 30 })])).pass).toBe(false);

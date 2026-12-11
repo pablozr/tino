@@ -44,7 +44,11 @@ export async function writeFileAtomic(root: string, file: string, data: string):
     }
     await renameWithRetry(root, temp, file);
   } catch (error) {
-    if (created && vaultPathInfo(root, temp, "file")) await rm(temp, { force: true });
+    try {
+      if (created && vaultPathInfo(root, temp, "file")) await rm(temp, { force: true });
+    } catch {
+      // A limpeza é uma tentativa. A falha da gravação continua sendo o erro da operação.
+    }
     throw error;
   }
 }

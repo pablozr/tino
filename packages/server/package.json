@@ -9,10 +9,11 @@
   "scripts": {
     "start": "node src/main.ts",
     "smoke": "node scripts/smoke.ts",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/typecheck.ts tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@tino/agent": "*",
     "@tino/core": "*",
     "@tino/index": "*",

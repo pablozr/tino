@@ -37,7 +37,6 @@ export async function sendTurn(key: string, queryClient: QueryClient, message: s
   controllers.set(key, abort);
   setTurn(key, startTurn(message, baseline, Date.now()));
   const request: ChatRequest = { message, ...(context ? { context } : {}) };
-  let failed = false;
   try {
     const response = await fetch(`${apiBase()}/api/chat`, {
       method: "POST",
@@ -46,18 +45,27 @@ export async function sendTurn(key: string, queryClient: QueryClient, message: s
       signal: abort.signal,
     });
     if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-    for await (const event of readChatStream(response.body)) setTurn(key, (current) => current && applyChatEvent(current, event, Date.now()));
+    for await (const event of readChatStream(response.body)) {
+      if (abort.signal.aborted) break;
+      setTurn(key, (current) => current && applyChatEvent(current, event, Date.now()));
+      if (event.type === "done") break;
+    }
+    const turn = getTurn(key);
+    if (!abort.signal.aborted && turn?.running && !turn.error) throw new Error("A conexão terminou antes do fim da resposta.");
   } catch (error) {
-    failed = !abort.signal.aborted;
-    if (failed) {
+    if (!abort.signal.aborted) {
       const text = error instanceof Error ? error.message : String(error);
-      setTurn(key, (current) => current && { ...current, running: false, error: { kind: "network", message: text } });
+      setTurn(key, (current) => current && { ...current, error: current.error ?? { kind: "network", message: text } });
     }
   } finally {
     controllers.delete(key);
   }
+  const interrupted = abort.signal.aborted;
+  setTurn(key, (current) => current && { ...current, running: false, status: null, interrupted });
+  const finished = getTurn(key);
+
   // O turno local só some depois que a conversa gravada chegou, para a mensagem não piscar.
   // refetchType "all": com a tela fechada a consulta está inativa e só seria marcada como velha.
   await queryClient.invalidateQueries({ queryKey: queryKeys.conversation, refetchType: "all" });
-  if (!failed) setTurn(key, null);
+  if (finished && !finished.error && !finished.interrupted && getTurn(key) === finished) setTurn(key, null);
 }

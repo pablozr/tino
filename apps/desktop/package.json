@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.build.json",
     "build:server": "vite build --config vite.server.config.mts",
     "dist": "npm run build -w @tino/web && npm run build && npm run build:server && electron-builder --win --config electron-builder.yml",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/typecheck.ts tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {

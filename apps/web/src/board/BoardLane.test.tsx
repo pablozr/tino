@@ -59,7 +59,8 @@ describe("BoardLane", () => {
 
   it("dá a cada coluna com cartões um título para o leitor e uma lista", () => {
     const html = renderToStaticMarkup(<BoardLane lanes={[lane]} titled />);
-    expect(html).toContain('<h3 class="sr-only">A fazer</h3><ul');
+    // O nome da coluna é o título para o leitor; a contagem ao lado é só visual (quadro estreito).
+    expect(html).toMatch(/<h3[^>]*>A fazer<span[^>]*aria-hidden="true"[^>]*>\d+<\/span><\/h3><ul/);
     expect(html).toMatch(/<li>.*Outbox.*<\/li>/);
     expect(html).not.toContain(">Guardado</h3>");
     expect(html).not.toContain(">Feito</h3>");

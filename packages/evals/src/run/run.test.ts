@@ -1,5 +1,12 @@
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
+import { evalReportSchema } from "@tino/core";
+import { buildReport } from "../report/build-report.ts";
+import { renderSummary } from "../report/render-summary.ts";
+import { writeReport } from "../report/write-report.ts";
 import { sampleCase, sampleRun } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { createTinyFixtures } from "../testing/fixture.test-data.ts";
@@ -18,7 +25,7 @@ const sessionCase = (overrides = {}) => sampleCase({ id: "session-tiny", suite: 
 
 let fixtures: Awaited<ReturnType<typeof createTinyFixtures>>;
 beforeAll(async () => void (fixtures = await createTinyFixtures()));
-afterAll(() => fixtures.dispose());
+afterAll(() => fixtures?.dispose());
 
 describe("runTrial", () => {
   it("roda a sessão com o orientador real e um queryFn falso", async () => {
@@ -85,6 +92,66 @@ describe("runTrial", () => {
 describe("runCase e runSuite", () => {
   const base = { trials: 2, fixturesDir: fixtures?.dir ?? "", models: DEFAULT_MODELS, env: {} };
 
+  it("leva ao relatório os deltas por chamada, o ciclo da sessão e o tamanho da ferramenta", async () => {
+    const kase = sampleCase({ vault: "tiny", turns: ["Como estou?", "E agora?"] });
+    const result = await runCase({
+      ...base,
+      trials: 1,
+      fixturesDir: fixtures.dir,
+      kase,
+      queryFnFor: () => createFakeQueryFn([
+        [{ tool: "read_study_state", input: {} }, { text: "Vamos ver." }],
+        [{ text: "Continue." }],
+      ]),
+    });
+    const time = "2026-12-11T12:00:00Z";
+    const built = buildReport({
+      runId: "fake", startedAt: time, finishedAt: time, git: { commit: "abc", dirty: false },
+      config: { suite: "full", trials: 1, concurrency: 1, adaptive: false, models: DEFAULT_MODELS },
+      versions: { prompts: {}, rubrics: {}, sdk: "fake", claudeCode: "fake" },
+      cases: [result], replayedSubagents: {}, baseline: null, tolerance: 0,
+    });
+    const saved = evalReportSchema.parse(JSON.parse(JSON.stringify(built)));
+    const first = { input: 1, output: 1, cacheRead: 0, cacheCreation: 0 };
+    const second = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 };
+    expect(saved.totals.tokens).toEqual(first);
+    const toolResults = [{ name: "read_study_state", bytes: expect.any(Number) }];
+    expect(saved.cases[0]?.trials[0]?.measurements).toMatchObject([
+      { role: "interview", session: "new", tokens: first, toolResults },
+      { role: "interview", session: "continued", tokens: second, toolResults: [] },
+    ]);
+    expect(renderSummary(saved)).toContain(`| ${kase.id} | 0 | interview | ${DEFAULT_MODELS.chat} | tutor.system, interview.system | new | 1 | 1 | 0 | 0 | read_study_state: `);
+  });
+
+  it("grava o diagnóstico HTTP do autor nos relatórios sem vazar caminhos nem chaves", async () => {
+    const message = "API Error: 400 Cache control with TTL 1h must appear before TTL 5m";
+    const kase = sampleCase({ id: "author-http-error", suite: "authoring", vault: "tiny" });
+    const result = await runCase({
+      ...base, trials: 1, fixturesDir: fixtures.dir, kase,
+      queryFnFor: () => createFakeQueryFn([
+        [{ tool: "author_course", input: { courseId: "filas", brief: "Crie um curso de filas." } }, { text: "A ferramenta falhou." }],
+        [{ result: "success", apiError: `${message} ${homedir()} x-api-key=chave-ficticia` }],
+      ]),
+    });
+    expect(result.trials[0]?.toolCalls).toContainEqual({ name: "author_course", ok: false, errorCode: "upstream_failed" });
+    const report = buildReport({
+      runId: "fake-http-report",
+      startedAt: "2026-12-10T09:00:00Z",
+      finishedAt: "2026-12-10T09:00:01Z",
+      git: { commit: "fake", dirty: false },
+      config: { suite: "authoring", trials: 1, concurrency: 1, adaptive: false, models: DEFAULT_MODELS },
+      versions: { prompts: {}, rubrics: {}, sdk: "fake", claudeCode: "fake" },
+      cases: [result], replayedSubagents: {}, baseline: null, tolerance: 0.34,
+    });
+    const dir = await writeReport(join(fixtures.dir, "reports"), report);
+    const json = await readFile(join(dir, "report.json"), "utf8");
+    const summary = await readFile(join(dir, "summary.md"), "utf8");
+    const expected = `${message} <LOCAL> x-api-key=[redacted]`;
+    expect(JSON.parse(json).cases[0].trials[0].httpErrors).toEqual([expected]);
+    expect(summary).toContain(expected);
+    expect(json + summary).not.toContain("chave-ficticia");
+  });
+
   it("corrige cada tentativa e calcula a taxa de aprovação", async () => {
     let call = 0;
     const result = await runCase({
@@ -97,6 +164,7 @@ describe("runCase e runSuite", () => {
     expect(result.trials.map((trial) => trial.status)).toEqual(["passed", "failed"]);
     expect(result.passRate).toBe(0.5);
     expect(result.trials[0]?.toolCalls[0]?.name).toContain("propose_session");
+    expect(result.trials[0]?.httpErrors).toBeUndefined();
     expect(result.trials[0]?.tokensByRole).toEqual({
       tutor: { input: 1, output: 1, cacheRead: 0, cacheCreation: 0 },
       grader: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },

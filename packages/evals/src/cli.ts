@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { DEFAULT_MODELS, defaultQueryFn, resolveModels } from "@tino/agent";
+import { DEFAULT_MODELS, defaultQueryFn, PROMPT_FILES, resolveModels } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
 import { evalBaselineSchema, modelConfigSchema, subagentRecordingSchema } from "@tino/core";
 import type { EvalBaseline, SubagentRecording } from "@tino/core";
@@ -66,11 +66,11 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
   const systemPrompts = { "author-course": "", "author-lesson": "", "discover-topics": "" };
   const recordings: Record<string, SubagentRecording> = {};
   // Texto de cada prompt, com a mesma normalização e a mesma chave do `loadPrompt` do agente.
-  const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "prompts");
+  const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "agents");
   const promptTexts: Record<string, string> = {};
   if (!calibrating) {
-    for (const file of (await readdir(promptsDir)).filter((name) => name.endsWith(".md")).sort()) {
-      promptTexts[file.slice(0, -3)] = (await readFile(join(promptsDir, file), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+    for (const [name, file] of Object.entries(PROMPT_FILES)) {
+      promptTexts[name] = (await readFile(join(promptsDir, file), "utf8")).replace(/\r\n/g, "\n").trimEnd();
     }
     fingerprints = { author: (await computeFingerprint(deps.repoRoot, AUTHOR_INPUTS)).combined, research: (await computeFingerprint(deps.repoRoot, RESEARCH_INPUTS)).combined };
     for (const name of SUBAGENT_PROMPTS) systemPrompts[name] = promptTexts[`${name}.system`] ?? "";

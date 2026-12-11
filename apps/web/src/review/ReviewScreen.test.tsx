@@ -45,6 +45,11 @@ describe("ReviewScreen", () => {
     expect(html).toContain('href="#/hoje"');
   });
 
+  it("sem a sessão em mãos, o título da tela continua um h1 que pode receber o foco", () => {
+    const html = render(new QueryClient());
+    expect(html).toMatch(/<h1 tabindex="-1"[^>]*>Revisão<\/h1>/);
+  });
+
   it("com erro, avisa e oferece a volta ao Hoje", async () => {
     // Sem isso, montar uma consulta com erro e sem dados volta a buscar e o HTML estático mostra "Abrindo".
     const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });

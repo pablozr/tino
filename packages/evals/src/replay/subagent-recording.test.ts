@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MODELS } from "@tino/agent";
+import { DEFAULT_MODELS, PROMPT_FILES } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
 import { subagentRecordingSchema } from "@tino/core";
 import type { SubagentRecording } from "@tino/core";
@@ -107,9 +107,9 @@ describe("gravar e reproduzir o autor de ponta a ponta", () => {
   it("a primeira rodada grava a aula e a segunda a reproduz sem chamar o autor", async () => {
     const kase = (await loadCases({ casesDir: join(evalsDir, "cases"), fixturesDir: join(evalsDir, "fixtures", "vaults") })).find((candidate) => candidate.id === "authoring-write-planned-lesson");
     if (!kase) throw new Error("caso authoring-write-planned-lesson não existe");
-    const promptsDir = join(evalsDir, "..", "agent", "src", "prompts");
-    const read = async (name: string) => (await readFile(join(promptsDir, `${name}.system.md`), "utf8")).replace(/\r\n/g, "\n").trimEnd();
-    const prompts = { "author-course": await read("author-course"), "author-lesson": await read("author-lesson"), "discover-topics": await read("discover-topics") };
+    const promptsDir = join(evalsDir, "..", "agent", "src", "agents");
+    const read = async (name: keyof typeof PROMPT_FILES) => (await readFile(join(promptsDir, PROMPT_FILES[name]), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+    const prompts = { "author-course": await read("author-course.system"), "author-lesson": await read("author-lesson.system"), "discover-topics": await read("discover-topics.system") };
     const fixturesDir = join(evalsDir, "fixtures", "vaults");
     const run = (inner: QueryFn, rec: SubagentRecording | null) => {
       const wrapped = withSubagentRecording(inner, { recording: rec, systemPrompts: prompts, fingerprints, models: DEFAULT_MODELS });

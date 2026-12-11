@@ -47,10 +47,46 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Errada");
     expect(html).toContain("Correção pendente");
     expect(html).toContain("Nota 50");
-    expect(html).toContain("1/2");
-    expect(html).toContain("na seleção");
+    expect(html).toContain("Escolha: 1 certo de 2 · Texto: 1 corrigido, 1 em correção");
+    expect(html).not.toContain("na seleção");
     expect(html).toContain("1 resposta de texto está com o avaliador");
     expect(html).toContain("Voltar ao Hoje");
     expect(html).not.toContain("Próxima");
+  });
+
+  it("com cartões de escolha e de texto em correção, o placar não mostra fração ambígua (card 205)", () => {
+    const mixed: ReviewItem["cards"] = [cards[0]!, cards[2]!, cards[3]!];
+    const pending = { status: "pendente" as const, score: null, gradedBy: null, gradedAt: null };
+    const html = renderToStaticMarkup(
+      <ReviewSummary cards={mixed} assessments={[assessment("a", { score: 100 }), assessment("c", pending), assessment("d", pending)]} />,
+    );
+    expect(html).toContain("<b>1</b><small>certo</small>");
+    expect(html).not.toMatch(/\d+\/\d+/);
+    expect(html).toContain("Escolha: 1 certo de 1 · Texto: 2 em correção");
+    expect(html).toContain("2 respostas de texto estão com o avaliador");
+  });
+
+  it("com tudo corrigido, a fração conta todos os cartões e o placar por tipo continua", () => {
+    const html = renderToStaticMarkup(
+      <ReviewSummary
+        cards={cards}
+        assessments={[assessment("a", { score: 100 }), assessment("b", { score: 0 }), assessment("c", { score: 100 }), assessment("d", { score: 100 })]}
+      />,
+    );
+    expect(html).toContain("<b>3/4</b><small>certos</small>");
+    expect(html).toContain("Escolha: 1 certo de 2 · Texto: 2 corrigidos");
+  });
+
+  it("só com cartões de escolha não há placar por tipo", () => {
+    const html = renderToStaticMarkup(
+      <ReviewSummary cards={cards.slice(0, 2)} assessments={[assessment("a", { score: 100 }), assessment("b", { score: 100 })]} />,
+    );
+    expect(html).toContain("<b>2/2</b><small>certos</small>");
+    expect(html).not.toContain("Escolha:");
+  });
+
+  it("o título é um h2 que pode receber o foco ao chegar do último cartão", () => {
+    const html = renderToStaticMarkup(<ReviewSummary cards={cards} assessments={cards.map(() => undefined)} takeFocus />);
+    expect(html).toMatch(/<h2 tabindex="-1"[^>]*>Revisão concluída<\/h2>/);
   });
 });

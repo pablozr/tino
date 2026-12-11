@@ -1,9 +1,10 @@
 import { EventEmitter } from "node:events";
 import { mkdtempSync, readFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createServerSupervisor } from "./server-supervisor";
 
 function fakeChild(pid = 4242) {
@@ -41,7 +42,8 @@ function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChi
   const fake = options.child ?? fakeChild();
   const states: string[] = [];
   const fork = vi.fn(() => fake.child);
-  const logFile = join(mkdtempSync(join(tmpdir(), "tino-desktop-")), "logs", "server.log");
+  const dir = mkdtempSync(join(tmpdir(), "tino-desktop-"));
+  const logFile = join(dir, "logs", "server.log");
   const supervisor = createServerSupervisor({
     fork,
     fetch: options.fetch,
@@ -55,6 +57,13 @@ function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChi
     readyTimeoutMs: 100,
     stopTimeoutMs: 30,
     probeTimeoutMs: options.probeTimeoutMs,
+  });
+  onTestFinished(async () => {
+    try {
+      await supervisor.stop();
+    } finally {
+      await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+    }
   });
   return { ...fake, fork, states, supervisor, logFile };
 }

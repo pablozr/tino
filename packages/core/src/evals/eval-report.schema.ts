@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isoDateTimeSchema } from "../shared/id.schema.ts";
 import { modelConfigSchema } from "../tutor/models.schema.ts";
+import { runSessionSchema, toolResultSizeSchema } from "../tutor/run-record.schema.ts";
 
 const countSchema = z.number().int().min(0);
 const rateSchema = z.number().min(0).max(1);
@@ -30,8 +31,17 @@ const trialSchema = z.object({
   apiKeySource: z.string().nullable(),
   tokens: tokensSchema,
   tokensByRole: z.object({ tutor: tokensSchema, grader: tokensSchema, judge: tokensSchema }).optional(),
+  measurements: z.array(z.object({
+    role: z.enum(["chat", "interview", "session", "author", "research", "grader", "judge"]),
+    model: z.string().nullable(),
+    prompts: z.array(z.string()),
+    session: runSessionSchema.nullable(),
+    tokens: tokensSchema,
+    toolResults: z.array(toolResultSizeSchema),
+  })).optional(),
   costUsdEstimate: z.number().min(0).nullable(),
   toolCalls: z.array(z.object({ name: z.string().min(1), ok: z.boolean(), errorCode: z.string().nullable() })),
+  httpErrors: z.array(z.string()).optional(),
   graders: z.array(graderResultSchema),
   reply: z.string(),
 });
