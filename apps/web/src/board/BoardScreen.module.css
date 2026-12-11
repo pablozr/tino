@@ -3,6 +3,14 @@
   font-size: 12px;
 }
 
+/* Card 239: seletor e Guardar link num bloco só, à direita; se faltar espaço, o bloco inteiro desce de linha. */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .segmented {
   display: flex;
   gap: 2px;
@@ -53,6 +61,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Guardado vazio (card 239): a frase ocupa a coluna Guardado; em quadro estreito, a linha toda. */
+.emptySaved {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.emptySavedText {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .message {
   padding: 40px;
   color: var(--text-secondary);
@@ -63,6 +86,10 @@
 @container (max-width: 639.98px) {
   .heads {
     display: none;
+  }
+
+  .emptySaved {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
