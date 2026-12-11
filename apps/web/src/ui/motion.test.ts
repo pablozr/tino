@@ -1,39 +1,43 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { prefersReducedMotion, scrollBehavior, scrollToAnchor } from "./motion.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { scrollToAnchor } from "./motion.ts";
 
-function stubMotion(reduce: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query === "(prefers-reduced-motion: reduce)" }));
+const scrollIntoView = vi.fn();
+
+function stubMotion(reduce: boolean | null) {
+  vi.stubGlobal("matchMedia", reduce === null ? undefined : (query: string) => ({ matches: reduce && query === "(prefers-reduced-motion: reduce)" }));
 }
+
+beforeEach(() => {
+  scrollIntoView.mockReset();
+  vi.stubGlobal("document", { getElementById: (id: string) => (id === "secao" ? { scrollIntoView } : null) });
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("motion", () => {
-  it("sem matchMedia não reduz", () => {
-    vi.stubGlobal("matchMedia", undefined);
-    expect(prefersReducedMotion()).toBe(false);
-    expect(scrollBehavior()).toBe("smooth");
-  });
-
+describe("scrollToAnchor", () => {
   it("rola suave quando o sistema não pede menos movimento", () => {
     stubMotion(false);
-    expect(scrollBehavior()).toBe("smooth");
+    scrollToAnchor("secao");
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
   });
 
   it("pula direto com movimento reduzido", () => {
     stubMotion(true);
-    expect(prefersReducedMotion()).toBe(true);
-    expect(scrollBehavior()).toBe("auto");
+    scrollToAnchor("secao");
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto" });
   });
 
-  it("leva até a seção com o comportamento certo", () => {
-    stubMotion(true);
-    const scrollIntoView = vi.fn();
-    vi.stubGlobal("document", { getElementById: (id: string) => (id === "secao" ? { scrollIntoView } : null) });
+  it("sem matchMedia rola suave", () => {
+    stubMotion(null);
     scrollToAnchor("secao");
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+  });
+
+  it("seção inexistente não faz nada", () => {
+    stubMotion(true);
     scrollToAnchor("nao-existe");
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto" });
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });
