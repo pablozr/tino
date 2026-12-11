@@ -41,7 +41,7 @@ function ReviewStatus({ state }: { state: keyof typeof statusText }) {
         <div className={styles.crumb}>
           <a href={routeHref({ screen: "today" })}>Hoje</a>
           <Icon name="forward" />
-          <span className={styles.title}>Revisão</span>
+          <ScreenHeading title="Revisão" className={styles.title} />
         </div>
       </header>
       <p className={styles.message}>
