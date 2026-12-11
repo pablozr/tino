@@ -12,7 +12,7 @@
 }
 
 .composer:focus-within {
-  border-color: var(--focus-ring);
+  border-color: var(--accent);
 }
 
 .input {

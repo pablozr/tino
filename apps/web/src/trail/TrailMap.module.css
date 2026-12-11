@@ -36,6 +36,15 @@
   filter: brightness(1.12);
 }
 
+.focusRing {
+  display: none;
+}
+
+.link:focus-visible .focusRing,
+.locked:focus-visible .focusRing {
+  display: inline;
+}
+
 .balloon {
   font-size: 11px;
   font-weight: 700;

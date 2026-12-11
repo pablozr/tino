@@ -49,4 +49,9 @@ describe("TrailMap", () => {
     expect(html).toContain('role="button"');
     expect(html).toContain('aria-label="backpressure, trancado"');
   });
+
+  it("desenha um anel de foco por no, fora do halo do proximo passo", () => {
+    expect(html.match(/r="33"/g)).toHaveLength(3);
+    expect(html.match(/r="47"/g)).toHaveLength(1);
+  });
 });
