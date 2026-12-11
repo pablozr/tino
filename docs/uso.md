@@ -22,6 +22,8 @@ Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoj
 
 O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.
 
+O Codex também informa `loginStatus`, separado da instalação. O Tino consulta `codex login status` com limite de dois segundos para identificar o login por conta ChatGPT. Falha na consulta, modo de autenticação diferente ou CLI ausente retornam `unknown`. O Tino não abre arquivos de credenciais nem repassa a saída do comando. [Referência do comando](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-login)
+
 - **Claude** lista os modelos da configuração local, com o do chat em primeiro lugar. O Sonnet 5.5 também oferece `low`, `medium` e `high`. Aliases e outros IDs ficam com o esforço padrão enquanto o Tino não tiver um catálogo para eles. [Esforço no Claude](https://platform.claude.com/docs/en/build-with-claude/effort)
 - **Codex** tem uma lista fixa para o seletor, GPT-6.2 Sol e GPT-6.2 Astra, ambos com `default`, `low`, `medium` e `high`. O estado de instalação vem do executável encontrado pelo servidor. O catálogo aparece mesmo sem instalação ou login. [Modelos no Codex](https://learn.chatgpt.com/docs/models) · [Configuração do esforço](https://learn.chatgpt.com/docs/config-file/config-reference)
 
