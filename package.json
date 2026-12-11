@@ -23,7 +23,7 @@
     "desktop": "npm run build -w @tino/web && npm run build -w @tino/desktop && node scripts/ensure-electron.ts && electron apps/desktop",
     "index:rebuild": "node packages/server/scripts/rebuild-index.ts",
     "usage:report": "node packages/server/scripts/usage-report.ts",
-    "verify": "npm run check:encoding && npm run typecheck && npm run check:layers && npm run check:evals && npm test && npm run build && npm run smoke",
+    "verify": "npm run check:encoding && npm run typecheck && npm run check:layers && npm run check:evals && node scripts/verify-temp.ts test && npm run build && node scripts/verify-temp.ts smoke",
     "eval": "npm run eval -w @tino/evals --",
     "eval:smoke": "npm run eval -- --suite smoke",
     "eval:full": "npm run eval -- --suite full --yes",
