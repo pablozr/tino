@@ -33,6 +33,7 @@ import { boardRoutes } from "./board.routes.ts";
 import { chatRoutes } from "./chat.routes.ts";
 import { conversationRoutes } from "./conversation.routes.ts";
 import { eventsRoutes } from "./events.routes.ts";
+import { vaultHash } from "../config/load-config.ts";
 import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 import { calibrationRoutes } from "./calibration.routes.ts";
@@ -103,7 +104,7 @@ async function boot(
       webDist: null,
       log: () => {},
       routers: [
-        healthRoutes({ tutor, index, models, startedAt: "t0" }),
+        healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
         lessonRoutes({ vault, grader, now, serialize }),
@@ -132,6 +133,9 @@ describe("rotas", () => {
     expect(body.index.state).toBe("ready");
     expect(body.models.chat).toBe("sonnet");
     expect(res.text).not.toContain("ANTHROPIC");
+    // o cofre vai só como hash, nunca o caminho
+    expect(body.vaultHash).toBe(vaultHash(vaultRoot));
+    expect(res.text).not.toContain(JSON.stringify(vaultRoot).slice(1, -1));
   });
 
   it("GET /api/overview resume cursos e próxima aula", async () => {
