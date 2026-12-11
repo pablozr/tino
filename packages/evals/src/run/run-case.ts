@@ -9,7 +9,7 @@ import { runTrial } from "./run-trial.ts";
 type Trial = EvalReport["cases"][number]["trials"][number];
 
 /** Avalia a observação com um juiz de modelo; o runner só conhece este contrato. */
-type Judge = (observation: EvalObservation, kase: EvalCase) => Promise<Result<{ results: GraderResult[]; runs: RunRecord[] }, { kind: TutorErrorKind; message: string }>>;
+type Judge = (observation: EvalObservation, kase: EvalCase) => Promise<Result<{ results: GraderResult[]; runs: RunRecord[] }, { kind: TutorErrorKind; message: string; runs?: RunRecord[] }>>;
 
 const INFRA_ERRORS: TutorErrorKind[] = ["limit", "auth"];
 
@@ -78,6 +78,7 @@ export async function runCase(input: {
         results.push(...verdict.value.results);
         allRuns.push(...verdict.value.runs);
       } else {
+        allRuns.push(...(verdict.error.runs ?? []));
         errored = true;
         results.push({ name: "judge", kind: "judge", critical: false, pass: false, detail: `${verdict.error.kind}: ${verdict.error.message}` });
       }
@@ -94,6 +95,14 @@ export async function runCase(input: {
         toolRounds: Math.max(0, ...runs.map((run) => run.toolRounds)),
         apiKeySource: runs.find((run) => run.apiKeySource !== null)?.apiKeySource ?? null,
         tokens: sumRunTokens(allRuns),
+        measurements: allRuns.map((run) => ({
+          role: run.kind === "chat-turn" ? (Object.hasOwn(run.promptVersions, "interview.system") ? "interview" : "chat") : run.kind,
+          model: run.model,
+          prompts: Object.keys(run.promptVersions),
+          session: run.session ?? null,
+          tokens: sumRunTokens([run]),
+          toolResults: run.toolResults ?? [],
+        })),
         tokensByRole: {
           tutor: sumRunTokens(byRole.tutor ?? []),
           grader: sumRunTokens(byRole.grader ?? []),

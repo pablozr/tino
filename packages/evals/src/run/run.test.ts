@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
+import { evalReportSchema } from "@tino/core";
+import { buildReport } from "../report/build-report.ts";
+import { renderSummary } from "../report/render-summary.ts";
 import { sampleCase, sampleRun } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { createTinyFixtures } from "../testing/fixture.test-data.ts";
@@ -84,6 +87,37 @@ describe("runTrial", () => {
 
 describe("runCase e runSuite", () => {
   const base = { trials: 2, fixturesDir: fixtures?.dir ?? "", models: DEFAULT_MODELS, env: {} };
+
+  it("leva ao relatório os deltas por chamada, o ciclo da sessão e o tamanho da ferramenta", async () => {
+    const kase = sampleCase({ vault: "tiny", turns: ["Como estou?", "E agora?"] });
+    const result = await runCase({
+      ...base,
+      trials: 1,
+      fixturesDir: fixtures.dir,
+      kase,
+      queryFnFor: () => createFakeQueryFn([
+        [{ tool: "read_study_state", input: {} }, { text: "Vamos ver." }],
+        [{ text: "Continue." }],
+      ]),
+    });
+    const time = "2026-12-11T12:00:00Z";
+    const built = buildReport({
+      runId: "fake", startedAt: time, finishedAt: time, git: { commit: "abc", dirty: false },
+      config: { suite: "full", trials: 1, concurrency: 1, adaptive: false, models: DEFAULT_MODELS },
+      versions: { prompts: {}, rubrics: {}, sdk: "fake", claudeCode: "fake" },
+      cases: [result], replayedSubagents: {}, baseline: null, tolerance: 0,
+    });
+    const saved = evalReportSchema.parse(JSON.parse(JSON.stringify(built)));
+    const first = { input: 1, output: 1, cacheRead: 0, cacheCreation: 0 };
+    const second = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 };
+    expect(saved.totals.tokens).toEqual(first);
+    const toolResults = [{ name: "read_study_state", bytes: expect.any(Number) }];
+    expect(saved.cases[0]?.trials[0]?.measurements).toMatchObject([
+      { role: "interview", session: "new", tokens: first, toolResults },
+      { role: "interview", session: "continued", tokens: second, toolResults: [] },
+    ]);
+    expect(renderSummary(saved)).toContain(`| ${kase.id} | 0 | interview | ${DEFAULT_MODELS.chat} | tutor.system, interview.system | new | 1 | 1 | 0 | 0 | read_study_state: `);
+  });
 
   it("corrige cada tentativa e calcula a taxa de aprovação", async () => {
     let call = 0;

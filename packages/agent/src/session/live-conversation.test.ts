@@ -111,12 +111,14 @@ describe("createLiveConversation", () => {
   });
 
   it("reabre quando o dia muda", async () => {
-    const { fake, send, clock } = setup([[resultMessage()], [resultMessage()]]);
+    const { fake, send, clock, runs } = setup([[resultMessage()], [resultMessage()], [resultMessage()]]);
     await send("oi");
+    await send("e agora?");
     clock.date = new Date("2026-12-01T12:00:00-03:00");
     await send("oi");
     expect(fake.calls).toHaveLength(2);
     expect(fake.state.closed).toBe(1);
+    expect(runs.map(({ session }) => session)).toEqual(["new", "continued", "reopened"]);
   });
 
   it("atende mensagens simultâneas uma por vez", async () => {

@@ -27,6 +27,7 @@ export function createLiveConversation(deps: AgentDeps) {
     cumulative: ReturnType<typeof newCumulative>;
     promptVersions: Record<string, string>;
   } | null = null;
+  let openedBefore = false;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let tail: Promise<void> = Promise.resolve();
 
@@ -90,7 +91,9 @@ export function createLiveConversation(deps: AgentDeps) {
     if (idleTimer) clearTimeout(idleTimer);
     const current = live;
 
-    const recorder = createRunRecorder({ kind: "chat-turn", model: deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative });
+    const session = isNew ? (openedBefore ? "reopened" : "new") : "continued";
+    openedBefore = true;
+    const recorder = createRunRecorder({ kind: "chat-turn", model: deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative, session });
     current.ctx.counters.clear();
     current.ctx.emit = push;
     current.ctx.onCall = recorder.onToolCall;
