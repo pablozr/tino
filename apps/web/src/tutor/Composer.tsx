@@ -1,16 +1,19 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Composer.module.css";
+import { keepDraft, readDraft } from "./draftStore.ts";
 import { ModelPicker } from "./ModelPicker.tsx";
 import { choose } from "./modelChoice.ts";
 import { useSendBlock } from "./useSendBlock.ts";
 
 type ComposerProps = {
   initialDraft: string;
+  /** Com a flag, guarda o rascunho com esta chave enquanto o app está aberto (card 234). */
+  draftKey?: string;
   placeholder?: string;
   running: boolean;
   onSend: (message: string) => void;
@@ -19,7 +22,11 @@ type ComposerProps = {
 
 /** Com a flag `enginePicker`, a caixa ganha o seletor (card 218) e o aviso de provedor desconectado (card 216). */
 export function Composer(props: ComposerProps) {
-  return flags.enginePicker ? <PickerComposer {...props} /> : <ComposerView {...props} picker={false} blocked={null} />;
+  return flags.enginePicker ? (
+    <PickerComposer {...props} />
+  ) : (
+    <ComposerView {...props} draftKey={undefined} picker={false} blocked={null} />
+  );
 }
 
 function PickerComposer(props: ComposerProps) {
@@ -29,6 +36,7 @@ function PickerComposer(props: ComposerProps) {
 
 function ComposerView({
   initialDraft,
+  draftKey,
   placeholder = "Diga o que quer estudar ou cole um link",
   running,
   onSend,
@@ -36,10 +44,21 @@ function ComposerView({
   picker,
   blocked,
 }: ComposerProps & { picker: boolean; blocked: string | null }) {
-  const [draft, setDraft] = useState(initialDraft);
+  // Um rascunho vindo da rota (initialDraft) vale mais que o guardado.
+  const [draft, setDraftState] = useState(() => initialDraft || (draftKey ? readDraft(draftKey) : ""));
+  function setDraft(text: string) {
+    setDraftState(text);
+    if (draftKey) keepDraft(draftKey, text);
+  }
   const noticeId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useHotkey(["Escape"], () => running && onStop(), true);
+  // Ao voltar com um rascunho guardado, o cursor fica no fim do texto, pronto para continuar.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir a caixa.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (draftKey && input?.value) input.setSelectionRange(input.value.length, input.value.length);
+  }, []);
   // Ao sair do bloqueio (login feito ou volta ao Claude), o leitor de tela ouve que o envio voltou.
   const [wasBlocked, setWasBlocked] = useState(false);
   if (blocked && !wasBlocked) setWasBlocked(true);
