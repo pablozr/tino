@@ -2,6 +2,7 @@ import type { GraderPort, ModelConfig, RunRecord } from "@tino/core";
 import { DEFAULT_LIMITS } from "../config/limits.ts";
 import type { Limits } from "../config/limits.ts";
 import { cleanAgentEnv } from "../env/clean-env.ts";
+import { withLangfuse } from "../run/langfuse.ts";
 import { defaultQueryFn } from "../run/query-fn.ts";
 import type { QueryFn } from "../run/query-fn.ts";
 import { runFollowUp } from "./run-follow-up.ts";
@@ -17,14 +18,15 @@ export function createClaudeGrader(opts: {
   now?: () => Date;
   onRun?: (record: RunRecord) => void;
 }): GraderPort {
+  const env = opts.env ?? process.env;
   const deps = {
     models: opts.models,
-    env: cleanAgentEnv(opts.env ?? process.env).env,
+    env: cleanAgentEnv(env).env,
     cwd: opts.cwd,
     limits: opts.limits ?? DEFAULT_LIMITS.grader,
     queryFn: opts.queryFn ?? defaultQueryFn,
     now: opts.now ?? (() => new Date()),
-    onRun: opts.onRun ?? (() => {}),
+    onRun: withLangfuse(env, opts.onRun),
   };
   return { grade: (input) => runGrading(deps, input), checkFollowUp: (input) => runFollowUp(deps, input) };
 }

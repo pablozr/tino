@@ -1,5 +1,5 @@
 import type { RunRecord, TutorEvent } from "@tino/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createClaudeTutor, DEFAULT_MODELS } from "./index.ts";
 import { createFakeQuery } from "./testing/fake-query.ts";
 import { createMemoryIndex } from "./testing/memory-index.ts";
@@ -46,6 +46,28 @@ describe("createClaudeTutor", () => {
     expect(fake.calls[0]?.options.env).not.toHaveProperty("ANTHROPIC_API_KEY");
     expect(fake.calls[0]?.options.env).toMatchObject({ PATH: "/bin" });
     await tutor.close();
+  });
+
+  it("envia a métrica mascarada sem expor a conversa nem interromper o chat", async () => {
+    const send = vi.fn<typeof fetch>().mockRejectedValue(new Error("rede indisponível"));
+    vi.stubGlobal("fetch", send);
+    const { fake, runs, tutor } = setup([[assistantText("Resposta privada"), resultMessage()]], {
+      LANGFUSE_PUBLIC_KEY: "public-test", LANGFUSE_SECRET_KEY: "secret-test",
+    });
+    try {
+      const events: TutorEvent[] = [];
+      for await (const event of tutor.chat({ message: "Pergunta privada", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) events.push(event);
+      expect(events).toEqual([expect.objectContaining({ type: "text", text: "Resposta privada" })]);
+      expect(runs).toMatchObject([{ kind: "chat-turn", outcome: "ok" }]);
+      expect(send).toHaveBeenCalledTimes(1);
+      const body = String(send.mock.calls[0]?.[1]?.body);
+      expect(body).toContain("[REDACTED]");
+      expect(body).not.toMatch(/Pergunta privada|Resposta privada/);
+      expect(fake.calls[0]?.options.env).not.toHaveProperty("LANGFUSE_SECRET_KEY");
+    } finally {
+      await tutor.close();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("generateSession passa pelo mesmo contexto", async () => {

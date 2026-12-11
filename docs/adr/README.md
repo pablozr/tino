@@ -25,5 +25,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0020](0020-dominio-revisao-e-padroes-de-erro.md) | Domínio com esquecimento, revisão por conceito e padrões de erro | Aceito |
 | [0021](0021-calibracao-de-confianca.md) | Calibração de confiança: escala, limite do chute e cálculo sem índice | Aceito |
 | [0022](0022-pergunta-sobre-o-raciocinio.md) | Pergunta sobre o raciocínio: uma pergunta, uma chance, nota só da primeira tentativa | Aceito |
+| [0025](0025-langfuse-opcional.md) | Exportação opcional de métricas para o Langfuse | Proposto |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).
