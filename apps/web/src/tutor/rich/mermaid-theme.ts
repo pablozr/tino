@@ -1,8 +1,8 @@
 /** Tema do mermaid. O desenho vira `<img>`, que não segue o alto contraste: no modo forçado as cores vêm da paleta lida da página. */
-export type MermaidTheme = Record<string, string | boolean>;
+type MermaidTheme = Record<string, string | boolean>;
 
 /** Paleta do alto contraste do sistema, já em hex: fundo (`Canvas`) e texto (`CanvasText`). */
-export type ForcedPalette = { canvas: string; text: string };
+type ForcedPalette = { canvas: string; text: string };
 
 export const baseThemeVariables: MermaidTheme = {
   darkMode: true,

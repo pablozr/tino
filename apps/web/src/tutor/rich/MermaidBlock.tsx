@@ -2,7 +2,6 @@ import { mermaidSourceSchema } from "@tino/core/conversation/rich-block.schema.t
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { diagramAlt, mermaidText } from "./diagram-label.ts";
 import { baseThemeVariables, forcedThemeVariables, rgbToHex } from "./mermaid-theme.ts";
-import type { MermaidTheme } from "./mermaid-theme.ts";
 import { RichCard } from "./RichCard.tsx";
 import { SvgImage } from "./SvgBlock.tsx";
 import styles from "./rich.module.css";
@@ -15,7 +14,7 @@ function loadMermaid() {
 }
 
 // A configuração do mermaid é global: cada desenho a refaz com o tema do momento antes de desenhar.
-function themeConfig(themeVariables: MermaidTheme) {
+function themeConfig(themeVariables: typeof baseThemeVariables) {
   return {
     startOnLoad: false,
     securityLevel: "strict" as const,
@@ -58,7 +57,7 @@ function systemColor(name: string, fallback: string): string {
   return hex ?? fallback;
 }
 
-function themeFor(mode: ColorMode): MermaidTheme {
+function themeFor(mode: ColorMode): typeof baseThemeVariables {
   if (mode === "normal") return baseThemeVariables;
   const dark = mode === "forced-dark";
   return forcedThemeVariables({ canvas: systemColor("Canvas", dark ? "#000000" : "#ffffff"), text: systemColor("CanvasText", dark ? "#ffffff" : "#000000") });
