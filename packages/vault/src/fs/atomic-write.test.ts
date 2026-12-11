@@ -1,9 +1,14 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join, sep } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { readText } from "./read-files.ts";
 import { createTempRoots } from "../testing/vault.test-data.ts";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...fs, open: vi.fn(fs.open), rm: vi.fn(fs.rm) };
+});
 
 const roots = createTempRoots();
 afterEach(() => roots.cleanup());
@@ -31,6 +36,25 @@ describe("writeFileAtomic", () => {
     await mkdir(target);
     await expect(writeFileAtomic(root, target, "x")).rejects.toThrow();
     expect(await readdir(root)).toEqual(["alvo"]);
+  });
+
+  it("relança o erro da gravação mesmo quando a remoção do temporário falha", async () => {
+    const root = await roots.make();
+    const target = join(root, "arquivo.md");
+    await writeFile(target, "conteúdo anterior");
+    const writeError = new Error("falha fictícia na gravação");
+    const cleanupError = new Error("falha fictícia na limpeza");
+    const fs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    vi.mocked(open).mockImplementationOnce(async (...args) => {
+      const handle = await fs.open(...args);
+      vi.spyOn(handle, "writeFile").mockRejectedValueOnce(writeError);
+      return handle;
+    });
+    vi.mocked(rm).mockRejectedValueOnce(cleanupError);
+
+    await expect(writeFileAtomic(root, target, "novo")).rejects.toBe(writeError);
+    expect(rm).toHaveBeenLastCalledWith(expect.stringContaining(`${target}.tmp-`), { force: true });
+    expect(await readFile(target, "utf8")).toBe("conteúdo anterior");
   });
 });
 
