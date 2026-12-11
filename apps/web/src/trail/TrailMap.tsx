@@ -64,8 +64,16 @@ function Disc({ state, next }: { state: TrailNodeState; next: boolean }) {
         <circle r={34} style={{ ...none, stroke: "var(--accent)", strokeOpacity: 0.6, strokeWidth: 2.5 }} />
       ) : null}
       <Glyph state={state} next={next} />
+      <circle className={styles.focusRing} r={focusRingRadius(state, next)} style={{ ...none, stroke: "var(--accent)", strokeWidth: 2 }} />
     </>
   );
+}
+
+// Keyboard focus ring, drawn 4px outside the outermost ring of the node.
+function focusRingRadius(state: TrailNodeState, next: boolean): number {
+  if (next) return 47;
+  if (state === "andamento") return 40;
+  return 33;
 }
 
 function Balloon() {
