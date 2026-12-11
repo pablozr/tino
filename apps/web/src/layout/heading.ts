@@ -22,7 +22,7 @@ export function documentTitle(title: string): string {
 }
 
 /** Onde está o foco agora, visto da tela. */
-export type ActiveFocus = "none" | "heading" | "outside" | "inside";
+type ActiveFocus = "none" | "heading" | "outside" | "inside";
 
 /** Depois de trocar de tela, o h1 pega o foco, a não ser que um campo da tela já tenha pegado (ex.: composer com autoFocus). */
 export function shouldTakeFocus(pending: boolean, active: ActiveFocus): boolean {
