@@ -1,4 +1,5 @@
-import { discoveryBody, discoverySchema, toLocalDate } from "@tino/core";
+import { discoverySchema, toLocalDate } from "@tino/core";
+import type { Discovery } from "@tino/core";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
 import { normalizeUrl, runStructuredQuery } from "../../structured/structured-query.ts";
 import type { ToolContext } from "../../tools/tool-context.ts";
@@ -11,6 +12,15 @@ const isAnchorUrl = (url: string) => {
   const host = new URL(url).hostname;
   return ANCHOR_HOSTS.some((anchor) => host === anchor || host.endsWith(`.${anchor}`));
 };
+
+function discoverySummary({ topic, proposals }: Discovery): string {
+  const lines = [`# ${topic}`];
+  for (const [i, proposal] of proposals.entries()) {
+    lines.push("", `## ${i + 1}. ${proposal.title}`, proposal.why, `Nível: ${proposal.level}`, "Fontes:");
+    for (const source of proposal.sources) lines.push(`- [${source.title}](${source.url})`);
+  }
+  return lines.join("\n");
+}
 
 /**
  * Pesquisa na web num query próprio (papel `research`, só WebSearch e WebFetch) e grava a descoberta em `descobertas/`.
@@ -57,6 +67,7 @@ export async function discoverTopics(ctx: ToolContext, input: { brief: string })
 
   const entry = { ...found.value, date: today, brief };
   const path = await ctx.serialize(() => ctx.vault.writeDiscovery(entry));
+  ctx.lastDiscovery = { path, proposals: entry.proposals };
   ctx.index.markDirty();
-  return toolOk(`OK descoberta gravada em ${path}.\n\n${discoveryBody(entry)}\n\nApresente as propostas em texto curto, com o porquê e as fontes, e pergunte qual seguir. Não chame author_course antes da escolha.`);
+  return toolOk(`OK descoberta gravada em ${path}.\n\n${discoverySummary(entry)}\n\nApresente as propostas com o porquê e as fontes e pergunte qual seguir. Se precisar de detalhes, use read_discovery_proposal. Não chame author_course antes da escolha.`);
 }
