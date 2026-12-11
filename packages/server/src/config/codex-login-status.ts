@@ -5,8 +5,9 @@ import { access, stat } from "node:fs/promises";
 import { delimiter, isAbsolute, join } from "node:path";
 
 type LoginStatus = Extract<EnginesResponse["engines"][number], { id: "codex" }>["loginStatus"];
+const STATUS_TTL_MS = 5_000;
 
-export async function findCodexOnPath(path: string | undefined): Promise<string | null> {
+async function findCodexOnPath(path: string | undefined): Promise<string | null> {
   const windows = process.platform === "win32";
   const names = windows ? ["codex.exe", "codex.cmd", "codex.bat", "codex.com"] : ["codex"];
   for (const entry of (path ?? "").split(delimiter)) {
@@ -27,29 +28,53 @@ export async function findCodexOnPath(path: string | undefined): Promise<string 
   return null;
 }
 
+export function createCodexStatusReader(getPath: () => string | undefined) {
+  let expiresAt = 0;
+  let snapshot: Promise<{ installed: boolean; loginStatus: LoginStatus }> | undefined;
+  return () => {
+    if (!snapshot || Date.now() >= expiresAt) {
+      expiresAt = Infinity;
+      snapshot = (async () => {
+        const executable = await findCodexOnPath(getPath());
+        const loginStatus = executable ? await readCodexLoginStatus(executable) : "unknown";
+        return { installed: executable !== null, loginStatus };
+      })().finally(() => {
+        expiresAt = Date.now() + STATUS_TTL_MS;
+      });
+    }
+    return snapshot;
+  };
+}
+
 export async function readCodexLoginStatus(executable: string, timeout = 2_000): Promise<LoginStatus> {
   // Preserve os locais de instalação e do perfil. Não encaminhe chaves ou tokens pelo ambiente.
   const allowed = /^(PATH|PATHEXT|SYSTEMROOT|USERPROFILE|HOME|LOCALAPPDATA|APPDATA|TEMP|TMP|CODEX_HOME)$/i;
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => allowed.test(key)));
-  const batch = process.platform === "win32" && /\.(cmd|bat)$/i.test(executable);
+  const windows = process.platform === "win32";
+  const systemRoot = windows ? Object.entries(env).find(([key]) => key.toUpperCase() === "SYSTEMROOT")?.[1] : undefined;
+  const systemBin = systemRoot && /^[a-z]:[\\/]/i.test(systemRoot) ? join(systemRoot, "System32") : undefined;
+  if (windows && !systemBin) return "unknown";
+  const batch = windows && /\.(cmd|bat)$/i.test(executable);
   let command = executable;
   let args = ["login", "status"];
-  if (batch) {
-    const systemRoot = Object.entries(env).find(([key]) => key.toUpperCase() === "SYSTEMROOT")?.[1];
-    if (!systemRoot || !isAbsolute(systemRoot) || /["%!\r\n^&|<>]/.test(executable)) return "unknown";
-    command = join(systemRoot, "System32", "cmd.exe");
+  if (batch && systemBin) {
+    if (/["%!\r\n^&|<>]/.test(executable)) return "unknown";
+    command = join(systemBin, "cmd.exe");
     // O shim do npm no Windows precisa do cmd. Nenhum dado da requisição entra no comando.
     args = ["/d", "/v:off", "/s", "/c", `""${executable}" login status"`];
   }
 
   return new Promise<LoginStatus>((resolve) => {
+    let timedOut = false;
     const child = execFile(command, args, {
       env,
-      timeout,
+      timeout: windows ? 0 : timeout,
       maxBuffer: 4_096,
       windowsHide: true,
       windowsVerbatimArguments: batch,
     }, (error, stdout, stderr) => {
+      clearTimeout(deadline);
+      if (timedOut) return;
       // A CLI também usa exit 1 para erros de leitura. Só confirme estados conhecidos.
       const lines = [stdout.trim(), stderr.trim()].filter(Boolean);
       if (lines.length === 1) {
@@ -58,6 +83,17 @@ export async function readCodexLoginStatus(executable: string, timeout = 2_000):
       }
       resolve("unknown");
     });
+    const deadline = systemBin ? setTimeout(() => {
+      timedOut = true;
+      if (!child.pid || child.exitCode !== null) return resolve("unknown");
+      // Encerre a árvore enquanto o cmd ainda é pai do shim Node.
+      execFile(join(systemBin, "taskkill.exe"), ["/pid", String(child.pid), "/t", "/f"], {
+        env, timeout: 3_000, windowsHide: true,
+      }, (error) => {
+        if (error && child.exitCode === null) child.kill();
+        resolve("unknown");
+      });
+    }, timeout) : undefined;
     child.stdin?.end();
   });
 }

@@ -1,6 +1,6 @@
 import type { EnginesResponse, ModelConfig } from "@tino/core";
 import { Router } from "express";
-import { findCodexOnPath, readCodexLoginStatus } from "../config/codex-login-status.ts";
+import { createCodexStatusReader } from "../config/codex-login-status.ts";
 
 export function engineRoutes(models: ModelConfig, getPath = () => process.env.PATH): Router {
   // A rota oferece um subconjunto estável de níveis para o seletor.
@@ -15,14 +15,14 @@ export function engineRoutes(models: ModelConfig, getPath = () => process.env.PA
     { id: "gpt-6.2-sol", efforts },
     { id: "gpt-6.2-astra", efforts },
   ];
+  const readCodexStatus = createCodexStatusReader(getPath);
   const router = Router();
   router.get("/api/engines", async (_req, res) => {
-    const executable = await findCodexOnPath(getPath());
-    const loginStatus = executable ? await readCodexLoginStatus(executable) : "unknown";
+    const { installed, loginStatus } = await readCodexStatus();
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: "available", models: claudeModels },
-        { id: "codex", name: "Codex", status: executable ? "installed" : "not_installed", loginStatus, models: codexModels },
+        { id: "codex", name: "Codex", status: installed ? "installed" : "not_installed", loginStatus, models: codexModels },
       ],
     };
     res.set("Cache-Control", "no-store").json(body);
