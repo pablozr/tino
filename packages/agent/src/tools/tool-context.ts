@@ -1,4 +1,4 @@
-import type { AbortSignalLike, IndexPort, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
+import type { AbortSignalLike, Discovery, IndexPort, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
 import type { Limits } from "../config/limits.ts";
 import type { QueryFn } from "../run/query-fn.ts";
 
@@ -23,6 +23,8 @@ export type ToolContext = {
   onRun: (record: RunRecord) => void;
   signal: AbortSignalLike;
   parentRunId: string | null;
+  /** Última descoberta validada e gravada enquanto esta conversa do SDK estiver aberta. */
+  lastDiscovery?: { path: string; proposals: Discovery["proposals"] };
   /** Preenchido por `propose_session`. */
   proposed: { draft: SessionDraft | null };
 };

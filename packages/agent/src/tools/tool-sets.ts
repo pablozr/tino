@@ -3,6 +3,7 @@ import { authorCourseTool } from "./author-course.tool.ts";
 import { authorLessonTool } from "./author-lesson.tool.ts";
 import { discoverTopicsTool } from "./discover-topics.tool.ts";
 import { proposeSessionTool } from "./propose-session.tool.ts";
+import { readDiscoveryProposalTool } from "./read-discovery-proposal.tool.ts";
 import { readLessonTool } from "./read-lesson.tool.ts";
 import { readStateTool } from "./read-state.tool.ts";
 import { saveInterestTool } from "./save-interest.tool.ts";
@@ -16,7 +17,7 @@ import { writeProfileTool } from "./write-profile.tool.ts";
 
 /** A ferramenta `Agent` nunca entra em nenhum conjunto: a autoria é uma chamada estruturada, não um subagente. */
 export const TOOL_SETS = {
-  chat: [readStateTool, readLessonTool, searchVaultTool, authorLessonTool, authorCourseTool, discoverTopicsTool, saveInterestTool, updateSavedTool, writeProfileTool, writePlanTool],
+  chat: [readStateTool, readLessonTool, searchVaultTool, authorLessonTool, authorCourseTool, discoverTopicsTool, readDiscoveryProposalTool, saveInterestTool, updateSavedTool, writeProfileTool, writePlanTool],
   interview: [readStateTool, writeProfileTool, writePlanTool, authorCourseTool],
   session: [readStateTool, readLessonTool, searchVaultTool, proposeSessionTool],
 };

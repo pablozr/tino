@@ -3,6 +3,7 @@ import { createFakeQuery } from "../testing/fake-query.ts";
 import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
 import { createTestContext } from "../testing/tool-test-data.ts";
 import { discoverTopicsTool } from "../tools/discover-topics.tool.ts";
+import { readDiscoveryProposalTool } from "../tools/read-discovery-proposal.tool.ts";
 
 const input = { brief: "Quero avaliar agentes de IA em produção, sei o básico de testes." };
 
@@ -29,7 +30,17 @@ describe("discover_topics", () => {
     expect(out).toMatchObject({ ok: true });
     expect(out.text).toContain("descobertas/2026-11-30-avaliacao-de-agentes.md");
     expect(out.text).toContain("Não chame author_course antes da escolha");
+    expect(out.text).toContain("read_discovery_proposal");
+    for (const [i, p] of discovery.proposals.entries()) {
+      expect(out.text).toContain(`${i + 1}. ${p.title}`);
+      expect(out.text).toContain(p.why);
+      expect(out.text).toContain(p.level);
+      for (const source of p.sources) expect(out.text).toContain(`[${source.title}](${source.url})`);
+      for (const objective of p.whatYouWillLearn) expect(out.text).not.toContain(objective);
+      for (const source of p.sources) expect(out.text).not.toContain(source.note);
+    }
     expect(writes).toEqual(["descobertas/2026-11-30-avaliacao-de-agentes.md"]);
+    expect(await ctx.vault.readDiscovery(writes[0]!)).toEqual({ ok: true, value: { ...discovery, date: "2026-11-30", brief: input.brief } });
     expect(events).toEqual([{ type: "status", text: "Pesquisando. Isso leva de 1 a 4 minutos." }]);
     expect(fake.calls[0]?.options.model).toBe("sonnet");
     expect(fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
@@ -58,6 +69,8 @@ describe("discover_topics", () => {
     expect(out).toMatchObject({ ok: false, code: "upstream_failed" });
     expect(out.text).toContain("a pesquisa falhou");
     expect(writes).toEqual([]);
+    const detail = await readDiscoveryProposalTool.call({ path: "descobertas/2026-11-30-avaliacao-de-agentes.md", proposal: 1 }, ctx);
+    expect(detail).toMatchObject({ ok: false, code: "not_found" });
   });
 
   it("trata anchor fora de anthropic.com e openai.com como problema", async () => {

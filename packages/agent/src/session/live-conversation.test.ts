@@ -5,7 +5,7 @@ import { DEFAULT_MODELS } from "../config/models.config.ts";
 import { createFakeQuery } from "../testing/fake-query.ts";
 import { createMemoryIndex } from "../testing/memory-index.ts";
 import { createMemoryVault } from "../testing/memory-vault.ts";
-import { assistantText, initMessage, resultMessage } from "../testing/sdk-messages.ts";
+import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
 import { createAsyncQueue } from "./async-queue.ts";
 import { createLiveConversation } from "./live-conversation.ts";
 
@@ -77,6 +77,49 @@ describe("createLiveConversation", () => {
     const events = await send("meu perfil");
     expect(events.map((e) => e.type)).toEqual(["step_start", "action", "step_end", "text"]);
     expect(runs[0]?.toolCalls).toEqual([expect.objectContaining({ name: "write_profile", ok: true })]);
+  });
+
+  it("recupera só uma proposta validada no turno seguinte, sem abrir pesquisa nova", async () => {
+    const brief = "Quero estudar sistemas de mensageria.";
+    const path = "descobertas/2026-11-30-mensageria.md";
+    const urls = ["https://example.org/fila", "https://example.org/entrega"];
+    const sources = urls.map((url) => ({ title: url, url, kind: "article" as const, note: "Nota de fonte fictícia." }));
+    const proposals = [
+      { title: "Filas", why: "Introduz a entrega.", level: "iniciante", whatYouWillLearn: ["Filtrar duplicatas", "Medir atrasos", "Testar o consumidor"], sources },
+      { title: "Retries", why: "Explica a reentrega.", level: "intermediário", whatYouWillLearn: ["Limitar tentativas", "Separar falhas", "Acompanhar erros"], sources },
+    ];
+    const fetches = urls.flatMap((url, i) => [rawToolUse("WebFetch", { url }, `url-${i}`), toolResultMessage(`url-${i}`, "texto fictício")]);
+    const detail = { tool: "read_discovery_proposal", input: { path, proposal: 2 } };
+    const { fake, send, conversation } = setup([
+      [{ tool: "discover_topics", input: { brief } }, resultMessage()],
+      [...fetches, resultMessage({ structured: { topic: "Mensageria", proposals } })],
+      [detail,
+        { ...detail, input: { path, proposal: 3 } },
+        { ...detail, input: { path, proposal: 0 } },
+        { ...detail, input: { path: "descobertas/2026-11-30-outra.md", proposal: 1 } },
+        resultMessage()],
+      [detail, resultMessage()],
+    ]);
+    await send(brief);
+    await send("Pode explicar os objetivos da segunda proposta?");
+
+    const [summary, selected, absent, invalid, unrelated] = fake.toolOutcomes;
+    expect(summary?.text).toContain("2. Retries");
+    expect(summary?.text).not.toContain("Limitar tentativas");
+    expect(selected).toMatchObject({ ok: true });
+    expect(selected?.text).toContain("Limitar tentativas");
+    expect(selected?.text).toContain("Nota de fonte fictícia.");
+    expect(selected?.text).not.toContain("Filtrar duplicatas");
+    expect(selected?.text).toContain("Não chame author_course antes da escolha");
+    expect(absent).toMatchObject({ ok: false, code: "not_found" });
+    expect(invalid).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(unrelated).toMatchObject({ ok: false, code: "not_found" });
+    expect(fake.calls).toHaveLength(2); // O chat aberto e a pesquisa inicial.
+
+    conversation.close();
+    await send("Explique de novo.");
+    expect(fake.toolOutcomes.at(-1)).toMatchObject({ ok: false, code: "not_found" });
+    conversation.close();
   });
 
   it("pede deltas parciais e pensamento resumido ao SDK", async () => {
