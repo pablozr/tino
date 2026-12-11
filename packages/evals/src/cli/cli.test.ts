@@ -5,10 +5,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { evalBaselineSchema } from "@tino/core";
 import type { EvalCase } from "@tino/core";
 import { main } from "../cli.ts";
-import { DEFAULT_MODELS } from "@tino/agent";
+import { DEFAULT_MODELS, PROMPT_FILES } from "@tino/agent";
 import { AUTHOR_INPUTS, BEHAVIOR_INPUTS } from "../fingerprint/behavior-inputs.ts";
 import { computeFingerprint } from "../fingerprint/compute.ts";
-import { SUBAGENT_PROMPTS } from "../replay/subagent-recording.ts";
 import { sampleLesson } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { planBudget } from "./budget.ts";
@@ -52,7 +51,7 @@ beforeAll(async () => {
   // Keep the real replay prompts and SDK version in a minimal repository for hashing.
   const dirs = [...new Set(BEHAVIOR_INPUTS.map(({ dir }) => dir))];
   await Promise.all(dirs.map((dir) => mkdir(join(repoRoot, dir), { recursive: true })));
-  const files = ["packages/agent/package.json", ...SUBAGENT_PROMPTS.map((name) => `packages/agent/src/prompts/${name}.system.md`)];
+  const files = ["packages/agent/package.json", ...Object.values(PROMPT_FILES).map((file) => `packages/agent/src/agents/${file}`)];
   await Promise.all(files.map((file) => copyFile(join(sourceRepo, file), join(repoRoot, file))));
 });
 

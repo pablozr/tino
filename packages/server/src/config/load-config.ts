@@ -31,6 +31,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
         "dev-origins": { type: "boolean", default: false },
         "mcp-http": { type: "boolean", default: false },
         "mcp-http-writes": { type: "boolean", default: false },
+        "mcp-desktop": { type: "boolean", default: false },
         "model-session": { type: "string" },
         "model-chat": { type: "string" },
         "model-author": { type: "string" },
@@ -39,6 +40,9 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     }).values;
   } catch (error) {
     return { ok: false, error: { message: error instanceof Error ? error.message : String(error) } };
+  }
+  if (flags["mcp-desktop"] && !flags["mcp-http"]) {
+    return { ok: false, error: { message: "--mcp-desktop requer --mcp-http." } };
   }
 
   const models = resolveModels({
@@ -67,6 +71,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     devOrigins: flags["dev-origins"],
     mcpHttp: flags["mcp-http"],
     mcpHttpWrites: flags["mcp-http-writes"],
+    mcpDesktop: flags["mcp-desktop"],
     models: models.value,
   });
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: issueFromZod(parsed.error) };

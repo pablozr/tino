@@ -1,14 +1,14 @@
 import type { AbortSignalLike, RunRecord, SessionDraft, TutorErrorKind } from "@tino/core";
 import type { Result } from "@tino/core";
-import { buildToolOptions } from "../config/agent-options.ts";
-import { EFFORT } from "../config/models.config.ts";
-import { classifyError, tutorErrorMessage } from "../errors/classify-error.ts";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
-import { consumeTurn } from "../run/consume-query.ts";
-import { createRunRecorder } from "../run/run-recorder.ts";
-import { startDeadline } from "../run/with-deadline.ts";
-import type { AgentDeps, ToolContext } from "../tools/tool-context.ts";
-import { createToolRunner, createToolServer, TOOL_SETS } from "../tools/tool-sets.ts";
+import { buildToolOptions } from "../../config/agent-options.ts";
+import { EFFORT } from "../../config/models.config.ts";
+import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
+import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import { consumeTurn } from "../../run/consume-query.ts";
+import { createRunRecorder } from "../../run/run-recorder.ts";
+import { startDeadline } from "../../run/with-deadline.ts";
+import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
+import { createToolRunner, createToolServer, TOOL_SETS } from "../../tools/tool-sets.ts";
 
 /** Uma query curta: o modelo lê o estado, chama `propose_session` e o rascunho validado sai de `ctx.proposed`. */
 export async function generateSession(

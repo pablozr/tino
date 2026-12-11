@@ -1,4 +1,4 @@
-import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { QueryFn } from "../run/query-fn.ts";
 import type { ToolOutcome } from "../tools/tool-result.ts";
 import { assistantToolUse, resultMessage, toolResultMessage } from "./sdk-messages.ts";
@@ -13,6 +13,7 @@ type Step = SDKMessage | { tool: string; input: unknown; id?: string } | { hang:
 export function createFakeQuery(turns: Step[][]) {
   const calls: Parameters<QueryFn>[0][] = [];
   const received: string[] = [];
+  const receivedContent: SDKUserMessage["message"]["content"][] = [];
   const toolOutcomes: ToolOutcome[] = [];
   const state = { closed: 0, interrupted: 0 };
 
@@ -43,12 +44,15 @@ export function createFakeQuery(turns: Step[][]) {
 
     async function* run(): AsyncGenerator<SDKMessage> {
       if (typeof args.prompt === "string") {
+        receivedContent.push(args.prompt);
         received.push(args.prompt);
         yield* playTurn();
         return;
       }
       for await (const message of args.prompt) {
-        received.push(String(message.message.content));
+        const { content } = message.message;
+        receivedContent.push(content);
+        received.push(typeof content === "string" ? content : content.flatMap((block) => block.type === "text" ? [block.text] : []).join(""));
         interrupted = false;
         yield* playTurn();
       }
@@ -69,5 +73,5 @@ export function createFakeQuery(turns: Step[][]) {
     };
   };
 
-  return { queryFn, calls, received, toolOutcomes, state };
+  return { queryFn, calls, received, receivedContent, toolOutcomes, state };
 }
