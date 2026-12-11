@@ -47,12 +47,13 @@ export function buildStructuredOptions(input: {
   maxTurns: number;
   maxBudgetUsd: number;
   web: boolean;
+  effort?: Options["effort"];
 }): Options {
   return {
     ...ISOLATED,
     ...(input.web ? { tools: [...WEB_TOOLS], allowedTools: [...WEB_TOOLS] } : {}),
     ...modelOption(input.model),
-    effort: EFFORT,
+    effort: input.effort ?? EFFORT,
     env: input.env,
     cwd: input.cwd,
     maxTurns: input.maxTurns,

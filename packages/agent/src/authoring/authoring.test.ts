@@ -209,6 +209,8 @@ describe("authorConceptMap", () => {
     expect(result.ok && result.value.outline.map((o) => o.concepts?.[0]?.id)).toEqual(["fila", "cache", "retry"]);
     expect(result.ok && result.value.outline.map((o) => o.title)).toEqual(["Filas", "Cache", "Retries"]);
     expect(fake.received[0]).toContain("- 01-filas: Filas");
+    expect(fake.calls[0]?.options).toMatchObject({ model: "opus", effort: "low" });
+    expect(fake.calls[0]?.options.thinking).toBeUndefined();
     expect(writes).toEqual([]);
   });
 
@@ -219,6 +221,7 @@ describe("authorConceptMap", () => {
     const result = await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input);
     expect(result).toMatchObject({ ok: false, error: { kind: "invalid" } });
     expect(fake.received).toHaveLength(2);
+    expect(fake.calls.map((call) => call.options.effort)).toEqual(["low"]);
     expect(fake.received[1]).toContain("01-filas");
   });
 });

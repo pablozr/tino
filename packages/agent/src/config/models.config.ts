@@ -11,8 +11,9 @@ export const DEFAULT_MODELS = {
   judge: "opus",
 } satisfies ModelConfig;
 
-/** Esforço da sessão, da autoria e do juiz. O chat usa o padrão da CLI (ADR 0016). */
+/** Esforço padrão da sessão e das consultas estruturadas (ADR 0016). */
 export const EFFORT: EffortLevel = "medium";
+export const CONCEPT_MAP_EFFORT: EffortLevel = "low";
 
 const MODEL_ENV = {
   session: "TINO_MODEL_SESSION",
