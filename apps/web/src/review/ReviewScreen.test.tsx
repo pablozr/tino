@@ -46,7 +46,8 @@ describe("ReviewScreen", () => {
   });
 
   it("com erro, avisa e oferece a volta ao Hoje", async () => {
-    const client = new QueryClient();
+    // Sem isso, montar uma consulta com erro e sem dados volta a buscar e o HTML estático mostra "Abrindo".
+    const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     await client.prefetchQuery({ queryKey: queryKeys.today, queryFn: () => Promise.reject(new Error("rede")), retry: false });
     const html = render(client);
     expect(html).toContain("Não foi possível abrir a revisão.");
