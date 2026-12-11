@@ -6,7 +6,7 @@ import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
-import { formatLongDate, sessionTitle } from "./format.ts";
+import { formatLongDate, reviewOnlySummary, sessionTitle } from "./format.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 import { RecallPanel } from "./RecallPanel.tsx";
 import { SessionList, sessionRowSelector } from "./SessionList.tsx";
@@ -29,6 +29,10 @@ export function TodayScreen() {
   const current = items.find((item) => item.status === "pending");
   const selected = items.find((item) => item.id === (selectedId ?? current?.id));
   const recall = items.find((item) => item.id === recallId);
+  const minutes = items.reduce((sum, item) => sum + item.minutes, 0);
+  // Dia só de revisão: há revisão e nenhuma aula, então a tela diz isso e o botão leva direto à revisão.
+  const reviewOnly = items.some((item) => item.kind === "review") && !items.some((item) => item.kind === "lesson");
+  const reviewCards = items.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.length : 0), 0);
 
   function open(item: SessionItem) {
     if (item.kind === "lesson") {
@@ -75,7 +79,8 @@ export function TodayScreen() {
             {session && !data?.needsInterview && items.length > 0 ? (
               <section aria-label="Sessão de hoje" className={styles.session}>
                 <div className={styles.heading}>
-                  <h2 className={styles.title}>{sessionTitle(items.reduce((sum, item) => sum + item.minutes, 0))}</h2>
+                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes)}</h2>
+                  {reviewOnly ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, minutes)}</p> : null}
                   <p className={styles.rationale}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (
@@ -104,7 +109,7 @@ export function TodayScreen() {
                 <div className={styles.actions}>
                   {current ? (
                     <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
-                      Começar <Kbd hidden>Enter</Kbd>
+                      {reviewOnly && current.kind === "review" ? "Começar a revisão" : "Começar"} <Kbd hidden>Enter</Kbd>
                     </Button>
                   ) : null}
                   <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>

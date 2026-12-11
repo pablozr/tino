@@ -71,4 +71,48 @@ describe("TodayScreen com a sessão do dia", () => {
     expect(html).toContain("Nenhuma aula escrita ainda.");
     expect(html).toContain("Começar a conversa");
   });
+
+  describe("dia só com revisão", () => {
+    const review = {
+      id: "review-sd-01-replicacao",
+      kind: "review" as const,
+      title: "Revisão: Replicação com líder",
+      minutes: 3,
+      status: "pending" as const,
+      lessonRef: { courseId: "sd", lessonId: "01-replicacao" },
+      cards: [
+        { id: "c1", kind: "selecao" as const, prompt: "Quem aceita escritas?", options: ["Líder", "Seguidor"], status: "pending" as const },
+        { id: "c2", kind: "texto" as const, prompt: "Por que replicar?", status: "pending" as const },
+      ],
+    };
+    const reviewDay = { ...session, rationale: "Sessão montada pelo app: revisão do dia.", items: [review] };
+
+    it("diz que não há aula nova, quanto a revisão pede e leva direto à revisão", () => {
+      const html = render({ session: reviewDay, needsInterview: false, andamento });
+      expect(html).toContain("Hoje é dia de revisão");
+      expect(html).toContain("Nenhuma aula nova hoje. Revise 2 cartões em 3 minutos para firmar o que já estudou.");
+      expect(html).toContain("Começar a revisão");
+      expect(html).toContain("Revisão: Replicação com líder");
+      expect(html).not.toContain(sessionTitle(3));
+    });
+
+    it("com lembrete e revisão, mas sem aula, continua sendo dia de revisão", () => {
+      const html = render({ session: { ...reviewDay, items: [session.items[0]!, review] }, needsInterview: false, andamento });
+      expect(html).toContain("Hoje é dia de revisão");
+      expect(html).toContain("Começar a revisão");
+    });
+
+    it("com aula no dia, mantém o título pelos minutos e o Começar de sempre", () => {
+      const html = render({ session: { ...session, items: [review, ...session.items] }, needsInterview: false, andamento });
+      expect(html).toContain(sessionTitle(23));
+      expect(html).not.toContain("Hoje é dia de revisão");
+      expect(html).not.toContain("Começar a revisão");
+    });
+
+    it("com a revisão feita, não oferece o Começar", () => {
+      const html = render({ session: { ...reviewDay, items: [{ ...review, status: "done" as const }] }, needsInterview: false, andamento });
+      expect(html).toContain("Hoje é dia de revisão");
+      expect(html).not.toContain("Começar");
+    });
+  });
 });

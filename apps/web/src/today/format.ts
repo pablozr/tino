@@ -14,6 +14,13 @@ export function sessionTitle(totalMinutes: number): string {
   return `Sessão de ${totalMinutes} minutos`;
 }
 
+// Dia sem aula nova: diz isso com todas as letras e quanto a revisão pede.
+export function reviewOnlySummary(cards: number, minutes: number): string {
+  const cardText = `${cards} ${cards === 1 ? "cartão" : "cartões"}`;
+  const minuteText = `${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
+  return `Nenhuma aula nova hoje. Revise ${cardText} em ${minuteText} para firmar o que já estudou.`;
+}
+
 export function sessionCount(count: number): string {
   return `${count} ${count === 1 ? "sessão" : "sessões"}`;
 }
