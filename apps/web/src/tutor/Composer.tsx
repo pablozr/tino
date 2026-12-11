@@ -40,6 +40,9 @@ function ComposerView({
   const noticeId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useHotkey(["Escape"], () => running && onStop(), true);
+  // Ao sair do bloqueio (login feito ou volta ao Claude), o leitor de tela ouve que o envio voltou.
+  const [wasBlocked, setWasBlocked] = useState(false);
+  if (blocked && !wasBlocked) setWasBlocked(true);
 
   function submit() {
     if (running) return onStop();
@@ -70,7 +73,7 @@ function ComposerView({
         </div>
       ) : null}
       <p role="status" className="sr-only">
-        {blocked ? `Envio pausado: o ${blocked} não está conectado.` : null}
+        {blocked ? `Envio pausado: o ${blocked} não está conectado.` : wasBlocked ? "Envio liberado." : null}
       </p>
       <form
         className={styles.composer}
