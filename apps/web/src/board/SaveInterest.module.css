@@ -30,6 +30,18 @@
   outline: 0;
 }
 
+/* Alto contraste: a borda em destaque fica igual com e sem foco; o foco ganha contorno próprio. */
+@media (forced-colors: active) {
+  .input {
+    border-color: CanvasText;
+  }
+
+  .input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+
 .hint {
   color: var(--text-secondary);
   font-size: 12px;

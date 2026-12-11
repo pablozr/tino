@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openIndexDatabase } from "../schema/open-database.ts";
 import { createFakeSource } from "../testing/fake-source.ts";
 import { sampleCourse, sampleDiscovery, sampleLesson, sampleSession } from "../testing/sample-data.ts";
@@ -61,6 +61,26 @@ describe("reconcile", () => {
 
     const second = await sync();
     expect(second).toMatchObject({ scanned: 2, added: 0, updated: 0, removed: 0 });
+  });
+
+  it("reaproveita a leitura de documentos alterados ao montar as arestas", async () => {
+    vault.putCourse(conceptCourse());
+    vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", concepts: ["entrega"] }));
+    const readCourse = vi.spyOn(vault.source, "readCourse");
+    const readLesson = vi.spyOn(vault.source, "readLesson");
+
+    await sync();
+    expect(readCourse).toHaveBeenCalledExactlyOnceWith("sistemas");
+    expect(readLesson).toHaveBeenCalledTimes(2);
+    expect(count("SELECT count(*) FROM concept_requires WHERE concept_id = 'entrega' AND requires_id = 'fila'")).toBe(1);
+
+    readCourse.mockClear();
+    readLesson.mockClear();
+    vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", title: "Outbox atualizado", concepts: ["entrega"] }));
+    expect(await sync()).toMatchObject({ updated: 1 });
+    expect(readCourse).toHaveBeenCalledExactlyOnceWith("sistemas");
+    expect(readLesson.mock.calls.map(([ref]) => ref.lessonId).sort()).toEqual(["03-filas", "04-outbox"]);
+    expect(count("SELECT count(*) FROM concept_requires WHERE concept_id = 'entrega' AND requires_id = 'fila'")).toBe(1);
   });
 
   it("editar uma aula reindexa só ela", async () => {

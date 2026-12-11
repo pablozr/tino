@@ -5,7 +5,7 @@
   "type": "module",
   "exports": { ".": "./src/index.ts" },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/typecheck.ts tsconfig.json",
     "test": "vitest run --passWithNoTests",
     "eval": "node src/cli.ts"
   },

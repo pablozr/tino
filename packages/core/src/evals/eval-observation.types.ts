@@ -13,6 +13,7 @@ export type EvalObservation = {
   startedAt: string;
   durationMs: number;
   replyText: string;
+  lastReplyText?: string;
   actions: AgentAction[];
   events: TutorEvent[];
   draft: SessionDraft | null;

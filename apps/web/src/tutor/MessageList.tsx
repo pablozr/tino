@@ -1,3 +1,4 @@
+import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon.tsx";
@@ -8,7 +9,7 @@ import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
-import { errorReasons as reasons, nextAnnouncement } from "./turn-announcement.ts";
+import { loginCommand, loginSteps, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
@@ -26,12 +27,38 @@ function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) 
   );
 }
 
-function Meta({ at, text, onRetry }: { at: string; text: string; onRetry: (() => void) | undefined }) {
+const engineNames: Record<string, string> = { claude: "Claude", codex: "Codex" };
+
+/** Nome do motor para a tela; um motor desconhecido aparece como veio gravado. */
+export function engineLabel(engine: string): string {
+  return engineNames[engine.toLowerCase()] ?? engine;
+}
+
+function Meta({
+  at,
+  text,
+  onRetry,
+  retryLabel = "Refazer",
+  engine,
+}: {
+  at: string;
+  text: string;
+  onRetry: (() => void) | undefined;
+  retryLabel?: string;
+  engine?: string | undefined;
+}) {
   const { copied, copy } = useCopy(text);
 
   return (
     <div className={styles.meta}>
       <span>{formatMessageTime(at, new Date())}</span>
+      {/* Card 207: só aparece quando a entrada traz o motor (ADR 0027); hoje nenhuma traz. */}
+      {engine ? (
+        <span>
+          <span aria-hidden="true">{`via ${engineLabel(engine)}`}</span>
+          <span className="sr-only">{`Respondido por ${engineLabel(engine)}`}</span>
+        </span>
+      ) : null}
       <button type="button" className={styles.metaButton} onClick={copy}>
         <Icon name="copy" />
         {copied ? "Copiado" : "Copiar"}
@@ -39,9 +66,25 @@ function Meta({ at, text, onRetry }: { at: string; text: string; onRetry: (() =>
       {onRetry ? (
         <button type="button" className={styles.metaButton} onClick={onRetry}>
           <Icon name="retry" />
-          Refazer
+          {retryLabel}
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** Passos de login com o comando à mão: copiar evita erro de digitação no Terminal. */
+function LoginSteps() {
+  const { copied, copy } = useCopy(loginCommand);
+  return (
+    <div className={styles.login}>
+      <Markdown>{loginSteps}</Markdown>
+      <div>
+        <button type="button" className={styles.metaButton} onClick={copy}>
+          <Icon name="copy" />
+          {copied ? "Comando copiado" : "Copiar o comando"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -50,6 +93,7 @@ function Assistant({
   text,
   actions,
   error,
+  interrupted,
   status,
   activity,
   streaming,
@@ -59,6 +103,7 @@ function Assistant({
   text: string;
   actions?: ConversationEntry["actions"];
   error?: ConversationEntry["error"] | null;
+  interrupted?: boolean;
   status?: string | null;
   activity?: ReactNode;
   streaming?: boolean;
@@ -81,22 +126,25 @@ function Assistant({
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {status ? <p className={styles.secondary}>{status}</p> : null}
-      {error ? (
-        <p className={styles.secondary}>O orientador não respondeu: {reasons[error.kind]}. A sessão de hoje continua disponível.</p>
+      {interrupted ? <p className={styles.secondary}>Interrompido</p> : error ? (
+        <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
       ) : null}
+      {!interrupted && error?.kind === "auth" ? <LoginSteps /> : null}
       {meta}
     </div>
   );
 }
 
 const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry: ConversationEntry; onRetry: (() => void) | undefined }) {
+  const interrupted = entry.error?.kind === interruptedReply.kind && entry.error.message === interruptedReply.message;
   return (
     <Assistant
       text={entry.text}
       actions={entry.actions}
       error={entry.error}
+      interrupted={interrupted}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
-      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} />}
+      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} />}
     />
   );
 });
@@ -135,10 +183,13 @@ export function MessageList({
             text={turnText(turn)}
             actions={turn.actions}
             error={turn.error}
+            interrupted={turn.interrupted}
             status={turn.status}
-            streaming={turn.draft !== ""}
+            streaming={turn.running && turn.draft !== ""}
             busy={turn.running}
-            meta={!turn.running && turn.error ? <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} /> : undefined}
+            meta={!turn.running && (turn.error || turn.interrupted) ? (
+              <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} retryLabel="Tentar de novo" />
+            ) : undefined}
             activity={
               hasActivity ? (
                 <Activity

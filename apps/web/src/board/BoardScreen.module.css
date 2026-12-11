@@ -27,8 +27,10 @@
   color: var(--text);
 }
 
+/* Mede a largura do Quadro: abaixo dela as colunas refluem (ver BoardLane.module.css). */
 .board {
   padding: 24px;
+  container-type: inline-size;
 }
 
 .heads {
@@ -55,4 +57,24 @@
   padding: 40px;
   color: var(--text-secondary);
   font-size: 14px;
+}
+
+/* Quadro estreito: as colunas refluem e cada uma mostra o próprio título; a linha de cabeçalhos sai. */
+@container (max-width: 639.98px) {
+  .heads {
+    display: none;
+  }
+}
+
+/* Alto contraste do Windows: borda nos botões e a opção ligada em Highlight, já que o fundo é forçado. */
+@media (forced-colors: active) {
+  .option {
+    border: 1px solid ButtonText;
+  }
+
+  .option[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

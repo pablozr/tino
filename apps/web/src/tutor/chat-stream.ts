@@ -6,15 +6,19 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done });
-    const lines = buffer.split("\n");
-    buffer = done ? "" : (lines.pop() ?? "");
-    for (const line of lines) {
-      if (line.trim()) yield chatStreamEventSchema.parse(JSON.parse(line));
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const lines = buffer.split("\n");
+      buffer = done ? "" : (lines.pop() ?? "");
+      for (const line of lines) {
+        if (line.trim()) yield chatStreamEventSchema.parse(JSON.parse(line));
+      }
+      if (done) return;
     }
-    if (done) return;
+  } finally {
+    reader.releaseLock();
   }
 }
 
@@ -26,6 +30,7 @@ export function startTurn(user: string, baseline: number, nowMs: number) {
     user,
     baseline,
     running: true,
+    interrupted: false,
     text: "",
     draft: "",
     thinking: "",
@@ -75,6 +80,6 @@ export function applyChatEvent(turn: Turn, event: ChatStreamEvent, nowMs: number
     case "error":
       return { ...turn, error: { kind: event.kind, message: event.message } };
     case "done":
-      return { ...turn, running: false, status: null };
+      return { ...turn, running: false, status: null, error: event.entry.error ?? turn.error };
   }
 }
