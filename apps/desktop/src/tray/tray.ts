@@ -19,5 +19,10 @@ export function createTray(deps: { icon: string; onOpen: () => void; onRetry: ()
   }
   setServerState("starting");
 
-  return { setServerState };
+  /** Balão da bandeja (Windows). */
+  function notify(notice: { title: string; content: string }): void {
+    tray.displayBalloon({ title: notice.title, content: notice.content, iconType: "info" });
+  }
+
+  return { setServerState, notify };
 }

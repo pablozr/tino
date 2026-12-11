@@ -3,6 +3,7 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
 import { MistakesBlock } from "./MistakesBlock.tsx";
@@ -29,8 +30,17 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   if (!data) {
     return (
       <>
-        <TopBar title={courseId}>{back}</TopBar>
-        <p className={styles.empty}>{trail.isError ? "Trilha não encontrada." : "Abrindo a trilha…"}</p>
+        <TopBar title="Trilha" />
+        {trail.isError ? (
+          <ErrorState
+            className={styles.message}
+            message="Não foi possível abrir a trilha."
+            onRetry={() => void trail.refetch()}
+            todayHref={routeHref({ screen: "today" })}
+          />
+        ) : (
+          <p className={styles.message}>Abrindo a trilha…</p>
+        )}
       </>
     );
   }
