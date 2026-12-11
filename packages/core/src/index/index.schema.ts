@@ -6,6 +6,7 @@ export const searchQuerySchema = z.object({
   kinds: z.array(z.enum(["lesson", "course", "discovery"])).min(1).optional(),
   courseId: courseIdSchema.optional(),
   limit: z.number().int().min(1).max(20).default(8),
+  offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
 export const indexStatusSchema = z.object({

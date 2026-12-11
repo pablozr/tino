@@ -8,14 +8,17 @@ import { useEngines } from "./useEngines.ts";
 
 type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
 
-/** Provedores do /api/engines. Sem resposta ainda, só o Claude, que está sempre disponível. */
+/**
+ * Provedores do /api/engines. Sem resposta ainda, só o Claude, o provedor padrão. Sem a CLI, os dois mostram
+ * "Não instalado" (card 248), mas só o Codex fica desligado: o Claude segue como padrão e a resposta diz se falhar.
+ */
 export function providerOptions(engines: readonly { id: "claude" | "codex"; name: string; status: string }[] | undefined): ProviderOption[] {
   if (!engines) return [{ id: "claude", name: "Claude", note: null, disabled: false }];
   return engines.map((engine) => ({
     id: engine.id,
     name: engine.name,
     note: engine.status === "not_installed" ? "Não instalado" : null,
-    disabled: engine.status === "not_installed",
+    disabled: engine.id === "codex" && engine.status === "not_installed",
   }));
 }
 

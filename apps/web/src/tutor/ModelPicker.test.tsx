@@ -131,6 +131,15 @@ describe("seletor na caixa de mensagem", () => {
     expect(providerOptions(undefined).map((item) => item.id)).toEqual(["claude"]);
     expect(providerOptions(catalog()).map((item) => item.disabled)).toEqual([false, false]);
   });
+
+  it("Claude sem a CLI mostra Não instalado, mas segue escolhível como padrão (card 248)", () => {
+    const options = providerOptions([
+      { id: "claude", name: "Claude", status: "not_installed" },
+      { id: "codex", name: "Codex", status: "not_installed" },
+    ]);
+    expect(options.map((item) => item.note)).toEqual(["Não instalado", "Não instalado"]);
+    expect(options.map((item) => item.disabled)).toEqual([false, true]);
+  });
 });
 
 describe("escolha lembrada pelo servidor (card 228)", () => {

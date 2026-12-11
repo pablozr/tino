@@ -76,32 +76,44 @@ const tones = {
   conectado: "ok",
 } as const;
 
-type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex"; steps: ReactNode[] };
+type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex"; install: string; command: string; account: string };
 
 const claude: Provider = {
   provider: "claude",
   name: "Claude",
-  steps: [
-    "Abra o Terminal.",
-    <>
-      Execute <code>claude auth login</code> e entre com a conta da sua assinatura do Claude.
-    </>,
-    "Volte aqui e confira o login.",
-  ],
+  install: "Instale o Claude Code no computador.",
+  command: "claude auth login",
+  account: "a conta da sua assinatura do Claude",
 };
 
 const codex: Provider = {
   provider: "codex",
   name: "Codex",
-  steps: ["Instale o Codex CLI no computador.", "Faça login no Codex com a sua conta do ChatGPT.", "Volte aqui e confira o login."],
+  install: "Instale o Codex CLI no computador.",
+  command: "codex login",
+  account: "a sua conta do ChatGPT",
 };
+
+/**
+ * Passo a passo de cada estado (card 248): sem a CLI, começa por instalar; com a CLI, vai direto ao comando de
+ * login do provedor, sem mandar instalar de novo.
+ */
+function loginSteps({ install, command, account }: Provider, state: ReturnType<typeof loginState>): ReactNode[] {
+  const login = (
+    <>
+      Execute <code>{command}</code> e entre com {account}.
+    </>
+  );
+  const steps = ["Abra o Terminal.", login, "Volte aqui e confira o login."];
+  return state === "naoInstalado" ? [install, ...steps] : steps;
+}
 
 function LoginCard({
   id,
   provider,
   name,
-  steps,
   heading,
+  ...rest
 }: Provider & { id: string; heading: RefObject<HTMLHeadingElement | null> }) {
   const login = useProviderLogin(provider, true);
   const [asking, setAsking] = useState(false);
@@ -125,7 +137,7 @@ function LoginCard({
       {showSteps ? (
         <>
           <ol id={`${id}-steps`} className={styles.steps}>
-            {steps.map((step, index) => (
+            {loginSteps({ provider, name, ...rest }, state).map((step, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, sempre na mesma ordem.
               <li key={index}>{step}</li>
             ))}
