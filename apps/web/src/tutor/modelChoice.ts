@@ -98,10 +98,6 @@ type ResolvedChoice = {
 };
 
 /**
- * Escolha efetiva diante do catálogo. Sem catálogo ainda, só o provedor. Provedor fora do catálogo ou não
- * instalado volta ao Claude, que está sempre disponível.
- */
-/**
  * Provedor escolhível: o Claude sempre (é o padrão, card 248); o Codex instalado e com o piloto ativo (card 250).
  * Enquanto o piloto não existir na main, o servidor manda `pilot: false` e o Codex fica fora.
  */
@@ -110,6 +106,10 @@ export function selectable(engine: { id: ProviderId; status: string; pilot?: boo
   return engine.status !== "not_installed" && engine.pilot === true;
 }
 
+/**
+ * Escolha efetiva diante do catálogo. Sem catálogo ainda, só o provedor. Provedor fora do catálogo ou não
+ * instalado volta ao Claude, que está sempre disponível.
+ */
 export function resolveChoice(wish: Wish, engines: readonly Engine[] | undefined): ResolvedChoice {
   if (!engines) return { provider: wish.provider, models: [], model: null, efforts: [], effort: null };
   const wanted = engines.find((engine) => engine.id === wish.provider);
