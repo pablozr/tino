@@ -11,7 +11,7 @@ export function formatMinutes(minutes: number): string {
 }
 
 export function sessionTitle(totalMinutes: number): string {
-  return `Sessão de ${totalMinutes} minutos`;
+  return `Sessão de ${totalMinutes} ${totalMinutes === 1 ? "minuto" : "minutos"}`;
 }
 
 export function sessionCount(count: number): string {

@@ -10,6 +10,7 @@ describe("format", () => {
   it("escreve minutos e o título da sessão", () => {
     expect(formatMinutes(15)).toBe("15 min");
     expect(sessionTitle(25)).toBe("Sessão de 25 minutos");
+    expect(sessionTitle(1)).toBe("Sessão de 1 minuto");
   });
 
   it("conta sessões no singular e no plural", () => {
