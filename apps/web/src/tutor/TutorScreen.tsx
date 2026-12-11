@@ -79,6 +79,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
         <div className={styles.composer}>
           <Composer
             initialDraft={draft ?? ""}
+            draftKey="conversa"
             running={turn?.running ?? false}
             onSend={(message) => void send(message, context, entries.length)}
             onStop={stop}
