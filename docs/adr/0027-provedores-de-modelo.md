@@ -1,16 +1,18 @@
 # 0027 Provedores de modelo no agente
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 2026-12-11
+- **Decidido por:** Pablo
+- **Piloto:** Codex CLI, só no chat
 - **Card:** 202
 
 ## Contexto
 
 O tino usa o Claude Agent SDK com o login local do Claude Code. [ADR 0003](0003-agente-pela-assinatura.md) registra essa decisão. O [ADR 0005](0005-camadas-e-portas-no-core.md) mantém o domínio independente do SDK e deixa a composição no servidor. A fronteira do agente, porém, ainda passa tipos do Claude por `QueryFn`, `map-sdk-message`, `structured-query`, `run-recorder`, `agent-options`, `models.config`, `clean-env` e `classify-error`. O contrato de entrada de uma ferramenta já está em `defineTool`: Zod valida os argumentos e a operação recebe um `ToolContext`.
 
-A introdução de outro motor deve conservar as regras do chat, o isolamento do cofre e o modo de assinatura atual. A direção em quatro fases foi aprovada por Pablo. Este ADR detalha o desenho para revisão. A escolha do segundo motor depende do piloto.
+A introdução de outro motor deve conservar as regras do chat, o isolamento do cofre e o modo de assinatura atual. Pablo aprovou o desenho em quatro fases e escolheu o Codex CLI para o piloto. A adoção do segundo motor depende dos resultados do piloto.
 
-## Decisão proposta
+## Decisão
 
 Criar a porta interna `ModelRuntime` em `packages/agent`. Ela é usada pelos fluxos do agente e por um motor falso em testes. O servidor escolhe o adaptador na composição. `TutorPort`, `GraderPort`, o formato do cofre e o protocolo do app continuam com seus contratos públicos. O motor Claude é o padrão e o primeiro adaptador. Cada operação inicia com um motor definido e o conserva até terminar, inclusive em reparos. Ao faltar login, atingir limite ou ocorrer erro, o app usa as reservas já previstas para a operação e mostra o motivo. A troca de motor precisa ser uma escolha explícita.
 
@@ -77,7 +79,7 @@ O Claude Desktop chama um lançador tino por `stdio`. O lançador é cliente do 
 | OpenCode | Credencial do provedor configurado. Custo, cota e disponibilidade variam por conta, modelo e provedor. | MCP local ou Streamable HTTP com cabeçalhos. Fixar versão e perfil e provar que ferramentas e plugins extras ficam fora. | O esquema existia na API legada. A API nova requer teste específico antes de habilitar autoria ou corretor. | `opencode run --format json` emite JSON por linha. API e SDK também oferecem eventos. |
 | API OpenAI Responses | Chave do projeto, cobrança por uso separada da assinatura ChatGPT. | Chamadas de funções vão ao adaptador local, que traduz para o despacho MCP com o contexto da rodada. O MCP remoto gerenciado exige alcance remoto ou túnel e fica fora do desenho. | Structured Outputs com o subconjunto suportado de JSON Schema, seguido de validação Zod. | SSE com eventos de texto, chamadas e fim. O tino controla o ciclo de chamada e entrega do resultado local. |
 
-- **Codex CLI.** O primeiro piloto recomendado testa reaproveitamento da assinatura e da rota MCP local. Ele mede login, consumo real do plano, tempo até a primeira resposta, segmentação dos eventos, cancelamento e isolamento. [Autenticação](https://learn.chatgpt.com/docs/auth) · [CLI não interativo](https://learn.chatgpt.com/docs/non-interactive-mode) · [MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+- **Codex CLI.** O piloto aprovado testa reaproveitamento da assinatura e da rota MCP local. Ele mede login, consumo real do plano, tempo até a primeira resposta, segmentação dos eventos, cancelamento e isolamento. [Autenticação](https://learn.chatgpt.com/docs/auth) · [CLI não interativo](https://learn.chatgpt.com/docs/non-interactive-mode) · [MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 - **OpenCode.** Alternativa para experimentar mais provedores. A versão escolhida precisa comprovar saída estruturada e política de ferramentas antes de ampliar seu papel. [Provedores](https://opencode.ai/docs/providers) · [CLI](https://opencode.ai/docs/cli/commands) · [MCP](https://opencode.ai/docs/mcp-servers) · [API](https://opencode.ai/docs/build/api) · [Saída estruturada na API nova](https://github.com/anomalyco/opencode/issues/65530)
 - **OpenAI Responses.** Alternativa quando Pablo aprovar cobrança de API e o controle direto do ciclo for necessário. O adaptador mantém o cofre atrás da fronteira local. [Cobrança](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform) · [Chamadas de funções](https://developers.openai.com/api/docs/guides/function-calling) · [MCP gerenciado](https://developers.openai.com/api/docs/guides/tools-connectors-mcp) · [Saída estruturada](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses) · [Streaming](https://developers.openai.com/api/docs/guides/streaming-responses)
 
