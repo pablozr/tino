@@ -7,7 +7,7 @@ import styles from "./Sidebar.module.css";
 import { relativeTime, spokenRelativeTime } from "./studies.ts";
 
 /** O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". */
-export function courseLabel(course: OverviewCourse, now: Date): string {
+function courseLabel(course: OverviewCourse, now: Date): string {
   const parts = [course.title, `${course.done} de ${course.total} ${course.total === 1 ? "aula" : "aulas"}`];
   if (course.lastActivityAt) parts.push(spokenRelativeTime(course.lastActivityAt, now));
   return parts.join(", ");
