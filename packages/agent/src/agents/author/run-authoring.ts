@@ -1,6 +1,8 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
+import type { EffortLevel } from "@anthropic-ai/claude-agent-sdk";
 import type { z } from "zod";
+import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
 import type { PROMPT_FILES } from "../prompt-files.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
@@ -19,7 +21,7 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]> },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: EffortLevel },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
@@ -38,6 +40,7 @@ async function draftWithRepair<D, R>(
     ],
     limits: ctx.limits.author,
     web: false,
+    effort: opts.effort,
     validate: (draft) => {
       const checked = opts.validate(draft);
       return checked.ok ? checked : { ok: false, error: issueLines(checked.error) };
@@ -147,6 +150,7 @@ export function authorConceptMap(deps: AgentDeps, input: { course: Course; lesso
   const targets = conceptMapTargets(course, lessons).map((t) => `- ${t.id}: ${t.title}${t.mustInclude.length ? ` (use obrigatoriamente: ${t.mustInclude.join(", ")})` : ""}`);
   return draftWithRepair({ ...deps, signal: input.signal, parentRunId: null }, {
     schema: conceptMapDraftSchema,
+    effort: CONCEPT_MAP_EFFORT,
     system: "author-map.system",
     user: "author-map.user",
     vars: { courseTitle: course.title, courseGoal: course.goal, fixed: fixed.join("\n") || "(nenhum)", targets: targets.join("\n") },

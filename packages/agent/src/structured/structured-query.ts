@@ -1,4 +1,4 @@
-import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { Options, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { issuesFromZod } from "@tino/core";
 import type { AbortSignalLike, ModelName, Result, RunRecord, TutorErrorKind } from "@tino/core";
@@ -42,6 +42,7 @@ export async function runStructuredQuery<T, R = T>(input: {
   prompt: SDKUserMessage["message"]["content"];
   limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
+  effort?: Options["effort"];
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, string[]>;
   kind: RunRecord["kind"];
   signal: AbortSignalLike;
@@ -52,7 +53,7 @@ export async function runStructuredQuery<T, R = T>(input: {
   // O Claude Code valida o schema com draft-07; o draft 2020-12 (padrão do zod) é recusado antes da chamada.
   const jsonSchema = z.toJSONSchema(input.schema, { target: "draft-7" });
   const options = {
-    ...buildStructuredOptions({ model: input.model, env: input.env, cwd: input.cwd, jsonSchema, maxTurns: input.limits.maxTurns, maxBudgetUsd: input.limits.maxBudgetUsd, web: input.web }),
+    ...buildStructuredOptions({ model: input.model, env: input.env, cwd: input.cwd, jsonSchema, maxTurns: input.limits.maxTurns, maxBudgetUsd: input.limits.maxBudgetUsd, web: input.web, effort: input.effort }),
     systemPrompt: input.system.text,
   };
   const prompts = createAsyncQueue<SDKUserMessage>();
