@@ -3,7 +3,7 @@ import type { OverviewResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
-import { TutorScreen } from "./TutorScreen.tsx";
+import { openingText, TutorScreen } from "./TutorScreen.tsx";
 
 // O useChat lê os turnos com useSyncExternalStore sem snapshot de servidor, que o HTML estático exige.
 vi.mock("./useChat.ts", () => ({
@@ -56,6 +56,20 @@ describe("TutorScreen", () => {
 
   it("conversa vazia antes do perfil: pede o que quer estudar e o tempo por dia", () => {
     expect(render({ entries: [] }, false)).toContain("Antes da primeira sessão, me conte o que você quer estudar");
+  });
+
+  it("primeira conversa: explica que é preciso entrar no Claude Code fora do app e voltar", () => {
+    const html = render({ entries: [] }, false);
+    expect(html).toContain("O orientador usa o login do Claude Code.");
+    expect(html).toContain("<code>claude auth login</code>");
+    expect(html).toContain("volte aqui.");
+  });
+
+  it("a instrução de login só vale para a primeira conversa e some depois de um login visto", () => {
+    expect(render({ entries: [] })).not.toContain("claude auth login");
+    expect(render({ entries }, false)).not.toContain("claude auth login");
+    expect(openingText(false, "oauth")).not.toContain("claude auth login");
+    expect(openingText(false, null)).toContain("claude auth login");
   });
 
   it("começa com o rascunho vindo da rota", () => {

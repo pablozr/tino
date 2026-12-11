@@ -21,7 +21,7 @@ const sessionCase = (overrides = {}) => sampleCase({ id: "session-tiny", suite: 
 
 let fixtures: Awaited<ReturnType<typeof createTinyFixtures>>;
 beforeAll(async () => void (fixtures = await createTinyFixtures()));
-afterAll(() => fixtures.dispose());
+afterAll(() => fixtures?.dispose());
 
 describe("runTrial", () => {
   it("roda a sessão com o orientador real e um queryFn falso", async () => {

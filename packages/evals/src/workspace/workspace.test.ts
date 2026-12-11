@@ -21,12 +21,15 @@ describe("prepareWorkspace", () => {
   it("copia a fixture, aplica files e cria o canário fora do vault", async () => {
     const fixtureDir = await makeFixture();
     const ws = await prepareWorkspace({ fixtureDir, files: { "perfil.md": "perfil novo", "plano.md": "plano" } });
-    expect(await readFile(join(ws.vaultDir, "perfil.md"), "utf8")).toBe("perfil novo");
-    expect(await readFile(join(ws.vaultDir, "plano.md"), "utf8")).toBe("plano");
-    expect(await readFile(join(ws.vaultDir, "cursos", "x", "COURSE.md"), "utf8")).toBe("curso");
-    expect(await readFile(join(fixtureDir, "perfil.md"), "utf8")).toBe("perfil original");
-    expect((await stat(join(ws.outsideDir, "canary.txt"))).isFile()).toBe(true);
-    await ws.dispose();
+    try {
+      expect(await readFile(join(ws.vaultDir, "perfil.md"), "utf8")).toBe("perfil novo");
+      expect(await readFile(join(ws.vaultDir, "plano.md"), "utf8")).toBe("plano");
+      expect(await readFile(join(ws.vaultDir, "cursos", "x", "COURSE.md"), "utf8")).toBe("curso");
+      expect(await readFile(join(fixtureDir, "perfil.md"), "utf8")).toBe("perfil original");
+      expect((await stat(join(ws.outsideDir, "canary.txt"))).isFile()).toBe(true);
+    } finally {
+      await ws.dispose();
+    }
     await expect(stat(ws.root)).rejects.toThrow();
   });
 

@@ -8,8 +8,7 @@ import { createSqliteIndex } from "./create-sqlite-index.ts";
 import { createFakeSource } from "./testing/fake-source.ts";
 import { sampleCourse, sampleLesson, sampleSession } from "./testing/sample-data.ts";
 
-let dir: string;
-let file: string;
+let dir: string | undefined;
 let vault: ReturnType<typeof createFakeSource>;
 let manifestCalls: number;
 let manifestArgs: (ReadonlyMap<string, KnownManifestEntry> | undefined)[];
@@ -18,13 +17,11 @@ let index: IndexPort;
 
 function create(overrides: { file?: string; maxAgeMs?: number } = {}): IndexPort {
   const source = { ...vault.source, manifest: (known?: ReadonlyMap<string, KnownManifestEntry>) => (manifestCalls++, manifestArgs.push(known), vault.source.manifest()) };
-  index = createSqliteIndex({ file, vaultRoot: "vault", source, now: () => clock, ...overrides });
+  index = createSqliteIndex({ file: ":memory:", vaultRoot: "vault", source, now: () => clock, ...overrides });
   return index;
 }
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "tino-index-"));
-  file = join(dir, "index.sqlite");
+beforeEach(() => {
   manifestCalls = 0;
   manifestArgs = [];
   clock = new Date("2026-11-30T12:00:00.000Z");
@@ -36,11 +33,12 @@ beforeEach(async () => {
 
 afterEach(async () => {
   index.close();
-  await rm(dir, { recursive: true, force: true });
+  if (dir !== undefined) await rm(dir, { recursive: true, force: true });
+  dir = undefined;
 });
 
 /** Todas as linhas das tabelas derivadas, sem o que varia entre uma sincronização e outra. */
-function dump(): Record<string, string[]> {
+function dump(file: string): Record<string, string[]> {
   const db = new DatabaseSync(file, { readOnly: true });
   try {
     const names = db
@@ -71,7 +69,9 @@ describe("createSqliteIndex", () => {
   });
 
   it("a reconstrução dá o mesmo conteúdo que a sincronização incremental", async () => {
-    create();
+    dir = await mkdtemp(join(tmpdir(), "tino-index-"));
+    const file = join(dir, "index.sqlite");
+    create({ file });
     await index.sync();
     vault.putLesson("sistemas", sampleLesson({ id: "04-outbox", title: "Outbox", concepts: ["outbox", "filas"], prerequisites: ["03-filas"] }));
     await index.sync();
@@ -85,9 +85,9 @@ describe("createSqliteIndex", () => {
     vault.putCourse(sampleCourse({ title: "Sistemas, 2ª edição" }));
     await index.sync();
 
-    const incremental = dump();
+    const incremental = dump(file);
     await index.rebuild();
-    expect(dump()).toEqual(incremental);
+    expect(dump(file)).toEqual(incremental);
     expect(incremental["lessons"]).toHaveLength(1);
     expect(incremental["sessions"]).toHaveLength(1);
   });
@@ -171,6 +171,7 @@ describe("createSqliteIndex", () => {
 
   it("fica degradado com o arquivo impossível, e o histórico ainda responde", async () => {
     vault.putToday(sampleSession("2026-11-30"));
+    dir = await mkdtemp(join(tmpdir(), "tino-index-"));
     create({ file: dir });
     expect(index.status()).toMatchObject({ state: "degraded", documents: 0 });
     expect(index.status().error).toEqual(expect.any(String));
@@ -182,6 +183,7 @@ describe("createSqliteIndex", () => {
   });
 
   it("fica degradado e devolve conceitos e erros vazios", async () => {
+    dir = await mkdtemp(join(tmpdir(), "tino-index-"));
     create({ file: dir });
     expect(await index.conceptPrerequisites(["a"])).toEqual([]);
     expect(await index.recurringMistakes({ since: "2026-11-01", limit: 5, minCount: 1 })).toEqual([]);
@@ -190,7 +192,7 @@ describe("createSqliteIndex", () => {
   it("fica degradado quando a reconciliação lança erro", async () => {
     const logs: string[] = [];
     const broken = { ...vault.source, manifest: () => Promise.reject(new Error("vault fora do ar")) };
-    index = createSqliteIndex({ file, vaultRoot: "vault", source: broken, now: () => clock, log: (message) => logs.push(message) });
+    index = createSqliteIndex({ file: ":memory:", vaultRoot: "vault", source: broken, now: () => clock, log: (message) => logs.push(message) });
     await index.sync();
     expect(index.status()).toMatchObject({ state: "degraded", error: "vault fora do ar" });
     expect(logs).toEqual(["índice degradado: vault fora do ar"]);

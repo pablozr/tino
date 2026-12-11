@@ -2,9 +2,11 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { CollapsibleNav } from "./CollapsibleNav.tsx";
+import { PrivacyNotice } from "./PrivacyNotice.tsx";
 import styles from "./Sidebar.module.css";
 import { SidebarCourse } from "./SidebarCourse.tsx";
-import { arrangeStudies } from "./studies.ts";
+import { arrangeStudies, plural } from "./studies.ts";
 import { useArchiveStudy } from "./useArchiveStudy.ts";
 import { useOverview } from "./useOverview.ts";
 
@@ -28,13 +30,13 @@ export function Sidebar({ connected }: { connected: boolean }) {
     />
   );
   const nav = [
-    { screen: "tutor", label: "Conversa", icon: "tutor", count: undefined },
-    { screen: "today", label: "Hoje", icon: "today", count: overview?.todayRemaining },
-    { screen: "board", label: "Quadro", icon: "board", count: overview?.boardPending },
+    { screen: "tutor", label: "Conversa", icon: "tutor", count: undefined, countWords: ["", ""] },
+    { screen: "today", label: "Hoje", icon: "today", count: overview?.todayRemaining, countWords: ["restante", "restantes"] },
+    { screen: "board", label: "Quadro", icon: "board", count: overview?.boardPending, countWords: ["pendente", "pendentes"] },
   ] as const;
 
   return (
-    <nav aria-label="Principal" className={styles.sidebar}>
+    <CollapsibleNav label="Principal" className={styles.sidebar}>
       <div className={styles.brand}>
         <Icon name="logo" />
         Tino
@@ -48,7 +50,14 @@ export function Sidebar({ connected }: { connected: boolean }) {
         >
           <Icon name={item.icon} />
           {item.label}
-          {item.count ? <span className={styles.count}>{item.count}</span> : null}
+          {item.count ? (
+            <>
+              <span className={styles.count} aria-hidden="true">
+                {item.count}
+              </span>
+              <span className="sr-only">, {plural(item.count, item.countWords[0], item.countWords[1])}</span>
+            </>
+          ) : null}
         </a>
       ))}
       {overview && overview.courses.length > 0 ? <span className={styles.section}>Estudos</span> : null}
@@ -69,11 +78,12 @@ export function Sidebar({ connected }: { connected: boolean }) {
         </details>
       ) : null}
       <div className={styles.spacer} />
+      <PrivacyNotice />
       {connected ? null : (
         <p role="status" className={styles.offline}>
           Reconectando ao servidor
         </p>
       )}
-    </nav>
+    </CollapsibleNav>
   );
 }

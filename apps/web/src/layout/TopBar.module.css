@@ -1,4 +1,6 @@
 .bar {
+  /* Não encolhe na coluna do painel: com zoom, o que quebrou de linha não vaza por cima do conteúdo. */
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -10,6 +12,9 @@
 }
 
 .title {
+  margin: 0;
   color: var(--text);
+  font-size: inherit;
   font-weight: 500;
+  line-height: inherit;
 }

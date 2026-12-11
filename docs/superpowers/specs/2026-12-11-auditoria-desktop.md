@@ -31,7 +31,7 @@ O que já está coberto por cards em andamento não entra como item: aula e Hoje
 
 ### 3. Troca de tela não é anunciada e o título da janela é sempre "Tino"
 
-- **Tela:** todas (`apps/web/src/App.tsx`, `index.html`).
+- **Tela:** todas (`apps/web/src/app/App.tsx`, `apps/web/index.html`).
 - **Problema:** a navegação é por hash; ao clicar em Hoje, Quadro ou numa aula, o foco fica no link clicado e `document.title` continua "Tino" em todas as rotas. O Narrador não diz que a tela mudou; quem usa Alt+Tab ou a barra de tarefas também vê só "Tino".
 - **Print:** `mockups/88/ax-arvore.txt` (cada bloco mostra `document.title="Tino"`)
 - **Correção:** ao trocar de rota, `document.title = "<tela> · Tino"` (ex.: "Consistência · Tino") e mover o foco para o título da tela (o `#conteudo` do card 86 ou o `h1` do item 4).

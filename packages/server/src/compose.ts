@@ -35,7 +35,7 @@ import { createGradePending } from "./usecases/grade-pending.ts";
 export function compose(config: ServerConfig, log: (message: string) => void): { start(): Promise<void>; stop(): Promise<void> } {
   const now = () => new Date();
   const startedAt = now().toISOString();
-  const vault = createFileVault({ root: config.dataDir });
+  const vault = createFileVault({ root: config.dataDir, log });
   const index = createSqliteIndex({ file: config.indexFile, vaultRoot: config.dataDir, source: vault, log });
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.

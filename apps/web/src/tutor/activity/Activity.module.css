@@ -138,3 +138,21 @@
     transform: rotate(360deg);
   }
 }
+
+/* Movimento reduzido: o texto fica parado e legível, o círculo fica parado e os passos aparecem sem deslizar. */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    background: none;
+    color: var(--text-body);
+    animation: none;
+  }
+
+  .spin,
+  .step {
+    animation: none;
+  }
+
+  .chev {
+    transition: none;
+  }
+}

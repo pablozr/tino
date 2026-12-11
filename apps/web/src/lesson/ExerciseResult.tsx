@@ -1,5 +1,6 @@
 import type { Assessment } from "@tino/core";
 import { VERDICT_WEIGHT } from "@tino/core/assessment/assessment.schema.ts";
+import type { Ref } from "react";
 import styles from "./ExerciseResult.module.css";
 
 const RADIUS = 28;
@@ -32,14 +33,14 @@ function Ring({ score }: { score: number | null }) {
   );
 }
 
-/** Nota do exercício: anel, contagem por veredito e de onde veio cada parte da nota. */
-export function ExerciseResult({ assessment }: { assessment: Assessment }) {
+/** Nota do exercício: anel, contagem por veredito e de onde veio cada parte da nota. Recebe o foco logo depois do envio (`ref`). */
+export function ExerciseResult({ assessment, ref }: { assessment: Assessment; ref?: Ref<HTMLElement> }) {
   const { option, criteria } = assessment;
   const count = (verdict: (typeof criteria)[number]["verdict"]) => criteria.filter((c) => c.verdict === verdict).length;
 
   if (assessment.status === "pendente") {
     return (
-      <section aria-label="Nota" className={styles.result}>
+      <section ref={ref} tabIndex={-1} aria-label="Nota" className={styles.result}>
         <div className={styles.ring}>
           <Ring score={null} />
         </div>
@@ -73,7 +74,7 @@ export function ExerciseResult({ assessment }: { assessment: Assessment }) {
   ].filter((part) => part !== null);
 
   return (
-    <section aria-label="Nota" className={styles.result}>
+    <section ref={ref} tabIndex={-1} aria-label="Nota" className={styles.result}>
       <div className={styles.ring}>
         <Ring score={score} />
         <span aria-label={`Nota ${score} de 100`}>{score}</span>

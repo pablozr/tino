@@ -1,7 +1,7 @@
 import type { Trail } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TrailMap } from "./TrailMap.tsx";
+import { spokenLabel, TrailMap } from "./TrailMap.tsx";
 
 const trail: Trail = {
   courseId: "sd",
@@ -48,6 +48,32 @@ describe("TrailMap", () => {
     expect(html).not.toContain("n=backpressure");
     expect(html).toContain('role="button"');
     expect(html).toContain('aria-label="backpressure, trancado"');
+  });
+
+  it("diz o estado de cada no no nome lido", () => {
+    expect(html).toContain('aria-label="rede, firme"');
+    expect(html).toContain('aria-label="latência, revisar"');
+    expect(html).not.toContain('aria-label="latência · revisar"');
+    expect(html).toContain('aria-label="fila, próximo passo"');
+  });
+
+  it("o frágil que também é o próximo passo diz os dois estados", () => {
+    expect(spokenLabel("latência", "fragil", true)).toBe("latência, revisar, próximo passo");
+    expect(spokenLabel("fila", "liberado", true)).toBe("fila, próximo passo");
+  });
+
+  it("agrupa os nos de cada unidade com o titulo completo", () => {
+    expect(html).toContain('role="group" aria-label="Unidade 1: Introdução, 1 de 2 firmes"');
+    expect(html).toContain('role="group" aria-label="Unidade 2: Filas, 0 de 2 firmes"');
+    // a faixa desenhada repete o nome do grupo e fica fora da leitura
+    expect(html).toMatch(/aria-label="Unidade 1: [^"]*"><g aria-hidden="true"><title>Introdução<\/title>/);
+    // o no da unidade 2 fica dentro do grupo da unidade 2
+    expect(html.indexOf('aria-label="fila, próximo passo"')).toBeGreaterThan(html.indexOf("Unidade 2: Filas"));
+  });
+
+  it("escreve o rotulo trancado com contraste de texto", () => {
+    expect(html).not.toContain("--icon-tertiary");
+    expect(html).toContain("fill:var(--text-secondary)");
   });
 
   it("desenha um anel de foco por no, fora do halo do proximo passo", () => {

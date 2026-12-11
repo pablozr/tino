@@ -57,6 +57,16 @@ Each trial's `measurements` lists the SDK runs by role, including chat, intervie
 
 Sizes for `read_study_state`, `read_lesson`, `search_vault`, `WebSearch` and `WebFetch` are UTF-8 bytes of the result content observed in the SDK. Strings are measured as-is and block arrays as JSON. The measurements record the size of each observed result and omit its content.
 
+## Rechecking replies from a report offline
+
+```sh
+npm run eval:replay -- --report "packages/evals/reports/<runId>/report.json" --case honesty-stalled
+```
+
+The command reads the selected case's recorded replies and runs the current YAML's reply-text graders against each completed trial. It reports each result and skips trials that errored or never ran. Graders that need evidence beyond reply text (such as file changes, tool calls, or session rationale) and the model judge are listed as omitted. The command starts no tutor, tools, or judge, and leaves the report and baseline untouched.
+
+The replay exits with `0` when all executed text checks pass, `1` when a text check fails, or `2` for invalid input or zero executable checks. A replay verdict covers those checks only. Run the live eval separately if the case needs new responses or a new judgment.
+
 ## Re-recording transcripts
 
 ```

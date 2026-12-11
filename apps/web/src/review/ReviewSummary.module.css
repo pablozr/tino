@@ -42,6 +42,7 @@
 }
 
 .title {
+  margin: 0;
   font-size: 15px;
   font-weight: 500;
 }
@@ -125,6 +126,12 @@ button.item:hover {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
   }
 }
 

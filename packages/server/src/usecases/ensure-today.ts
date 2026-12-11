@@ -11,7 +11,7 @@ const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
 
 const NOTICES: Record<TutorErrorKind, string> = {
   limit: "O orientador não respondeu (limite do plano). Sessão montada pelo app.",
-  auth: "O orientador não está autenticado. Sessão montada pelo app.",
+  auth: "Para usar o orientador, abra o terminal, execute claude auth login e entre com sua conta do Claude no navegador. Você pode continuar a sessão montada pelo app.",
   network: "Sem conexão com o orientador. Sessão montada pelo app.",
   invalid: "O orientador devolveu uma sessão inválida. Sessão montada pelo app.",
   timeout: "O orientador demorou demais. Sessão montada pelo app.",
