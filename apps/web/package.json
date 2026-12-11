@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --port 5173 --strictPort",
     "build": "vite build",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/typecheck.ts tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
