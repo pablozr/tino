@@ -6,7 +6,7 @@
   "engines": { "node": ">=24.15" },
   "scripts": {
     "typecheck": "tsc -p tsconfig.scripts.json && npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "test": "node --test scripts/release-notes.test.ts && npm run test --workspaces --if-present",
     "test:coverage": "vitest run --config vitest.coverage.config.ts --coverage",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
     "check:encoding": "node scripts/check-source-encoding.ts",
