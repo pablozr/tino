@@ -64,6 +64,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.breakdown {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .list {
   display: flex;
   flex-direction: column;
