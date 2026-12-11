@@ -13,6 +13,7 @@ const configSchema = z.strictObject({
   "model-chat": modelNameSchema.optional(),
   "model-research": modelNameSchema.optional(),
   "model-author": modelNameSchema.optional(),
+  "model-author-map-partial": modelNameSchema.optional(),
   "model-judge": modelNameSchema.optional(),
   "model-grader": modelNameSchema.optional(),
   concurrency: z.coerce.number().int().min(1).max(2).default(1),
@@ -59,6 +60,7 @@ export function parseConfig(argv: string[]): Result<CliConfig, Issue> {
         "model-chat": { type: "string" },
         "model-research": { type: "string" },
         "model-author": { type: "string" },
+        "model-author-map-partial": { type: "string" },
         "model-judge": { type: "string" },
         "model-grader": { type: "string" },
         concurrency: { type: "string" },
@@ -85,6 +87,7 @@ export function parseConfig(argv: string[]): Result<CliConfig, Issue> {
     const name = data[`model-${role}`];
     if (name) overrides[role] = name;
   }
+  if (data["model-author-map-partial"]) overrides.authorMapPartial = data["model-author-map-partial"];
   return {
     ok: true,
     value: {

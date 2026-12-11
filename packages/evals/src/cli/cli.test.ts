@@ -67,6 +67,7 @@ describe("parseConfig", () => {
     expect(parseConfig(["--model-chat", "gpt-5"]).ok).toBe(false);
     expect(parseConfig(["--nao-existe"]).ok).toBe(false);
     expect(parseConfig(["--model-judge", "sonnet"])).toMatchObject({ ok: true, value: { overrides: { judge: "sonnet" } } });
+    expect(parseConfig(["--model-author-map-partial", "sonnet"])).toMatchObject({ ok: true, value: { overrides: { authorMapPartial: "sonnet" } } });
     expect(parseConfig(["--model-grader", "haiku"])).toMatchObject({ ok: true, value: { overrides: { grader: "haiku" } } });
     expect(parseConfig(["--model-grader", "gpt-5"]).ok).toBe(false);
   });
@@ -153,6 +154,8 @@ describe("--update-baseline", () => {
   it("recusa modelos fora do padrão e atualização parcial sem baseline antes de gastar", async () => {
     expect(await main(["--update-baseline", "--model-chat", "haiku"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
     expect(text()).toContain("modelos padrão");
+    expect(await main(["--update-baseline", "--model-author-map-partial", "sonnet"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
+    expect(text()).toContain("diferem: authorMapPartial");
     expect(await main(["--case", "a", "--update-baseline"], { root, repoRoot, queryFn, out, env: {} })).toBe(2);
     expect(text()).toContain("não há baseline");
   });

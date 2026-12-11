@@ -127,7 +127,9 @@ export function authorConceptMap(deps: AgentDeps, input: { course: Course; lesso
   const { course, lessons } = input;
   const fixed = course.outline.flatMap((o) => (o.concepts ? [`- ${o.id}: ${o.title} -> ${conceptLines(o.concepts)}`] : []));
   const targets = conceptMapTargets(course, lessons).map((t) => `- ${t.id}: ${t.title}${t.mustInclude.length ? ` (use obrigatoriamente: ${t.mustInclude.join(", ")})` : ""}`);
-  return draftWithRepair({ ...deps, signal: input.signal, parentRunId: null }, {
+  const partialModel = fixed.length > 0 && targets.length > 0 ? deps.models.authorMapPartial : undefined;
+  const models = partialModel ? { ...deps.models, author: partialModel } : deps.models;
+  return draftWithRepair({ ...deps, models, signal: input.signal, parentRunId: null }, {
     schema: conceptMapDraftSchema,
     system: "author-map.system",
     user: "author-map.user",
