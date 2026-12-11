@@ -1,3 +1,11 @@
+/* Mede a largura da tela para saber quando o Andamento cai para baixo da sessão. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  container-type: inline-size;
+}
+
 .body {
   display: flex;
   flex-wrap: wrap;
@@ -63,4 +71,11 @@
 
 .link:hover {
   color: var(--text);
+}
+
+/* Com o Andamento embaixo, as linhas não esticam e não sobra vão entre a sessão e ele. */
+@container (max-width: 719.98px) {
+  .body {
+    align-content: flex-start;
+  }
 }

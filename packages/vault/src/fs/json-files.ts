@@ -28,6 +28,6 @@ export function serializeJson<T>(schema: ZodType<T>, value: unknown, label: stri
 export async function quarantine(root: string, book: IssueBook, file: string, reason: string): Promise<void> {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const target = join(dirname(file), `${basename(file, ".json")}.invalid-${stamp}.json`);
-  await renameWithRetry(file, target);
+  await renameWithRetry(root, file, target);
   book.set(relativeToRoot(root, file), `${reason} O arquivo foi guardado como ${basename(target)}.`);
 }

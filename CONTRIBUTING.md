@@ -22,7 +22,11 @@ Run `npm run verify` (typecheck, layer checks, eval fingerprint check, tests and
 
 ## Releases
 
-Versions and the [CHANGELOG](CHANGELOG.md) come from the Conventional Commits, read by [git-cliff](https://git-cliff.org) (configured in `cliff.toml`, pinned to 2.14.2 and run with `npx`, so it is not a project dependency). Pull requests are squash-merged, so **the pull request title becomes the commit** and must follow the format above. Only `feat`, `fix`, `perf` and `revert` appear in the changelog; `docs`, `chore`, `refactor`, `test`, `ci` and `build` do not. Commits outside the convention (the start of the history) are ignored.
+Para gerar o changelog local da main, atualize as referências e as tags com `git fetch origin --tags`. Então rode `node scripts/release-notes.ts --output CHANGELOG.md`. O script segue a linhagem da main e mostra `feat`, `fix`, `perf` e `revert`, agrupados por versão. Mudanças sem tag ficam em `Unreleased`.
+
+Para ver só as notas locais, use `node scripts/release-notes.ts --notes` (a seção mais recente da main) ou `node scripts/release-notes.ts --notes --ref v0.1.0` (uma tag existente). Use `--output notas.md` para salvar o texto. A versão continua a ser decidida pelo fluxo abaixo.
+
+The release workflow computes the version and notes from Conventional Commits with [git-cliff](https://git-cliff.org) (configured in `cliff.toml`, pinned to 2.14.2 and run with `npx`, so it is not a project dependency). Pull requests are squash-merged, so **the pull request title becomes the commit** and must follow the format above. Only `feat`, `fix`, `perf` and `revert` appear in the changelog; `docs`, `chore`, `refactor`, `test`, `ci` and `build` do not. Commits outside the convention (the start of the history) are ignored.
 
 The version is the one in `apps/desktop/package.json`, which is what the installer uses ([ADR 0015](docs/adr/0015-empacotamento-windows.md)). While the version starts with 0, `feat` raises the minor and `fix` the patch; a breaking change does not jump to 1.0 by itself, that is the owner's decision. The first release is `v0.1.0`, the version the desktop app already has.
 

@@ -60,6 +60,25 @@ describe("createRunRecorder", () => {
     const record = createRunRecorder(recorderOpts).finish({ outcome: "error", errorKind: "timeout" });
     expect(record).toMatchObject({ outcome: "error", errorKind: "timeout", costUsdEstimate: null });
   });
+
+  it("soma uso de vários modelos, inclui cache e registra cada negação uma vez", () => {
+    const message = resultMessage({ cost: 0.5, denied: ["Edit", "Read", "Edit"] });
+    if (message.type !== "result") throw new Error("Esperava mensagem de resultado do SDK.");
+    const modelUsage = Object.values(message.modelUsage)[0]!;
+    const recorder = createRunRecorder(recorderOpts);
+    recorder.onMessage({
+      ...message,
+      modelUsage: {
+        tutor: { ...modelUsage, inputTokens: 100, outputTokens: 20, cacheReadInputTokens: 30, cacheCreationInputTokens: 40 },
+        helper: { ...modelUsage, inputTokens: 15, outputTokens: 2, cacheReadInputTokens: 8, cacheCreationInputTokens: 12 },
+      },
+    });
+    expect(recorder.finish({ outcome: "ok", errorKind: null })).toMatchObject({
+      deniedTools: ["Edit", "Read"],
+      costUsdEstimate: 0.5,
+      usage: { inputTokens: 115, outputTokens: 22, cacheReadInputTokens: 38, cacheCreationInputTokens: 52 },
+    });
+  });
 });
 
 describe("consumeTurn", () => {
