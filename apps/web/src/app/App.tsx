@@ -3,6 +3,7 @@ import { postJson } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
+import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
@@ -30,8 +31,9 @@ export function App() {
 
   return (
     <div className={styles.app}>
+      <SkipLink />
       <Sidebar connected={connected} />
-      <main className={styles.main}>
+      <main id={contentId} tabIndex={-1} className={styles.main}>
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
