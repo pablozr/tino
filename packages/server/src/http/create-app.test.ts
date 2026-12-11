@@ -29,10 +29,13 @@ async function boot(devOrigins = false, webDist: string | null = null): Promise<
 }
 
 afterEach(async () => {
-  await running?.close();
-  running = null;
-  logs.length = 0;
-  await fixtures.cleanup();
+  try {
+    await running?.close();
+  } finally {
+    running = null;
+    logs.length = 0;
+    await fixtures.cleanup();
+  }
 });
 
 describe("createApp", () => {

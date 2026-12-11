@@ -54,11 +54,17 @@ let ensure = vi.fn(async () => {});
 // A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
 let gradePending = async () => {};
 afterEach(async () => {
-  await gradePending();
-  gradePending = async () => {};
-  await running?.close();
-  running = null;
-  await vaults.cleanup();
+  try {
+    await gradePending();
+  } finally {
+    gradePending = async () => {};
+    try {
+      await running?.close();
+    } finally {
+      running = null;
+      await vaults.cleanup();
+    }
+  }
 });
 
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
