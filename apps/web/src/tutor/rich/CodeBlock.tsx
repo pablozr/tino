@@ -18,6 +18,9 @@ export function CodeBlock({ language, text, children }: { language: string; text
           </button>
         </div>
       </div>
+      <span role="status" className="sr-only">
+        {copied ? "Código copiado" : ""}
+      </span>
       <pre className={styles.codePre} tabIndex={0} role="region" aria-label={label}>
         {children}
       </pre>

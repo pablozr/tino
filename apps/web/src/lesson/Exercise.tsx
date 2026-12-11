@@ -5,6 +5,7 @@ import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
+import { focusRadio, onRadioKeyDown, radioTabIndex } from "../ui/radioGroup.ts";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Exercise.module.css";
 import { ExerciseResult } from "./ExerciseResult.tsx";
@@ -31,6 +32,7 @@ export function Exercise({
   const [text, setText] = useState("");
   const [rubricOpen, setRubricOpen] = useState(false);
   const startedAt = useRef(Date.now());
+  const optionsRef = useRef<HTMLDivElement>(null);
   const submitExercise = useSubmitExercise({ courseId, lessonId });
   const answerFollowUp = useAnswerFollowUp({ courseId, lessonId });
   const rubric = result?.rubric;
@@ -53,7 +55,9 @@ export function Exercise({
   useHotkey(
     (options ?? []).map((_, index) => String(index + 1)),
     (event) => {
-      if (!locked) setOption(Number(event.key));
+      if (locked) return;
+      setOption(Number(event.key));
+      focusRadio(optionsRef.current, Number(event.key));
     },
   );
 
@@ -91,7 +95,15 @@ export function Exercise({
         </>
       ) : null}
       {options ? (
-        <div role="radiogroup" aria-label="Opções" className={styles.options}>
+        <div
+          ref={optionsRef}
+          role="radiogroup"
+          aria-label="Opções"
+          className={styles.options}
+          onKeyDown={(event) => {
+            if (!locked) onRadioKeyDown(event, option, options.length, setOption);
+          }}
+        >
           {options.map((label, index) => {
             const number = index + 1;
             const isExpected = reveal && rubric?.expectedOption === number;
@@ -104,6 +116,7 @@ export function Exercise({
                 type="button"
                 role="radio"
                 aria-checked={picked === number}
+                tabIndex={radioTabIndex(number, picked)}
                 aria-keyshortcuts={locked ? undefined : String(number)}
                 disabled={locked}
                 className={`${styles.option} ${mark === "ok" ? styles.expected : ""} ${mark === "miss" ? styles.chosenWrong : ""}`}
@@ -131,10 +144,10 @@ export function Exercise({
       {reveal && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
       {reveal && rubric ? (
         <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
-          <summary className={styles.rubricSummary}>
+          <summary className={styles.rubricSummary} aria-keyshortcuts="R">
             <Icon name="lesson" />
             Resposta esperada
-            <Kbd>R</Kbd>
+            <Kbd hidden>R</Kbd>
           </summary>
           <div className={styles.rubricBody}>
             {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}

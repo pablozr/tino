@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { trapTab } from "../../ui/focusTrap.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { useCopy } from "../useCopy.ts";
 import styles from "./rich.module.css";
@@ -27,8 +28,11 @@ export function RichCard({ title, icon, copyText, children }: { title: string; i
           </button>
         </div>
       </div>
+      <span role="status" className="sr-only">
+        {copied ? "Copiado" : ""}
+      </span>
       <div className={styles.cardBody}>{children}</div>
-      <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={() => setOpen(false)}>
+      <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={() => setOpen(false)} onKeyDown={trapTab}>
         <div className={styles.cardHead}>
           <span>{title}</span>
           <div className={styles.acts}>

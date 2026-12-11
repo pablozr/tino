@@ -90,4 +90,10 @@ describe("Exercise", () => {
     expect(html).toContain("<textarea");
     expect(html).not.toContain("radiogroup");
   });
+
+  it("só uma opção fica no Tab: as setas movem dentro do grupo", () => {
+    const html = render(decidir);
+    expect(html.match(/role="radio"[^>]*tabindex="0"/g)).toHaveLength(1);
+    expect(html.match(/role="radio"[^>]*tabindex="-1"/g)).toHaveLength(1);
+  });
 });

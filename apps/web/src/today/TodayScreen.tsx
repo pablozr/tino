@@ -100,8 +100,8 @@ export function TodayScreen() {
                 ) : null}
                 <div className={styles.actions}>
                   {current ? (
-                    <Button variant="primary" onClick={() => open(current)}>
-                      Começar <Kbd>Enter</Kbd>
+                    <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
+                      Começar <Kbd hidden>Enter</Kbd>
                     </Button>
                   ) : null}
                   <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>

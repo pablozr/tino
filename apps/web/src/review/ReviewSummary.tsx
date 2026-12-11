@@ -134,8 +134,8 @@ export function ReviewSummary({ cards, assessments }: { cards: ReviewItem["cards
       ) : null}
 
       <div className={styles.row}>
-        <Button variant="primary" onClick={goToToday}>
-          Voltar ao Hoje <Kbd>Enter</Kbd>
+        <Button variant="primary" aria-keyshortcuts="Enter" onClick={goToToday}>
+          Voltar ao Hoje <Kbd hidden>Enter</Kbd>
         </Button>
       </div>
     </>

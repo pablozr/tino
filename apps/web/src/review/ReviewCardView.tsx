@@ -5,6 +5,7 @@ import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
+import { focusRadio, onRadioKeyDown, radioTabIndex } from "../ui/radioGroup.ts";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./ReviewCardView.module.css";
 import { useAnswerCard } from "./useAnswerCard.ts";
@@ -27,6 +28,7 @@ export function ReviewCardView({
   const [text, setText] = useState("");
   const [option, setOption] = useState<number>();
   const startedAt = useRef(Date.now());
+  const optionsRef = useRef<HTMLDivElement>(null);
   const answerCard = useAnswerCard();
   const options = card.options ?? [];
 
@@ -46,7 +48,9 @@ export function ReviewCardView({
   useHotkey(
     card.kind === "selecao" ? options.map((_, index) => String(index + 1)) : [],
     (event) => {
-      if (!result) setOption(Number(event.key));
+      if (result) return;
+      setOption(Number(event.key));
+      focusRadio(optionsRef.current, Number(event.key));
     },
   );
 
@@ -80,7 +84,15 @@ export function ReviewCardView({
       </span>
       <h2 className={styles.prompt}>{card.prompt}</h2>
       {card.kind === "selecao" ? (
-        <div role="radiogroup" aria-label="Opções" className={styles.options}>
+        <div
+          ref={optionsRef}
+          role="radiogroup"
+          aria-label="Opções"
+          className={styles.options}
+          onKeyDown={(event) => {
+            if (!result && !answerCard.isPending) onRadioKeyDown(event, option, options.length, setOption);
+          }}
+        >
           {options.map((label, index) => {
             const number = index + 1;
             const isExpected = expectedOption === number;
@@ -93,6 +105,8 @@ export function ReviewCardView({
                 type="button"
                 role="radio"
                 aria-checked={result ? isChosen : option === number}
+                aria-keyshortcuts={result ? undefined : String(number)}
+                tabIndex={radioTabIndex(number, option)}
                 disabled={result !== undefined || answerCard.isPending}
                 className={`${styles.option} ${mark === "miss" ? styles.wrong : ""} ${mark === "ok" ? styles.right : ""}`}
                 onClick={() => {
@@ -102,7 +116,7 @@ export function ReviewCardView({
                 <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
                 <span className={styles.optionLabel}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
-                {result ? null : <Kbd>{number}</Kbd>}
+                {result ? null : <Kbd hidden>{number}</Kbd>}
               </button>
             );
           })}
@@ -128,8 +142,8 @@ export function ReviewCardView({
       ) : null}
       {card.kind === "selecao" && result ? (
         <div className={styles.row}>
-          <Button variant="primary" onClick={onNext}>
-            {isLast ? "Ver resumo" : "Próximo cartão"} <Kbd>Enter</Kbd>
+          <Button variant="primary" aria-keyshortcuts="Enter" onClick={onNext}>
+            {isLast ? "Ver resumo" : "Próximo cartão"} <Kbd hidden>Enter</Kbd>
           </Button>
           {check?.correct ? null : <span className={styles.hint}>Este cartão volta antes; os certos se espaçam mais.</span>}
         </div>
@@ -137,8 +151,8 @@ export function ReviewCardView({
       {card.kind === "texto" ? (
         <div className={styles.row}>
           <ConfidenceButtons disabled={answerCard.isPending} onPick={(confidence) => answer({ text: text.trim() }, confidence)} />
-          <Button onClick={() => answer({ text: "" }, "chute")} disabled={answerCard.isPending}>
-            Não sei <Kbd>Ctrl .</Kbd>
+          <Button aria-keyshortcuts="Control+." onClick={() => answer({ text: "" }, "chute")} disabled={answerCard.isPending}>
+            Não sei <Kbd hidden>Ctrl .</Kbd>
           </Button>
         </div>
       ) : null}
