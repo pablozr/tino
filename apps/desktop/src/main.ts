@@ -1,4 +1,4 @@
-import { app, utilityProcess } from "electron";
+import { app, utilityProcess, type BrowserWindow } from "electron";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
@@ -7,6 +7,8 @@ import { createServerSupervisor } from "./server/server-supervisor";
 import { createTray } from "./tray/tray";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
 import { createMainWindow } from "./window/main-window";
+import { isInsideApp } from "./window/navigation-policy";
+import { urlForServerState } from "./window/server-flag";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
 if (!config.ok) {
@@ -38,16 +40,31 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       args: settings.serverArgs,
       port: settings.port,
       logFile: join(app.getPath("logs"), "server.log"),
-      onState: tray.setServerState,
+      onState: (state) => {
+        tray.setServerState(state);
+        followServerState(state);
+      },
     });
 
     handleAppProtocol(paths.webDist, settings.port);
+    const pageUrl = withPort(settings.webUrl ?? APP_URL, settings.port);
+    let shown: BrowserWindow | null = null;
     supervisor.start();
 
-    const win = createMainWindow({ url: withPort(settings.webUrl ?? APP_URL, settings.port), isQuitting: () => quitting });
+    const win = createMainWindow({ url: pageUrl, isQuitting: () => quitting });
+    shown = win;
     if (!settings.hidden) win.once("ready-to-show", () => win.show());
     if (!settings.webUrl && !existsSync(join(paths.webDist, "index.html"))) {
       void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent("<h1>Tino</h1><p>Rode <code>npm run build -w @tino/web</code> e abra de novo.</p>")}`);
+    }
+
+    /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
+    function followServerState(state: Parameters<typeof urlForServerState>[1]): void {
+      if (!shown) return;
+      const current = shown.webContents.getURL() || pageUrl;
+      if (!isInsideApp(current, pageUrl)) return;
+      const next = urlForServerState(current, state);
+      if (next) void shown.loadURL(next);
     }
 
     function showWindow(): void {
