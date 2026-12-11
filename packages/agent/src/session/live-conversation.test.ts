@@ -110,6 +110,24 @@ describe("createLiveConversation", () => {
     expect(fake.state.closed).toBe(1);
   });
 
+  it.each(["normal", "interview"] as const)("mantém o sistema e as ferramentas quando reabre no modo %s", async (mode) => {
+    const { fake, send, clock, conversation } = setup([[resultMessage()], [resultMessage()]]);
+    const context = (courseId: string): TutorContext => ({ mode, recent: [], study: { courseId, title: courseId, goal: "Estudar", lessons: [], planned: [] } });
+
+    await send("começar", context("alfa"));
+    clock.date = new Date("2026-12-01T12:00:00-03:00");
+    await send("continuar", context("beta"));
+    conversation.close();
+
+    expect(fake.calls).toHaveLength(2);
+    const stableOptions = ({ systemPrompt, tools, allowedTools }: typeof fake.calls[number]["options"]) =>
+      Buffer.from(JSON.stringify({ systemPrompt, tools, allowedTools }));
+    expect(stableOptions(fake.calls[0]!.options)).toEqual(stableOptions(fake.calls[1]!.options));
+    expect(fake.received[0]).toContain("cursos/alfa/");
+    expect(fake.received[1]).toContain("cursos/beta/");
+    expect(fake.received[1]).not.toContain("cursos/alfa/");
+  });
+
   it("reabre quando o dia muda", async () => {
     const { fake, send, clock } = setup([[resultMessage()], [resultMessage()]]);
     await send("oi");

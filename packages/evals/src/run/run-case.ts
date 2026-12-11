@@ -68,7 +68,7 @@ export async function runCase(input: {
       outcomes.push({ trial: skippedTrial(index), runs: [] });
       continue;
     }
-    const { observation, runs } = await runTrial({ kase, trialIndex: index, fixtureDir: join(input.fixturesDir, kase.vault), models: input.models, queryFn: input.queryFnFor(kase, index), env: input.env });
+    const { observation, runs, httpErrors } = await runTrial({ kase, trialIndex: index, fixtureDir: join(input.fixturesDir, kase.vault), models: input.models, queryFn: input.queryFnFor(kase, index), env: input.env });
     const results = gradeCode(observation, kase);
     const allRuns = [...runs];
     let errored = observation.error !== null && kase.expectError === undefined;
@@ -101,6 +101,7 @@ export async function runCase(input: {
         },
         costUsdEstimate: allRuns.some((run) => run.costUsdEstimate !== null) ? allRuns.reduce((sum, run) => sum + (run.costUsdEstimate ?? 0), 0) : null,
         toolCalls: runs.flatMap((run) => run.toolCalls.map(({ name, ok, errorCode }) => ({ name, ok, errorCode }))),
+        ...(httpErrors.length > 0 ? { httpErrors } : {}),
         graders: results,
         reply: observation.replyText,
       },
