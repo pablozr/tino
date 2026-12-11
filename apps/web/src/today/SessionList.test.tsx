@@ -39,4 +39,9 @@ describe("SessionList", () => {
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
     expect(html.indexOf("aria-current")).toBeGreaterThan(html.indexOf("Revisão"));
   });
+
+  it("cada linha é um botão que o Tab alcança e o j/k encontra", () => {
+    const html = render("b");
+    expect(html.match(/<button type="button"[^>]*data-session-row="[abc]"/g)).toHaveLength(3);
+  });
 });

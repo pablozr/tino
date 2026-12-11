@@ -9,7 +9,7 @@ import { useHotkey } from "../ui/useHotkey.ts";
 import { formatLongDate, sessionTitle } from "./format.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 import { RecallPanel } from "./RecallPanel.tsx";
-import { SessionList } from "./SessionList.tsx";
+import { SessionList, sessionRowSelector } from "./SessionList.tsx";
 import { TodayEmpty } from "./TodayEmpty.tsx";
 import styles from "./TodayScreen.module.css";
 import { useToday } from "./useToday.ts";
@@ -43,7 +43,10 @@ export function TodayScreen() {
   function move(step: number) {
     const index = items.findIndex((item) => item.id === selected?.id);
     const next = items[Math.min(items.length - 1, Math.max(0, index + step))];
-    if (next) setSelectedId(next.id);
+    if (!next) return;
+    setSelectedId(next.id);
+    // O foco acompanha a linha escolhida, para o Tab e o leitor de tela continuarem dali.
+    document.querySelector<HTMLElement>(sessionRowSelector(next.id))?.focus();
   }
 
   useHotkey(["ArrowDown", "j"], (event) => {

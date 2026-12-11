@@ -2,6 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scrollToAnchor } from "./motion.ts";
 
 const scrollIntoView = vi.fn();
+const focus = vi.fn();
+const attrs = new Map<string, string>();
+const section = {
+  scrollIntoView,
+  focus,
+  hasAttribute: (name: string) => attrs.has(name),
+  setAttribute: (name: string, value: string) => attrs.set(name, value),
+};
 
 function stubMotion(reduce: boolean | null) {
   vi.stubGlobal("matchMedia", reduce === null ? undefined : (query: string) => ({ matches: reduce && query === "(prefers-reduced-motion: reduce)" }));
@@ -9,7 +17,9 @@ function stubMotion(reduce: boolean | null) {
 
 beforeEach(() => {
   scrollIntoView.mockReset();
-  vi.stubGlobal("document", { getElementById: (id: string) => (id === "secao" ? { scrollIntoView } : null) });
+  focus.mockReset();
+  attrs.clear();
+  vi.stubGlobal("document", { getElementById: (id: string) => (id === "secao" ? section : null) });
 });
 
 afterEach(() => {
@@ -39,5 +49,21 @@ describe("scrollToAnchor", () => {
     stubMotion(true);
     scrollToAnchor("nao-existe");
     expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("leva o foco para a seção sem rolar de novo", () => {
+    stubMotion(false);
+    scrollToAnchor("secao");
+    expect(attrs.get("tabindex")).toBe("-1");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("não mexe no tabindex de quem já tem", () => {
+    stubMotion(false);
+    attrs.set("tabindex", "0");
+    scrollToAnchor("secao");
+    expect(attrs.get("tabindex")).toBe("0");
+    expect(focus).toHaveBeenCalledOnce();
   });
 });

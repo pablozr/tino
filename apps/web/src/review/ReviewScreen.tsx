@@ -103,11 +103,12 @@ function ReviewSession({ item }: { item: ReviewItem }) {
               item={item}
               result={results[current.id]}
               isLast={index === queue.length - 1}
+              focusPrompt={index > 0}
               onAnswered={(result) => setResults((all) => ({ ...all, [current.id]: result }))}
               onNext={() => setIndex((i) => i + 1)}
             />
           ) : (
-            <ReviewSummary cards={item.cards} assessments={assessments} />
+            <ReviewSummary cards={item.cards} assessments={assessments} takeFocus={queue.length > 0} />
           )}
         </div>
       </div>

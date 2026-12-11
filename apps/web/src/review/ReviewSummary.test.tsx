@@ -53,4 +53,9 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Voltar ao Hoje");
     expect(html).not.toContain("Próxima");
   });
+
+  it("o título é um h2 que pode receber o foco ao chegar do último cartão", () => {
+    const html = renderToStaticMarkup(<ReviewSummary cards={cards} assessments={cards.map(() => undefined)} takeFocus />);
+    expect(html).toMatch(/<h2 tabindex="-1"[^>]*>Revisão concluída<\/h2>/);
+  });
 });

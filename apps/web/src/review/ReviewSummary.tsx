@@ -1,5 +1,5 @@
 import type { Assessment, ReviewItem } from "@tino/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -16,9 +16,25 @@ function goToToday() {
   location.hash = routeHref({ screen: "today" });
 }
 
-/** Resumo do fim da revisão; `assessments` está alinhado por índice com `cards`. */
-export function ReviewSummary({ cards, assessments }: { cards: ReviewItem["cards"]; assessments: (Assessment | undefined)[] }) {
+/**
+ * Resumo do fim da revisão; `assessments` está alinhado por índice com `cards`.
+ * `takeFocus`: chegou respondendo o último cartão, então o título recebe o foco no lugar do botão que sumiu.
+ */
+export function ReviewSummary({
+  cards,
+  assessments,
+  takeFocus = false,
+}: {
+  cards: ReviewItem["cards"];
+  assessments: (Assessment | undefined)[];
+  takeFocus?: boolean;
+}) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takeFocus) titleRef.current?.focus();
+    // Só ao montar.
+  }, []);
   useHotkey(["Enter"], goToToday);
 
   const tones = assessments.map(cardTone);
@@ -74,7 +90,9 @@ export function ReviewSummary({ cards, assessments }: { cards: ReviewItem["cards
           </div>
         </div>
         <div className={styles.headline}>
-          <div className={styles.title}>Revisão concluída</div>
+          <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
+            Revisão concluída
+          </h2>
           <div className={styles.stats}>
             <span>Cartões</span>
             <span>Tempo</span>

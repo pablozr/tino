@@ -79,8 +79,8 @@ textarea {
   outline-offset: 1px;
 }
 
-/* O h1 da tela recebe o foco só para o leitor de tela anunciar a troca; não é um controle */
-h1[tabindex="-1"]:focus {
+/* Título ou seção que recebe o foco só para o leitor de tela anunciar a troca (h1 da tela, destino do índice): não é um controle */
+:is(h1, h2, section, aside)[tabindex="-1"]:focus {
   outline: none;
 }
 
