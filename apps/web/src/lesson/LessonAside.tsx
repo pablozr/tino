@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { scrollToAnchor } from "../ui/motion.ts";
 import styles from "./LessonAside.module.css";
 import type { lessonOutline } from "./outline.ts";
 
@@ -43,7 +44,7 @@ export function LessonAside({
           type="button"
           className={styles.item}
           aria-current={index === active ? "location" : undefined}
-          onClick={() => document.getElementById(entry.anchor)?.scrollIntoView({ behavior: "smooth" })}
+          onClick={() => scrollToAnchor(entry.anchor)}
         >
           <Icon name={index < active ? "check" : index === active ? "circleProgress" : "circle"} />
           <span className={styles.label}>{entry.label}</span>
@@ -59,5 +60,35 @@ export function LessonAside({
         Perguntar sobre esta aula
       </a>
     </aside>
+  );
+}
+
+// Na janela estreita o "Nesta aula" lateral some e o sumário vira esta linha acima do título.
+export function LessonOutlineLine({
+  outline,
+  courseId,
+  lessonId,
+}: {
+  outline: ReturnType<typeof lessonOutline>;
+  courseId: string;
+  lessonId: string;
+}) {
+  return (
+    <nav aria-label="Nesta aula" className={styles.line}>
+      <span className={styles.lineHeading}>Nesta aula</span>
+      {outline.map((entry) => (
+        <button
+          key={entry.anchor}
+          type="button"
+          className={styles.lineItem}
+          onClick={() => scrollToAnchor(entry.anchor)}
+        >
+          {entry.label}
+        </button>
+      ))}
+      <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.lineItem}>
+        Perguntar sobre esta aula
+      </a>
+    </nav>
   );
 }

@@ -62,7 +62,7 @@ describe("createEnsureToday", () => {
     await Promise.all([ensureToday.ensure(), ensureToday.ensure()]);
 
     const session = await vault.readToday();
-    expect(session).toMatchObject({ source: "agent", rationale: "Revisar e avançar.", generation: { state: "done", errorKind: null } });
+    expect(session).toMatchObject({ source: "agent", rationale: "Revisar e avançar.", notice: null, generation: { state: "done", errorKind: null } });
     expect(session?.generation.attemptedAt).not.toBeNull();
     expect(tutor.sessionCalls).toBe(1);
     await ensureToday.ensure();
@@ -76,6 +76,20 @@ describe("createEnsureToday", () => {
 
     const session = await vault.readToday();
     expect(session).toMatchObject({ source: "fallback", notice: expect.stringContaining("limite do plano"), generation: { state: "failed", errorKind: "limit" } });
+    expect(session?.items).toHaveLength(2);
+  });
+
+  it("mantém a sessão de reserva e orienta o login no Claude Code quando falta autenticação", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createScriptedTutor({ session: { error: "auth" } });
+    await createEnsureToday({ vault, tutor, now, log: () => {}, serialize: createSerialQueue() }).ensure();
+
+    const session = await vault.readToday();
+    expect(session).toMatchObject({
+      source: "fallback",
+      notice: expect.stringContaining("claude auth login"),
+      generation: { state: "failed", errorKind: "auth" },
+    });
     expect(session?.items).toHaveLength(2);
   });
 

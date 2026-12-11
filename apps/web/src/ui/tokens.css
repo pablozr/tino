@@ -16,7 +16,6 @@
   --accent: #D4895A;
   --accent-text: #E0A47C;
   --accent-bg: rgba(212, 137, 90, 0.13);
-  --focus-ring: #6B4430;
   --progress-mid: #3A312A;
   --segment-active: #1F1B18;
   --ok: #7DB88F;
@@ -44,4 +43,46 @@
   --h-topbar: 44px;
   --h-row: 44px;
   --h-row-sm: 40px;
+}
+
+/*
+ * Alto contraste do Windows: o navegador força as cores de texto, fundo e borda, mas não o fill/stroke
+ * dos SVG. Os ícones e o mapa da Trilha leem estes tokens; trocados por cores do sistema, seguem o
+ * tema (claro ou escuro). Os estados continuam com ícone e texto, então perder o verde/âmbar não tira informação.
+ */
+@media (forced-colors: active) {
+  :root {
+    --canvas: Canvas;
+    --bg: Canvas;
+    --sidebar: Canvas;
+    --surface: Canvas;
+    --surface-2: Canvas;
+    --hover: Canvas;
+    --active: Canvas;
+    --segment-active: Canvas;
+    --border: GrayText;
+    --border-strong: GrayText;
+    --card-hover-border: GrayText;
+    --progress-mid: GrayText;
+    /* O cadeado fica sobre o disco trancado, que usa --border. */
+    --node-lock: Canvas;
+    --text: CanvasText;
+    --text-body: CanvasText;
+    --text-secondary: CanvasText;
+    --icon-tertiary: CanvasText;
+    --accent: Highlight;
+    --accent-text: Highlight;
+    --ok: CanvasText;
+    --partial: CanvasText;
+    --miss: CanvasText;
+    --on-accent: HighlightText;
+    --accent-bg: Canvas;
+    --ok-bg: Canvas;
+    --partial-bg: Canvas;
+    --miss-bg: Canvas;
+    --node-ok-shadow: GrayText;
+    --node-partial-shadow: GrayText;
+    --node-accent-shadow: GrayText;
+    --shadow: none;
+  }
 }

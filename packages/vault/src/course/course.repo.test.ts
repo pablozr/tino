@@ -78,6 +78,22 @@ describe("course.repo", () => {
     expect(await readFile(broken, "utf8")).toBe("sem frontmatter nenhum");
   });
 
+  it("a listagem de um curso só lê os seus arquivos e mantém issues dos outros cursos", async () => {
+    const { root, book, repo } = await setup();
+    await repo.writeCourse(sampleCourse());
+    await repo.writeLesson("sistemas-distribuidos", sampleLesson());
+    await repo.writeCourse(sampleCourse({ id: "outro" }));
+    await writeFile(join(root, "cursos", "outro", "03-filas.md"), "aula inválida");
+    await repo.listCourses();
+    vi.mocked(readFile).mockClear();
+
+    const { courses, issues } = await repo.listCourses("sistemas-distribuidos");
+    expect(courses.map(({ id }) => id)).toEqual(["sistemas-distribuidos"]);
+    expect(issues).toEqual([]);
+    expect(book.list().map(({ path }) => path)).toEqual(["cursos/outro/03-filas.md"]);
+    expect(vi.mocked(readFile).mock.calls.some(([path]) => String(path).includes(join("cursos", "outro")))).toBe(false);
+  });
+
   it("curso sem COURSE.md, com COURSE.md inválido ou com nome inválido vira issue", async () => {
     const { root, repo } = await setup();
     await mkdir(join(root, "cursos", "vazio"), { recursive: true });

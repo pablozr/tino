@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleCards, sampleLesson } from "../lesson/lesson.test-data.ts";
-import { REVIEW_TIME_LIMIT_MS, applyRating, dueCards, emptyReviewState, newReviewCard, ratingFor, seedCards } from "./review.rules.ts";
+import { addDays, toLocalDate } from "../shared/date.rules.ts";
+import { REVIEW_TIME_LIMIT_MS, applyRating, dueCards, emptyReviewState, newReviewCard, nextReviewDay, ratingFor, seedCards } from "./review.rules.ts";
 import { reviewStateSchema } from "./review.schema.ts";
 import type { ReviewState } from "./review.types.ts";
 
@@ -192,5 +193,31 @@ describe("dueCards", () => {
       );
       expect(dueCards(state, at, base)).toEqual([]);
     });
+  });
+});
+
+describe("nextReviewDay", () => {
+  const today = toLocalDate(now);
+  const card = (dueAt: Date, pending: string | null = null) => ({ ...newReviewCard("texto", dueAt), pendingAssessmentId: pending });
+
+  it("sem cartões não há próxima revisão", () => {
+    expect(nextReviewDay(emptyReviewState(), today, true)).toBeNull();
+  });
+
+  it("cartão novo vence hoje, mas com a sessão de hoje montada fica para amanhã", () => {
+    const state: ReviewState = { version: 1, cards: { "c/a#1": card(now), "c/a#2": card(now) } };
+    expect(nextReviewDay(state, today, false)).toEqual({ date: today, cards: 2 });
+    expect(nextReviewDay(state, today, true)).toEqual({ date: addDays(today, 1), cards: 2 });
+  });
+
+  it("usa o vencimento mais cedo e conta só os cartões que vencem até esse dia", () => {
+    const state: ReviewState = { version: 1, cards: { "c/a#1": card(later(5)), "c/a#2": card(later(3)), "c/a#3": card(later(3)) } };
+    expect(nextReviewDay(state, today, true)).toEqual({ date: toLocalDate(later(3)), cards: 2 });
+  });
+
+  it("ignora cartões com correção pendente", () => {
+    const state: ReviewState = { version: 1, cards: { "c/a#1": card(now, "av-1"), "c/a#2": card(later(4)) } };
+    expect(nextReviewDay(state, today, true)).toEqual({ date: toLocalDate(later(4)), cards: 1 });
+    expect(nextReviewDay({ version: 1, cards: { "c/a#1": card(now, "av-1") } }, today, true)).toBeNull();
   });
 });

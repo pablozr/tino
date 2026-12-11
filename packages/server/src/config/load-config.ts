@@ -8,6 +8,11 @@ import type { Result, ServerConfig } from "@tino/core";
 
 const DEFAULT_PORT = 47821;
 
+/** Identifica o cofre sem expor o caminho: nome do arquivo de índice e campo `vaultHash` do /health. */
+export function vaultHash(dataDir: string): string {
+  return createHash("sha256").update(dataDir).digest("hex").slice(0, 12);
+}
+
 /** Prioridade: flag, depois variável `TINO_*`, depois o padrão. Caminhos relativos valem a partir de `cwd`. */
 export function loadConfig(argv: string[], env: Record<string, string | undefined>, cwd = process.cwd()): Result<ServerConfig> {
   let flags;
@@ -47,7 +52,6 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
   const localData = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Tino");
   const dataDir = resolve(cwd, flags["data-dir"] ?? env.TINO_DATA_DIR ?? join(homedir(), "Documents", "Tino"));
   const webDist = flags["web-dist"];
-  const vaultHash = createHash("sha256").update(dataDir).digest("hex").slice(0, 12);
 
   const parsed = serverConfigSchema.safeParse({
     port: Number(flags.port ?? env.TINO_PORT ?? DEFAULT_PORT),
@@ -56,7 +60,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     tutor: flags.tutor ?? "claude",
     parent: flags.parent ?? "none",
     logDir: resolve(cwd, flags["log-dir"] ?? env.TINO_LOG_DIR ?? join(localData, "logs")),
-    indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash}.sqlite`)),
+    indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash(dataDir)}.sqlite`)),
     rebuildIndex: flags["rebuild-index"] ?? false,
     devOrigins: flags["dev-origins"],
     models: models.value,

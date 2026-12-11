@@ -56,6 +56,22 @@ describe("runStructuredQuery", () => {
     expect(await run(fake).promise).toMatchObject({ ok: false, error: { kind: "limit" } });
   });
 
+  it("registra erro e fecha a sessão se o fluxo acabar sem resultado", async () => {
+    const fake = createFakeQuery([]);
+    const queryFn = fake.queryFn;
+    fake.queryFn = (args) => ({
+      ...queryFn(args),
+      async *[Symbol.asyncIterator]() {
+        yield initMessage();
+      },
+    });
+
+    const { promise, runs } = run(fake, { repairAttempts: 1 });
+    expect(await promise).toEqual({ ok: false, error: { kind: "unknown", message: "O modelo não devolveu resultado." } });
+    expect(runs).toEqual([expect.objectContaining({ outcome: "error", errorKind: "unknown", costUsdEstimate: null })]);
+    expect(fake.state.closed).toBe(1);
+  });
+
   it("classifica erro de autenticação vindo do assistente", async () => {
     const fake = createFakeQuery([[assistantText("x", "authentication_failed"), resultMessage({ subtype: "error_during_execution", errors: ["x"] })]]);
     expect(await run(fake).promise).toMatchObject({ ok: false, error: { kind: "auth" } });
