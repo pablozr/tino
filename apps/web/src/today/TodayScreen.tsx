@@ -118,7 +118,7 @@ export function TodayScreen() {
                       {reviewOnly && current.kind === "review" ? "Começar a revisão" : "Começar"} <Kbd hidden>Enter</Kbd>
                     </Button>
                   ) : null}
-                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>
+                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
                     Por que essa ordem?
                   </a>
                 </div>
