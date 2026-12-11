@@ -10,6 +10,14 @@ export function apiBase() {
   return location.protocol === "app:" || location.port === "5173" ? "http://127.0.0.1:47821" : "";
 }
 
+/** A porta que `apiBase()` usa, para mensagens; `null` quando o web é servido pelo próprio servidor sem porta explícita. */
+export function serverPort(): number | null {
+  const port = portSchema.safeParse(new URLSearchParams(location.search).get("port"));
+  if (port.success) return port.data;
+  if (location.protocol === "app:" || location.port === "5173") return 47821;
+  return location.port ? Number(location.port) : null;
+}
+
 function checkOk(response: Response): void {
   if (!response.ok) throw new Error(`${response.url}: HTTP ${response.status}`);
 }
