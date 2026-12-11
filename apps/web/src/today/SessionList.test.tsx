@@ -66,4 +66,38 @@ describe("SessionList", () => {
     expect(html.match(/tabindex="0"[^>]*data-session-row="a"/g)).toHaveLength(1);
     expect(html.match(/tabindex="0"/g)).toHaveLength(1);
   });
+
+  it("subtítulo longo vai para baixo e vira descrição: o nome lido é só título, estado e minutos", () => {
+    const long = "Aula 04 · como o líder confirma escritas e como as réplicas podem atrasar quando a rede fica lenta";
+    const html = renderToStaticMarkup(
+      <SessionList
+        items={[{ id: "l", kind: "lesson", title: "Replicação com líder", subtitle: long, minutes: 20, status: "pending", lessonRef: ref }]}
+        selectedId={undefined}
+        currentId="l"
+        onSelect={() => {}}
+        onOpen={() => {}}
+      />,
+    );
+    const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(describedBy).toBeTruthy();
+    // O subtítulo é a descrição da linha e fica fora do nome (aria-hidden), inteiro no texto para o corte visual.
+    const subtitle = html.match(/<span id="([^"]+)" class="[^"]*subtitle[^"]*" aria-hidden="true">([^<]*)<\/span>/);
+    expect(subtitle?.[1]).toBe(describedBy);
+    expect(subtitle?.[2]).toBe(long);
+    // Os minutos vêm antes do subtítulo: ficam na linha do título.
+    expect(html.indexOf("20 min")).toBeLessThan(html.indexOf(long));
+    // O que sobra para o nome: título, estado e minutos.
+    const name = html
+      .replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(name).toBe("Replicação com líder , próximo item 20 min");
+  });
+
+  it("item sem subtítulo não aponta descrição", () => {
+    const html = render(undefined);
+    expect(html.match(/aria-describedby=/g)).toHaveLength(2);
+    expect(html).not.toContain('data-session-row="c" aria-describedby');
+  });
 });

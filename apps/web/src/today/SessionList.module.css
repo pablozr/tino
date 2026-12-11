@@ -9,22 +9,31 @@
   padding: 0;
 }
 
-/* O botão ocupa a linha inteira e herda o desenho dela; o anel de foco vem do :focus-visible global. */
+/* O botão ocupa a linha inteira e herda o desenho dela; o anel de foco vem do :focus-visible global.
+   Grade (card 204): ícone, título, tipo e minutos na primeira linha; o subtítulo desce para a de baixo, sob o título.
+   Os minutos nunca quebram: o título é que encolhe e quebra. */
 .open {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  /* Tudo alinha pela primeira linha do título; o bloco fica centrado na altura da linha. */
+  align-items: start;
+  align-content: center;
+  column-gap: 12px;
   row-gap: 2px;
   min-width: 0;
   align-self: stretch;
-  padding: 0 8px;
+  padding: 6px 8px;
   border: 0;
   background: none;
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* Ícones de 16px centrados na primeira linha de texto. */
+.open > svg {
+  margin-top: calc((1lh - 16px) / 2);
 }
 
 .open:focus-visible {
@@ -37,12 +46,14 @@
 }
 
 .subtitle {
-  flex-grow: 1;
-  /* Sem espaço, desce para a linha de baixo em vez de virar "2.". */
-  min-width: 6em;
+  grid-column: 2 / -1;
+  /* Subtítulo longo: até 2 linhas, cortado com reticências. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--text-secondary);
 }
 
@@ -51,7 +62,7 @@
 }
 
 .minutes {
-  width: 44px;
+  min-width: 44px;
   text-align: right;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
