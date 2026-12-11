@@ -42,9 +42,6 @@ export function loginState(engines: readonly Engine[] | undefined, provider: Pro
   return engine.loginStatus === "not_logged_in" ? "desconectado" : "desconhecido";
 }
 
-export const codexState = (engines: readonly Engine[] | undefined) => loginState(engines, "codex");
-export const claudeState = (engines: readonly Engine[] | undefined) => loginState(engines, "claude");
-
 /** O que o leitor de tela ouve depois de conferir o login. */
 export function checkResult(name: "Claude" | "Codex", state: LoginState): string {
   return {

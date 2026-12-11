@@ -76,7 +76,7 @@ const tones = {
   conectado: "ok",
 } as const;
 
-type Provider = { provider: "claude" | "codex"; name: "Claude" | "Codex"; steps: ReactNode[] };
+type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex"; steps: ReactNode[] };
 
 const claude: Provider = {
   provider: "claude",

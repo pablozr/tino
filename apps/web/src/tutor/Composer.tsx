@@ -1,3 +1,4 @@
+import type { SelectorEngineId } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
@@ -36,7 +37,7 @@ function PickerComposer(props: ComposerProps) {
 }
 
 /** Fim da frase do bloqueio: o atalho para o outro provedor, quando ele não está sabidamente desconectado. */
-function alternative(other: "claude" | "codex" | null) {
+function alternative(other: SelectorEngineId | null) {
   if (other === "claude") return ", ou volte para o Claude";
   return other === "codex" ? ", ou use o Codex" : "";
 }

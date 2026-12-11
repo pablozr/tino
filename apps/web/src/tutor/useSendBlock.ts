@@ -1,7 +1,6 @@
+import type { SelectorEngineId } from "@tino/core";
 import { useProviderLogin } from "../settings/providerLogin.ts";
 import { providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
-
-type ProviderId = "claude" | "codex";
 
 /**
  * Card 216, com o login real dos cards 223 (Codex) e 227 (Claude): com a flag `enginePicker`, a conversa avisa
@@ -11,7 +10,7 @@ type ProviderId = "claude" | "codex";
  */
 export function useSendBlock(
   enabled: boolean,
-): { provider: "Claude" | "Codex"; kind: "blocked" | "unknown"; other: ProviderId | null } | null {
+): { provider: "Claude" | "Codex"; kind: "blocked" | "unknown"; other: SelectorEngineId | null } | null {
   const wish = useModelChoice();
   const logins = { claude: useProviderLogin("claude", enabled), codex: useProviderLogin("codex", enabled) };
   if (!enabled) return null;
@@ -19,7 +18,7 @@ export function useSendBlock(
   const chosen = resolveChoice(wish, logins.codex.engines).provider;
   const state = logins[chosen].state;
   if (state === "conferindo" || state === "conectado") return null;
-  const otherId: ProviderId = chosen === "codex" ? "claude" : "codex";
+  const otherId: SelectorEngineId = chosen === "codex" ? "claude" : "codex";
   const otherState = logins[otherId].state;
   const usable = otherState !== "desconectado" && otherState !== "naoInstalado";
   return {

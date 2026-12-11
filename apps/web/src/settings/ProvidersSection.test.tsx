@@ -5,7 +5,7 @@ import { Sidebar } from "../layout/Sidebar.tsx";
 import { focusCard, focusTarget, ProvidersSection } from "./ProvidersSection.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 import { queryKeys } from "../api/query-keys.ts";
-import { claudeState, codexState } from "./providers.ts";
+import { loginState } from "./providers.ts";
 
 // A lateral lê a rota pelo hash; aqui a tela aberta é a de Configurações.
 vi.mock("../app/useRoute.ts", () => ({ useRoute: () => ({ screen: "settings" }) }));
@@ -135,12 +135,12 @@ describe("Configurações > Provedores (card 215)", () => {
     }
   });
 
-  it("codexState: instalação primeiro, depois o login que o servidor confirmou", () => {
-    expect(codexState(undefined)).toBe("conferindo");
-    expect(codexState(engines("logged_in"))).toBe("conectado");
-    expect(codexState(engines("not_logged_in"))).toBe("desconectado");
-    expect(codexState(engines("unknown"))).toBe("desconhecido");
-    expect(codexState(engines("logged_in", "not_installed"))).toBe("naoInstalado");
+  it("loginState do Codex: instalação primeiro, depois o login que o servidor confirmou", () => {
+    expect(loginState(undefined, "codex")).toBe("conferindo");
+    expect(loginState(engines("logged_in"), "codex")).toBe("conectado");
+    expect(loginState(engines("not_logged_in"), "codex")).toBe("desconectado");
+    expect(loginState(engines("unknown"), "codex")).toBe("desconhecido");
+    expect(loginState(engines("logged_in", "not_installed"), "codex")).toBe("naoInstalado");
   });
 });
 
@@ -209,11 +209,11 @@ describe("Configurações > Provedores, login real do Claude (card 230)", () => 
     }
   });
 
-  it("claudeState: o login que o servidor confirmou", () => {
-    expect(claudeState(undefined)).toBe("conferindo");
-    expect(claudeState(engines("unknown", "installed", "logged_in"))).toBe("conectado");
-    expect(claudeState(engines("logged_in", "installed", "not_logged_in"))).toBe("desconectado");
-    expect(claudeState(engines("logged_in", "installed", "unknown"))).toBe("desconhecido");
+  it("loginState do Claude: o login que o servidor confirmou", () => {
+    expect(loginState(undefined, "claude")).toBe("conferindo");
+    expect(loginState(engines("unknown", "installed", "logged_in"), "claude")).toBe("conectado");
+    expect(loginState(engines("logged_in", "installed", "not_logged_in"), "claude")).toBe("desconectado");
+    expect(loginState(engines("logged_in", "installed", "unknown"), "claude")).toBe("desconhecido");
   });
 });
 
