@@ -1,6 +1,7 @@
 import type { AnswerCardResponse, ReviewItem } from "@tino/core";
 import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -53,7 +54,7 @@ function ReviewSession({ item }: { item: ReviewItem }) {
         <div className={styles.crumb}>
           <a href={routeHref({ screen: "today" })}>Hoje</a>
           <Icon name="forward" />
-          <span className={styles.title}>{item.title}</span>
+          <ScreenHeading title={item.title} className={styles.title} />
         </div>
         <div className={styles.right}>
           {current ? <span className={styles.count}>{`Cartão ${item.cards.indexOf(current) + 1} de ${item.cards.length}`}</span> : null}
