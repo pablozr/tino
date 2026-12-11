@@ -1,37 +1,77 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Composer.module.css";
 import { ModelPicker } from "./ModelPicker.tsx";
+import { choose } from "./modelChoice.ts";
+import { useSendBlock } from "./useSendBlock.ts";
 
-export function Composer({
-  initialDraft,
-  placeholder = "Diga o que quer estudar ou cole um link",
-  running,
-  onSend,
-  onStop,
-}: {
+type ComposerProps = {
   initialDraft: string;
   placeholder?: string;
   running: boolean;
   onSend: (message: string) => void;
   onStop: () => void;
-}) {
+};
+
+/** Com a flag `enginePicker`, a caixa ganha o seletor (card 218) e o aviso de provedor desconectado (card 216). */
+export function Composer(props: ComposerProps) {
+  return flags.enginePicker ? <PickerComposer {...props} /> : <ComposerView {...props} picker={false} blocked={null} />;
+}
+
+function PickerComposer(props: ComposerProps) {
+  const blocked = useSendBlock(true);
+  return <ComposerView {...props} picker blocked={blocked} />;
+}
+
+function ComposerView({
+  initialDraft,
+  placeholder = "Diga o que quer estudar ou cole um link",
+  running,
+  onSend,
+  onStop,
+  picker,
+  blocked,
+}: ComposerProps & { picker: boolean; blocked: string | null }) {
   const [draft, setDraft] = useState(initialDraft);
+  const noticeId = useId();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   useHotkey(["Escape"], () => running && onStop(), true);
 
   function submit() {
     if (running) return onStop();
     const message = draft.trim();
-    if (!message) return;
+    if (!message || blocked) return;
     setDraft("");
     onSend(message);
   }
 
   return (
     <div className={styles.wrap}>
+      {blocked ? (
+        <div className={styles.blocked}>
+          <Icon name="info" className={styles.blockedIcon} />
+          <p id={noticeId}>O {blocked} ainda não está conectado. Conecte para enviar, ou volte para o Claude.</p>
+          <span className={styles.blockedActions}>
+            <a href={routeHref({ screen: "settings" })} className={styles.blockedAction}>
+              Ver como conectar
+            </a>
+            <button type="button" className={styles.blockedAction} onClick={() => {
+                // O botão some junto com o aviso: o foco vai para a caixa, pronta para enviar.
+                choose({ provider: "claude" });
+                inputRef.current?.focus();
+              }}>
+              Usar o Claude
+            </button>
+          </span>
+        </div>
+      ) : null}
+      <p role="status" className="sr-only">
+        {blocked ? `Envio pausado: o ${blocked} não está conectado.` : null}
+      </p>
       <form
         className={styles.composer}
         onSubmit={(event) => {
@@ -40,8 +80,10 @@ export function Composer({
         }}
       >
         <textarea
+          ref={inputRef}
           rows={1}
           aria-label="Mensagem"
+          aria-describedby={blocked ? noticeId : undefined}
           placeholder={placeholder}
           className={styles.input}
           autoFocus
@@ -54,12 +96,13 @@ export function Composer({
           }}
         />
         <div className={styles.tools}>
-          {flags.enginePicker ? <ModelPicker /> : null}
+          {picker ? <ModelPicker /> : null}
           <button
             type="submit"
             aria-label={running ? "Parar" : "Enviar"}
             className={running ? `${styles.send} ${styles.stop}` : styles.send}
-            disabled={!running && !draft.trim()}
+            aria-describedby={blocked && !running ? noticeId : undefined}
+            disabled={!running && (!draft.trim() || !!blocked)}
           >
             <Icon name={running ? "stop" : "send"} />
           </button>
