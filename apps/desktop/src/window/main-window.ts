@@ -1,5 +1,6 @@
 import { BrowserWindow, shell } from "electron";
 import { isInsideApp, isOpenableExternally } from "./navigation-policy";
+import { attachZoomKeys } from "./zoom-keys";
 
 /** Fechar só esconde; `quit()` do app é que encerra. */
 export function createMainWindow(deps: { url: string; isQuitting: () => boolean }): BrowserWindow {
@@ -13,6 +14,8 @@ export function createMainWindow(deps: { url: string; isQuitting: () => boolean 
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
   });
   win.removeMenu();
+  // Sem menu não há atalhos de zoom; eles voltam aqui, sem a barra.
+  attachZoomKeys(win.webContents);
 
   // Só o botão copiar (navigator.clipboard.writeText) precisa de permissão; câmera, microfone, localização e o resto: negado.
   win.webContents.session.setPermissionRequestHandler((_contents, permission, callback) => callback(permission === "clipboard-sanitized-write"));
