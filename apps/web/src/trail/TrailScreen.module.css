@@ -24,6 +24,13 @@
   padding: 40px 24px;
 }
 
+.message {
+  margin: 0;
+  padding: 40px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 .secondary {
   margin: 0;
   color: var(--text-secondary);
