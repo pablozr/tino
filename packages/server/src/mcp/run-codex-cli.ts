@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { createInterface } from "node:readline";
@@ -15,11 +15,20 @@ function inside(root: string, path: string): boolean {
   return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
 }
 
-export function codexCli(executable: string, profile: string, vaultDir: string): CodexCli {
+export async function resolveCodexPilotHome(profile: string, vaultDir: string): Promise<string | null> {
+  try {
+    const [vault, directory] = await Promise.all([realpath(vaultDir), realpath(profile)]);
+    return !inside(vault, directory) && (await stat(directory)).isDirectory() ? directory : null;
+  } catch {
+    return null;
+  }
+}
+
+export function codexCli(executable: string, resolveHome: () => Promise<string | null>, vaultDir: string): CodexCli {
   return async ({ args, prompt, token, signal }, onLine) => {
     signal.throwIfAborted();
-    const [vault, profileDir, temp] = await Promise.all([realpath(vaultDir), realpath(profile), realpath(tmpdir())]);
-    if (inside(vault, profileDir) || inside(vault, temp)) return false;
+    const [vault, profileDir, temp] = await Promise.all([realpath(vaultDir), resolveHome(), realpath(tmpdir())]);
+    if (!profileDir || inside(vault, temp)) return false;
     const cwd = await mkdtemp(join(temp, "tino-codex-"));
     try {
       // Sem herdar chaves de API, proxy, configurações do motor ou variáveis de outros provedores.

@@ -1,12 +1,13 @@
 import { enginePreferenceResponseSchema, enginesResponseSchema } from "@tino/core";
 import * as fs from "node:fs/promises";
-import { chmod, mkdir, mkdtempDisposable, readFile, readdir, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtempDisposable, readFile, readdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { readClaudeLoginStatus, readCodexLoginStatus } from "../config/provider-login-status.ts";
 import { loadConfig } from "../config/load-config.ts";
 import { createApp } from "../http/create-app.ts";
+import { resolveCodexPilotHome } from "../mcp/run-codex-cli.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { engineRoutes } from "./engine.routes.ts";
 
@@ -115,6 +116,52 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
     await server.close();
   }
 });
+
+it("consulta o perfil do piloto quando a prefer?ncia salva ? Codex", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const file = join(fixture.path, "engine-preference.json");
+  const vaultDir = join(fixture.path, "vault");
+  const profile = join(fixture.path, "codex-pilot");
+  await Promise.all([mkdir(vaultDir), mkdir(profile)]);
+  const home = await realpath(profile);
+  const defaultHome = join(fixture.path, "codex-default");
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "codex.cmd" : "codex");
+  const script = windows
+    ? '@echo off\r\nif not "%~1 %~2"=="login status" exit /b 9\r\n'
+      + 'if "%CODEX_HOME%"=="' + home + '" (echo Not logged in & exit /b 1)\r\n'
+      + 'if "%CODEX_HOME%"=="' + defaultHome + '" (echo Logged in using ChatGPT & exit /b 0)\r\nexit /b 9\r\n'
+    : '#!/bin/sh\n[ "$*" = "login status" ] || exit 9\n'
+      + 'if [ "$CODEX_HOME" = "' + home + '" ]; then echo Not logged in; exit 1; fi\n'
+      + 'if [ "$CODEX_HOME" = "' + defaultHome + '" ]; then echo Logged in using ChatGPT; exit 0; fi\nexit 9\n';
+  await writeFile(executable, script, { mode: 0o700 });
+  const config = loadConfig(["--data-dir", vaultDir], {});
+  if (!config.ok) throw new Error(config.error.message);
+  const server = await startTestServer((port) => createApp({
+    port, devOrigins: false, webDist: null, log: () => {},
+    routers: [engineRoutes(config.value.models, { file, vaultDir }, () => fixture.path, () => resolveCodexPilotHome(profile, vaultDir))],
+  }));
+  async function loginStatus() {
+    const response = await send(server.port, { path: "/api/engines" });
+    expect(response.status).toBe(200);
+    return enginesResponseSchema.parse(response.json).engines.find(({ id }) => id === "codex")?.loginStatus;
+  }
+  vi.stubEnv("CODEX_HOME", defaultHome);
+  try {
+    expect(await loginStatus()).toBe("logged_in");
+    const saved = await send(server.port, {
+      path: "/api/engines/preference", method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ engineId: "codex", modelId: "gpt-6.2-sol", effort: "default" }),
+    });
+    expect(saved.status).toBe(200);
+    expect(await loginStatus()).toBe("not_logged_in");
+    expect(process.env.CODEX_HOME).toBe(defaultHome);
+  } finally {
+    vi.unstubAllEnvs();
+    await server.close();
+  }
+});
+
 
 it.runIf(process.platform === "win32")("encerra também o processo filho do shim do Codex", { timeout: 7_000 }, async () => {
   await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));

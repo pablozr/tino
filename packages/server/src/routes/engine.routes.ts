@@ -16,6 +16,7 @@ export function engineRoutes(
   models: ModelConfig,
   storage: { file: string; vaultDir: string },
   getPath = () => process.env.PATH,
+  resolveCodexPilotHome?: () => Promise<string | null>,
 ): Router {
   // A rota oferece um subconjunto estável de níveis para o seletor.
   const defaultEffort: typeof efforts = ["default"];
@@ -25,6 +26,7 @@ export function engineRoutes(
     efforts: id === "claude-sonnet-5-5" ? efforts : defaultEffort,
   }));
   const readCodexStatus = createProviderStatusReader("codex", getPath);
+  const readCodexPilotStatus = resolveCodexPilotHome && createProviderStatusReader("codex", getPath, resolveCodexPilotHome);
   const readClaudeStatus = createProviderStatusReader("claude", getPath);
   const store = enginePreferenceStore(storage);
   function isInCatalog(choice: NonNullable<EnginePreferenceResponse["preference"]>) {
@@ -48,7 +50,9 @@ export function engineRoutes(
     res.set("Cache-Control", "no-store").json(body);
   });
   router.get("/api/engines", async (_req, res) => {
-    const [codex, claude] = await Promise.all([readCodexStatus(), readClaudeStatus()]);
+    const saved = readCodexPilotStatus ? await store.read() : null;
+    const status = saved?.engineId === "codex" && isInCatalog(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
+    const [codex, claude] = await Promise.all([status(), readClaudeStatus()]);
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: "available", loginStatus: claude.loginStatus, models: claudeModels },

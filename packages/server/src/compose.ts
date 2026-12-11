@@ -14,7 +14,7 @@ import { createFakeGrader } from "./dev/fake-grader.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
 import { createMcpHttp } from "./mcp/read-only-http.ts";
-import { codexCli } from "./mcp/run-codex-cli.ts";
+import { codexCli, resolveCodexPilotHome } from "./mcp/run-codex-cli.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
@@ -51,6 +51,8 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     : undefined;
   const engineStorage = { file: config.enginePreferenceFile, vaultDir: config.dataDir };
   const preferences = enginePreferenceStore(engineStorage);
+  const pilotProfile = join(dirname(config.enginePreferenceFile), "codex-pilot");
+  const resolvePilotHome = () => resolveCodexPilotHome(pilotProfile, config.dataDir);
   const selectChatRuntime: NonNullable<Parameters<typeof createClaudeTutor>[0]["selectChatRuntime"]> = async () => {
     const preference = await preferences.read();
     if (preference?.engineId !== "codex") return null;
@@ -64,7 +66,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       open: (ctx) => createCodexRuntime({
         model: preference.modelId,
         effort: preference.effort,
-        runCli: codexCli(executable, join(dirname(config.enginePreferenceFile), "codex-pilot"), config.dataDir),
+        runCli: codexCli(executable, resolvePilotHome, config.dataDir),
         withRound: (signal, run) => mcp.withRound({ ...ctx, signal }, run, { maxCalls: ctx.limits.chat.maxToolRounds }),
       }),
     };
@@ -98,7 +100,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models, engineStorage),
+      engineRoutes(config.models, engineStorage, undefined, mcp && config.tutor !== "fake" ? resolvePilotHome : undefined),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
