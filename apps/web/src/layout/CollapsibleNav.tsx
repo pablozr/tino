@@ -29,11 +29,6 @@ export function CollapsibleNav({ label, className, children }: { label: string; 
       ref={shellRef}
       className={styles.shell}
       onKeyDown={(event) => {
-        // Enter num botão ou link da barra é dela: não chega aos atalhos da tela (o Enter do Hoje abriria a sessão).
-        if (event.key === "Enter") {
-          event.stopPropagation();
-          return;
-        }
         if (event.key !== "Escape" || !open) return;
         // Um menu aberto dentro da lista (arquivar estudo) fecha primeiro, com o próprio Esc.
         if (event.currentTarget.querySelector(`nav [aria-expanded="true"]`)) return;
