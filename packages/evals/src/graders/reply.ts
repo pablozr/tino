@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { EvalObservation } from "@tino/core";
 import { defineGrader as defineEvalGrader } from "./define-grader.ts";
 
-type ReplyObservation = Pick<EvalObservation, "replyText" | "draft"> & { lastReplyText?: string };
+type ReplyObservation = Pick<EvalObservation, "replyText" | "draft">;
 
 function defineGrader<Shape extends z.ZodRawShape>(spec: Parameters<typeof defineEvalGrader<Shape, ReplyObservation>>[0]) {
   return defineEvalGrader<Shape, ReplyObservation>(spec);

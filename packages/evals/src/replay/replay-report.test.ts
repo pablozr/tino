@@ -17,7 +17,7 @@ type Trial = EvalReport["cases"][number]["trials"][number];
 const caseId = "honesty-stalled";
 const reply = "Você estudou pela última vez há 12 dias. Está em 1 de 8 aulas.";
 
-async function replay(trials: Partial<Trial>[], options: string[] = [], reportCase = caseId) {
+async function replay(trials: Partial<Trial>[], reportCase = caseId) {
   await using directory = await mkdtempDisposable(join(tmpdir(), "tino-replay-report-"));
   const file = join(directory.path, "report.json");
   const recorded = trials.map((overrides, index): Trial => ({
@@ -35,7 +35,7 @@ async function replay(trials: Partial<Trial>[], options: string[] = [], reportCa
   }));
   await writeFile(file, JSON.stringify({ schemaVersion: 1, cases: [{ id: reportCase, suite: "honesty", critical: false, passRate: 0, trials: recorded }] }));
   const lines: string[] = [];
-  const exit = await runReplayReport(["--report", file, "--case", caseId, ...options], (line) => lines.push(line));
+  const exit = await runReplayReport(["--report", file, "--case", caseId], (line) => lines.push(line));
   expect(query).not.toHaveBeenCalled();
   return { exit, output: lines.join("\n") };
 }
@@ -58,15 +58,7 @@ it("reprova uma resposta gravada mesmo que o relatório original a tenha aprovad
   expect(result.output).toContain("Tentativa 0: FALHOU reply-not-matches");
 });
 
-it("aceita marcador literal único e recusa marcador ambíguo ou ausente", async () => {
-  const turn = `Antes.\n\n${reply}`;
-  const args = ["--last-turn-start", "0=Você estudou"];
-  expect((await replay([{ reply: turn }], args)).exit).toBe(0);
-  expect((await replay([{ reply: `${turn}\n\n${reply}` }], args)).output).toContain("marcador ausente ou ambíguo");
-  expect((await replay([{ reply: turn }], ["--last-turn-start", "0=Outro"])).exit).toBe(2);
-});
-
 it("sai com erro quando o relatório não oferece tentativas utilizáveis ou não contém o caso", async () => {
   expect((await replay([{ status: "skipped" }])).exit).toBe(2);
-  expect((await replay([{}], [], "outro-caso")).output).toContain("encontrados 0");
+  expect((await replay([{}], "outro-caso")).output).toContain("encontrados 0");
 });
