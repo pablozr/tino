@@ -40,7 +40,7 @@ export function classifyError(input: { timedOut?: boolean; assistantError?: stri
 
 const MESSAGES: Record<TutorErrorKind, string> = {
   limit: "O orientador atingiu um limite (uso, tempo de conversa ou custo). Tente de novo em instantes.",
-  auth: "Não consegui entrar na sua conta do Claude. Rode `claude login` no terminal e tente de novo.",
+  auth: "Abra o terminal e execute `claude auth login`. Entre no navegador com a conta da sua assinatura do Claude, volte ao Tino e tente de novo.",
   network: "Sem conexão com o Claude agora. Confira a internet e tente de novo.",
   invalid: "O orientador devolveu uma resposta que não consegui usar. Tente de novo.",
   timeout: "O orientador demorou demais e eu interrompi. Tente de novo.",
