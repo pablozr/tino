@@ -45,15 +45,44 @@ describe("createRunRecorder", () => {
     ]);
   });
 
-  it("grava só a diferença quando a query é acumulada entre turnos", () => {
+  it("soma só deltas do resultado, mesmo com blocos repetidos da mesma resposta", () => {
     const cumulative = newCumulative();
     const first = createRunRecorder({ ...recorderOpts, cumulative });
-    first.onMessage(resultMessage({ cost: 0.1, usage: { inputTokens: 100 } }));
+    const assistant = assistantText("Oi", undefined, { input_tokens: 100, output_tokens: 12 });
+    const result = resultMessage({ cost: 0.1, usage: { inputTokens: 100, outputTokens: 12, cacheReadInputTokens: 40, cacheCreationInputTokens: 20 } });
+    for (const message of [assistant, assistant, result, result]) first.onMessage(message);
     const second = createRunRecorder({ ...recorderOpts, cumulative });
-    second.onMessage(resultMessage({ cost: 0.25, usage: { inputTokens: 160 } }));
+    second.onMessage(resultMessage({ cost: 0.25, usage: { inputTokens: 160, outputTokens: 18, cacheReadInputTokens: 110, cacheCreationInputTokens: 21 } }));
+    expect(first.finish({ outcome: "ok", errorKind: null })).toMatchObject({
+      costUsdEstimate: 0.1,
+      usage: { inputTokens: 100, outputTokens: 12, cacheReadInputTokens: 40, cacheCreationInputTokens: 20 },
+    });
     const record = second.finish({ outcome: "ok", errorKind: null });
     expect(record.costUsdEstimate).toBeCloseTo(0.15);
-    expect(record.usage.inputTokens).toBe(60);
+    expect(record.usage).toEqual({ inputTokens: 60, outputTokens: 6, cacheReadInputTokens: 70, cacheCreationInputTokens: 1 });
+  });
+
+  it("mede retornos UTF-8 pelo ID da chamada, mesmo com blocos duplicados ou resultado no turno seguinte", () => {
+    const cumulative = newCumulative();
+    const first = createRunRecorder({ ...recorderOpts, cumulative });
+    const lesson = assistantToolUse("read_lesson", {}, "lesson");
+    const lessonResult = toolResultMessage("lesson", "ação");
+    for (const message of [
+      lesson, lesson, lessonResult, lesson, lessonResult,
+      assistantToolUse("read_study_state", {}, "state"), toolResultMessage("state", "oi"),
+      assistantToolUse("search_vault", {}, "search"), toolResultMessage("search", "[]"),
+      assistantToolUse("write_plan", {}, "write"), toolResultMessage("write", "ignorado"),
+      rawToolUse("WebFetch", {}, "web"),
+    ]) first.onMessage(message);
+    expect(first.finish({ outcome: "ok", errorKind: null }).toolResults).toEqual([
+      { name: "read_lesson", bytes: 6 },
+      { name: "read_study_state", bytes: 2 },
+      { name: "search_vault", bytes: 2 },
+    ]);
+    const second = createRunRecorder({ ...recorderOpts, cumulative });
+    second.onMessage(toolResultMessage("web", "fonte"));
+    second.onMessage(toolResultMessage("web", "fonte"));
+    expect(second.finish({ outcome: "ok", errorKind: null }).toolResults).toEqual([{ name: "WebFetch", bytes: 5 }]);
   });
 
   it("registra erro e aborto", () => {

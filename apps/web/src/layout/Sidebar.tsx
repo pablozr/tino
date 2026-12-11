@@ -3,7 +3,6 @@ import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { CollapsibleNav } from "./CollapsibleNav.tsx";
-import { EnginesNotice } from "./EnginesNotice.tsx";
 import { PrivacyNotice } from "./PrivacyNotice.tsx";
 import styles from "./Sidebar.module.css";
 import { SidebarCourse } from "./SidebarCourse.tsx";
@@ -79,7 +78,14 @@ export function Sidebar({ connected }: { connected: boolean }) {
         </details>
       ) : null}
       <div className={styles.spacer} />
-      <EnginesNotice />
+      <a
+        href={routeHref({ screen: "settings" })}
+        aria-current={route.screen === "settings" ? "page" : undefined}
+        className={styles.item}
+      >
+        <Icon name="settings" />
+        Configurações
+      </a>
       <PrivacyNotice />
       {connected ? null : (
         <p role="status" className={styles.offline}>

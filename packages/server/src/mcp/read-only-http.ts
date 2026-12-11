@@ -4,11 +4,14 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { TOOL_SETS } from "@tino/agent";
 import type { ToolContext } from "@tino/agent";
 import { Router, json } from "express";
+import { desktopCredential } from "./desktop-credential.ts";
 
 type Round = {
   context: ToolContext;
   token: Buffer;
   expiresAt: number;
+  allowWrites: boolean;
+  desktop: boolean;
   revoke(): void;
 };
 
@@ -16,30 +19,47 @@ export function createMcpHttp(options: {
   port: number;
   serialize: ToolContext["serialize"];
   now: () => number;
+  allowWrites?: boolean;
 }) {
   const rounds = new Map<string, Round>();
-  const tools = TOOL_SETS.chat.filter((spec) => spec.readOnly);
   const router = Router();
   const host = `127.0.0.1:${options.port}`;
   let closed = false;
+  let desktopTicket: { id: string; round: Round; sealed: string } | undefined;
 
   function active(id: string, round: Round) {
     return rounds.get(id) === round && options.now() < round.expiresAt && !round.context.signal.aborted;
   }
 
-  router.all("/mcp/:roundId", (req, res, next) => {
+  router.use("/mcp", (req, res, next) => {
     res.setHeader("cache-control", "no-store");
     if (req.headers.host !== host || req.socket.localAddress !== "127.0.0.1" || req.headers.origin !== undefined) {
       res.status(403).end();
       return;
     }
+    next();
+  });
 
+  router.get("/mcp/desktop-ticket", (_req, res) => {
+    if (!desktopTicket || !active(desktopTicket.id, desktopTicket.round)) {
+      res.status(404).end();
+      return;
+    }
+    res.type("text/plain").send(desktopTicket.sealed);
+  });
+
+  router.all("/mcp/:roundId", (req, res, next) => {
     const id = req.params.roundId;
     const token = req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/i)?.[1];
     const round = rounds.get(id);
     if (!round || !token || !timingSafeEqual(round.token, Buffer.from(token, "ascii")) || !active(id, round)) {
       res.setHeader("www-authenticate", "Bearer");
       res.status(401).end();
+      return;
+    }
+    if (req.method === "DELETE" && round.desktop) {
+      round.revoke();
+      res.status(204).end();
       return;
     }
     if (req.method !== "POST") {
@@ -64,42 +84,73 @@ export function createMcpHttp(options: {
     const server = new McpServer({ name: "tino", version: "0.0.0" });
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true });
     res.once("close", () => void server.close());
-    for (const spec of tools) {
+    for (const spec of TOOL_SETS.chat) {
+      if (!spec.readOnly && !round.allowWrites) continue;
       server.registerTool(spec.name, {
         description: spec.description,
         inputSchema: spec.shape,
-        annotations: { readOnlyHint: true },
-      }, (input) => options.serialize(async () => {
-        // A credencial pode vencer enquanto a chamada espera a fila ou lê o cofre.
+        annotations: { readOnlyHint: spec.readOnly },
+      }, async (input) => {
+        // As ferramentas de escrita entram na fila só na hora de gravar.
+        const serialize: ToolContext["serialize"] = (task) => options.serialize(() => {
+          if (!active(id, round)) throw new Error("Rodada indisponível.");
+          return task();
+        });
         if (!active(id, round)) throw new Error("Rodada indisponível.");
-        const outcome = await spec.call(input, round.context);
+        const outcome = spec.readOnly
+          ? await serialize(() => spec.call(input, round.context))
+          : await spec.call(input, { ...round.context, serialize });
         if (!active(id, round)) throw new Error("Rodada indisponível.");
         return { content: [{ type: "text", text: outcome.text }], isError: !outcome.ok };
-      }));
+      });
     }
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
   });
 
+  function openRound(context: ToolContext, desktop: boolean, requestedWrites = false) {
+    if (closed || context.signal.aborted) throw new Error("Rodada indisponível.");
+    const id = randomUUID();
+    const token = randomBytes(32).toString("base64url");
+    const duration = context.limits.chat.turnTimeoutMs;
+    const expiresAt = options.now() + duration;
+    const timer = setTimeout(revoke, duration).unref();
+    function revoke() {
+      clearTimeout(timer);
+      rounds.delete(id);
+      if (desktopTicket?.id === id) desktopTicket = undefined;
+    }
+    const allowWrites = !desktop && options.allowWrites === true && requestedWrites;
+    const round = { context, token: Buffer.from(token, "ascii"), expiresAt, allowWrites, desktop, revoke };
+    rounds.set(id, round);
+    return { id, round, access: { url: `http://${host}/mcp/${id}`, token } };
+  }
+
   return {
     router,
-    /** Só código do servidor registra rodadas. A credencial vai apenas para o cliente da rodada. */
-    async withRound<T>(context: ToolContext, run: (access: { url: string; token: string }) => Promise<T>): Promise<T> {
-      if (closed || context.signal.aborted) throw new Error("Rodada indisponível.");
-      const id = randomUUID();
-      const token = randomBytes(32).toString("base64url");
-      const duration = context.limits.chat.turnTimeoutMs;
-      const expiresAt = options.now() + duration;
-      const timer = setTimeout(revoke, duration).unref();
-      function revoke() {
-        clearTimeout(timer);
-        rounds.delete(id);
-      }
-      rounds.set(id, { context, token: Buffer.from(token, "ascii"), expiresAt, revoke });
+    async offerDesktopRound(context: ToolContext) {
+      if (desktopTicket) throw new Error("Já existe uma rodada do Desktop.");
+      const { id, round, access } = openRound(context, true);
       try {
-        return await run({ url: `http://${host}/mcp/${id}`, token });
+        const sealed = await desktopCredential("seal", Buffer.from(JSON.stringify(access)).toString("base64"));
+        if (!active(id, round) || desktopTicket) throw new Error("Rodada indisponível.");
+        desktopTicket = { id, round, sealed };
+      } catch (error) {
+        round.revoke();
+        throw error;
+      }
+    },
+    /** Só código do servidor registra rodadas. A credencial vai apenas para o cliente da rodada. */
+    async withRound<T>(
+      context: ToolContext,
+      run: (access: { url: string; token: string }) => Promise<T>,
+      scope?: { allowWrites: boolean },
+    ): Promise<T> {
+      const { round, access } = openRound(context, false, scope?.allowWrites);
+      try {
+        return await run(access);
       } finally {
-        revoke();
+        round.revoke();
       }
     },
     close() {
