@@ -42,7 +42,9 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
   const serialize = createSerialQueue();
-  const mcp = config.mcpHttp ? createMcpHttp({ port: config.port, serialize, now: Date.now }) : undefined;
+  const mcp = config.mcpHttp
+    ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
+    : undefined;
   const fetchTitle = (url: string) => fetchPageTitle(url);
   const tutor =
     config.tutor === "fake"
