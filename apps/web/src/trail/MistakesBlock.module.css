@@ -21,7 +21,7 @@
 }
 
 .window {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
