@@ -64,6 +64,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     webDist: webDist === undefined ? null : resolve(cwd, webDist),
     tutor: flags.tutor ?? "claude",
     parent: flags.parent ?? "none",
+    enginePreferenceFile: resolve(cwd, localData, "engine-preference.json"),
     logDir: resolve(cwd, flags["log-dir"] ?? env.TINO_LOG_DIR ?? join(localData, "logs")),
     indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash(dataDir)}.sqlite`)),
     rebuildIndex: flags["rebuild-index"] ?? false,

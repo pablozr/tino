@@ -67,7 +67,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models),
+      engineRoutes(config.models, { file: config.enginePreferenceFile, vaultDir: config.dataDir }),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),

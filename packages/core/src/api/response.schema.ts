@@ -29,7 +29,18 @@ export const healthResponseSchema = z.object({
   models: modelConfigSchema,
 });
 
+const selectorEngineIdSchema = z.enum(["claude", "codex"]);
 const selectorEffortSchema = z.enum(["default", "low", "medium", "high"]);
+export const enginePreferenceSchema = z.strictObject({
+  engineId: selectorEngineIdSchema,
+  modelId: z.string().min(1),
+  effort: selectorEffortSchema,
+});
+
+export const enginePreferenceResponseSchema = z.object({
+  preference: enginePreferenceSchema.nullable(),
+});
+
 const selectorModelSchema = z.object({
   id: z.string().min(1),
   efforts: z.array(selectorEffortSchema).min(1),
