@@ -1,5 +1,6 @@
 import { mermaidSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
 import { useEffect, useId, useState } from "react";
+import { diagramAlt, mermaidText } from "./diagram-label.ts";
 import { RichCard } from "./RichCard.tsx";
 import { SvgImage } from "./SvgBlock.tsx";
 import styles from "./rich.module.css";
@@ -60,7 +61,7 @@ export function MermaidBlock({ source }: { source: string }) {
   return (
     <RichCard title="Diagrama" icon="board" copyText={source}>
       {drawing.status === "ready" ? (
-        <SvgImage svg={drawing.svg} alt="Diagrama" />
+        <SvgImage svg={drawing.svg} alt={diagramAlt("Diagrama", parsed.success ? mermaidText(parsed.data) : undefined)} />
       ) : drawing.status === "loading" ? (
         <p className={styles.waiting}>Desenhando diagrama…</p>
       ) : (

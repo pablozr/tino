@@ -30,6 +30,12 @@ describe("chatComponents", () => {
     expect(html).toContain("<img");
   });
 
+  it("dá ao svg o nome que ele mesmo traz, e só Ilustração quando não traz", () => {
+    const named = render('```svg\n<svg viewBox="0 0 4 4"><title>Líder e réplicas</title><desc>Duas cópias.</desc><rect/></svg>\n```');
+    expect(named).toContain('alt="Ilustração: Líder e réplicas. Duas cópias."');
+    expect(render('```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```')).toContain('alt="Ilustração"');
+  });
+
   it("acrescenta xmlns ao svg que não tem", () => {
     const html = render('```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```');
     expect(html).toContain(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox'));

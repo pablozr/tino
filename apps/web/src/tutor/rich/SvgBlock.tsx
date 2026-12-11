@@ -1,4 +1,5 @@
 import { svgSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
+import { diagramAlt, svgText } from "./diagram-label.ts";
 import { RichCard } from "./RichCard.tsx";
 import styles from "./rich.module.css";
 
@@ -19,7 +20,7 @@ export function SvgBlock({ source }: { source: string }) {
   const svg = parsed.data.replace(/^<svg(?![^>]*\bxmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"');
   return (
     <RichCard title="Ilustração" icon="note" copyText={source}>
-      <SvgImage svg={svg} alt="Ilustração" />
+      <SvgImage svg={svg} alt={diagramAlt("Ilustração", svgText(svg))} />
     </RichCard>
   );
 }
