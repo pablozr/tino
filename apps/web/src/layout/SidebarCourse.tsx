@@ -4,7 +4,14 @@ import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Sidebar.module.css";
-import { relativeTime } from "./studies.ts";
+import { relativeTime, spokenRelativeTime } from "./studies.ts";
+
+/** O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". */
+export function courseLabel(course: OverviewCourse, now: Date): string {
+  const parts = [course.title, `${course.done} de ${course.total} ${course.total === 1 ? "aula" : "aulas"}`];
+  if (course.lastActivityAt) parts.push(spokenRelativeTime(course.lastActivityAt, now));
+  return parts.join(", ");
+}
 
 const RING_RADIUS = 5.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -13,7 +20,7 @@ function Ring({ done, total }: { done: number; total: number }) {
   const complete = total > 0 && done === total;
   const fraction = total > 0 ? done / total : 0;
   return (
-    <svg className={styles.ring} viewBox="0 0 14 14" role="img" aria-label={`${done} de ${total} aulas`}>
+    <svg className={styles.ring} viewBox="0 0 14 14" aria-hidden="true">
       <circle cx="7" cy="7" r={RING_RADIUS} stroke="var(--border-strong)" />
       <circle
         cx="7"
@@ -81,6 +88,7 @@ export function SidebarCourse({
         <a
           href={routeHref({ screen: "study", courseId: course.id })}
           aria-current={current ? "page" : undefined}
+          aria-label={courseLabel(course, now)}
           className={styles.studyLink}
         >
           <Ring done={course.done} total={course.total} />
