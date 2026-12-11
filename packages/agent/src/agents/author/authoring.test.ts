@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
-import { authorCourseTool } from "../tools/author-course.tool.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
+import { authorCourseTool } from "../../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";
-import { authorLessonTool } from "../tools/author-lesson.tool.ts";
+import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 
 const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });

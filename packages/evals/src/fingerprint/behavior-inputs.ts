@@ -6,19 +6,25 @@ import { join } from "node:path";
  * e regras do `core` que o modelo lê, o juiz e a versão do SDK (esta entra em `compute.ts`).
  *
  * Ficam de fora, de propósito: testes, snapshots e `testing/`; a orquestração do agente (`run/`, `stream/`,
- * `errors/`, `session/`, `create-claude-tutor.ts`); `packages/server`, `packages/vault`, `packages/index` e `apps/*`;
+ * `errors/`, `live-conversation.ts`, `generate-session.ts`, `create-claude-tutor.ts`); servidor, vault, índice e apps;
  * CSS e documentos; e os casos, que têm hash próprio.
  */
 const core = (dir: string, file: string) => ({ dir: `packages/core/src/${dir}`, pattern: new RegExp(`^${file.replaceAll(".", "\\.")}$`) });
 
+const SHARED_PROMPTS = { dir: "packages/agent/src/agents", pattern: /^(?:prompt-files\.ts|structured-repair\.user\.md)$/ };
+const AUTHOR = { dir: "packages/agent/src/agents/author", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ };
+const RESEARCH = { dir: "packages/agent/src/agents/research", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ };
+
 export const BEHAVIOR_INPUTS = [
-  { dir: "packages/agent/src/prompts", pattern: /^(?:[^/]+\.md|context\.prompt\.ts)$/ },
+  SHARED_PROMPTS,
+  { dir: "packages/agent/src/agents/tutor", pattern: /^(?:[^/]+\.md|context\.prompt\.ts|options\.ts|tools\.ts)$/ },
+  { dir: "packages/agent/src/agents/session", pattern: /^(?:[^/]+\.md|tools\.ts)$/ },
   { dir: "packages/agent/src/tools", pattern: /^(?:[^/]+\.tool\.ts|tool-sets\.ts|tool-result\.ts|tool-spec\.ts)$/ },
-  { dir: "packages/agent/src/authoring", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
-  { dir: "packages/agent/src/discovery", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  AUTHOR,
+  RESEARCH,
   { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ },
   { dir: "packages/agent/src/config", pattern: /^(?:agent-options|limits|models\.config)\.ts$/ },
-  { dir: "packages/agent/src/grading", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  { dir: "packages/agent/src/agents/grader", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ },
   core("assessment", "assessment.schema.ts"),
   core("discovery", "discovery.schema.ts"),
   core("lesson", "lesson.schema.ts"),
@@ -40,8 +46,8 @@ const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^s
 
 /** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída do autor (curso e aula). */
 export const AUTHOR_INPUTS = [
-  { dir: "packages/agent/src/prompts", pattern: /^(?:author-(?:lesson|course)\.(?:system|user)|structured-repair\.user)\.md$/ },
-  { dir: "packages/agent/src/authoring", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  SHARED_PROMPTS,
+  { dir: AUTHOR.dir, pattern: /^(?:author-(?:lesson|course)\.(?:system|user)\.md|(?!.*\.test)[^/]+\.ts)$/ },
   SUBAGENT_STRUCTURED,
   SUBAGENT_CONFIG,
   { dir: "packages/agent/src/tools", pattern: /^author-(?:lesson|course)\.tool\.ts$/ },
@@ -52,8 +58,8 @@ export const AUTHOR_INPUTS = [
 
 /** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída da pesquisa de tópicos. */
 export const RESEARCH_INPUTS = [
-  { dir: "packages/agent/src/prompts", pattern: /^(?:discover-topics\.(?:system|user)|structured-repair\.user)\.md$/ },
-  { dir: "packages/agent/src/discovery", pattern: /^(?!.*\.test)[^/]+\.ts$/ },
+  SHARED_PROMPTS,
+  RESEARCH,
   SUBAGENT_STRUCTURED,
   SUBAGENT_CONFIG,
   { dir: "packages/agent/src/tools", pattern: /^discover-topics\.tool\.ts$/ },
