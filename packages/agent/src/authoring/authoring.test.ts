@@ -174,17 +174,18 @@ describe("author_lesson", () => {
 });
 
 describe("author_course", () => {
-  it("envia o mesmo bloco de perfil antes de dois pedidos diferentes", async () => {
+  it("envia o mesmo perfil sem marca de cache antes de dois pedidos diferentes", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: courseDraft })], [resultMessage({ structured: courseDraft })]]);
     const profile = { updatedAt: "2026-11-30", repos: [], body: "Quero estudar redes com exemplos práticos.\nTenho 25 minutos por dia." };
     const { ctx } = createTestContext({ seed: { profile }, queryFn: fake.queryFn });
 
-    await authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx);
+    expect(await authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx)).toMatchObject({ ok: true });
     ctx.counters.clear();
-    await authorCourseTool.call({ courseId: "http", brief: "Entender cabeçalhos" }, ctx);
+    expect(await authorCourseTool.call({ courseId: "http", brief: "Entender cabeçalhos" }, ctx)).toMatchObject({ ok: true });
 
     const [first, second] = fake.receivedContent;
-    const stable = { type: "text", text: `Perfil do aluno:\n${profile.body}\n\n`, cache_control: { type: "ephemeral" } };
+    // Uma marca manual de 5 min aqui viria antes da marca automática de 1 h no fim.
+    const stable = { type: "text", text: `Perfil do aluno:\n${profile.body}\n\n` };
     expect(first).toEqual([stable, { type: "text", text: "Id do curso: redes\n\nPedido do aluno:\nEstudar DNS" }]);
     expect(second).toEqual([stable, { type: "text", text: "Id do curso: http\n\nPedido do aluno:\nEntender cabeçalhos" }]);
     expect(Buffer.from(JSON.stringify(first?.[0]))).toEqual(Buffer.from(JSON.stringify(second?.[0])));

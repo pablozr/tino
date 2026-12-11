@@ -30,9 +30,9 @@ async function draftWithRepair<D, R>(
     env: ctx.env,
     cwd: ctx.cwd,
     system: { ...system, version: `${system.version}+${user.version}` },
-    // O cache termina no bloco do perfil. O id do curso e o pedido variam a cada chamada.
+    // O Claude Code escolhe a duração do cache, inclusive depois do bloco do perfil.
     prompt: opts.profile === undefined ? request : [
-      { type: "text", text: `Perfil do aluno:\n${opts.profile}\n\n`, cache_control: { type: "ephemeral" } },
+      { type: "text", text: `Perfil do aluno:\n${opts.profile}\n\n` },
       { type: "text", text: request },
     ],
     limits: ctx.limits.author,
