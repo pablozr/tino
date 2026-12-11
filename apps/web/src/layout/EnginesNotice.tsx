@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { flags } from "../flags.ts";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./EnginesNotice.module.css";
 import privacy from "./PrivacyNotice.module.css";
@@ -12,12 +13,39 @@ export const engines: readonly Engine[] = [
 ];
 
 /**
- * Base do seletor de motor (card 210): lista cada motor com o estado e já traz o seletor, marcado no motor em uso.
- * Fica desabilitado enquanto só houver um motor conectado e não grava nada: sem onChange, sem servidor.
+ * Lista simulada do card 214, usada só com a flag `enginePicker` ligada: dois motores conectados para
+ * exercitar a troca na tela. Não reflete o estado real; o contrato com o servidor vem com o card 203.
  */
-export function EnginesNotice({ list = engines, current = "claude" }: { list?: readonly Engine[]; current?: string }) {
+export const simulatedEngines: readonly Engine[] = [
+  { id: "claude", name: "Claude", status: "Conectado, pela sua assinatura", connected: true },
+  { id: "codex", name: "Codex", status: "Conectado (simulado)", connected: true },
+];
+
+/** Aceita a troca só para um motor da lista que esteja conectado; senão mantém a escolha atual. */
+export function pickEngine(list: readonly Engine[], current: string, next: string): string {
+  return list.some((engine) => engine.id === next && engine.connected) ? next : current;
+}
+
+/**
+ * Bloco Motores da lateral. Lista cada motor com o estado e traz o seletor, marcado no motor em uso.
+ * Flag desligada (padrão, card 210): seletor travado enquanto só houver um motor conectado; não grava nada.
+ * Flag ligada (card 214): lista simulada com dois motores; a escolha vale para as próximas conversas e
+ * aparece no bloco, mas fica só na memória da tela, sem servidor e sem salvar.
+ */
+export function EnginesNotice({
+  list,
+  current = "claude",
+  picker = flags.enginePicker,
+}: {
+  list?: readonly Engine[];
+  current?: string;
+  picker?: boolean;
+}) {
   const baseId = useId();
-  const canSwitch = list.filter((engine) => engine.connected).length > 1;
+  const options = list ?? (picker ? simulatedEngines : engines);
+  const [chosen, setChosen] = useState(current);
+  const canSwitch = options.filter((engine) => engine.connected).length > 1;
+  const chosenName = options.find((engine) => engine.id === chosen)?.name ?? chosen;
   return (
     <details className={privacy.privacy}>
       <summary>
@@ -26,7 +54,7 @@ export function EnginesNotice({ list = engines, current = "claude" }: { list?: r
       </summary>
       <fieldset className={styles.engines} disabled={!canSwitch} aria-describedby={canSwitch ? undefined : `${baseId}-hint`}>
         <legend className="sr-only">Motor em uso</legend>
-        {list.map((engine) => (
+        {options.map((engine) => (
           // O estado fica fora do label: assim o nome lido é só o motor e o estado vem como descrição.
           <div key={engine.id} className={styles.engine}>
             <label className={styles.choice}>
@@ -34,7 +62,12 @@ export function EnginesNotice({ list = engines, current = "claude" }: { list?: r
                 type="radio"
                 name={`${baseId}-engine`}
                 value={engine.id}
-                defaultChecked={engine.id === current}
+                {...(picker
+                  ? {
+                      checked: engine.id === chosen,
+                      onChange: () => setChosen((was) => pickEngine(options, was, engine.id)),
+                    }
+                  : { defaultChecked: engine.id === current })}
                 disabled={!engine.connected || undefined}
                 aria-describedby={`${baseId}-${engine.id}`}
               />
@@ -51,6 +84,15 @@ export function EnginesNotice({ list = engines, current = "claude" }: { list?: r
           </p>
         )}
       </fieldset>
+      {picker ? (
+        <div className={styles.picked}>
+          {/* role=status: o leitor de tela anuncia a nova escolha sem tirar o foco do seletor. */}
+          <p role="status" className={styles.current}>
+            Próximas conversas: <strong>{chosenName}</strong>
+          </p>
+          <p className={styles.hint}>Lista simulada: a escolha não é salva nem enviada.</p>
+        </div>
+      ) : null}
     </details>
   );
 }
