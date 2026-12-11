@@ -9,6 +9,65 @@
   overflow-y: auto;
 }
 
+/* Com espaço, o invólucro some do layout e a barra fica como sempre. */
+.shell {
+  display: contents;
+}
+
+.toggle {
+  display: none;
+}
+
+/* Janela estreita (zoom 150% ou mais na janela mínima): a barra recolhe atrás do botão Menu
+   e abre por cima do conteúdo, ao lado do botão, sem cobri-lo. */
+@media (max-width: 640px) {
+  .shell {
+    display: block;
+    flex: none;
+  }
+
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .toggle:hover,
+  .toggle[aria-expanded="true"] {
+    background: var(--active);
+    color: var(--text);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .sidebar[data-open="true"] {
+    position: fixed;
+    top: 8px;
+    bottom: 8px;
+    left: 48px;
+    z-index: 30;
+    display: flex;
+    width: 220px;
+    max-width: calc(100vw - 56px);
+    height: auto;
+    padding: 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-panel);
+    background: var(--sidebar);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;

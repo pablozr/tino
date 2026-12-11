@@ -2,6 +2,7 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { CollapsibleNav } from "./CollapsibleNav.tsx";
 import styles from "./Sidebar.module.css";
 import { SidebarCourse } from "./SidebarCourse.tsx";
 import { arrangeStudies, plural } from "./studies.ts";
@@ -34,7 +35,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
   ] as const;
 
   return (
-    <nav aria-label="Principal" className={styles.sidebar}>
+    <CollapsibleNav label="Principal" className={styles.sidebar}>
       <div className={styles.brand}>
         <Icon name="logo" />
         Tino
@@ -81,6 +82,6 @@ export function Sidebar({ connected }: { connected: boolean }) {
           Reconectando ao servidor
         </p>
       )}
-    </nav>
+    </CollapsibleNav>
   );
 }
