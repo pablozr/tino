@@ -1,9 +1,10 @@
 import { app, utilityProcess, type BrowserWindow } from "electron";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
 import { createServerSupervisor } from "./server/server-supervisor";
+import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
 import { createMainWindow } from "./window/main-window";
@@ -51,7 +52,17 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     let shown: BrowserWindow | null = null;
     supervisor.start();
 
-    const win = createMainWindow({ url: pageUrl, isQuitting: () => quitting });
+    const noticeFile = join(app.getPath("userData"), "aviso-bandeja-mostrado");
+    const hideNotice = createHideNotice({
+      shown: () => existsSync(noticeFile),
+      markShown: () => writeFileSync(noticeFile, new Date().toISOString()),
+      show: tray.notify,
+    });
+    const win = createMainWindow({
+      url: pageUrl,
+      isQuitting: () => quitting,
+      onHidden: hideNotice.onHidden,
+    });
     shown = win;
     if (!settings.hidden) win.once("ready-to-show", () => win.show());
     if (!settings.webUrl && !existsSync(join(paths.webDist, "index.html"))) {
