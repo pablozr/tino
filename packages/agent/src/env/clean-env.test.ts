@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { cleanAgentEnv } from "./clean-env.ts";
 
 describe("cleanAgentEnv", () => {
-  it("remove ANTHROPIC_*, CLAUDE_CODE_* e valores indefinidos, e identifica o app", () => {
+  it("remove ANTHROPIC_*, CLAUDE_CODE_*, LANGFUSE_* e valores indefinidos, e identifica o app", () => {
     const result = cleanAgentEnv({
       PATH: "/bin",
       ANTHROPIC_API_KEY: "sk-test-fake",
       ANTHROPIC_BASE_URL: "http://x",
       CLAUDE_CODE_OAUTH_TOKEN: "t",
+      LANGFUSE_PUBLIC_KEY: "public-test",
+      langfuse_secret_key: "secret-test",
       EMPTY: undefined,
     });
     expect(Object.keys(result.env).sort()).toEqual(["CLAUDE_AGENT_SDK_CLIENT_APP", "PATH"]);

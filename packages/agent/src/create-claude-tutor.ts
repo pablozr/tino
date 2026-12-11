@@ -3,6 +3,7 @@ import { DEFAULT_LIMITS } from "./config/limits.ts";
 import type { Limits } from "./config/limits.ts";
 import { authorConceptMap } from "./authoring/run-authoring.ts";
 import { cleanAgentEnv } from "./env/clean-env.ts";
+import { withLangfuse } from "./run/langfuse.ts";
 import { defaultQueryFn } from "./run/query-fn.ts";
 import type { QueryFn } from "./run/query-fn.ts";
 import { generateSession } from "./session/generate-session.ts";
@@ -22,7 +23,8 @@ export function createClaudeTutor(opts: {
   fetchTitle?: (url: string) => Promise<string | null>;
   onRun?: (record: RunRecord) => void;
 }): TutorPort {
-  const cleaned = cleanAgentEnv(opts.env ?? process.env);
+  const env = opts.env ?? process.env;
+  const cleaned = cleanAgentEnv(env);
   const status = { lastApiKeySource: null as string | null };
   const deps = {
     vault: opts.vault,
@@ -35,7 +37,7 @@ export function createClaudeTutor(opts: {
     now: opts.now ?? (() => new Date()),
     serialize: opts.serialize ?? (<T>(task: () => Promise<T>) => task()),
     fetchTitle: opts.fetchTitle ?? (async () => null),
-    onRun: opts.onRun ?? (() => {}),
+    onRun: withLangfuse(env, opts.onRun),
     onApiKeySource: (source: string) => void (status.lastApiKeySource = source),
   };
   const conversation = createLiveConversation(deps);
