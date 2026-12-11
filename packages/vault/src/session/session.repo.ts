@@ -7,11 +7,11 @@ import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
-import { vaultPathInfo } from "../fs/vault-path.ts";
+import { skipBlockedPath, vaultPathInfo } from "../fs/vault-path.ts";
 
 const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
 
-export function createSessionRepo(root: string, book: IssueBook) {
+export function createSessionRepo(root: string, book: IssueBook, log: (message: string) => void = console.warn) {
   const today = todayFile(root);
   const todayRel = relativeToRoot(root, today);
 
@@ -43,12 +43,12 @@ export function createSessionRepo(root: string, book: IssueBook) {
 
   async function listSessions(sinceDate: string): Promise<TodaySession[]> {
     const found: TodaySession[] = [];
-    for (const entry of await listEntries(root, sessionsDir(root))) {
+    for (const entry of await listEntries(root, sessionsDir(root), log)) {
       const date = SESSION_NAME.exec(entry.name)?.[1];
       if ((!entry.isFile() && !entry.isSymbolicLink()) || date === undefined || date < sinceDate) continue;
       const file = sessionFile(root, date);
       const rel = relativeToRoot(root, file);
-      const text = await readText(root, file);
+      const text = await skipBlockedPath(() => readText(root, file), log);
       if (text === null) continue;
       const parsed = parseJsonText(text, todaySessionSchema);
       if (!parsed.ok) {

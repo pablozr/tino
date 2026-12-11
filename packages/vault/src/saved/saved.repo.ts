@@ -5,11 +5,12 @@ import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, savedDir, savedFile } from "../fs/paths.ts";
+import { skipBlockedPath } from "../fs/vault-path.ts";
 
-export function createSavedRepo(root: string, book: IssueBook) {
+export function createSavedRepo(root: string, book: IssueBook, log: (message: string) => void = console.warn) {
   async function listSaved(): Promise<SavedItem[]> {
     const found: SavedItem[] = [];
-    for (const entry of await listEntries(root, savedDir(root))) {
+    for (const entry of await listEntries(root, savedDir(root), log)) {
       const id = /^(.+)\.json$/.exec(entry.name)?.[1];
       if ((!entry.isFile() && !entry.isSymbolicLink()) || id === undefined) continue;
       try {
@@ -18,7 +19,7 @@ export function createSavedRepo(root: string, book: IssueBook) {
         book.set(`entrada/${entry.name}`, "Nome de guardado inválido.");
         continue;
       }
-      const item = await readSaved(id);
+      const item = await skipBlockedPath(() => readSaved(id), log);
       if (item !== null) found.push(item);
     }
     return found.sort((a, b) => (a.savedAt < b.savedAt ? -1 : a.savedAt > b.savedAt ? 1 : 0));

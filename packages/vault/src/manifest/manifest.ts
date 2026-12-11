@@ -4,13 +4,13 @@ import { MTIME_SETTLE_MS, courseIdSchema, discoveryNameSchema, isoDateSchema, le
 import type { KnownManifestEntry, VaultDocumentKind, VaultManifestEntry } from "@tino/core";
 import { listEntries, readBytes } from "../fs/read-files.ts";
 import { assessmentFile, assessmentsDir, courseDir, courseFile, coursesDir, discoveriesDir, discoveryFile, lessonFile, planFile, profileFile, progressFile, relativeToRoot, reviewFile, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
-import { vaultPathInfo } from "../fs/vault-path.ts";
+import { skipBlockedPath, vaultPathInfo } from "../fs/vault-path.ts";
 
 type Where = { courseId?: string; lessonId?: string; date?: string };
 
-export function createManifestReader(root: string) {
+export function createManifestReader(root: string, log: (message: string) => void = console.warn) {
   // Arquivo que sumiu entre a listagem e a leitura (ENOENT) simplesmente fica de fora.
-  async function entry(file: string, kind: VaultDocumentKind, where: Where, known?: ReadonlyMap<string, KnownManifestEntry>): Promise<VaultManifestEntry | null> {
+  async function readEntry(file: string, kind: VaultDocumentKind, where: Where, known?: ReadonlyMap<string, KnownManifestEntry>): Promise<VaultManifestEntry | null> {
     const info = vaultPathInfo(root, file, "file");
     if (!info) return null;
     const path = relativeToRoot(root, file);
@@ -39,18 +39,22 @@ export function createManifestReader(root: string) {
     };
   }
 
+  function entry(file: string, kind: VaultDocumentKind, where: Where, known?: ReadonlyMap<string, KnownManifestEntry>) {
+    return skipBlockedPath(() => readEntry(file, kind, where, known), log);
+  }
+
   async function sessionEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
-    const names = (await listEntries(root, sessionsDir(root))).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".json")).map((e) => basename(e.name, ".json"));
+    const names = (await listEntries(root, sessionsDir(root), log)).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".json")).map((e) => basename(e.name, ".json"));
     return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(sessionFile(root, date), "session", { date }, known)));
   }
 
   async function assessmentEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
-    const names = (await listEntries(root, assessmentsDir(root))).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".json")).map((e) => basename(e.name, ".json"));
+    const names = (await listEntries(root, assessmentsDir(root), log)).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".json")).map((e) => basename(e.name, ".json"));
     return Promise.all(names.filter((date) => isoDateSchema.safeParse(date).success).map((date) => entry(assessmentFile(root, date), "assessment", { date }, known)));
   }
 
   async function discoveryEntries(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
-    const names = (await listEntries(root, discoveriesDir(root))).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
+    const names = (await listEntries(root, discoveriesDir(root), log)).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
     return Promise.all(
       names
         .filter((name) => discoveryNameSchema.safeParse(name).success)
@@ -59,7 +63,7 @@ export function createManifestReader(root: string) {
   }
 
   async function courseEntries(courseId: string, known?: ReadonlyMap<string, KnownManifestEntry>): Promise<(VaultManifestEntry | null)[]> {
-    const names = (await listEntries(root, courseDir(root, courseId))).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
+    const names = (await listEntries(root, courseDir(root, courseId), log)).filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md")).map((e) => basename(e.name, ".md"));
     const lessons = names.filter((lessonId) => lessonIdSchema.safeParse(lessonId).success);
     return Promise.all([
       entry(courseFile(root, courseId), "course", { courseId }, known),
@@ -68,7 +72,7 @@ export function createManifestReader(root: string) {
   }
 
   async function manifest(known?: ReadonlyMap<string, KnownManifestEntry>): Promise<VaultManifestEntry[]> {
-    const courseIds = (await listEntries(root, coursesDir(root)))
+    const courseIds = (await listEntries(root, coursesDir(root), log))
       .filter((e) => (e.isDirectory() || e.isSymbolicLink()) && courseIdSchema.safeParse(e.name).success)
       .map((e) => e.name);
     const found = await Promise.all([

@@ -4,7 +4,7 @@ import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
-import { vaultPathInfo } from "../fs/vault-path.ts";
+import { skipBlockedPath, vaultPathInfo } from "../fs/vault-path.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
 
@@ -12,7 +12,7 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
 }
 
-export function createCourseRepo(root: string, book: IssueBook) {
+export function createCourseRepo(root: string, book: IssueBook, log: (message: string) => void = console.warn) {
   // Cada escrita invalida as leituras em andamento: elas só mexem no book se nenhuma escrita aconteceu desde que começaram.
   let writeEpoch = 0;
   const parseCache = new Map<string, { mtimeMs: number; size: number; result: Result<Course | Lesson> }>();
@@ -75,12 +75,13 @@ export function createCourseRepo(root: string, book: IssueBook) {
   }
 
   async function readCourseLessons(courseId: string, issues: VaultIssue[]): Promise<Lesson[]> {
-    const names = (await listEntries(root, courseDir(root, courseId)))
+    const names = (await listEntries(root, courseDir(root, courseId), log))
       .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME)
       .map((e) => e.name);
-    const results = await Promise.all(names.map((name) => readLesson({ courseId, lessonId: name.slice(0, -".md".length) })));
+    const results = await Promise.all(names.map((name) => skipBlockedPath(() => readLesson({ courseId, lessonId: name.slice(0, -".md".length) }), log)));
     const lessons: Lesson[] = [];
     results.forEach((result, index) => {
+      if (result === null) return;
       if (result.ok) {
         lessons.push(result.value);
         return;
@@ -95,10 +96,11 @@ export function createCourseRepo(root: string, book: IssueBook) {
   async function listCourses(): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }> {
     const ticket = writeEpoch;
     const issues: VaultIssue[] = [];
-    const dirs = (await listEntries(root, coursesDir(root))).filter((e) => e.isDirectory() || (e.isSymbolicLink() && courseIdSchema.safeParse(e.name).success));
+    const dirs = (await listEntries(root, coursesDir(root), log)).filter((e) => e.isDirectory() || (e.isSymbolicLink() && courseIdSchema.safeParse(e.name).success));
     const summaries = await Promise.all(
       dirs.map(async (dir): Promise<CourseSummary | null> => {
-        const course = await readCourse(dir.name);
+        const course = await skipBlockedPath(() => readCourse(dir.name), log);
+        if (course === null) return null;
         if (!course.ok) {
           const path = course.error.path ?? `cursos/${dir.name}`;
           issues.push({ path, message: course.error.message });

@@ -1,4 +1,4 @@
-import { link, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { link, mkdir, readdir, readFile, realpath, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, parse, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createFileVault } from "./create-file-vault.ts";
@@ -38,18 +38,27 @@ describe("createFileVault", () => {
 
   it("valida a raiz antes de montar o cofre, sem criar arquivos", async () => {
     const parent = await roots.make();
-    const outside = await roots.make();
-    const alias = join(parent, "atalho");
-    await symlink(outside, alias, process.platform === "win32" ? "junction" : "dir");
     const regularFile = join(parent, "arquivo");
     await writeFile(regularFile, "fictício");
 
     expect(() => createFileVault({ root: "" })).toThrow("Raiz do cofre inválida");
     expect(() => createFileVault({ root: parse(parent).root })).toThrow("Raiz do cofre inválida");
     expect(() => createFileVault({ root: regularFile })).toThrow("caminho recusado");
-    expect(() => createFileVault({ root: alias })).toThrow("Link simbólico ou junção");
-    expect(() => createFileVault({ root: join(alias, "ausente") })).toThrow("Link simbólico ou junção");
-    expect(await readdir(outside)).toEqual([]);
+  });
+
+  it("abre pelo caminho real quando há uma junção acima da raiz", async () => {
+    const parent = await roots.make();
+    const target = await roots.make();
+    const alias = join(parent, "atalho");
+    const root = join(target, "dados");
+    await symlink(target, alias, process.platform === "win32" ? "junction" : "dir");
+
+    const vault = createFileVault({ root: join(alias, "dados") });
+    await vault.writeCourse(sampleCourse());
+    const reopened = createFileVault({ root: join(alias, "dados") });
+    expect((await reopened.listCourses()).courses.map(({ id }) => id)).toEqual(["sistemas-distribuidos"]);
+    expect(reopened.lessonFilePath({ courseId: "sistemas-distribuidos", lessonId: "03-filas" }))
+      .toBe(join(await realpath(root), "cursos", "sistemas-distribuidos", "03-filas.md"));
   });
 
   it("recusa diretório vinculado na leitura, no manifesto e na escrita", async () => {
@@ -63,12 +72,16 @@ describe("createFileVault", () => {
     const externalCourse = join(outside, "cursos", course.id);
     await mkdir(join(root, "cursos"));
     await symlink(externalCourse, join(root, "cursos", course.id), process.platform === "win32" ? "junction" : "dir");
-    const vault = createFileVault({ root });
+    const warnings: string[] = [];
+    const vault = createFileVault({ root, log: (message) => warnings.push(message) });
+    const valid = sampleCourse({ id: "curso-valido" });
+    await vault.writeCourse(valid);
     const ref = { courseId: course.id, lessonId: lesson.id };
 
     await expect(vault.readLesson(ref)).rejects.toThrow("Link simbólico ou junção");
-    await expect(vault.listCourses()).rejects.toThrow("Link simbólico ou junção");
-    await expect(vault.manifest()).rejects.toThrow("Link simbólico ou junção");
+    expect((await vault.listCourses()).courses.map(({ id }) => id)).toEqual([valid.id]);
+    expect((await vault.manifest()).map(({ path }) => path)).toEqual([`cursos/${valid.id}/COURSE.md`]);
+    expect(warnings).toContain(`Link simbólico ou junção recusado no cofre: "cursos/${course.id}".`);
     expect(() => vault.lessonFilePath(ref)).toThrow("Link simbólico ou junção");
     await expect(vault.writeCourse({ ...course, title: "Curso alterado" })).rejects.toThrow("Link simbólico ou junção");
     await expect(vault.writeLesson(course.id, sampleLesson({ id: "04-outbox" }))).rejects.toThrow("Link simbólico ou junção");
@@ -79,14 +92,16 @@ describe("createFileVault", () => {
   it("recusa redirecionamento de sessões e conversas sem escrever no destino", async () => {
     const root = await roots.make();
     const outside = await roots.make();
-    const vault = createFileVault({ root });
+    const warnings: string[] = [];
+    const vault = createFileVault({ root, log: (message) => warnings.push(message) });
     const session = sampleSession();
     await vault.writeToday(session);
     const kind = process.platform === "win32" ? "junction" : "dir";
     await symlink(outside, join(root, "sessoes"), kind);
     await symlink(outside, join(root, "conversas"), kind);
 
-    await expect(vault.listSessions(session.date)).rejects.toThrow("Link simbólico ou junção");
+    expect(await vault.listSessions(session.date)).toEqual([]);
+    expect(warnings).toContain('Link simbólico ou junção recusado no cofre: "sessoes".');
     await expect(vault.archiveToday()).rejects.toThrow("Link simbólico ou junção");
     await expect(vault.appendConversation(session.date, { at: `${session.date}T10:00:00.000Z`, role: "user", text: "Teste" })).rejects.toThrow("Link simbólico ou junção");
     expect(await vault.readToday()).toEqual(session);
@@ -99,10 +114,12 @@ describe("createFileVault", () => {
     const file = join(outside, "ficticio.md");
     await writeFile(file, "Exemplo externo");
     await link(file, join(root, "perfil.md"));
-    const vault = createFileVault({ root });
+    const warnings: string[] = [];
+    const vault = createFileVault({ root, log: (message) => warnings.push(message) });
 
     await expect(vault.readProfile()).rejects.toThrow("caminho recusado");
-    await expect(vault.manifest()).rejects.toThrow("caminho recusado");
+    expect(await vault.manifest()).toEqual([]);
+    expect(warnings).toContain('Tipo de caminho recusado no cofre: "perfil.md".');
     await expect(vault.writeProfile({ updatedAt: "2026-11-30", body: "Exemplo novo" })).rejects.toThrow("caminho recusado");
     expect(await readFile(file, "utf8")).toBe("Exemplo externo");
   });
@@ -120,10 +137,12 @@ describe("createFileVault", () => {
       }
       throw error;
     }
-    const vault = createFileVault({ root });
+    const warnings: string[] = [];
+    const vault = createFileVault({ root, log: (message) => warnings.push(message) });
 
     await expect(vault.readProfile()).rejects.toThrow("Link simbólico ou junção");
-    await expect(vault.manifest()).rejects.toThrow("Link simbólico ou junção");
+    expect(await vault.manifest()).toEqual([]);
+    expect(warnings).toContain('Link simbólico ou junção recusado no cofre: "perfil.md".');
     await expect(vault.writeProfile({ updatedAt: "2026-11-30", body: "Exemplo novo" })).rejects.toThrow("Link simbólico ou junção");
     expect(await readFile(file, "utf8")).toBe("Exemplo externo");
   });
