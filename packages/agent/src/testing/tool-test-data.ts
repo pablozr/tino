@@ -51,6 +51,28 @@ export function sampleCourse(overrides: Partial<Course> = {}): Course {
   };
 }
 
+export function largeStudyCatalog() {
+  const courses = Array.from({ length: 24 }, (_, courseIndex) => {
+    const number = courseIndex + 1;
+    return sampleCourse({
+      id: `curso-${number}`,
+      title: `Sistemas de exemplo ${number}`,
+      outline: Array.from({ length: 16 }, (_, lessonIndex) => ({
+        id: `${String(lessonIndex + 1).padStart(2, "0")}-mensageria`,
+        title: `Etapa ${lessonIndex + 1} de mensageria fictícia`,
+        concepts: [{ id: `mensageria-${number}-${lessonIndex + 1}`, label: `Mensageria ${lessonIndex + 1}` }],
+      })),
+    });
+  });
+  return {
+    courses,
+    lessons: courses.flatMap((course) => course.outline.slice(0, 12).map(({ id, title }) => ({
+      courseId: course.id,
+      lesson: sampleLesson({ id, title }),
+    }))),
+  };
+}
+
 export function createTestContext(opts: { seed?: Parameters<typeof createMemoryVault>[0]; queryFn?: QueryFn; index?: Parameters<typeof createMemoryIndex>[0]; serialize?: ToolContext["serialize"] } = {}) {
   const { vault, writes } = createMemoryVault(opts.seed);
   const events: TutorEvent[] = [];
