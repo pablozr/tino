@@ -45,7 +45,9 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   return (
     <div className={styles.body}>
       <div className={styles.card}>
-        <TopBar title={course.title} />
+        <TopBar title={course.title}>
+          <ContextChips lessonTitle={lesson ? course.lessons.find((l) => l.id === lesson)?.title : undefined} />
+        </TopBar>
         <div className={styles.scroll}>
           <div className={styles.thread}>
             <MessageList entries={entries} turn={turn} opening={entries.length === 0 && !turn ? opening : null} onRetry={() => retry(entries, context)} />
@@ -53,9 +55,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
           </div>
         </div>
         <div className={styles.composer}>
-          <Composer initialDraft="" placeholder="Pergunte sobre as aulas ou peça a próxima" running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop}>
-            <ContextChips lessonTitle={lesson ? course.lessons.find((l) => l.id === lesson)?.title : undefined} />
-          </Composer>
+          <Composer initialDraft="" placeholder="Pergunte sobre as aulas ou peça a próxima" running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
         </div>
       </div>
       <StudyAside course={course} />
