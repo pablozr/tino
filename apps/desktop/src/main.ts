@@ -1,9 +1,10 @@
 import { app, utilityProcess } from "electron";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
 import { createServerSupervisor } from "./server/server-supervisor";
+import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
 import { createMainWindow } from "./window/main-window";
@@ -44,7 +45,17 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     handleAppProtocol(paths.webDist, settings.port);
     supervisor.start();
 
-    const win = createMainWindow({ url: withPort(settings.webUrl ?? APP_URL, settings.port), isQuitting: () => quitting });
+    const noticeFile = join(app.getPath("userData"), "aviso-bandeja-mostrado");
+    const hideNotice = createHideNotice({
+      shown: () => existsSync(noticeFile),
+      markShown: () => writeFileSync(noticeFile, new Date().toISOString()),
+      show: tray.notify,
+    });
+    const win = createMainWindow({
+      url: withPort(settings.webUrl ?? APP_URL, settings.port),
+      isQuitting: () => quitting,
+      onHidden: hideNotice.onHidden,
+    });
     if (!settings.hidden) win.once("ready-to-show", () => win.show());
     if (!settings.webUrl && !existsSync(join(paths.webDist, "index.html"))) {
       void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent("<h1>Tino</h1><p>Rode <code>npm run build -w @tino/web</code> e abra de novo.</p>")}`);
