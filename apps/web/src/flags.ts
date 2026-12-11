@@ -4,8 +4,8 @@
  */
 export const flags = {
   /**
-   * Seletor de provedor na conversa e Configurações > Provedores, com o catálogo e o login do Codex vindos do
-   * servidor (cards 214 a 229). Liga com VITE_TINO_ENGINE_PICKER=1.
+   * Seletor de provedor na conversa e Configurações > Provedores, com o catálogo e o login do Codex e do Claude
+   * vindos do servidor (cards 214 a 230). Liga com VITE_TINO_ENGINE_PICKER=1.
    */
   enginePicker: import.meta.env.VITE_TINO_ENGINE_PICKER === "1",
 } as const;
