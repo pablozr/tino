@@ -1,0 +1,179 @@
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+/* Botão compacto, no estilo de um chip: provedor em destaque, modelo e esforço em tom secundário. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: var(--h-btn);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  border-color: var(--border-strong);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.provider {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.model,
+.effort {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  color: var(--icon-tertiary);
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+  color: var(--icon-tertiary);
+}
+
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(-90deg);
+}
+
+/* Painel acima da caixa de mensagem, alinhado à esquerda do botão. */
+.panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 280px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 4px;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--h-btn);
+  padding: 0 6px;
+  border-radius: var(--radius);
+  color: var(--text-body);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--hover);
+}
+
+.option:has(input:checked) {
+  background: var(--active);
+  color: var(--text);
+}
+
+.option[data-disabled] {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.option input,
+.segment input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.optionName {
+  flex: 1;
+}
+
+.optionNote {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+/* Esforço em segmentos: o rádio fica visível pequeno, para o foco e o estado não dependerem só da cor. */
+.segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--h-btn);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-body);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.segment:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+.note {
+  margin: 0;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (forced-colors: active) {
+  .trigger {
+    border-color: ButtonText;
+  }
+
+  .option:has(input:checked),
+  .segment:has(input:checked) {
+    outline: 1px solid Highlight;
+  }
+}
