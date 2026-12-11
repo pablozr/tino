@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { scrollToAnchor } from "../ui/motion.ts";
 import styles from "./LessonAside.module.css";
 import type { lessonOutline } from "./outline.ts";
 
@@ -43,7 +44,7 @@ export function LessonAside({
           type="button"
           className={styles.item}
           aria-current={index === active ? "location" : undefined}
-          onClick={() => document.getElementById(entry.anchor)?.scrollIntoView({ behavior: "smooth" })}
+          onClick={() => scrollToAnchor(entry.anchor)}
         >
           <Icon name={index < active ? "check" : index === active ? "circleProgress" : "circle"} />
           <span className={styles.label}>{entry.label}</span>
@@ -80,7 +81,7 @@ export function LessonOutlineLine({
           key={entry.anchor}
           type="button"
           className={styles.lineItem}
-          onClick={() => document.getElementById(entry.anchor)?.scrollIntoView({ behavior: "smooth" })}
+          onClick={() => scrollToAnchor(entry.anchor)}
         >
           {entry.label}
         </button>
