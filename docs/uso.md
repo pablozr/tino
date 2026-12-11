@@ -18,6 +18,15 @@ Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar u
 
 Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
 
+## Catálogo local de motores
+
+O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.
+
+- **Claude** lista os modelos da configuração local, com o do chat em primeiro lugar. O Sonnet 5.5 também oferece `low`, `medium` e `high`. Aliases e outros IDs ficam com o esforço padrão enquanto o Tino não tiver um catálogo para eles. [Esforço no Claude](https://platform.claude.com/docs/en/build-with-claude/effort)
+- **Codex** tem uma lista fixa para o seletor, GPT-6.2 Sol e GPT-6.2 Astra, ambos com `default`, `low`, `medium` e `high`. O estado de instalação vem do executável encontrado pelo servidor. O catálogo aparece mesmo sem instalação ou login. [Modelos no Codex](https://learn.chatgpt.com/docs/models) · [Configuração do esforço](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+As opções descrevem o catálogo local. O acesso a cada modelo depende da conta e do cliente, e esta rota não comprova acesso nem altera o motor em uso.
+
 ## Consultar a privacidade
 
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.

@@ -67,7 +67,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     routers: [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(),
+      engineRoutes(config.models),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
