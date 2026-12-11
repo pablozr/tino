@@ -1,6 +1,6 @@
 import type { QueryFn } from "@tino/agent";
 
-type Step = { text: string } | { tool: string; input: unknown } | { result: string; structured?: unknown };
+type Step = { text: string } | { tool: string; input: unknown } | { result: string; structured?: unknown; apiError?: string };
 type FakeMessage = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
 
 const sdk = (message: object) => message as unknown as FakeMessage;
@@ -32,7 +32,12 @@ export function createFakeQueryFn(scripts: Step[][]): QueryFn {
           const outcome = await tools.call(step.tool, step.input);
           yield sdk({ type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: outcome.text }] } });
         } else {
-          yield step.result === "success" ? success(step.structured) : sdk({ type: "result", subtype: step.result, is_error: true, errors: ["falha simulada"], num_turns: 1, total_cost_usd: 0, modelUsage: {}, permission_denials: [] });
+          if (step.apiError) {
+            yield sdk({ type: "assistant", error: "unknown", parent_tool_use_id: null, message: { content: [{ type: "text", text: step.apiError }] } });
+            yield sdk({ ...success(), is_error: true, result: step.apiError });
+          } else {
+            yield step.result === "success" ? success(step.structured) : sdk({ type: "result", subtype: step.result, is_error: true, errors: ["falha simulada"], num_turns: 1, total_cost_usd: 0, modelUsage: {}, permission_denials: [] });
+          }
           finished = true;
         }
       }

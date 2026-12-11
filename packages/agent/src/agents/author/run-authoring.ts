@@ -1,12 +1,13 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
-import { loadPrompt, renderTemplate } from "../prompts/prompt-files.ts";
-import { runStructuredQuery } from "../structured/structured-query.ts";
-import type { ToolContext } from "../tools/tool-context.ts";
-import { toolError, toolOk } from "../tools/tool-result.ts";
-import type { ToolOutcome } from "../tools/tool-result.ts";
-import type { AgentDeps } from "../tools/tool-context.ts";
+import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import type { PROMPT_FILES } from "../prompt-files.ts";
+import { runStructuredQuery } from "../../structured/structured-query.ts";
+import type { ToolContext } from "../../tools/tool-context.ts";
+import { toolError, toolOk } from "../../tools/tool-result.ts";
+import type { ToolOutcome } from "../../tools/tool-result.ts";
+import type { AgentDeps } from "../../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
@@ -18,10 +19,11 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: string; user: string; vars: Record<string, string>; validate: (draft: D) => Result<R, Issue[]> },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]> },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
+  const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
     queryFn: ctx.queryFn,
     schema: opts.schema,
@@ -29,7 +31,11 @@ async function draftWithRepair<D, R>(
     env: ctx.env,
     cwd: ctx.cwd,
     system: { ...system, version: `${system.version}+${user.version}` },
-    prompt: renderTemplate(user.text, opts.vars),
+    // O Claude Code escolhe a duração do cache, inclusive depois do bloco do perfil.
+    prompt: opts.profile === undefined ? request : [
+      { type: "text", text: `Perfil do aluno:\n${opts.profile}\n\n` },
+      { type: "text", text: request },
+    ],
     limits: ctx.limits.author,
     web: false,
     validate: (draft) => {
@@ -108,7 +114,8 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
     schema: courseDraftSchema,
     system: "author-course.system",
     user: "author-course.user",
-    vars: { courseId, profile: profile?.body ?? "(o aluno ainda não tem perfil)", brief },
+    vars: { courseId, brief },
+    profile: profile?.body ?? "(o aluno ainda não tem perfil)",
     validate: (draft) => buildCourse(courseId, ctx.now(), draft),
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);

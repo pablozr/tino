@@ -12,7 +12,7 @@ import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
 import { todaySessionSchema } from "../session/session.schema.ts";
-import { modelConfigSchema } from "../tutor/models.schema.ts";
+import { modelConfigSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
 
 /** GET /health: só booleanos e o rótulo da origem, nunca valores do ambiente. */
@@ -27,6 +27,41 @@ export const healthResponseSchema = z.object({
   tutor: z.object({ lastApiKeySource: z.string().nullable() }),
   index: indexStatusSchema,
   models: modelConfigSchema,
+});
+
+const selectorEngineIdSchema = z.enum(["claude", "codex"]);
+const selectorEffortSchema = z.enum(["default", "low", "medium", "high"]);
+export const enginePreferenceSchema = z.strictObject({
+  engineId: selectorEngineIdSchema,
+  modelId: z.string().min(1),
+  effort: selectorEffortSchema,
+});
+
+export const enginePreferenceResponseSchema = z.object({
+  preference: enginePreferenceSchema.nullable(),
+});
+
+const selectorModelSchema = z.object({
+  id: z.string().min(1),
+  efforts: z.array(selectorEffortSchema).min(1),
+});
+
+/** GET /api/engines. O catálogo local não comprova acesso aos modelos na conta. */
+export const enginesResponseSchema = z.object({
+  engines: z.array(z.discriminatedUnion("id", [
+    z.object({
+      id: z.literal("claude"),
+      name: z.literal("Claude"),
+      status: z.literal("available"),
+      models: z.array(selectorModelSchema.extend({ id: modelNameSchema })).min(1),
+    }),
+    z.object({
+      id: z.literal("codex"),
+      name: z.literal("Codex"),
+      status: z.enum(["installed", "not_installed"]),
+      models: z.array(selectorModelSchema).min(1),
+    }),
+  ])),
 });
 
 /** Corpo de toda resposta de erro da API. */

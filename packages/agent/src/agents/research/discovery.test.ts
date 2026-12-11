@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
-import { createTestContext } from "../testing/tool-test-data.ts";
-import { discoverTopicsTool } from "../tools/discover-topics.tool.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../testing/sdk-messages.ts";
+import { createTestContext } from "../../testing/tool-test-data.ts";
+import { discoverTopicsTool } from "../../tools/discover-topics.tool.ts";
 
 const input = { brief: "Quero avaliar agentes de IA em produção, sei o básico de testes." };
 

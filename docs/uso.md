@@ -18,6 +18,24 @@ Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar u
 
 Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
 
+## Catálogo local de motores
+
+O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.
+
+- **Claude** lista os modelos da configuração local, com o do chat em primeiro lugar. O Sonnet 5.5 também oferece `low`, `medium` e `high`. Aliases e outros IDs ficam com o esforço padrão enquanto o Tino não tiver um catálogo para eles. [Esforço no Claude](https://platform.claude.com/docs/en/build-with-claude/effort)
+- **Codex** tem uma lista fixa para o seletor, GPT-6.2 Sol e GPT-6.2 Astra, ambos com `default`, `low`, `medium` e `high`. O estado de instalação vem do executável encontrado pelo servidor. O catálogo aparece mesmo sem instalação ou login. [Modelos no Codex](https://learn.chatgpt.com/docs/models) · [Configuração do esforço](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+As opções descrevem o catálogo local. O acesso a cada modelo depende da conta e do cliente, e esta rota não comprova acesso nem altera o motor em uso.
+
+### Preferência local do seletor
+
+`GET /api/engines/preference` devolve `{ preference: null }` se não houver escolha válida no catálogo atual.
+`POST /api/engines/preference` aceita um JSON com `engineId`, `modelId` e `effort` e devolve `{ preference }`.
+Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O catálogo inclui os modelos do Codex mesmo quando o executável está ausente. O estado da instalação continua vindo de `GET /api/engines`.
+
+A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json`, por usuário da máquina e fora do cofre.
+Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
+
 ## Consultar a privacidade
 
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.

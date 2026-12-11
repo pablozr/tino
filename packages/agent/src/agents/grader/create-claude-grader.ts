@@ -1,9 +1,9 @@
 import type { GraderPort, ModelConfig, RunRecord } from "@tino/core";
-import { DEFAULT_LIMITS } from "../config/limits.ts";
-import type { Limits } from "../config/limits.ts";
-import { cleanAgentEnv } from "../env/clean-env.ts";
-import { defaultQueryFn } from "../run/query-fn.ts";
-import type { QueryFn } from "../run/query-fn.ts";
+import { DEFAULT_LIMITS } from "../../config/limits.ts";
+import type { Limits } from "../../config/limits.ts";
+import { cleanAgentEnv } from "../../env/clean-env.ts";
+import { defaultQueryFn } from "../../run/query-fn.ts";
+import type { QueryFn } from "../../run/query-fn.ts";
 import { runFollowUp } from "./run-follow-up.ts";
 import { runGrading } from "./run-grading.ts";
 

@@ -1,12 +1,12 @@
 import type { IndexPort, ModelConfig, RunRecord, TutorPort, VaultPort } from "@tino/core";
 import { DEFAULT_LIMITS } from "./config/limits.ts";
 import type { Limits } from "./config/limits.ts";
-import { authorConceptMap } from "./authoring/run-authoring.ts";
+import { authorConceptMap } from "./agents/author/run-authoring.ts";
 import { cleanAgentEnv } from "./env/clean-env.ts";
 import { defaultQueryFn } from "./run/query-fn.ts";
 import type { QueryFn } from "./run/query-fn.ts";
-import { generateSession } from "./session/generate-session.ts";
-import { createLiveConversation } from "./session/live-conversation.ts";
+import { generateSession } from "./agents/session/generate-session.ts";
+import { createLiveConversation } from "./agents/tutor/live-conversation.ts";
 
 /** Orientador de estudo sobre o Claude Agent SDK. Roda com a assinatura do usuário: nenhuma `ANTHROPIC_*` chega ao SDK. */
 export function createClaudeTutor(opts: {

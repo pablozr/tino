@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
-import { authorCourseTool } from "../tools/author-course.tool.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
+import { authorCourseTool } from "../../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";
-import { authorLessonTool } from "../tools/author-lesson.tool.ts";
+import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 
 const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
@@ -203,6 +203,39 @@ describe("author_lesson", () => {
 });
 
 describe("author_course", () => {
+  it("envia o mesmo perfil sem marca de cache antes de dois pedidos diferentes", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })], [resultMessage({ structured: courseDraft })]]);
+    const profile = { updatedAt: "2026-11-30", repos: [], body: "Quero estudar redes com exemplos práticos.\nTenho 25 minutos por dia." };
+    const { ctx } = createTestContext({ seed: { profile }, queryFn: fake.queryFn });
+
+    expect(await authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx)).toMatchObject({ ok: true });
+    ctx.counters.clear();
+    expect(await authorCourseTool.call({ courseId: "http", brief: "Entender cabeçalhos" }, ctx)).toMatchObject({ ok: true });
+
+    const [first, second] = fake.receivedContent;
+    // Uma marca manual de 5 min aqui viria antes da marca automática de 1 h no fim.
+    const stable = { type: "text", text: `Perfil do aluno:\n${profile.body}\n\n` };
+    expect(first).toEqual([stable, { type: "text", text: "Id do curso: redes\n\nPedido do aluno:\nEstudar DNS" }]);
+    expect(second).toEqual([stable, { type: "text", text: "Id do curso: http\n\nPedido do aluno:\nEntender cabeçalhos" }]);
+    expect(Buffer.from(JSON.stringify(first?.[0]))).toEqual(Buffer.from(JSON.stringify(second?.[0])));
+    expect(fake.calls[0]?.options.systemPrompt).toEqual(fake.calls[1]?.options.systemPrompt);
+  });
+
+  it("preserva o contexto de autoria e relê mudanças no perfil", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })], [resultMessage({ structured: courseDraft })]]);
+    const profile = { updatedAt: "2026-11-30", repos: [], body: "Quero estudar redes." };
+    const { ctx } = createTestContext({ seed: { profile }, queryFn: fake.queryFn });
+    await authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx);
+    await ctx.vault.writeProfile({ ...profile, body: "Tenho 15 minutos por dia." });
+    ctx.counters.clear();
+    await authorCourseTool.call({ courseId: "http", brief: "Estudar HTTP" }, ctx);
+
+    const previous = "Id do curso: redes\n\nPerfil do aluno:\nQuero estudar redes.\n\nPedido do aluno:\nEstudar DNS";
+    expect(fake.received[0]?.split("\n\n").sort()).toEqual(previous.split("\n\n").sort());
+    expect(fake.received[1]).toContain("Perfil do aluno:\nTenho 15 minutos por dia.");
+    expect(fake.received[1]).not.toContain(profile.body);
+  });
+
   it("grava o curso com data de hoje e lista o outline", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
     const { ctx, writes, events } = createTestContext({ queryFn: fake.queryFn });

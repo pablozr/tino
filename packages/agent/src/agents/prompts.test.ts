@@ -1,14 +1,17 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { renderTutorContext } from "./context.prompt.ts";
-import { loadPrompt, renderTemplate } from "./prompt-files.ts";
+import { renderTutorContext } from "./tutor/context.prompt.ts";
+import { loadPrompt, PROMPT_FILES, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"];
+const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
-    const onDisk = readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
-    expect(onDisk.sort()).toEqual([...NAMES].sort());
+    const onDisk = readdirSync(new URL(".", import.meta.url), { encoding: "utf8", recursive: true })
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => f.replaceAll("\\", "/"));
+    expect(onDisk.sort()).toEqual(Object.values(PROMPT_FILES).sort());
+    expect(Object.keys(PROMPT_FILES).sort()).toEqual([...NAMES].sort());
     for (const name of NAMES) {
       const prompt = loadPrompt(name);
       expect(prompt.text.length).toBeGreaterThan(20);
@@ -56,7 +59,7 @@ describe("renderTemplate", () => {
     expect(rendered).toContain("Conceitos desta aula no plano:\n- cache: Cache");
     expect(rendered).toContain("já declarados nas aulas deste curso:\n- ref-vs-copia: confunde referência com cópia");
     expect(rendered).toContain("nos últimos 60 dias:\n- ttl-eterno: acha que cache nunca expira (2 vezes)");
-    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", profile: "p", brief: "b" })).toContain("Id do curso: c");
+    expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", brief: "b" })).toContain("Id do curso: c");
     const map = { courseTitle: "t", courseGoal: "g", fixed: "(nenhum)", targets: "- 01-a: A" };
     expect(renderTemplate(loadPrompt("author-map.user").text, map)).toContain("- 01-a: A");
   });

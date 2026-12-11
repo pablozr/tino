@@ -30,6 +30,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
         "rebuild-index": { type: "boolean" },
         "dev-origins": { type: "boolean", default: false },
         "mcp-http": { type: "boolean", default: false },
+        "mcp-desktop": { type: "boolean", default: false },
         "model-session": { type: "string" },
         "model-chat": { type: "string" },
         "model-author": { type: "string" },
@@ -38,6 +39,9 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     }).values;
   } catch (error) {
     return { ok: false, error: { message: error instanceof Error ? error.message : String(error) } };
+  }
+  if (flags["mcp-desktop"] && !flags["mcp-http"]) {
+    return { ok: false, error: { message: "--mcp-desktop requer --mcp-http." } };
   }
 
   const models = resolveModels({
@@ -60,11 +64,13 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     webDist: webDist === undefined ? null : resolve(cwd, webDist),
     tutor: flags.tutor ?? "claude",
     parent: flags.parent ?? "none",
+    enginePreferenceFile: resolve(cwd, localData, "engine-preference.json"),
     logDir: resolve(cwd, flags["log-dir"] ?? env.TINO_LOG_DIR ?? join(localData, "logs")),
     indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash(dataDir)}.sqlite`)),
     rebuildIndex: flags["rebuild-index"] ?? false,
     devOrigins: flags["dev-origins"],
     mcpHttp: flags["mcp-http"],
+    mcpDesktop: flags["mcp-desktop"],
     models: models.value,
   });
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: issueFromZod(parsed.error) };

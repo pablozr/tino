@@ -1,12 +1,12 @@
 import type { RunRecord, TutorContext, TutorEvent } from "@tino/core";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LIMITS } from "../config/limits.ts";
-import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { createMemoryIndex } from "../testing/memory-index.ts";
-import { createMemoryVault } from "../testing/memory-vault.ts";
-import { assistantText, initMessage, resultMessage } from "../testing/sdk-messages.ts";
-import { createAsyncQueue } from "./async-queue.ts";
+import { DEFAULT_LIMITS } from "../../config/limits.ts";
+import { DEFAULT_MODELS } from "../../config/models.config.ts";
+import { createFakeQuery } from "../../testing/fake-query.ts";
+import { createMemoryIndex } from "../../testing/memory-index.ts";
+import { createMemoryVault } from "../../testing/memory-vault.ts";
+import { assistantText, initMessage, resultMessage } from "../../testing/sdk-messages.ts";
+import { createAsyncQueue } from "../../run/async-queue.ts";
 import { createLiveConversation } from "./live-conversation.ts";
 
 const normal: TutorContext = { mode: "normal", recent: [] };
@@ -108,6 +108,24 @@ describe("createLiveConversation", () => {
     await send("oi", study("beta"));
     expect(fake.calls).toHaveLength(2);
     expect(fake.state.closed).toBe(1);
+  });
+
+  it.each(["normal", "interview"] as const)("mantém o sistema e as ferramentas quando reabre no modo %s", async (mode) => {
+    const { fake, send, clock, conversation } = setup([[resultMessage()], [resultMessage()]]);
+    const context = (courseId: string): TutorContext => ({ mode, recent: [], study: { courseId, title: courseId, goal: "Estudar", lessons: [], planned: [] } });
+
+    await send("começar", context("alfa"));
+    clock.date = new Date("2026-12-01T12:00:00-03:00");
+    await send("continuar", context("beta"));
+    conversation.close();
+
+    expect(fake.calls).toHaveLength(2);
+    const stableOptions = ({ systemPrompt, tools, allowedTools }: typeof fake.calls[number]["options"]) =>
+      Buffer.from(JSON.stringify({ systemPrompt, tools, allowedTools }));
+    expect(stableOptions(fake.calls[0]!.options)).toEqual(stableOptions(fake.calls[1]!.options));
+    expect(fake.received[0]).toContain("cursos/alfa/");
+    expect(fake.received[1]).toContain("cursos/beta/");
+    expect(fake.received[1]).not.toContain("cursos/alfa/");
   });
 
   it("reabre quando o dia muda", async () => {
