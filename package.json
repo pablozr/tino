@@ -6,9 +6,10 @@
   "engines": { "node": ">=24.15" },
   "scripts": {
     "typecheck": "node scripts/typecheck.ts tsconfig.scripts.json && npm run typecheck --workspaces --if-present",
-    "test": "node --test scripts/release-notes.test.ts && npm run test --workspaces --if-present",
+    "test": "node --test scripts/*.test.ts && npm run test --workspaces --if-present",
     "test:coverage": "vitest run --config vitest.coverage.config.ts --coverage",
     "check:layers": "depcruise packages apps --config .dependency-cruiser.cjs && node scripts/check-purity.ts",
+    "check:docs": "node scripts/check-docs-links.ts",
     "check:encoding": "node scripts/check-source-encoding.ts",
     "check:evals": "node packages/evals/scripts/check-fingerprint.ts",
     "check:evals:strict": "node packages/evals/scripts/check-fingerprint.ts --strict",
@@ -23,7 +24,7 @@
     "desktop": "npm run build -w @tino/web && npm run build -w @tino/desktop && node scripts/ensure-electron.ts && electron apps/desktop",
     "index:rebuild": "node packages/server/scripts/rebuild-index.ts",
     "usage:report": "node packages/server/scripts/usage-report.ts",
-    "verify": "npm run check:encoding && npm run typecheck && npm run check:layers && npm run check:evals && node scripts/verify-temp.ts test && npm run build && node scripts/verify-temp.ts smoke",
+    "verify": "npm run check:encoding && npm run check:docs && npm run typecheck && npm run check:layers && npm run check:evals && node scripts/verify-temp.ts test && npm run build && node scripts/verify-temp.ts smoke",
     "eval": "npm run eval -w @tino/evals --",
     "eval:smoke": "npm run eval -- --suite smoke",
     "eval:full": "npm run eval -- --suite full --yes",
@@ -33,10 +34,13 @@
     "eval:dry": "npm run eval -- --suite full --dry-run"
   },
   "devDependencies": {
+    "@types/hast": "^3.0.5",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "5.1.2",
     "concurrently": "^10.1.0",
     "dependency-cruiser": "^18.9.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

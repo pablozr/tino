@@ -20,6 +20,10 @@ CI runs `scripts/check-commits.ts` over the commits of each pull request or push
 
 Run `npm run verify` (typecheck, layer checks, eval fingerprint check, tests and build). It must pass.
 
+## Documentation links
+
+Run `npm run check:docs` to check local links and Markdown heading anchors in the root README and Markdown files under `docs/`. The same check runs in `npm run verify` locally and in CI. It skips external URLs and reports the source file and line for each broken link.
+
 ## Releases
 
 Para gerar o changelog local da main, atualize as referências e as tags com `git fetch origin --tags`. Então rode `node scripts/release-notes.ts --output CHANGELOG.md`. O script segue a linhagem da main e mostra `feat`, `fix`, `perf` e `revert`, agrupados por versão. Mudanças sem tag ficam em `Unreleased`.
