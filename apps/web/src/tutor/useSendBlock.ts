@@ -1,17 +1,29 @@
-import { useCodexLogin } from "../settings/codexLogin.ts";
-import { resolveChoice, useModelChoice } from "./modelChoice.ts";
+import type { SelectorEngineId } from "@tino/core";
+import { useProviderLogin } from "../settings/providerLogin.ts";
+import { providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
 
 /**
- * Card 216, com o login real do card 223: com a flag `enginePicker`, a conversa avisa quando o provedor escolhido
- * não está pronto. "blocked": o Codex confirmou que não há login, o envio espera e o rascunho fica.
- * "unknown": não deu para confirmar o login; o aviso é neutro e o envio continua livre.
- * Hoje só o Codex tem login a conferir; o Claude real vem no card 227.
+ * Card 216, com o login real dos cards 223 (Codex) e 227 (Claude): com a flag `enginePicker`, a conversa avisa
+ * quando o provedor escolhido não está pronto. "blocked": a CLI confirmou que não há login, o envio espera e o
+ * rascunho fica. "unknown": não deu para confirmar o login; o aviso é neutro e o envio continua livre.
+ * `other` é o outro provedor, oferecido como atalho só quando ele não está sabidamente desconectado.
  */
-export function useSendBlock(enabled: boolean): { provider: "Codex"; kind: "blocked" | "unknown" } | null {
+export function useSendBlock(
+  enabled: boolean,
+): { provider: "Claude" | "Codex"; kind: "blocked" | "unknown"; other: SelectorEngineId | null } | null {
   const wish = useModelChoice();
-  const login = useCodexLogin(enabled);
-  if (!enabled || login.state === "conferindo" || login.state === "conectado") return null;
+  const logins = { claude: useProviderLogin("claude", enabled), codex: useProviderLogin("codex", enabled) };
+  if (!enabled) return null;
   // Codex não instalado já cai no Claude no seletor.
-  if (resolveChoice(wish, login.engines).provider !== "codex") return null;
-  return { provider: "Codex", kind: login.state === "desconectado" ? "blocked" : "unknown" };
+  const chosen = resolveChoice(wish, logins.codex.engines).provider;
+  const state = logins[chosen].state;
+  if (state === "conferindo" || state === "conectado") return null;
+  const otherId: SelectorEngineId = chosen === "codex" ? "claude" : "codex";
+  const otherState = logins[otherId].state;
+  const usable = otherState !== "desconectado" && otherState !== "naoInstalado";
+  return {
+    provider: providerName(chosen),
+    kind: state === "desconectado" ? "blocked" : "unknown",
+    other: usable ? otherId : null,
+  };
 }

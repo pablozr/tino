@@ -1,3 +1,4 @@
+import type { SelectorEngineId } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
@@ -8,7 +9,7 @@ import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Composer.module.css";
 import { keepDraft, readDraft } from "./draftStore.ts";
 import { ModelPicker } from "./ModelPicker.tsx";
-import { choose } from "./modelChoice.ts";
+import { choose, providerName } from "./modelChoice.ts";
 import { useSendBlock } from "./useSendBlock.ts";
 
 type ComposerProps = {
@@ -33,6 +34,12 @@ export function Composer(props: ComposerProps) {
 function PickerComposer(props: ComposerProps) {
   const notice = useSendBlock(true);
   return <ComposerView {...props} picker notice={notice} />;
+}
+
+/** Fim da frase do bloqueio: o atalho para o outro provedor, quando ele não está sabidamente desconectado. */
+function alternative(other: SelectorEngineId | null) {
+  if (other === "claude") return ", ou volte para o Claude";
+  return other === "codex" ? ", ou use o Codex" : "";
 }
 
 function ComposerView({
@@ -80,21 +87,23 @@ function ComposerView({
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId}>
             {notice.kind === "blocked"
-              ? `O ${notice.provider} ainda não está conectado. Conecte para enviar, ou volte para o Claude.`
+              ? `O ${notice.provider} ainda não está conectado. Conecte para enviar${alternative(notice.other)}.`
               : `Não deu para confirmar o login do ${notice.provider}. Você pode enviar; se a resposta falhar, confira o login.`}
           </p>
           <span className={styles.blockedActions}>
-            <a href={routeHref({ screen: "settings", provider: "codex" })} className={styles.blockedAction}>
+            <a href={routeHref({ screen: "settings", provider: notice.provider === "Claude" ? "claude" : "codex" })} className={styles.blockedAction}>
               {notice.kind === "blocked" ? "Ver como conectar" : "Conferir o login"}
             </a>
-            {/* Link leva a outra tela; botão faz uma ação aqui (card 235): cada um com a aparência do seu papel. */}
-            <Button variant="outline" className={styles.blockedButton} onClick={() => {
-                // O botão some junto com o aviso: o foco vai para a caixa, pronta para enviar.
-                choose({ provider: "claude" });
-                inputRef.current?.focus();
-              }}>
-              Usar o Claude
-            </Button>
+            {notice.other ? (
+              /* Link leva a outra tela; botão faz uma ação aqui (card 235): cada um com a aparência do seu papel. */
+              <Button variant="outline" className={styles.blockedButton} onClick={() => {
+                  // O botão some junto com o aviso: o foco vai para a caixa, pronta para enviar.
+                  choose({ provider: notice.other ?? undefined });
+                  inputRef.current?.focus();
+                }}>
+                {`Usar o ${providerName(notice.other)}`}
+              </Button>
+            ) : null}
           </span>
         </div>
       ) : null}

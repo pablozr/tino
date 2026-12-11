@@ -5,23 +5,29 @@ import { Sidebar } from "../layout/Sidebar.tsx";
 import { focusCard, focusTarget, ProvidersSection } from "./ProvidersSection.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 import { queryKeys } from "../api/query-keys.ts";
-import { codexState } from "./providers.ts";
+import { loginState } from "./providers.ts";
 
 // A lateral lê a rota pelo hash; aqui a tela aberta é a de Configurações.
 vi.mock("../app/useRoute.ts", () => ({ useRoute: () => ({ screen: "settings" }) }));
 
 type Login = "logged_in" | "not_logged_in" | "unknown";
 const sol = [{ id: "gpt-6.2-sol", efforts: ["default" as const] }];
-/** Catálogo fictício de GET /api/engines com o login do Codex como o servidor informa (card 223). */
-const engines = (loginStatus: Login, status: "installed" | "not_installed" = "installed") => [
-  { id: "claude" as const, name: "Claude" as const, status: "available" as const, loginStatus: "unknown" as const, models: [{ id: "claude-sonnet-5-5", efforts: ["default" as const] }] },
+/** Catálogo fictício de GET /api/engines com o login como o servidor informa (cards 223 e 227). */
+const engines = (loginStatus: Login, status: "installed" | "not_installed" = "installed", claude: Login = "logged_in") => [
+  {
+    id: "claude" as const,
+    name: "Claude" as const,
+    status: "available" as const,
+    loginStatus: claude,
+    models: [{ id: "claude-sonnet-5-5", efforts: ["default" as const] }],
+  },
   { id: "codex" as const, name: "Codex" as const, status, loginStatus, models: sol },
 ];
 
 /** Renderiza a seção com o catálogo pedido; sem catálogo, a consulta ainda está em curso. */
-function withCodex(login: Login | null, status: "installed" | "not_installed" = "installed") {
+function withCodex(login: Login | null, status: "installed" | "not_installed" = "installed", claude: Login = "logged_in") {
   const client = new QueryClient();
-  if (login) client.setQueryData(queryKeys.engines, { engines: engines(login, status) });
+  if (login) client.setQueryData(queryKeys.engines, { engines: engines(login, status, claude) });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <ProvidersSection picker />
@@ -129,12 +135,12 @@ describe("Configurações > Provedores (card 215)", () => {
     }
   });
 
-  it("codexState: instalação primeiro, depois o login que o servidor confirmou", () => {
-    expect(codexState(undefined)).toBe("conferindo");
-    expect(codexState(engines("logged_in"))).toBe("conectado");
-    expect(codexState(engines("not_logged_in"))).toBe("desconectado");
-    expect(codexState(engines("unknown"))).toBe("desconhecido");
-    expect(codexState(engines("logged_in", "not_installed"))).toBe("naoInstalado");
+  it("loginState do Codex: instalação primeiro, depois o login que o servidor confirmou", () => {
+    expect(loginState(undefined, "codex")).toBe("conferindo");
+    expect(loginState(engines("logged_in"), "codex")).toBe("conectado");
+    expect(loginState(engines("not_logged_in"), "codex")).toBe("desconectado");
+    expect(loginState(engines("unknown"), "codex")).toBe("desconhecido");
+    expect(loginState(engines("logged_in", "not_installed"), "codex")).toBe("naoInstalado");
   });
 });
 
@@ -159,6 +165,55 @@ describe("foco no cartão vindo do aviso (card 235)", () => {
     const html = withCodex("not_logged_in");
     expect(card(html, "Claude")).toMatch(/<h3 id="[^"]+" tabindex="-1"/);
     expect(card(html, "Codex")).toMatch(/<h3 id="[^"]+" tabindex="-1"/);
+  });
+});
+
+describe("Configurações > Provedores, login real do Claude (card 230)", () => {
+  const withClaude = (login: Login | null) => card(withCodex(login ? "logged_in" : null, "installed", login ?? "unknown"), "Claude");
+
+  it("flag ligada, Claude sem login: selo, passo a passo com o comando e Conferir login", () => {
+    const claude = withClaude("not_logged_in");
+    expect(claude).toContain('data-tone="off"');
+    expect(claude).toContain("Não conectado</span>");
+    expect(claude).toMatch(/<ol id="([^"]+)" class="[^"]*"><li>Abra o Terminal.<\/li><li>Execute <code>claude auth login<\/code> e entre com a conta da sua assinatura do Claude.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
+    const steps = claude.match(/<ol id="([^"]+)"/)?.[1];
+    expect(claude).toMatch(new RegExp(`<button type="button" class="[^"]*" data-provider-login="" aria-describedby="${steps}">Conferir login</button>`));
+  });
+
+  it("flag ligada, Claude conectado no servidor: selo verde, sem passos nem botão", () => {
+    const claude = withClaude("logged_in");
+    expect(claude).toContain('data-tone="ok"');
+    expect(claude).toContain("Conectado, pela sua assinatura</span>");
+    expect(claude).not.toContain("<ol");
+    expect(claude).not.toContain("<button");
+  });
+
+  it("flag ligada, login do Claude não confirmado: selo neutro e a explicação de que ainda dá para enviar", () => {
+    const claude = withClaude("unknown");
+    expect(claude).toContain('data-tone="unknown"');
+    expect(claude).toContain("Login não confirmado</span>");
+    expect(claude).toContain("Não deu para confirmar o login agora. Você ainda pode enviar com o Claude;");
+    expect(claude).toContain(">Conferir login</button>");
+  });
+
+  it("flag ligada, enquanto o servidor não responde: o Claude também só mostra conferindo", () => {
+    const claude = withClaude(null);
+    expect(claude).toContain('data-tone="wait"');
+    expect(claude).toContain("Conferindo o login…</span>");
+    expect(claude).not.toContain("<button");
+  });
+
+  it("flag ligada: nenhum Claude conectado fixo quando o servidor diz outra coisa", () => {
+    for (const login of ["not_logged_in", "unknown", null] as const) {
+      expect(withClaude(login)).not.toContain('data-tone="ok"');
+    }
+  });
+
+  it("loginState do Claude: o login que o servidor confirmou", () => {
+    expect(loginState(undefined, "claude")).toBe("conferindo");
+    expect(loginState(engines("unknown", "installed", "logged_in"), "claude")).toBe("conectado");
+    expect(loginState(engines("logged_in", "installed", "not_logged_in"), "claude")).toBe("desconectado");
+    expect(loginState(engines("logged_in", "installed", "unknown"), "claude")).toBe("desconhecido");
   });
 });
 

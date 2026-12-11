@@ -10,10 +10,10 @@ Use Node.js 24.15 ou mais recente. Em uma cópia limpa do repositório, abra o t
 npm ci
 node scripts/dev-sample.ts
 npm run build -w @tino/web
-node packages/server/src/main.ts --port 48157 --data-dir .cache/vault-exemplo --web-dist apps/web/dist --log-dir .cache/demo-logs --index-file .cache/demo-index.sqlite --rebuild-index --tutor fake
+node packages/server/src/main.ts --port 48157 --data-dir .cache/vault-exemplo --web-dist apps/web/dist --log-dir .cache/demo-logs --index-file .cache/demo-index.sqlite --engine-preference-dir .cache/demo-preferencia --rebuild-index --tutor fake
 ```
 
-Abra [a demo no navegador](http://127.0.0.1:48157/). O cofre, o índice e os logs da demo ficam em `.cache` nessa cópia. Se a porta estiver ocupada, troque `48157` no comando e no endereço.
+Abra [a demo no navegador](http://127.0.0.1:48157/). O cofre, o índice, os logs e a preferência de modelo da demo ficam em `.cache` nessa cópia. Se a porta estiver ocupada, troque `48157` no comando e no endereço.
 
 ## Percorrer as telas
 
