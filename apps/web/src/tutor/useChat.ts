@@ -13,9 +13,9 @@ export function useChat(courseId?: string) {
     return sendTurn(key, queryClient, message, context, baseline);
   }
 
-  /** Um turno que falhou refaz a própria pergunta; sem turno, refaz a última pergunta gravada. */
+  /** Um turno que falhou ou foi parado refaz a própria pergunta. */
   function retry(entries: ConversationEntry[], context: ChatRequest["context"]) {
-    const text = turn?.error ? turn.user : entries.findLast((entry) => entry.role === "user")?.text;
+    const text = turn?.user ?? entries.findLast((entry) => entry.role === "user")?.text;
     if (text) void send(text, context, entries.length);
   }
 

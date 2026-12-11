@@ -3,12 +3,13 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
-import { formatLongDate, sessionTitle } from "./format.ts";
+import { formatLongDate, nextReviewText, reviewOnlySummary, sessionTitle } from "./format.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 import { RecallPanel } from "./RecallPanel.tsx";
-import { SessionList } from "./SessionList.tsx";
+import { SessionList, sessionRowSelector } from "./SessionList.tsx";
 import { TodayEmpty } from "./TodayEmpty.tsx";
 import styles from "./TodayScreen.module.css";
 import { useToday } from "./useToday.ts";
@@ -28,6 +29,15 @@ export function TodayScreen() {
   const current = items.find((item) => item.status === "pending");
   const selected = items.find((item) => item.id === (selectedId ?? current?.id));
   const recall = items.find((item) => item.id === recallId);
+  const minutes = items.reduce((sum, item) => sum + item.minutes, 0);
+  // Dia só de revisão: há revisão e nenhuma aula, então a tela diz isso e o botão leva direto à revisão.
+  const reviewOnly = items.some((item) => item.kind === "review") && !items.some((item) => item.kind === "lesson");
+  // O resumo conta só o que falta: itens e cartões já feitos saem da conta.
+  const pending = items.filter((item) => item.status === "pending");
+  const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
+  const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
+  // Sem nada pendente hoje, a tela diz quando os cartões voltam.
+  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date()) : undefined;
 
   function open(item: SessionItem) {
     if (item.kind === "lesson") {
@@ -42,7 +52,10 @@ export function TodayScreen() {
   function move(step: number) {
     const index = items.findIndex((item) => item.id === selected?.id);
     const next = items[Math.min(items.length - 1, Math.max(0, index + step))];
-    if (next) setSelectedId(next.id);
+    if (!next) return;
+    setSelectedId(next.id);
+    // O foco acompanha a linha escolhida, para o Tab e o leitor de tela continuarem dali.
+    document.querySelector<HTMLElement>(sessionRowSelector(next.id))?.focus();
   }
 
   useHotkey(["ArrowDown", "j"], (event) => {
@@ -60,56 +73,60 @@ export function TodayScreen() {
   return (
     <>
       <TopBar title="Hoje">{formatLongDate(new Date())}</TopBar>
-      <div className={styles.body}>
-        <div className={styles.main}>
-          {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
-          {today.isError ? <p className={styles.secondary}>Não foi possível carregar a sessão de hoje.</p> : null}
-          {data && (data.needsInterview || items.length === 0) ? (
-            <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} onStart={goToTutor} />
-          ) : null}
-          {session && !data?.needsInterview && items.length > 0 ? (
-            <section aria-label="Sessão de hoje" className={styles.session}>
-              <div className={styles.heading}>
-                <h1 className={styles.title}>{sessionTitle(items.reduce((sum, item) => sum + item.minutes, 0))}</h1>
-                <p className={styles.rationale}>{session.rationale}</p>
-                {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
-                {session.generation.state === "running" ? (
-                  <p className={styles.notice}>O orientador está ajustando esta sessão</p>
-                ) : null}
-              </div>
-              <SessionList
-                items={items}
-                selectedId={selected?.id}
-                currentId={current?.id}
-                onSelect={setSelectedId}
-                onOpen={open}
-              />
-              {recall?.kind === "recall" ? (
-                <RecallPanel
-                  key={recall.id}
-                  question={recall.question}
-                  answer={recall.answer}
-                  onNext={() => {
-                    setStatus.mutate({ id: recall.id, status: "done" });
-                    setRecallId(undefined);
-                    setSelectedId(undefined);
-                  }}
+      <div className={styles.frame}>
+        <div className={styles.body}>
+          <div className={styles.main}>
+            {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
+            {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
+            {data && (data.needsInterview || items.length === 0) ? (
+              <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
+            ) : null}
+            {session && !data?.needsInterview && items.length > 0 ? (
+              <section aria-label="Sessão de hoje" className={styles.session}>
+                <div className={styles.heading}>
+                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes)}</h2>
+                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes)}</p> : null}
+                  <p className={styles.rationale}>{session.rationale}</p>
+                  {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
+                  {session.generation.state === "running" ? (
+                    <p className={styles.notice}>O orientador está ajustando esta sessão</p>
+                  ) : null}
+                </div>
+                <SessionList
+                  items={items}
+                  selectedId={selected?.id}
+                  currentId={current?.id}
+                  onSelect={setSelectedId}
+                  onOpen={open}
                 />
-              ) : null}
-              <div className={styles.actions}>
-                {current ? (
-                  <Button variant="primary" onClick={() => open(current)}>
-                    Começar <Kbd>Enter</Kbd>
-                  </Button>
+                {nextReview ? <p className={styles.nextReview}>{nextReview}</p> : null}
+                {recall?.kind === "recall" ? (
+                  <RecallPanel
+                    key={recall.id}
+                    question={recall.question}
+                    answer={recall.answer}
+                    onNext={() => {
+                      setStatus.mutate({ id: recall.id, status: "done" });
+                      setRecallId(undefined);
+                      setSelectedId(undefined);
+                    }}
+                  />
                 ) : null}
-                <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>
-                  Por que essa ordem?
-                </a>
-              </div>
-            </section>
-          ) : null}
+                <div className={styles.actions}>
+                  {current ? (
+                    <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
+                      {reviewOnly && current.kind === "review" ? "Começar a revisão" : "Começar"} <Kbd hidden>Enter</Kbd>
+                    </Button>
+                  ) : null}
+                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.link}>
+                    Por que essa ordem?
+                  </a>
+                </div>
+              </section>
+            ) : null}
+          </div>
+          {data ? <ProgressAside andamento={data.andamento} /> : null}
         </div>
-        {data ? <ProgressAside andamento={data.andamento} /> : null}
       </div>
     </>
   );

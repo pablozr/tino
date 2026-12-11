@@ -1,0 +1,259 @@
+# Changelog
+
+Gerado a partir dos Conventional Commits.
+
+## Unreleased
+
+### Features
+
+- **core:** add course and lesson format with a separate rubric
+- **core:** add daily session, fallback session, progress and vault port
+- **core:** add derived board and tutor and API contracts
+- **vault:** add safe paths and atomic file writes
+- **vault:** add course and lesson storage
+- **vault:** add session, progress, profile and conversation storage
+- **vault:** add recursive file watcher with burst grouping and vault factory
+- **core:** add model roles and model name schema
+- **core:** add lesson concepts to the lesson format
+- **core:** add session day summaries for study history
+- **vault:** expose file manifest with content hashes
+- **core:** add progress facts for grounded tutor feedback
+- **core:** add tutor context builder
+- **core:** add agent run record schema
+- **core:** add tutor status events, API error body and health details
+- **core:** add eval case, judge and report contracts
+- **index:** open SQLite index and recreate it on schema change
+- **index:** reconcile documents from the vault manifest
+- **index:** add full-text search, study history and concept graph queries
+- **index:** compose SQLite index with freshness and degraded mode
+- **web:** scaffold vite app with design tokens
+- **web:** add icons, button, kbd, list row and hotkey hook
+- **web:** add api client, query keys and server events hook
+- **web:** add hash routes, app layout, sidebar and env notice
+- **web:** add today screen with session list and recall panel
+- **agent:** strip ANTHROPIC and CLAUDE_CODE variables from agent env
+- **agent:** add per-task model config with env overrides
+- **agent:** add tool spec runner with model-readable errors
+- **agent:** add read tools for study state and lessons
+- **agent:** add vault search tool backed by the index
+- **agent:** add profile, plan and session proposal tools
+- **agent:** add versioned system prompts with template checks
+- **agent:** map SDK messages to tutor events and run records
+- **agent:** add structured query for no-tool model calls
+- **agent:** add opus-backed course and lesson authoring tools
+- **agent:** expose tool sets through an in-process MCP server
+- **agent:** add live conversation with idle close and turn limits
+- **agent:** add daily session generation
+- **agent:** compose Claude tutor with injectable query
+- **evals:** add invariant graders
+- **evals:** load and validate eval cases from YAML
+- **evals:** prepare isolated workspaces and snapshot file changes
+- **evals:** add file, lesson and session graders
+- **evals:** add reply, tool and status graders
+- **core:** add zod schemas for API responses and server events
+- **web:** validate API responses and events with core schemas
+- **server:** load config from flags and environment
+- **server:** add Express app with host, origin and JSON guards
+- **server:** add NDJSON and SSE helpers
+- **server:** add today session use cases
+- **server:** add chat turn use case
+- **server:** add fake tutor for development and tests
+- **server:** add HTTP routes
+- **server:** add day watch and parent process link
+- **server:** add JSONL sink for agent run records
+- **server:** compose server with vault, index and entry point
+- **server:** add index rebuild command
+- **server:** wire Claude tutor and run log into server
+- **evals:** add trial runner over the production tutor
+- **evals:** add model judge with versioned rubrics
+- **evals:** add reports, summary and baseline comparison
+- **evals:** add CLI with budget plan, dry run and CI guard
+- **evals:** record sanitized transcripts and replay them offline
+- **evals:** fingerprint agent behavior inputs
+- **evals:** write baselines from live runs with fingerprint
+- **web:** add lesson player with an exercise that reveals the rubric
+- **web:** add tutor screen with streaming and clickable actions
+- **web:** add board derived from lessons and today's session
+- **desktop:** scaffold the shell package with config and path helpers
+- **desktop:** supervise the server as a utility process
+- **desktop:** add the app file resolver, CSP and navigation policy
+- **desktop:** open the web app from the shell with tray and single instance
+- **server:** make GET /api/today pure and add POST /api/today/ensure
+- **web:** ensure today's session on start and when the window becomes visible
+- **server:** accept vite origins only with --dev-origins
+- **web:** resolve the api base from the page origin or a port parameter
+- **desktop:** pass the server port to the web app
+- **agent:** run the chat on claude-sonnet-5-5 with medium effort
+- **agent:** allow web search and fetch in the chat
+- **desktop:** build a windows installer with npm run dist
+- **agent:** run session, authoring and judge at medium effort
+- **agent:** repair structured output in the same session
+- **agent:** add discover_topics research tool
+- **core:** add assessment schemas and lesson cards
+- **vault:** persist assessments and review state
+- **core:** schedule review cards with FSRS
+- **agent:** add grader behind GraderPort
+- **agent:** author review cards with each lesson
+- **server:** grade exercise submissions and seed review cards
+- **web:** submit exercise answers instead of revealing the rubric
+- **core:** add review items to the daily session
+- **server:** build review items from due cards
+- **core:** add answer card request and response schemas
+- **server:** answer review cards and grade pending text in batch
+- **core:** derive the assessments section of the profile
+- **server:** refresh the profile assessments section after grading
+- **agent:** keep the assessments section when writing the profile
+- **index:** index assessments and review state
+- **evals:** add --model-grader
+- **evals:** judge grading fairness
+- **server:** read today's review card assessments
+- **web:** add verdict tokens and the graded answer component
+- **web:** show the exercise result with score, verdicts and evidence
+- **web:** review today's cards one by one with a summary
+- **core:** title board review items by card count
+- **core:** add course accuracy and lesson results to the board
+- **web:** show accuracy and lesson results on the board
+- **agent:** append new lessons to the course outline
+- **core:** add saved item schema and rules
+- **vault:** store saved items in entrada/
+- **core:** show saved items on the board
+- **core:** add saved items to the tutor context
+- **server:** save and discard saved items
+- **agent:** add save_interest and update_saved tools
+- **web:** save links and show saved cards on the board
+- **web:** open the tutor with a saved item in focus
+- **vault:** read a single saved item by id
+- **server:** save links immediately and fill the page title in the background
+- **core:** add study context and course id to chat requests
+- **vault:** store each study chat in conversas/cursos
+- **agent:** give the tutor the study in focus and reopen the session per study
+- **server:** run chat turns inside a study and list completed lessons in the overview
+- **web:** add the study screen with its own chat
+- **web:** start on the conversation and open studies from the sidebar
+- **agent:** link created courses to their study
+- **core:** add live activity events and persisted turn activity
+- **agent:** stream text deltas, thinking summaries and tool steps
+- **web:** floating panels layout and card composer
+- **core:** add studies file schema
+- **vault:** store archived studies in estudos.json
+- **server:** persist turn activity and join reply blocks
+- **server:** archive studies and report last activity in the overview
+- **web:** sidebar with recent studies, progress rings and archive menu
+- **web:** show live thinking, tool steps and streaming text
+- **core:** add rich block schemas
+- **web:** render tables, callouts, mermaid and svg in cards
+- **agent:** teach the tutor when to use rich blocks
+- **web:** switch to the charred cedar palette with a smolder grain background
+- **evals:** warn on fingerprint drift locally and fail only in CI or with --strict
+- **core:** record adaptive trials in the eval report config
+- **evals:** run one trial per case and escalate failures and borderline judge scores
+- **evals:** fingerprint author and research inputs separately
+- **core:** list replayed subagent outputs in the eval report
+- **evals:** replay recorded author and research outputs when their inputs are unchanged
+- **core:** declare concepts and their dependencies in the course outline
+- **core:** compute the concept trail from assessments and progress
+- **core:** validate concept maps built for existing courses
+- **agent:** ask the course author for concepts and keep them when writing lessons
+- **agent:** build a concept map for courses planned without concepts
+- **web:** add lock and play icons
+- **web:** add the trail screen with the concept map
+- **web:** link today's view to the next trail step
+- **server:** serve the concept trail and build missing maps
+- **server:** show the next trail step in today's view
+- **agent:** point to existing lessons before writing new ones and tighten the tutor's format rules
+- **core:** add mistake patterns to rubrics and assessments
+- **agent:** let the grader name a mistake pattern per item
+- **server:** record mistake patterns on graded assessments
+- **core:** decay concept mastery with card retention
+- **server:** prioritize and pull forward review cards for the next step's base
+- **index:** store concept prerequisites and mistake patterns (schema v5)
+- **server:** expose recurring mistakes per course
+- **agent:** show the concept trail and recurring mistakes in read_study_state
+- **agent:** ask the lesson author for named mistake patterns
+- **web:** show frequent mistakes below the trail map
+- **core:** record answer confidence and cap guessed right answers at Hard
+- **core:** compute confidence calibration from graded assessments
+- **agent:** show confidence calibration in read_study_state
+- **web:** show confidence calibration below the trail map
+- ask for confidence on every answer and cap guessed right answers at Hard
+- **server:** expose confidence calibration per course
+- **core:** add reasoning steps and follow-up to exercise assessments
+- **agent:** ask the grader for reasoning steps and a follow-up verdict
+- **server:** record the reasoning follow-up on graded exercises
+- **server:** answer or skip the reasoning question
+- **server:** return the saved exercise result with the lesson
+- **web:** ask about the weak step before showing the exercise correction
+- **web:** hide lesson completion while the reasoning question is open
+- **server:** add a read-only token usage report over the agent run logs (#12)
+- **web:** lessons draw rich blocks with a more readable style (#16)
+- **agent:** ask the lesson author for short text and visuals where they explain better (#15)
+- **web:** color code in lessons with rehype-highlight (#18)
+- **evals:** report token usage by trial, case, suite, and role (#22)
+- **desktop:** tell the user once that closing keeps Tino in the tray (#47)
+- **web:** offer retry and a way back on screen load errors (#44)
+- **desktop:** do not reuse a Tino that serves another vault (#48)
+- **web:** readable Narrator names for studies, counts, board columns and follow-up field (#52)
+
+### Fixes
+
+- **evals:** match the session tool name used by the agent
+- **server:** move the test vault fixture out of an ignored folder
+- **server:** reject cross-site requests without Origin
+- **server:** drop external images from the served CSP
+- **desktop:** deny web permission requests in the main window
+- **evals:** align prompt versions with the agent and reuse its types
+- **agent:** show the lesson path relative to the vault
+- **vault:** keep a stale course listing from overwriting fresher issues
+- **vault:** type the parse cache so it holds courses and lessons
+- **web:** refetch everything when the event stream reconnects
+- **desktop:** read packaged arguments and ignore TINO_WEB_URL when installed
+- **server:** hide a session from another day in the today view
+- **agent:** emit draft-07 JSON Schema for structured output
+- **evals:** retry workspace cleanup while the agent process exits
+- **agent:** ask for a one-sentence rationale and one question per message
+- **core:** number answer options from 1 like the rubric
+- **server:** serialize today session writes outside the tutor call
+- **server:** grade exercises outside the write queue
+- **agent:** write the profile through the app write queue
+- **server:** block IPv4-compatible, NAT64 and 6to4 addresses in page title fetch
+- **agent:** mark open saved items as data and sort them by date in read_study_state
+- **agent:** append unplanned lessons to the outline inside the write queue
+- **server:** check resolved addresses at connect time when fetching page titles
+- **server:** return 409 only when discarding a resolved saved item
+- **server:** reject out-of-range status codes in page title requests
+- **server:** log failures when filling a saved item's page title
+- **agent:** tell the tutor the student does not see tool results
+- **web:** polish study chat placeholder, sidebar highlight and empty chat opening
+- **evals:** keep live deltas out of trial observations
+- **desktop:** allow clipboard writes so the copy buttons work
+- **web:** style bare links and the logo mark with palette tokens
+- **web:** keep trail map labels inside their slots and open at the next step
+- **web:** draw trail edges only between neighboring rows of a unit
+- **agent:** keep the grading deps type private to the grading files
+- **web:** keep chat turns outside screens so streaming survives tab changes (#9)
+- **web:** color icons with fill and stroke attributes so the CSP keeps them (#17)
+- **web:** set lesson code blocks to 12.5px everywhere (#19)
+- **agent:** fence student answers so injected tags cannot close the answer (#20)
+- **agent:** ground tutor progress feedback in study records (#21)
+- **server:** encode concept map sources as utf-8 (#29)
+- **web:** today empty state and plural texts (#30)
+- **web:** visible keyboard focus on trail and composer (#31)
+- **web:** raise small text to AA contrast with text-secondary (#33)
+- **web:** move lesson outline above the title in narrow windows (#36)
+- **desktop:** reach port-busy when the port holder does not answer and explain it in the window (#41)
+- **web:** show loading and error states on today and review screens (#43)
+- **desktop:** restore keyboard zoom without the menu bar (#46)
+- **web:** show study context chips in the title bar like the chat (#45)
+- **web:** raise the message field placeholder contrast to 4.5:1 (#59)
+
+### Performance
+
+- **index:** prepare statements once per reconcile
+- **server:** skip index invalidation on conversation changes
+- **vault:** cache parsed course files by mtime and size
+- **web:** let server events be the only source of query invalidation
+- **vault:** skip hashing files whose size and mtime are unchanged
+- **index:** reuse known file stamps after the first sync
+- **index:** refresh file stamps on the full pass so later syncs can skip hashing
+- **index:** refresh unsettled file stamps on every sync pass
+- **web:** keep chat markdown components stable while a reply streams

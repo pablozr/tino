@@ -5,6 +5,8 @@ import { z } from "zod";
 export const SERVER_STATES = ["starting", "ready", "reused", "port-busy", "crashed", "stopped"] as const;
 
 const EXIT_PORT_BUSY = 3;
+/** Na porta há outro Tino, mas com outro cofre: reaproveitar mostraria os dados de outra pessoa ou pasta. */
+const EXIT_OTHER_VAULT = 4;
 const healthSchema = z.object({ app: z.literal("tino"), pid: z.number() });
 
 /** O que a casca usa de um `UtilityProcess`; o teste entrega um falso. */
@@ -85,7 +87,8 @@ export function createServerSupervisor(deps: {
         clearInterval(ping);
         log.end();
         if (run === current && !current.stopping) {
-          if (code === EXIT_PORT_BUSY) setState((await probe()) ? "reused" : "port-busy");
+          if (code === EXIT_OTHER_VAULT) setState("port-busy");
+          else if (code === EXIT_PORT_BUSY) setState((await probe()) ? "reused" : "port-busy");
           else setState("crashed");
         }
         resolve();

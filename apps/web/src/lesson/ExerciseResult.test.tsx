@@ -38,4 +38,8 @@ describe("ExerciseResult", () => {
     expect(html).toContain("Texto aguardando o avaliador");
     expect(html).not.toContain("média");
   });
+
+  it("a nota pode receber o foco depois do envio, fora da ordem do Tab", () => {
+    expect(renderToStaticMarkup(<ExerciseResult assessment={base} />)).toContain('tabindex="-1" aria-label="Nota"');
+  });
 });

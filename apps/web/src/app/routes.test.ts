@@ -60,6 +60,18 @@ describe("parseRoute", () => {
     expect(routeHref({ screen: "trail", courseId: "sd" })).toBe("#/trilha/sd");
   });
 
+  it("lê as configurações", () => {
+    expect(parseRoute("#/configuracoes")).toEqual({ screen: "settings" });
+    expect(routeHref({ screen: "settings" })).toBe("#/configuracoes");
+  });
+
+  it("lê o provedor que as configurações destacam e ignora um desconhecido (card 235)", () => {
+    expect(parseRoute("#/configuracoes?provedor=codex")).toEqual({ screen: "settings", provider: "codex" });
+    expect(parseRoute("#/configuracoes?provedor=claude")).toEqual({ screen: "settings", provider: "claude" });
+    expect(parseRoute("#/configuracoes?provedor=outro")).toEqual({ screen: "settings" });
+    expect(routeHref({ screen: "settings", provider: "codex" })).toBe("#/configuracoes?provedor=codex");
+  });
+
   it("lê o quadro", () => {
     expect(parseRoute("#/quadro")).toEqual({ screen: "board" });
   });
@@ -75,7 +87,7 @@ describe("routeHref", () => {
   });
 
   it("volta ao mesmo destino ao ler o que escreveu", () => {
-    for (const hash of ["#/hoje", "#/quadro", "#/aula/sd/02-filas?from=today", "#/orientador?ask=ordem", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
+    for (const hash of ["#/hoje", "#/quadro", "#/configuracoes", "#/configuracoes?provedor=codex", "#/aula/sd/02-filas?from=today", "#/orientador?ask=ordem", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
       expect(routeHref(parseRoute(hash))).toBe(hash);
     }
   });

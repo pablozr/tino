@@ -93,3 +93,16 @@
     display: flex;
   }
 }
+
+/* Alto contraste do Windows: o fundo é forçado; o item atual ganha Highlight e os da linha, sublinhado. */
+@media (forced-colors: active) {
+  .item[aria-current="location"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .lineItem {
+    text-decoration: underline;
+  }
+}

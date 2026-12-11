@@ -1,0 +1,319 @@
+import { enginePreferenceResponseSchema, enginesResponseSchema } from "@tino/core";
+import * as fs from "node:fs/promises";
+import { chmod, mkdir, mkdtempDisposable, readFile, readdir, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { expect, it, vi } from "vitest";
+import { readClaudeLoginStatus, readCodexLoginStatus } from "../config/provider-login-status.ts";
+import { loadConfig } from "../config/load-config.ts";
+import { createApp } from "../http/create-app.ts";
+import { send, startTestServer } from "../testing/test-server.ts";
+import { engineRoutes } from "./engine.routes.ts";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>();
+  return { ...actual, readFile: vi.fn(actual.readFile), open: vi.fn(actual.open) };
+});
+
+it("lista os motores, identifica a instalação e consulta apenas o status de login do Codex", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const name = windows ? "codex.cmd" : "codex";
+  const directory = join(fixture.path, "cli bin");
+  const installOnPath = windows ? `"${directory}"` : directory;
+  const path = [join(fixture.path, "missing"), "", fixture.path, installOnPath].join(delimiter);
+  await mkdir(join(fixture.path, name)); // Um diretório com o mesmo nome não é executável.
+  await mkdir(directory);
+  const executable = join(directory, name);
+  const callsFile = join(fixture.path, "calls.txt");
+  const config = loadConfig(["--model-chat", "claude-sonnet-5-5"], {
+    TINO_MODEL_RESEARCH: "default",
+    TINO_MODEL_GRADER: "sonnet",
+    TINO_MODEL_JUDGE: "claude-ficticio",
+  });
+  if (!config.ok) throw new Error(config.error.message);
+  const server = await startTestServer((port) =>
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [engineRoutes(config.value.models, {
+      file: join(fixture.path, "engine-preference.json"),
+      vaultDir: join(fixture.path, "vault"),
+    }, () => path)] }),
+  );
+  const efforts = ["default", "low", "medium", "high"];
+  const claude = {
+    id: "claude", name: "Claude", status: "available", loginStatus: "unknown",
+    models: [
+      { id: "claude-sonnet-5-5", efforts },
+      { id: "claude-haiku-5-5", efforts: ["default"] },
+      { id: "default", efforts: ["default"] },
+      { id: "claude-opus-5-5", efforts: ["default"] },
+      { id: "claude-ficticio", efforts: ["default"] },
+    ],
+  };
+  const codex = {
+    id: "codex", name: "Codex",
+    models: [{ id: "gpt-6.2-sol", efforts }, { id: "gpt-6.2-astra", efforts }],
+  };
+  let now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+  const advanceCache = () => { now += 5_001; };
+  try {
+    const absent = await send(server.port, { path: "/api/engines" });
+    expect(absent.status).toBe(200);
+    expect(enginesResponseSchema.parse(absent.json)).toEqual({
+      engines: [claude, { ...codex, status: "not_installed", loginStatus: "unknown" }],
+    });
+
+    const correctArgs = windows
+      ? '@echo off\r\nif not "%~1 %~2"=="login status" exit /b 9\r\n'
+      : '#!/bin/sh\n[ "$*" = "login status" ] || exit 9\n';
+    const exit = windows ? "exit /b" : "exit";
+    const trackCall = `echo call >> "${callsFile}"\n`;
+    await writeFile(executable, correctArgs + trackCall + `echo Logged in using ChatGPT >&2\n${exit} 0\n`, { mode: 0o600 });
+    if (!windows) {
+      advanceCache();
+      const nonExecutable = await send(server.port, { path: "/api/engines" });
+      expect(nonExecutable.json).toEqual(absent.json);
+      await chmod(executable, 0o700);
+    }
+    advanceCache();
+    const [present, concurrent] = await Promise.all([
+      send(server.port, { path: "/api/engines" }),
+      send(server.port, { path: "/api/engines" }),
+    ]);
+    expect(present.status).toBe(200);
+    expect(present.headers["cache-control"]).toBe("no-store");
+    expect(present.json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "logged_in" }],
+    });
+    expect(concurrent.json).toEqual(present.json);
+    expect((await readFile(callsFile, "utf8")).trim()).toBe("call");
+
+    await writeFile(executable, correctArgs + `echo Not logged in >&2\n${exit} 1\n`);
+    const cached = await send(server.port, { path: "/api/engines" });
+    expect(cached.json).toEqual(present.json);
+    advanceCache();
+    const signedOut = await send(server.port, { path: "/api/engines" });
+    expect(signedOut.json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "not_logged_in" }],
+    });
+
+    await writeFile(executable, correctArgs + `echo fake-internal-error >&2\n${exit} 1\n`);
+    advanceCache();
+    const failed = await send(server.port, { path: "/api/engines" });
+    expect(failed.json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "unknown" }],
+    });
+
+    await writeFile(executable, correctArgs + `echo API key configured >&2\n${exit} 0\n`);
+    advanceCache();
+    const otherAuth = await send(server.port, { path: "/api/engines" });
+    expect(otherAuth.json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "unknown" }],
+    });
+  } finally {
+    clock.mockRestore();
+    await server.close();
+  }
+});
+
+it.runIf(process.platform === "win32")("encerra também o processo filho do shim do Codex", { timeout: 7_000 }, async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const executable = join(fixture.path, "codex.cmd");
+  const script = join(fixture.path, "child.cjs");
+  const pidFile = join(fixture.path, "child.pid");
+  await writeFile(script, 'require("node:fs").writeFileSync(process.argv[2], String(process.pid)); setInterval(() => {}, 1000);');
+  await writeFile(executable, `@echo off\r\n"${process.execPath}" "${script}" "${pidFile}"\r\n`);
+  const status = await readCodexLoginStatus(executable);
+  const pid = Number(await readFile(pidFile, "utf8"));
+  expect(pid).toBeGreaterThan(0);
+  try {
+    expect(status).toBe("unknown");
+    await expect.poll(() => {
+      try {
+        process.kill(pid, 0);
+        return false;
+      } catch (error) {
+        return (error as NodeJS.ErrnoException).code === "ESRCH";
+      }
+    }).toBe(true);
+  } finally {
+    // Limpa só o filho fictício se o teste detectar uma regressão.
+    try { process.kill(pid); } catch { /* já encerrado */ }
+  }
+});
+
+it("devolve estado desconhecido quando a CLI excede o tempo limite", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "codex.cmd" : "codex");
+  // O loop fica no próprio processo da CLI falsa, sem deixar um filho ativo após o timeout.
+  const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
+  await writeFile(executable, script, { mode: 0o700 });
+  await expect(readCodexLoginStatus(executable, 250)).resolves.toBe("unknown");
+});
+
+it("informa a conta Claude pelo comando de status sem abrir a credencial", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "claude.cmd" : "claude");
+  const credential = join(fixture.path, ".credentials.json");
+  await writeFile(credential, "credencial ficticia, sem dados de login");
+  const read = vi.mocked(fs.readFile).mockClear();
+  const open = vi.mocked(fs.open).mockClear();
+  const config = loadConfig(["--data-dir", join(fixture.path, "vault")], {});
+  if (!config.ok) throw new Error(config.error.message);
+  const server = await startTestServer((port) =>
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [
+      engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir: config.value.dataDir }, () => fixture.path),
+    ] }),
+  );
+  const correctArgs = windows
+    ? '@echo off\r\nif not "%~1 %~2"=="auth status" exit /b 9\r\nif defined ANTHROPIC_API_KEY exit /b 9\r\n'
+    : '#!/bin/sh\n[ "$*" = "auth status" ] && [ -z "$ANTHROPIC_API_KEY" ] || exit 9\n';
+  let now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+  const states = [
+    [0, '{"loggedIn":true,"authMethod":"claude.ai","email":"ficticio@example.test"}', "logged_in"],
+    [1, '{"loggedIn":false,"authMethod":"none"}', "not_logged_in"],
+    [0, '{"loggedIn":true,"authMethod":"api_key"}', "unknown"],
+    [1, '{"loggedIn":true,"authMethod":"claude.ai"}', "unknown"],
+    [1, 'erro ficticio', "unknown"],
+  ] as const;
+  vi.stubEnv("ANTHROPIC_API_KEY", "chave-ficticia");
+  vi.stubEnv("CLAUDE_CONFIG_DIR", fixture.path);
+  try {
+    const absent = await send(server.port, { path: "/api/engines" });
+    expect(enginesResponseSchema.parse(absent.json).engines[0]).toMatchObject({
+      id: "claude", status: "available", loginStatus: "unknown",
+    });
+    for (const [exitCode, output, loginStatus] of states) {
+      const result = windows ? `echo ${output}\r\nexit /b ${exitCode}\r\n` : `printf '%s\\n' '${output}'\nexit ${exitCode}\n`;
+      await writeFile(executable, correctArgs + result, { mode: 0o700 });
+      now += 5_001;
+      const response = await send(server.port, { path: "/api/engines" });
+      expect(response.status).toBe(200);
+      expect(enginesResponseSchema.parse(response.json).engines[0]).toMatchObject({
+        id: "claude", status: "available", loginStatus,
+      });
+      expect(response.text).not.toContain("ficticio@example.test");
+    }
+    expect([...read.mock.calls, ...open.mock.calls].map(([file]) => String(file))).not.toContain(credential);
+  } finally {
+    vi.unstubAllEnvs();
+    clock.mockRestore();
+    await server.close();
+  }
+});
+
+it("devolve estado desconhecido quando o status do Claude não responde", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "claude.cmd" : "claude");
+  const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
+  await writeFile(executable, script, { mode: 0o700 });
+  await expect(readClaudeLoginStatus(executable, 250)).resolves.toBe("unknown");
+});
+
+it.each([false, true])("persiste a escolha fora do cofre após reinício (pasta explícita: %s)", async (isolated) => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engine-preference-"));
+  const vaultDir = join(fixture.path, "vault");
+  await mkdir(vaultDir);
+  const local = join(fixture.path, "local");
+  const preferenceDir = isolated ? join(fixture.path, "preference") : join(local, "Tino");
+  const args = ["--data-dir", vaultDir];
+  if (isolated) args.push("--engine-preference-dir", preferenceDir);
+  const config = loadConfig(args, { LOCALAPPDATA: local });
+  if (!config.ok) throw new Error(config.error.message);
+  const file = config.value.enginePreferenceFile;
+  const path = "/api/engines/preference";
+  const openServer = () => startTestServer((port) =>
+    createApp({
+      port, devOrigins: false, webDist: null, log: () => {},
+      routers: [engineRoutes(config.value.models, { file, vaultDir }, () => undefined)],
+    }),
+  );
+  const preference = { engineId: "codex", modelId: "gpt-6.2-astra", effort: "high" };
+  const server = await openServer();
+  try {
+    expect((await send(server.port, { path })).json).toEqual({ preference: null });
+    async function save(body: unknown) {
+      return send(server.port, {
+        path, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      });
+    }
+    const initial = { engineId: "claude", modelId: config.value.models.chat, effort: "default" };
+    expect((await save(initial)).json).toEqual({ preference: initial });
+
+    const legacy = { engineId: "claude", modelId: "opus", effort: "default" };
+    const normalized = { ...legacy, modelId: "claude-opus-5-5" };
+    await writeFile(file, JSON.stringify(legacy));
+    expect((await send(server.port, { path })).json).toEqual({ preference: normalized });
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(legacy);
+    expect((await save(legacy)).json).toEqual({ preference: normalized });
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(normalized);
+
+    const saved = await save(preference);
+    expect(saved.status).toBe(200);
+    expect(enginePreferenceResponseSchema.parse(saved.json)).toEqual({ preference });
+    expect(saved.headers["cache-control"]).toBe("no-store");
+
+    for (const invalid of [
+      { ...preference, engineId: "unknown" },
+      { ...preference, engineId: "claude" },
+      { ...preference, modelId: "missing" },
+      { ...preference, effort: "max" },
+      { engineId: "claude", modelId: "haiku", effort: "high" },
+      { ...preference, path: vaultDir },
+    ]) {
+      expect((await save(invalid)).status).toBe(400);
+    }
+    expect(JSON.parse(await readFile(join(preferenceDir, "engine-preference.json"), "utf8"))).toEqual(preference);
+    if (isolated) await expect(readdir(local)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readdir(vaultDir)).toEqual([]);
+  } finally {
+    await server.close();
+  }
+
+  const restarted = await openServer();
+  try {
+    const loaded = await send(restarted.port, { path });
+    expect(loaded.status).toBe(200);
+    expect(loaded.json).toEqual({ preference });
+
+    await writeFile(file, JSON.stringify({ ...preference, modelId: "removed" }));
+    expect((await send(restarted.port, { path })).json).toEqual({ preference: null });
+    await writeFile(file, "{");
+    expect((await send(restarted.port, { path })).json).toEqual({ preference: null });
+  } finally {
+    await restarted.close();
+  }
+});
+
+it.each(["direta", "link"])("recusa gravar dentro do cofre com pasta local %s", async (location) => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engine-overlap-"));
+  const vaultDir = join(fixture.path, "vault");
+  await mkdir(vaultDir);
+  const alias = join(fixture.path, "alias");
+  if (location === "link") await symlink(vaultDir, alias, "junction");
+  const local = location === "link" ? alias : join(vaultDir, "local");
+  const config = loadConfig(["--data-dir", vaultDir], { TINO_ENGINE_PREFERENCE_DIR: local });
+  if (!config.ok) throw new Error(config.error.message);
+  const server = await startTestServer((port) =>
+    createApp({
+      port, devOrigins: false, webDist: null, log: () => {},
+      routers: [engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir })],
+    }),
+  );
+  try {
+    const result = await send(server.port, {
+      path: "/api/engines/preference",
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ engineId: "claude", modelId: config.value.models.chat, effort: "default" }),
+    });
+    expect(result.status).toBe(500);
+    expect(await readdir(vaultDir)).toEqual([]);
+  } finally {
+    await server.close();
+  }
+});

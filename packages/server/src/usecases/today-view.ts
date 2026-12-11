@@ -1,17 +1,19 @@
-import { addDays, courseProgress, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
+import { addDays, courseProgress, nextReviewDay, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
 import type { IndexPort, TodayResponse, VaultPort } from "@tino/core";
 import { buildTrailView } from "./trail-view.ts";
 
 export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date }): Promise<TodayResponse> {
   const { vault, index } = deps;
   const today = toLocalDate(deps.now());
-  const [session, profile, plan, progress, { courses }, history] = await Promise.all([
+  const planRead = vault.readPlan();
+  const [session, profile, plan, progress, courses, history, reviewState] = await Promise.all([
     vault.readToday(),
     vault.readProfile(),
-    vault.readPlan(),
+    planRead,
     vault.readProgress(),
-    vault.listCourses(),
+    planRead.then(async (plan) => plan?.currentCourse ? (await vault.listCourses(plan.currentCourse)).courses : []),
     index.history({ since: addDays(today, -13) }),
+    vault.readReviewState(),
   ]);
 
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
@@ -34,5 +36,6 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       streakNote: streakNote(last14),
       trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
+    nextReview: nextReviewDay(reviewState, today, session?.date === today),
   };
 }

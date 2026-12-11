@@ -40,4 +40,13 @@ export const conversationEntrySchema = z.object({
   actions: z.array(agentActionSchema).optional(),
   error: z.object({ kind: tutorErrorKindSchema, message: z.string() }).optional(),
   activity: turnActivitySchema.optional(),
+  /**
+   * Motor que gerou a resposta (ADR 0027), por exemplo "claude" ou "codex". Opcional e, por enquanto, nenhum
+   * gravador preenche: entradas antigas e atuais ficam sem o campo e continuam válidas. Texto livre para um motor
+   * novo não invalidar arquivos já gravados.
+   */
+  engine: z.string().trim().min(1).max(40).optional(),
 });
+
+// Usa o campo de erro que já existe nos arquivos de conversa.
+export const interruptedReply = { kind: "unknown", message: "Resposta interrompida." } as const satisfies z.infer<typeof conversationEntrySchema>["error"];
