@@ -40,7 +40,9 @@
   font-weight: 500;
 }
 
-.streaming > div > :last-child::after {
+/* O cursor só aparece quando o último bloco é texto; depois de um cartão ou código ele ficaria solto numa linha própria. */
+.streaming > div > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.streaming > div > :is(ul, ol):last-child > li:last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -55,6 +57,13 @@
 @keyframes blink {
   50% {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streaming > div > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+  .streaming > div > :is(ul, ol):last-child > li:last-child::after {
+    animation: none;
   }
 }
 

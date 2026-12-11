@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "../../ui/Markdown.tsx";
 import { chatComponents } from "./chat-components.tsx";
+import { codeLanguage } from "./CodeBlock.tsx";
 
 function render(source: string, live = false) {
   return renderToStaticMarkup(<Markdown components={chatComponents(source, live)}>{source}</Markdown>);
@@ -51,9 +52,44 @@ describe("chatComponents", () => {
     expect(html).not.toContain("<img");
   });
 
-  it("mantém código comum como pre padrão", () => {
+  it("dá ao código comum cabeçalho com a linguagem e Copiar, sem Ampliar", () => {
     const html = render("```ts\nconst a = 1;\n```");
     expect(html).toContain("const a = 1;");
+    expect(html).toContain(">ts</span>");
+    expect(html).toContain("Copiar");
     expect(html).not.toContain("Ampliar");
+  });
+
+  it("deixa o código rolável pelo teclado e com nome", () => {
+    const html = render("```ts\nconst a = 1;\n```");
+    expect(html).toMatch(/<pre[^>]*tabindex="0"/);
+    expect(html).toMatch(/<pre[^>]*role="region"/);
+    expect(html).toMatch(/<pre[^>]*aria-label="Código ts"/);
+  });
+
+  it("na aula, com realce de sintaxe, mantém cores, linguagem e foco", () => {
+    const source = "```python\nx = 1\n```";
+    const html = renderToStaticMarkup(
+      <Markdown highlight components={chatComponents(source, false)}>
+        {source}
+      </Markdown>,
+    );
+    expect(html).toContain("hljs-");
+    expect(html).toMatch(/<pre[^>]*aria-label="Código python"/);
+  });
+
+  it("código sem linguagem ganha nome genérico", () => {
+    const html = render("```\nls -la\n```");
+    expect(html).toMatch(/<pre[^>]*aria-label="Código"/);
+    expect(html).toContain("ls -la");
+  });
+});
+
+describe("codeLanguage", () => {
+  it("lê a linguagem da classe, também com o realce de sintaxe", () => {
+    expect(codeLanguage("language-ts")).toBe("ts");
+    expect(codeLanguage("hljs,language-python")).toBe("python");
+    expect(codeLanguage("hljs language-sql")).toBe("sql");
+    expect(codeLanguage("")).toBe("");
   });
 });

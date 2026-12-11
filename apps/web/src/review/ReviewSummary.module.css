@@ -128,6 +128,12 @@ button.item:hover {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
 .banner {
   display: flex;
   align-items: center;

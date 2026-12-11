@@ -84,6 +84,39 @@
   font-size: 12px;
 }
 
+.codeBlock {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.codeHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+/* Dois seletores de classe para vencer `.markdown pre` (borda e cantos ficam no contêiner). */
+.codeBlock .codePre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* O contêiner corta o que passa da borda; o contorno de foco vai para dentro. */
+.codeBlock .codePre:focus-visible {
+  outline-offset: -1px;
+}
+
 .callout {
   display: flex;
   gap: 10px;
