@@ -9,9 +9,9 @@ import { relativeToRoot, savedDir, savedFile } from "../fs/paths.ts";
 export function createSavedRepo(root: string, book: IssueBook) {
   async function listSaved(): Promise<SavedItem[]> {
     const found: SavedItem[] = [];
-    for (const entry of await listEntries(savedDir(root))) {
+    for (const entry of await listEntries(root, savedDir(root))) {
       const id = /^(.+)\.json$/.exec(entry.name)?.[1];
-      if (!entry.isFile() || id === undefined) continue;
+      if ((!entry.isFile() && !entry.isSymbolicLink()) || id === undefined) continue;
       try {
         savedFile(root, id);
       } catch {
@@ -26,7 +26,7 @@ export function createSavedRepo(root: string, book: IssueBook) {
 
   async function readSaved(id: string): Promise<SavedItem | null> {
     const file = savedFile(root, id);
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return null;
     const rel = relativeToRoot(root, file);
     const parsed = parseJsonText(text, savedItemSchema);
@@ -45,15 +45,15 @@ export function createSavedRepo(root: string, book: IssueBook) {
   async function addSaved(draft: SavedDraft): Promise<SavedItem> {
     const base = savedFileName(draft);
     let id = base;
-    for (let n = 2; (await readText(savedFile(root, id))) !== null; n++) id = `${base}-${n}`;
+    for (let n = 2; (await readText(root, savedFile(root, id))) !== null; n++) id = `${base}-${n}`;
     const item = { ...draft, id };
-    await writeFileAtomic(savedFile(root, id), `${serializeJson(savedItemSchema, item, "guardado", 2)}\n`);
+    await writeFileAtomic(root, savedFile(root, id), `${serializeJson(savedItemSchema, item, "guardado", 2)}\n`);
     return item;
   }
 
   async function writeSaved(item: SavedItem): Promise<void> {
     const file = savedFile(root, item.id);
-    await writeFileAtomic(file, `${serializeJson(savedItemSchema, item, "guardado", 2)}\n`);
+    await writeFileAtomic(root, file, `${serializeJson(savedItemSchema, item, "guardado", 2)}\n`);
     book.clear(relativeToRoot(root, file));
   }
 

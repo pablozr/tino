@@ -8,7 +8,7 @@ import { planFile, profileFile, relativeToRoot } from "../fs/paths.ts";
 export function createProfileRepo(root: string, book: IssueBook) {
   async function readMarkdown<T>(file: string, parse: (md: string) => Result<T>): Promise<T | null> {
     const rel = relativeToRoot(root, file);
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return null;
     const parsed = parse(text);
     if (!parsed.ok) {
@@ -20,7 +20,7 @@ export function createProfileRepo(root: string, book: IssueBook) {
   }
 
   async function writeMarkdown(file: string, text: string): Promise<void> {
-    await writeFileAtomic(file, text);
+    await writeFileAtomic(root, file, text);
     book.clear(relativeToRoot(root, file));
   }
 

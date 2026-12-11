@@ -7,6 +7,7 @@ import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
+import { vaultPathInfo } from "../fs/vault-path.ts";
 
 const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
 
@@ -15,7 +16,7 @@ export function createSessionRepo(root: string, book: IssueBook) {
   const todayRel = relativeToRoot(root, today);
 
   async function readToday(): Promise<TodaySession | null> {
-    const text = await readText(today);
+    const text = await readText(root, today);
     if (text === null) return null;
     const parsed = parseJsonText(text, todaySessionSchema);
     if (!parsed.ok) {
@@ -27,7 +28,7 @@ export function createSessionRepo(root: string, book: IssueBook) {
   }
 
   async function writeToday(session: TodaySession): Promise<void> {
-    await writeFileAtomic(today, `${serializeJson(todaySessionSchema, session, "hoje.json", 2)}\n`);
+    await writeFileAtomic(root, today, `${serializeJson(todaySessionSchema, session, "hoje.json", 2)}\n`);
     book.clear(todayRel);
   }
 
@@ -35,18 +36,19 @@ export function createSessionRepo(root: string, book: IssueBook) {
     const session = await readToday();
     if (session === null) return;
     const target = sessionFile(root, session.date);
+    vaultPathInfo(root, target, "file");
     await mkdir(dirname(target), { recursive: true });
-    await renameWithRetry(today, target);
+    await renameWithRetry(root, today, target);
   }
 
   async function listSessions(sinceDate: string): Promise<TodaySession[]> {
     const found: TodaySession[] = [];
-    for (const entry of await listEntries(sessionsDir(root))) {
+    for (const entry of await listEntries(root, sessionsDir(root))) {
       const date = SESSION_NAME.exec(entry.name)?.[1];
-      if (!entry.isFile() || date === undefined || date < sinceDate) continue;
+      if ((!entry.isFile() && !entry.isSymbolicLink()) || date === undefined || date < sinceDate) continue;
       const file = sessionFile(root, date);
       const rel = relativeToRoot(root, file);
-      const text = await readText(file);
+      const text = await readText(root, file);
       if (text === null) continue;
       const parsed = parseJsonText(text, todaySessionSchema);
       if (!parsed.ok) {

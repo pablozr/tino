@@ -11,7 +11,7 @@ export function createProgressRepo(root: string, book: IssueBook) {
   const rel = relativeToRoot(root, file);
 
   async function readProgress(): Promise<Progress> {
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return emptyProgress();
     const parsed = parseJsonText(text, progressSchema);
     if (!parsed.ok) {
@@ -23,7 +23,7 @@ export function createProgressRepo(root: string, book: IssueBook) {
   }
 
   async function writeProgress(progress: Progress): Promise<void> {
-    await writeFileAtomic(file, `${serializeJson(progressSchema, progress, "progresso.json", 2)}\n`);
+    await writeFileAtomic(root, file, `${serializeJson(progressSchema, progress, "progresso.json", 2)}\n`);
     book.clear(rel);
   }
 

@@ -6,6 +6,7 @@ import { createCourseRepo } from "./course/course.repo.ts";
 import { createDiscoveryRepo } from "./discovery/discovery.repo.ts";
 import { createIssueBook } from "./fs/issue-book.ts";
 import { lessonFile } from "./fs/paths.ts";
+import { vaultPathInfo } from "./fs/vault-path.ts";
 import { createManifestReader } from "./manifest/manifest.ts";
 import { createProfileRepo } from "./profile/profile.repo.ts";
 import { createProgressRepo } from "./progress/progress.repo.ts";
@@ -16,7 +17,9 @@ import { createSessionRepo } from "./session/session.repo.ts";
 import { createWatcher } from "./watch/watcher.ts";
 
 export function createFileVault(options: { root: string }): VaultPort {
+  if (!options.root.trim()) throw new Error("Raiz do cofre inválida.");
   const root = resolve(options.root);
+  vaultPathInfo(root, root, "directory");
   const book = createIssueBook();
 
   return {
@@ -31,7 +34,11 @@ export function createFileVault(options: { root: string }): VaultPort {
     ...createSavedRepo(root, book),
     ...createConversationRepo(root, book),
     ...createManifestReader(root),
-    lessonFilePath: (ref: LessonRef) => lessonFile(root, ref.courseId, ref.lessonId),
+    lessonFilePath: (ref: LessonRef) => {
+      const file = lessonFile(root, ref.courseId, ref.lessonId);
+      vaultPathInfo(root, file, "file");
+      return file;
+    },
     issues: () => book.list(),
     watch: (listener) => createWatcher(root, listener),
   };

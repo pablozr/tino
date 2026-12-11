@@ -1,10 +1,10 @@
-import { mkdir, stat } from "node:fs/promises";
 import { MTIME_SETTLE_MS, courseIdSchema, formatCourseMarkdown, formatLessonMarkdown, lessonIdSchema, parseCourseMarkdown, parseLessonMarkdown, summarizeCourse } from "@tino/core";
 import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
+import { vaultPathInfo } from "../fs/vault-path.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
 
@@ -19,19 +19,14 @@ export function createCourseRepo(root: string, book: IssueBook) {
 
   /** Lê e parseia um arquivo, reaproveitando o resultado enquanto mtime e tamanho não mudam. `null` = arquivo ausente. */
   async function parseFile<T extends Course | Lesson>(file: string, parse: (text: string) => Result<T>): Promise<Result<T> | null> {
-    let info;
-    try {
-      info = await stat(file);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        parseCache.delete(file);
-        return null;
-      }
-      throw error;
+    const info = vaultPathInfo(root, file, "file");
+    if (!info) {
+      parseCache.delete(file);
+      return null;
     }
     const hit = parseCache.get(file);
     if (hit && hit.mtimeMs === info.mtimeMs && hit.size === info.size) return hit.result as Result<T>;
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) {
       parseCache.delete(file);
       return null;
@@ -80,8 +75,8 @@ export function createCourseRepo(root: string, book: IssueBook) {
   }
 
   async function readCourseLessons(courseId: string, issues: VaultIssue[]): Promise<Lesson[]> {
-    const names = (await listEntries(courseDir(root, courseId)))
-      .filter((e) => e.isFile() && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME)
+    const names = (await listEntries(root, courseDir(root, courseId)))
+      .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME)
       .map((e) => e.name);
     const results = await Promise.all(names.map((name) => readLesson({ courseId, lessonId: name.slice(0, -".md".length) })));
     const lessons: Lesson[] = [];
@@ -100,7 +95,7 @@ export function createCourseRepo(root: string, book: IssueBook) {
   async function listCourses(): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }> {
     const ticket = writeEpoch;
     const issues: VaultIssue[] = [];
-    const dirs = (await listEntries(coursesDir(root))).filter((e) => e.isDirectory());
+    const dirs = (await listEntries(root, coursesDir(root))).filter((e) => e.isDirectory() || (e.isSymbolicLink() && courseIdSchema.safeParse(e.name).success));
     const summaries = await Promise.all(
       dirs.map(async (dir): Promise<CourseSummary | null> => {
         const course = await readCourse(dir.name);
@@ -123,7 +118,7 @@ export function createCourseRepo(root: string, book: IssueBook) {
     writeEpoch++;
     const file = courseFile(root, course.id);
     parseCache.delete(file);
-    await writeFileAtomic(file, formatCourseMarkdown(course));
+    await writeFileAtomic(root, file, formatCourseMarkdown(course));
     book.clear(relativeToRoot(root, file));
   }
 
@@ -131,8 +126,7 @@ export function createCourseRepo(root: string, book: IssueBook) {
     writeEpoch++;
     const file = lessonFile(root, courseId, lesson.id);
     parseCache.delete(file);
-    await mkdir(courseDir(root, courseId), { recursive: true });
-    await writeFileAtomic(file, formatLessonMarkdown(lesson));
+    await writeFileAtomic(root, file, formatLessonMarkdown(lesson));
     book.clear(relativeToRoot(root, file));
   }
 

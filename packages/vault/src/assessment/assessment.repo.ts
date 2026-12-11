@@ -12,7 +12,7 @@ export function createAssessmentRepo(root: string, book: IssueBook) {
   async function readDay(date: string): Promise<AssessmentDay> {
     const file = assessmentFile(root, date);
     const empty: AssessmentDay = { version: 1, date, assessments: [] };
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return empty;
     const parsed = parseJsonText(text, assessmentDaySchema);
     if (!parsed.ok) {
@@ -24,8 +24,8 @@ export function createAssessmentRepo(root: string, book: IssueBook) {
   }
 
   async function listAssessments(range: { from?: string; to?: string } = {}): Promise<Assessment[]> {
-    const dates = (await listEntries(assessmentsDir(root)))
-      .map((e) => (e.isFile() ? DAY_NAME.exec(e.name)?.[1] : undefined))
+    const dates = (await listEntries(root, assessmentsDir(root)))
+      .map((e) => (e.isFile() || e.isSymbolicLink() ? DAY_NAME.exec(e.name)?.[1] : undefined))
       .filter((date) => date !== undefined)
       .filter((date) => (range.from === undefined || date >= range.from) && (range.to === undefined || date <= range.to))
       .sort();
@@ -39,7 +39,7 @@ export function createAssessmentRepo(root: string, book: IssueBook) {
     const found = day.assessments.some((a) => a.id === assessment.id);
     const assessments = found ? day.assessments.map((a) => (a.id === assessment.id ? assessment : a)) : [...day.assessments, assessment];
     const file = assessmentFile(root, date);
-    await writeFileAtomic(file, `${serializeJson(assessmentDaySchema, { ...day, assessments }, `avaliacoes/${date}.json`, 2)}\n`);
+    await writeFileAtomic(root, file, `${serializeJson(assessmentDaySchema, { ...day, assessments }, `avaliacoes/${date}.json`, 2)}\n`);
     book.clear(relativeToRoot(root, file));
   }
 
