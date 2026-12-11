@@ -43,6 +43,13 @@ describe("MessageList", () => {
     expect(html).toContain("Tentar de novo</button>");
   });
 
+  it("erro de login: diz o que fazer se o comando não existir e oferece copiar o comando", () => {
+    const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "auth" as const, message: "401" } };
+    const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("instale o Claude Code antes e repita o passo 2.");
+    expect(html).toMatch(/<button type="button"[^>]*>.*Copiar o comando<\/button>/);
+  });
+
   it("os passos de login só aparecem no erro de login", () => {
     const saved = [entries[0]!, { ...entries[1]!, error: { kind: "auth" as const, message: "401" } }];
     expect(renderToStaticMarkup(<MessageList entries={saved} turn={null} opening={null} />)).toContain("claude auth login");
