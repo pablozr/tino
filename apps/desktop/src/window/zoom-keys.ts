@@ -3,10 +3,10 @@
  * de zoom do Electron. Aqui eles voltam sem a barra: Ctrl + / Ctrl − / Ctrl 0.
  */
 
-export type ZoomAction = "in" | "out" | "reset";
+type ZoomAction = "in" | "out" | "reset";
 
 /** O que interessa do `Electron.Input` de `before-input-event`. */
-export interface KeyInput {
+interface KeyInput {
   type: string;
   key: string;
   code: string;
@@ -16,7 +16,7 @@ export interface KeyInput {
 }
 
 /** O que interessa do `webContents`. */
-export interface ZoomableContents {
+interface ZoomableContents {
   on(event: "before-input-event", listener: (event: { preventDefault(): void }, input: KeyInput) => void): unknown;
   getZoomLevel(): number;
   setZoomLevel(level: number): void;

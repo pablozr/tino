@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { attachZoomKeys, type KeyInput, nextZoomLevel, ZOOM_MAX, ZOOM_MIN, zoomAction } from "./zoom-keys";
+import { attachZoomKeys, nextZoomLevel, ZOOM_MAX, ZOOM_MIN, zoomAction } from "./zoom-keys";
+
+type KeyInput = Parameters<typeof zoomAction>[0];
 
 const key = (key: string, extra: Partial<KeyInput> = {}): KeyInput => ({
   type: "keyDown",
