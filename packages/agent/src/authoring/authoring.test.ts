@@ -67,6 +67,20 @@ describe("author_lesson", () => {
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
   });
 
+  it("pede LaTeX com dois cifrões e grava fórmulas da aula como Markdown", async () => {
+    const explanation = "### Tempo restante\nO TTL inicial é $$t_0$$.\n\n$$\nt_{restante} = t_0 - t_{decorrido}\n$$";
+    const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, explanation } })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const system = fake.calls[0]?.options.systemPrompt;
+    expect(system).toContain("`$$x^2$$`");
+    expect(system).toContain("cada `$$` em linha própria");
+    expect(system).toContain("Não use `$` sozinho, `\\href`, `\\url` nem imagens na fórmula.");
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read).toMatchObject({ ok: true, value: { explanation } });
+  });
+
   it("envia ao modelo os conceitos que o plano define para a aula", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
     const outline = [{ id: "02-cache", title: "Cache", concepts: [{ id: "ttl", label: "Tempo de vida" }, { id: "invalidacao", label: "Invalidação", requires: ["ttl"] }] }];
