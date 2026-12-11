@@ -4,6 +4,7 @@ import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
+import { vaultHash } from "./config/load-config.ts";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
 import { createFakeGrader } from "./dev/fake-grader.ts";
@@ -61,7 +62,7 @@ export function compose(config: ServerConfig, log: (message: string) => void): {
     webDist: config.webDist,
     log,
     routers: [
-      healthRoutes({ tutor, index, models: config.models, startedAt }),
+      healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
