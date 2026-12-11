@@ -44,6 +44,7 @@ const catalog = (codex: "installed" | "not_installed" = "installed"): Engines =>
     id: "codex",
     name: "Codex",
     status: codex,
+    loginStatus: "unknown",
     models: [
       { id: "gpt-6.2-sol", efforts: [...all] },
       { id: "gpt-6.2-astra", efforts: [...all] },
