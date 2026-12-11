@@ -19,18 +19,42 @@ function goToToday() {
 
 export function ReviewScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const { today } = useToday();
-  if (today.data === undefined) return null;
+  if (today.data === undefined) return <ReviewStatus state={today.isError ? "error" : "loading"} />;
   const item = today.data.session?.items.find(
     (i): i is ReviewItem => i.kind === "review" && i.lessonRef.courseId === courseId && i.lessonRef.lessonId === lessonId,
   );
-  if (item === undefined) {
-    return (
-      <p className={styles.missing}>
-        Esta revisão não está na sessão de hoje. <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a>
-      </p>
-    );
-  }
+  if (item === undefined) return <ReviewStatus state="missing" />;
   return <ReviewSession key={item.id} item={item} />;
+}
+
+const statusText = {
+  loading: "Abrindo a revisão…",
+  error: "Não foi possível abrir a revisão.",
+  missing: "Esta revisão não está na sessão de hoje.",
+} as const;
+
+// Sem a sessão em mãos, a barra fica com o caminho de volta e o texto diz o que houve.
+function ReviewStatus({ state }: { state: keyof typeof statusText }) {
+  return (
+    <>
+      <header className={styles.header}>
+        <div className={styles.crumb}>
+          <a href={routeHref({ screen: "today" })}>Hoje</a>
+          <Icon name="forward" />
+          <span className={styles.title}>Revisão</span>
+        </div>
+      </header>
+      <p className={styles.message}>
+        {statusText[state]}
+        {state === "loading" ? null : (
+          <>
+            {" "}
+            <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a>
+          </>
+        )}
+      </p>
+    </>
+  );
 }
 
 function ReviewSession({ item }: { item: ReviewItem }) {

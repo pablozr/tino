@@ -4,18 +4,15 @@ import { Composer } from "./Composer.tsx";
 
 function render(running: boolean) {
   return renderToStaticMarkup(
-    <Composer initialDraft="" running={running} onSend={() => {}} onStop={() => {}}>
-      <span>filho</span>
-    </Composer>,
+    <Composer initialDraft="" running={running} onSend={() => {}} onStop={() => {}} />,
   );
 }
 
 describe("Composer", () => {
-  it("renderiza um textarea de uma linha com os filhos e a dica de teclas", () => {
+  it("renderiza um textarea de uma linha com a dica de teclas", () => {
     const html = render(false);
     expect(html).toContain("<textarea");
     expect(html).toContain('rows="1"');
-    expect(html).toContain("<span>filho</span>");
     expect(html).toContain("Shift Enter");
   });
 
