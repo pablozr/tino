@@ -12,7 +12,7 @@ describe("createFileVault", () => {
     const root = resolve(await roots.make());
     const vault = createFileVault({ root });
     const path = vault.lessonFilePath({ courseId: "sistemas-distribuidos", lessonId: "03-filas" });
-    expect(path).toBe(join(root, "cursos", "sistemas-distribuidos", "03-filas.md"));
+    expect(path).toBe(join(await realpath(root), "cursos", "sistemas-distribuidos", "03-filas.md"));
     expect(() => vault.lessonFilePath({ courseId: "..", lessonId: "03-filas" })).toThrow();
     expect(() => vault.lessonFilePath({ courseId: "curso", lessonId: "../../x" })).toThrow();
   });
