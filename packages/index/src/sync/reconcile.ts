@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { MTIME_SETTLE_MS, conceptLabel, courseIdSchema, lessonIdSchema, parseReviewCardKey, resolveTrailUnits, summarizeSession } from "@tino/core";
-import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
+import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, Result, VaultManifestEntry } from "@tino/core";
 
 type ConceptRow = [courseId: string, conceptId: string, label: string, requiresId: string, requiresLabel: string];
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson; discovery?: DiscoveryEntry };
@@ -33,13 +33,18 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
 
   // Leituras fora da transação: o banco só fica travado enquanto grava.
   const loaded: Loaded[] = [];
+  const loadedCourses = new Map<string, Result<Course>>();
+  const loadedLessons = new Map<string, Result<Lesson>>();
   for (const entry of changed) {
     if (entry.kind === "course") {
-      const result = await source.readCourse(courseIdSchema.parse(entry.courseId));
+      const courseId = courseIdSchema.parse(entry.courseId);
+      const result = await source.readCourse(courseId);
+      loadedCourses.set(courseId, result);
       loaded.push(result.ok ? { entry, title: result.value.title, issue: null, course: result.value } : { entry, title: null, issue: result.error.message });
     } else if (entry.kind === "lesson") {
       const ref = { courseId: courseIdSchema.parse(entry.courseId), lessonId: lessonIdSchema.parse(entry.lessonId) };
       const result = await source.readLesson(ref);
+      loadedLessons.set(`${ref.courseId}/${ref.lessonId}`, result);
       loaded.push(result.ok ? { entry, title: result.value.title, issue: null, lesson: result.value } : { entry, title: null, issue: result.error.message });
     } else if (entry.kind === "discovery") {
       const result = await source.readDiscovery(entry.path);
@@ -68,10 +73,13 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
     // Registrado antes de ler: curso que sumiu fica com lista vazia e tem as arestas apagadas.
     conceptRows.set(courseId, rows);
     if (!presentCourses.has(courseId)) continue;
-    const course = await source.readCourse(courseIdSchema.parse(courseId));
+    const course = loadedCourses.get(courseId) ?? await source.readCourse(courseIdSchema.parse(courseId));
     if (!course.ok) continue;
     const written = course.value.outline.filter((item) => presentLessons.has(`${courseId}/${item.id}`));
-    const read = await Promise.all(written.map(async (item) => [item.id, await source.readLesson({ courseId, lessonId: item.id })] as const));
+    const read = await Promise.all(written.map(async ({ id }) => {
+      const result = loadedLessons.get(`${courseId}/${id}`) ?? await source.readLesson({ courseId, lessonId: id });
+      return [id, result] as const;
+    }));
     const lessons = new Map<string, Lesson>();
     for (const [id, result] of read) if (result.ok) lessons.set(id, result.value);
     const nodes = resolveTrailUnits(course.value, lessons).flatMap((unit) => unit.nodes);

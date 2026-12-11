@@ -93,10 +93,13 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     return lessons;
   }
 
-  async function listCourses(): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }> {
+  async function listCourses(courseId?: string): Promise<{ courses: CourseSummary[]; issues: VaultIssue[] }> {
+    if (courseId !== undefined && !courseIdSchema.safeParse(courseId).success) return { courses: [], issues: [] };
     const ticket = writeEpoch;
     const issues: VaultIssue[] = [];
-    const dirs = (await listEntries(root, coursesDir(root), log)).filter((e) => e.isDirectory() || (e.isSymbolicLink() && courseIdSchema.safeParse(e.name).success));
+    const dirs = (await listEntries(root, coursesDir(root), log)).filter(
+      (e) => (courseId === undefined || e.name === courseId) && (e.isDirectory() || (e.isSymbolicLink() && courseIdSchema.safeParse(e.name).success)),
+    );
     const summaries = await Promise.all(
       dirs.map(async (dir): Promise<CourseSummary | null> => {
         const course = await skipBlockedPath(() => readCourse(dir.name), log);
@@ -109,7 +112,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
         return summarizeCourse(course.value, await readCourseLessons(dir.name, issues));
       }),
     );
-    if (ticket === writeEpoch) book.replaceUnder("cursos/", issues);
+    if (ticket === writeEpoch) book.replaceUnder(courseId === undefined ? "cursos/" : `cursos/${courseId}/`, issues);
     return {
       courses: summaries.filter((s) => s !== null).sort(byKey((s) => s.id)),
       issues: issues.sort(byKey((i) => i.path)),
