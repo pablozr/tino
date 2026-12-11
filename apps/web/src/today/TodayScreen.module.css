@@ -77,13 +77,31 @@
   gap: 12px;
 }
 
-.link {
-  color: var(--text-secondary);
-  text-decoration: none;
+/* Card 241: "Por que essa ordem?" leva à conversa, então parece link em repouso (cor de link e sublinhado), como
+   "Trilha" (card 238) e o atalho do aviso da conversa; alvo mínimo de 24px (WCAG 2.5.8). */
+.whyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border-radius: var(--radius);
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.link:hover {
-  color: var(--text);
+.whyLink:hover {
+  color: var(--accent);
+}
+
+.whyLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .whyLink {
+    color: LinkText;
+  }
 }
 
 /* Com o Andamento embaixo, as linhas não esticam e não sobra vão entre a sessão e ele. */
