@@ -41,13 +41,18 @@ export function Markdown({
   );
 }
 
-// Link para dentro do texto (nota de rodapé) não pode mexer no hash: ele é a rota do app. Rola até o alvo e fica na tela.
+// Link para dentro do texto (nota de rodapé) não pode mexer no hash: ele é a rota do app. Rola até o alvo e leva o foco
+// junto (a nota ganha tabindex -1), para o leitor de tela ler a nota e o próximo Tab seguir dali.
 // Os demais atributos (id, aria-label, data-footnote-*) seguem no link: a nota volta à referência pelo id.
 function Link({ node, href, children, ...rest }: ComponentProps<"a"> & ExtraProps) {
   if (href?.startsWith("#")) {
     const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
-      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ block: "center" });
+      const target = document.getElementById(decodeURIComponent(href.slice(1)));
+      if (!target) return;
+      target.scrollIntoView({ block: "center" });
+      if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
     };
     return (
       <a {...rest} href={href} onClick={onClick}>
