@@ -60,7 +60,7 @@ export async function discoverTopics(ctx: ToolContext, input: { brief: string })
   if (!found.ok) return toolError("upstream_failed", "Avise o aluno que a pesquisa falhou e ofereça tentar de novo; não repita a chamada agora.", [{ message: `a pesquisa falhou: ${found.error.message}` }]);
 
   const entry = { ...found.value, date: today, brief };
-  const path = await ctx.vault.writeDiscovery(entry);
+  const path = await ctx.serialize(() => ctx.vault.writeDiscovery(entry));
   ctx.lastDiscovery = { path, proposals: entry.proposals };
   ctx.index.markDirty();
   return toolOk(`OK descoberta gravada em ${path}.\n\n${discoverySummary(entry)}\n\nApresente as propostas com o porquê e as fontes e pergunte qual seguir. Se precisar de detalhes, use read_discovery_proposal. Não chame author_course antes da escolha.`);

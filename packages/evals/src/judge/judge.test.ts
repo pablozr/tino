@@ -55,7 +55,10 @@ describe("judgeMaterial", () => {
     const { rubrics, system } = await setup();
     const queryFn = createFakeQueryFn([[{ result: "success", structured: verdict({ "grounded-in-facts": 4 }) }]]);
     const judged = await judgeMaterial({ queryFn, models: DEFAULT_MODELS, system, entry: rubrics["realism"]!, material, minScore: 3, critical: false, env: {} });
-    expect(judged).toMatchObject({ ok: false, error: { kind: "invalid" } });
+    expect(judged).toMatchObject({
+      ok: false,
+      error: { kind: "invalid", runs: [{ kind: "judge", session: "new", usage: { inputTokens: 1, outputTokens: 1 } }] },
+    });
   });
 });
 

@@ -69,6 +69,7 @@ try {
   const serverStarted = performance.now();
   const server = compose({
     dataDir, indexFile, port, logDir: join(root, "logs"), webDist: null,
+    enginePreferenceFile: join(root, "engine-preference.json"),
     tutor: "fake", parent: "none", rebuildIndex: false, devOrigins: false, models: DEFAULT_MODELS,
   }, console.error);
 

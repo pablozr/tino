@@ -5,6 +5,7 @@ import { courseIdSchema } from "@tino/core/shared/id.schema.ts";
 type Route =
   | { screen: "today" }
   | { screen: "board" }
+  | { screen: "settings" }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   | { screen: "review"; courseId: string; lessonId: string }
   | { screen: "study"; courseId: string; lesson?: string }
@@ -42,6 +43,7 @@ export function parseRoute(hash: string): Route {
     };
   }
   if (screen === "quadro") return { screen: "board" };
+  if (screen === "configuracoes") return { screen: "settings" };
   if (screen === "hoje") return { screen: "today" };
   return { screen: "tutor" };
 }
@@ -52,6 +54,8 @@ export function routeHref(route: Route): string {
       return "#/hoje";
     case "board":
       return "#/quadro";
+    case "settings":
+      return "#/configuracoes";
     case "lesson":
       return `#/aula/${route.courseId}/${route.lessonId}${route.from ? `?from=${route.from}` : ""}`;
     case "review":
