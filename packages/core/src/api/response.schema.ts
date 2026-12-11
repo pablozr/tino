@@ -29,6 +29,14 @@ export const healthResponseSchema = z.object({
   models: modelConfigSchema,
 });
 
+/** GET /api/engines. A instalação do Codex não informa se há login ou se o piloto está ativo. */
+export const enginesResponseSchema = z.object({
+  engines: z.array(z.discriminatedUnion("id", [
+    z.object({ id: z.literal("claude"), name: z.literal("Claude"), status: z.literal("available") }),
+    z.object({ id: z.literal("codex"), name: z.literal("Codex"), status: z.enum(["installed", "not_installed"]) }),
+  ])),
+});
+
 /** Corpo de toda resposta de erro da API. */
 export const apiErrorBodySchema = z.object({
   error: z.object({
