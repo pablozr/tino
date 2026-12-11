@@ -2,7 +2,7 @@
  * Quem está na porta quando ela vem ocupada. Outro Tino com outro cofre não pode ser reaproveitado:
  * a casca mostraria os dados errados. Sem resposta ou sem `vaultHash` (versão antiga), fica como antes.
  */
-export type PortOccupant = "other-vault" | "unknown";
+type PortOccupant = "other-vault" | "unknown";
 
 export async function checkPortOccupant(deps: { fetch: typeof fetch; port: number; vaultHash: string; timeoutMs?: number }): Promise<PortOccupant> {
   try {
