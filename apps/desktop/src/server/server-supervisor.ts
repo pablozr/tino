@@ -5,6 +5,8 @@ import { z } from "zod";
 export const SERVER_STATES = ["starting", "ready", "reused", "port-busy", "crashed", "stopped"] as const;
 
 const EXIT_PORT_BUSY = 3;
+/** Na porta há outro Tino, mas com outro cofre: reaproveitar mostraria os dados de outra pessoa ou pasta. */
+const EXIT_OTHER_VAULT = 4;
 const healthSchema = z.object({ app: z.literal("tino"), pid: z.number() });
 
 /** O que a casca usa de um `UtilityProcess`; o teste entrega um falso. */
@@ -32,8 +34,9 @@ export function createServerSupervisor(deps: {
   pollMs?: number;
   readyTimeoutMs?: number;
   stopTimeoutMs?: number;
+  probeTimeoutMs?: number;
 }) {
-  const { pingMs = 5000, pollMs = 300, readyTimeoutMs = 30_000, stopTimeoutMs = 3000 } = deps;
+  const { pingMs = 5000, pollMs = 300, readyTimeoutMs = 30_000, stopTimeoutMs = 3000, probeTimeoutMs = 2000 } = deps;
   let run: { child: ServerChild; stopping: boolean; done: boolean; exited: Promise<void> } | null = null;
   let state: (typeof SERVER_STATES)[number] = "stopped";
 
@@ -42,9 +45,10 @@ export function createServerSupervisor(deps: {
     deps.onState(next);
   }
 
+  /** Com tempo limite: um programa que aceita a conexão e não responde não pode prender o estado em `starting`. */
   async function probe(): Promise<z.infer<typeof healthSchema> | null> {
     try {
-      const response = await deps.fetch(`http://127.0.0.1:${deps.port}/health`);
+      const response = await deps.fetch(`http://127.0.0.1:${deps.port}/health`, { signal: AbortSignal.timeout(probeTimeoutMs) });
       const parsed = healthSchema.safeParse(await response.json());
       return parsed.success ? parsed.data : null;
     } catch {
@@ -83,7 +87,8 @@ export function createServerSupervisor(deps: {
         clearInterval(ping);
         log.end();
         if (run === current && !current.stopping) {
-          if (code === EXIT_PORT_BUSY) setState((await probe()) ? "reused" : "port-busy");
+          if (code === EXIT_OTHER_VAULT) setState("port-busy");
+          else if (code === EXIT_PORT_BUSY) setState((await probe()) ? "reused" : "port-busy");
           else setState("crashed");
         }
         resolve();

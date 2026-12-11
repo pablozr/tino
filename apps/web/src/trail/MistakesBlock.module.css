@@ -21,7 +21,7 @@
 }
 
 .window {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

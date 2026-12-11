@@ -12,7 +12,7 @@
 }
 
 .composer:focus-within {
-  border-color: var(--focus-ring);
+  border-color: var(--accent);
 }
 
 .input {
@@ -30,7 +30,7 @@
 }
 
 .input::placeholder {
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
 }
 
 .input:focus-visible {
@@ -74,6 +74,59 @@
   justify-content: center;
   gap: 12px;
   margin: 6px 0 0;
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11px;
+}
+
+/* Janela baixa (a mínima é 960×600): o campo começa com uma linha e cresce com o texto, e a linha de atalhos sai
+   para sobrar espaço para a conversa. */
+@media (max-height: 700px) {
+  .input {
+    min-height: 0;
+    max-height: 140px;
+    padding-top: 10px;
+  }
+
+  .tools {
+    padding-top: 2px;
+    padding-bottom: 6px;
+  }
+
+  .hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer {
+    transition: none;
+  }
+}
+
+/* Alto contraste do Windows: a troca de cor da borda é forçada e o foco sumiria; o contorno fica. */
+@media (forced-colors: active) {
+  .composer:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+
+  /* Cores fixas como no botão principal; desligado fica em GrayText, sem a opacidade. */
+  .send {
+    forced-color-adjust: none;
+    border: 1px solid ButtonText;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .stop {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .send:disabled {
+    border-color: GrayText;
+    background: Canvas;
+    color: GrayText;
+    opacity: 1;
+  }
 }

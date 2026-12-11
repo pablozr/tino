@@ -1,6 +1,6 @@
 import { courseIdSchema, lessonIdSchema } from "@tino/core";
 import { z } from "zod";
-import { authorLesson } from "../authoring/run-authoring.ts";
+import { authorLesson } from "../agents/author/run-authoring.ts";
 import { defineTool } from "./tool-spec.ts";
 
 export const authorLessonTool = defineTool({

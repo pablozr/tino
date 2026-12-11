@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { MTIME_SETTLE_MS, conceptLabel, courseIdSchema, lessonIdSchema, parseReviewCardKey, resolveTrailUnits, summarizeSession } from "@tino/core";
-import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, VaultManifestEntry } from "@tino/core";
+import type { Course, DiscoveryEntry, IndexSource, KnownManifestEntry, IndexSyncReport, Lesson, Result, VaultManifestEntry } from "@tino/core";
 
 type ConceptRow = [courseId: string, conceptId: string, label: string, requiresId: string, requiresLabel: string];
 type Loaded = { entry: VaultManifestEntry; title: string | null; issue: string | null; course?: Course; lesson?: Lesson; discovery?: DiscoveryEntry };
@@ -24,19 +24,27 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
     : undefined;
   const manifest = await source.manifest(stamps);
   const present = new Set(manifest.map((entry) => entry.path));
+  const presentKinds = new Set(manifest.map((entry) => entry.kind));
+  const presentCourses = new Set(manifest.filter((entry) => entry.kind === "course").map((entry) => entry.courseId));
+  const presentLessons = new Set(manifest.filter((entry) => entry.kind === "lesson").map((entry) => `${entry.courseId}/${entry.lessonId}`));
   const removed = [...known.values()].filter((row) => !present.has(row.path));
   const changed = manifest.filter((entry) => known.get(entry.path)?.sha256 !== entry.sha256);
   const touchedKinds = new Set([...removed.map((row) => row.kind), ...changed.map((entry) => entry.kind)]);
 
   // Leituras fora da transação: o banco só fica travado enquanto grava.
   const loaded: Loaded[] = [];
+  const loadedCourses = new Map<string, Result<Course>>();
+  const loadedLessons = new Map<string, Result<Lesson>>();
   for (const entry of changed) {
     if (entry.kind === "course") {
-      const result = await source.readCourse(courseIdSchema.parse(entry.courseId));
+      const courseId = courseIdSchema.parse(entry.courseId);
+      const result = await source.readCourse(courseId);
+      loadedCourses.set(courseId, result);
       loaded.push(result.ok ? { entry, title: result.value.title, issue: null, course: result.value } : { entry, title: null, issue: result.error.message });
     } else if (entry.kind === "lesson") {
       const ref = { courseId: courseIdSchema.parse(entry.courseId), lessonId: lessonIdSchema.parse(entry.lessonId) };
       const result = await source.readLesson(ref);
+      loadedLessons.set(`${ref.courseId}/${ref.lessonId}`, result);
       loaded.push(result.ok ? { entry, title: result.value.title, issue: null, lesson: result.value } : { entry, title: null, issue: result.error.message });
     } else if (entry.kind === "discovery") {
       const result = await source.readDiscovery(entry.path);
@@ -49,11 +57,11 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
   const sessionsDirty = touchedKinds.has("session") || touchedKinds.has("today");
   // Sessões são poucas e pequenas: quando qualquer uma muda, a tabela é refeita inteira.
   const sessions = sessionsDirty ? await source.listSessions("0000-01-01") : [];
-  const today = sessionsDirty ? await source.readToday() : null;
+  const today = sessionsDirty && presentKinds.has("today") ? await source.readToday() : null;
   const sessionDates = new Set(sessions.map((session) => session.date));
-  const progress = touchedKinds.has("progress") ? await source.readProgress() : null;
+  const progress = touchedKinds.has("progress") && presentKinds.has("progress") ? await source.readProgress() : null;
   const assessments = touchedKinds.has("assessment") ? await source.listAssessments() : null;
-  const reviewState = touchedKinds.has("review") ? await source.readReviewState() : null;
+  const reviewState = touchedKinds.has("review") && presentKinds.has("review") ? await source.readReviewState() : null;
 
   // Arestas de conceito: refeitas por curso sempre que o curso ou uma de suas aulas muda ou some.
   const dirtyCourses = new Set<string>();
@@ -64,9 +72,14 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
     const rows: ConceptRow[] = [];
     // Registrado antes de ler: curso que sumiu fica com lista vazia e tem as arestas apagadas.
     conceptRows.set(courseId, rows);
-    const course = await source.readCourse(courseIdSchema.parse(courseId));
+    if (!presentCourses.has(courseId)) continue;
+    const course = loadedCourses.get(courseId) ?? await source.readCourse(courseIdSchema.parse(courseId));
     if (!course.ok) continue;
-    const read = await Promise.all(course.value.outline.map(async (item) => [item.id, await source.readLesson({ courseId: course.value.id, lessonId: item.id })] as const));
+    const written = course.value.outline.filter((item) => presentLessons.has(`${courseId}/${item.id}`));
+    const read = await Promise.all(written.map(async ({ id }) => {
+      const result = loadedLessons.get(`${courseId}/${id}`) ?? await source.readLesson({ courseId, lessonId: id });
+      return [id, result] as const;
+    }));
     const lessons = new Map<string, Lesson>();
     for (const [id, result] of read) if (result.ok) lessons.set(id, result.value);
     const nodes = resolveTrailUnits(course.value, lessons).flatMap((unit) => unit.nodes);
@@ -179,9 +192,9 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       }
     }
 
-    if (progress) {
+    if (touchedKinds.has("progress")) {
       db.exec("DELETE FROM completions");
-      for (const [key, value] of Object.entries(progress.lessons)) {
+      for (const [key, value] of Object.entries(progress?.lessons ?? {})) {
         const [courseId, lessonId] = key.split("/");
         insertCompletion.run(courseId ?? "", lessonId ?? "", value.completedAt);
       }
@@ -201,10 +214,10 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
       }
     }
 
-    if (reviewState) {
+    if (touchedKinds.has("review")) {
       db.exec("DELETE FROM review_cards");
       const insertReviewCard = db.prepare("INSERT INTO review_cards (key, course_id, lesson_id, card_id, kind, due, pending) VALUES (?, ?, ?, ?, ?, ?, ?)");
-      for (const [key, card] of Object.entries(reviewState.cards)) {
+      for (const [key, card] of Object.entries(reviewState?.cards ?? {})) {
         const { courseId, lessonId, cardId } = parseReviewCardKey(key);
         insertReviewCard.run(key, courseId, lessonId, cardId, card.kind, card.fsrs.due, card.pendingAssessmentId === null ? 0 : 1);
       }

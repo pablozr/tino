@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
@@ -10,14 +10,12 @@ export function Composer({
   running,
   onSend,
   onStop,
-  children,
 }: {
   initialDraft: string;
   placeholder?: string;
   running: boolean;
   onSend: (message: string) => void;
   onStop: () => void;
-  children?: ReactNode;
 }) {
   const [draft, setDraft] = useState(initialDraft);
   useHotkey(["Escape"], () => running && onStop(), true);
@@ -54,7 +52,6 @@ export function Composer({
           }}
         />
         <div className={styles.tools}>
-          {children}
           <button
             type="submit"
             aria-label={running ? "Parar" : "Enviar"}

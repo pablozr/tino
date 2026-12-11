@@ -1,7 +1,8 @@
-import { appendFile, rm } from "node:fs/promises";
+import { appendFile, link, rename, rm, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createSqliteIndex } from "@tino/index";
+import { createFileVault } from "@tino/vault";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -36,6 +37,42 @@ function dump(file: string): Record<string, string[]> {
 }
 
 describe("índice reconstruível", () => {
+  it("retira do índice apenas os itens bloqueados pelo cofre", async () => {
+    const { root } = await vaults.make();
+    const { root: otherRoot } = await vaults.make();
+    const warnings: string[] = [];
+    const vault = createFileVault({ root, log: (message) => warnings.push(message) });
+    const file = join(otherRoot, "index.sqlite");
+    const index = createSqliteIndex({ file, vaultRoot: root, source: vault });
+    const ref = { courseId: "exemplo", lessonId: "02-segunda" };
+    try {
+      await index.sync();
+      expect(await index.search({ text: "Segunda", kinds: ["lesson"] })).toHaveLength(1);
+      expect(dump(file).completions).toHaveLength(1);
+
+      const lesson = vault.lessonFilePath(ref);
+      const otherLesson = join(otherRoot, "segunda.md");
+      const progress = join(root, "progresso.json");
+      const otherProgress = join(otherRoot, "progresso-vinculado.json");
+      await rename(lesson, otherLesson);
+      await link(otherLesson, lesson);
+      await rename(progress, otherProgress);
+      await link(otherProgress, progress);
+      await symlink(join(otherRoot, "cursos", "exemplo"), join(root, "cursos", "atalho"), process.platform === "win32" ? "junction" : "dir");
+
+      expect((await index.sync()).removed).toBe(2);
+      expect(index.status().state).toBe("ready");
+      expect(await index.search({ text: "Segunda", kinds: ["lesson"] })).toEqual([]);
+      expect(await index.search({ text: "Primeira", kinds: ["lesson"] })).toHaveLength(1);
+      expect(dump(file).completions).toEqual([]);
+      expect(warnings).toContain('Tipo de caminho recusado no cofre: "cursos/exemplo/02-segunda.md".');
+      expect(warnings).toContain('Link simbólico ou junção recusado no cofre: "cursos/atalho".');
+      await expect(vault.readLesson(ref)).rejects.toThrow("caminho recusado");
+    } finally {
+      index.close();
+    }
+  });
+
   it("apagar o banco e sincronizar de novo dá o mesmo conteúdo de um índice novo", async () => {
     const { vault, root } = await vaults.make();
     const draft = { rationale: "Teste.", items: [{ kind: "lesson" as const, lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }] };
