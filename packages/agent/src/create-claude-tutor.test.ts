@@ -1,3 +1,6 @@
+import { mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { RunRecord, TutorEvent } from "@tino/core";
 import { describe, expect, it, vi } from "vitest";
 import { createClaudeTutor, DEFAULT_MODELS } from "./index.ts";
@@ -49,18 +52,22 @@ describe("createClaudeTutor", () => {
   });
 
   it("envia a métrica mascarada sem expor a conversa nem interromper o chat", async () => {
-    const send = vi.fn<typeof fetch>().mockRejectedValue(new Error("rede indisponível"));
+    await using local = await mkdtempDisposable(join(tmpdir(), "tino-langfuse-tutor-"));
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ data: [{ id: "test-project" }] }))
+      .mockRejectedValueOnce(new Error("rede indisponível"));
     vi.stubGlobal("fetch", send);
     const { fake, runs, tutor } = setup([[assistantText("Resposta privada"), resultMessage()]], {
       LANGFUSE_PUBLIC_KEY: "public-test", LANGFUSE_SECRET_KEY: "secret-test",
+      LANGFUSE_SYNTHETIC_PROJECT_ID: "test-project", LOCALAPPDATA: local.path,
     });
     try {
       const events: TutorEvent[] = [];
       for await (const event of tutor.chat({ message: "Pergunta privada", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) events.push(event);
       expect(events).toEqual([expect.objectContaining({ type: "text", text: "Resposta privada" })]);
       expect(runs).toMatchObject([{ kind: "chat-turn", outcome: "ok" }]);
-      expect(send).toHaveBeenCalledTimes(1);
-      const body = String(send.mock.calls[0]?.[1]?.body);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+      const body = String(send.mock.calls[1]?.[1]?.body);
       expect(body).toContain("[REDACTED]");
       expect(body).not.toMatch(/Pergunta privada|Resposta privada/);
       expect(fake.calls[0]?.options.env).not.toHaveProperty("LANGFUSE_SECRET_KEY");

@@ -6,7 +6,8 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "langfuse:prune": "node scripts/prune-langfuse.ts"
   },
   "dependencies": { "@anthropic-ai/claude-agent-sdk": "0.3.337", "@tino/core": "*", "zod": "^4.6.7" }
 }

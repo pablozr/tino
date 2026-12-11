@@ -1,9 +1,12 @@
+import { mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { resultMessage } from "../testing/sdk-messages.ts";
 import { withLangfuse } from "./langfuse.ts";
 import { createRunRecorder } from "./run-recorder.ts";
 
-const keys = { LANGFUSE_PUBLIC_KEY: "public-test", LANGFUSE_SECRET_KEY: "secret-test" };
+const keys = { LANGFUSE_PUBLIC_KEY: "public-test", LANGFUSE_SECRET_KEY: "secret-test", LANGFUSE_SYNTHETIC_PROJECT_ID: "test-project" };
 
 function runRecord() {
   const recorder = createRunRecorder({
@@ -25,6 +28,7 @@ function runRecord() {
 describe("Langfuse opcional", () => {
   it.each([
     {},
+    { LANGFUSE_PUBLIC_KEY: "public-test", LANGFUSE_SECRET_KEY: "secret-test" },
     { LANGFUSE_PUBLIC_KEY: keys.LANGFUSE_PUBLIC_KEY },
     { LANGFUSE_SECRET_KEY: keys.LANGFUSE_SECRET_KEY },
     { ...keys, LANGFUSE_SECRET_KEY: " " },
@@ -39,14 +43,17 @@ describe("Langfuse opcional", () => {
   });
 
   it("só envia medidas e identificadores técnicos, com texto livre mascarado", async () => {
-    const fetchTrace = vi.fn<typeof fetch>().mockResolvedValue(new Response(null));
+    await using local = await mkdtempDisposable(join(tmpdir(), "tino-langfuse-"));
+    const fetchTrace = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ data: [{ id: "test-project" }] }))
+      .mockResolvedValueOnce(new Response(null));
     const onRun = vi.fn();
     const record = runRecord();
-    await withLangfuse(keys, onRun, fetchTrace)(record);
+    await withLangfuse({ ...keys, LOCALAPPDATA: local.path }, onRun, fetchTrace)(record);
 
     expect(onRun).toHaveBeenCalledExactlyOnceWith(record);
-    expect(fetchTrace).toHaveBeenCalledTimes(1);
-    const [url, request] = fetchTrace.mock.calls[0]!;
+    expect(fetchTrace).toHaveBeenCalledTimes(2);
+    const [url, request] = fetchTrace.mock.calls[1]!;
     expect(url).toBe("https://cloud.langfuse.com/api/public/otel/v1/traces");
     expect(request).toMatchObject({
       method: "POST",
@@ -87,15 +94,17 @@ describe("Langfuse opcional", () => {
   });
 
   it("continua registrando localmente após erro de rede ou HTTP e pula o juiz", async () => {
+    await using local = await mkdtempDisposable(join(tmpdir(), "tino-langfuse-"));
     const fetchTrace = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ data: [{ id: "test-project" }] }))
       .mockRejectedValueOnce(new Error("falha de rede"))
       .mockResolvedValueOnce(new Response("falha do serviço", { status: 503 }));
     const onRun = vi.fn();
-    const sink = withLangfuse(keys, onRun, fetchTrace);
+    const sink = withLangfuse({ ...keys, LOCALAPPDATA: local.path }, onRun, fetchTrace);
     await expect(sink(runRecord())).resolves.toBeUndefined();
     await expect(sink(runRecord())).resolves.toBeUndefined();
     await sink({ ...runRecord(), kind: "judge" });
     expect(onRun).toHaveBeenCalledTimes(3);
-    expect(fetchTrace).toHaveBeenCalledTimes(2);
+    expect(fetchTrace).toHaveBeenCalledTimes(3);
   });
 });

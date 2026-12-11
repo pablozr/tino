@@ -16,7 +16,7 @@ A calibração precisa comparar as mudanças de eficiência por papel e ferramen
 
 ## Ativação e retirada
 
-Antes de autorizar ingestão real, definir a meta de calibração e confirmar no projeto como os registros serão excluídos em até 30 dias. O plano Hobby permite consultar os últimos 30 dias e não oferece exclusão automática por idade. Se esse for o plano escolhido, decidir como a exclusão será executada antes de configurar as chaves. Remover o envio a partir do app quando a calibração atingir a meta. [Retenção de dados no Langfuse](https://langfuse.com/docs/administration/data-retention)
+A opção A do card 155 limita o Hobby a um projeto dedicado e a dados fictícios. Com as duas chaves e o ID do projeto dedicado, o adaptador guarda o ID remoto e a data em SQLite local fora do cofre antes de enviar. A poda manual usa prévia, corte de 30 dias e lotes com pendências registradas. [Operação](../langfuse.md)
 
 Validação desta proposta apenas com transporte simulado e casos fictícios. A exibição de uso, custo e ferramentas no painel permanece para a primeira calibração autorizada.
 
