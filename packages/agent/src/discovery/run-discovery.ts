@@ -35,9 +35,15 @@ export async function discoverTopics(ctx: ToolContext, input: { brief: string })
     web: true,
     validate: (value, { fetchedUrls }) => {
       const problems: string[] = [];
-      for (const source of value.proposals.flatMap((p) => p.sources)) {
-        if (!fetchedUrls.has(normalizeUrl(source.url))) problems.push(`- a fonte ${source.url} não foi lida com WebFetch nesta pesquisa`);
-        else if (source.kind === "anchor" && !isAnchorUrl(source.url)) problems.push(`- a fonte ${source.url} é anchor, mas o host não é ${ANCHOR_HOSTS.join(" nem ")}`);
+      for (const proposal of value.proposals) {
+        const cited = new Set<string>();
+        for (const source of proposal.sources) {
+          const url = normalizeUrl(source.url);
+          if (cited.has(url)) problems.push(`- a fonte ${source.url} está repetida na mesma proposta; cite fontes distintas`);
+          else if (!fetchedUrls.has(url)) problems.push(`- a fonte ${source.url} não foi lida com WebFetch nesta pesquisa`);
+          else if (source.kind === "anchor" && !isAnchorUrl(source.url)) problems.push(`- a fonte ${source.url} é anchor, mas o host não é ${ANCHOR_HOSTS.join(" nem ")}`);
+          cited.add(url);
+        }
       }
       return problems.length > 0 ? { ok: false, error: problems } : { ok: true, value };
     },
