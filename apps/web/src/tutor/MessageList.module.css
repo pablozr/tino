@@ -95,3 +95,11 @@
   width: 12px;
   height: 12px;
 }
+
+/* Alto contraste do Windows: o fundo some e o botão viraria texto solto. */
+@media (forced-colors: active) {
+  .metaButton {
+    padding: 0 4px;
+    border: 1px solid ButtonText;
+  }
+}

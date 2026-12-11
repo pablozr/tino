@@ -44,3 +44,10 @@
   background: rgba(0, 0, 0, 0.28);
   color: inherit;
 }
+
+/* Alto contraste do Windows: o fundo some e o botão viraria texto solto. */
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid ButtonText;
+  }
+}

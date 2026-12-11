@@ -329,3 +329,18 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+
+/* Alto contraste do Windows: o fundo é forçado e a tela atual sumiria; ela ganha Highlight. */
+@media (forced-colors: active) {
+  .item[aria-current="page"],
+  .studyLink[aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .item[aria-current="page"] *,
+  .studyLink[aria-current="page"] * {
+    color: inherit;
+  }
+}
