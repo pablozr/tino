@@ -42,6 +42,14 @@ describe("loadConfig", () => {
     });
   });
 
+  it("isola a preferência na pasta indicada por flag ou ambiente", () => {
+    const env = { TINO_ENGINE_PREFERENCE_DIR: ".cache/preference-env" };
+    const args = ["--data-dir", ".cache/vault"];
+    expect(load(args, env).enginePreferenceFile).toBe(resolve(cwd, ".cache/preference-env/engine-preference.json"));
+    expect(load([...args, "--engine-preference-dir", ".cache/preference-flag"], env).enginePreferenceFile)
+      .toBe(resolve(cwd, ".cache/preference-flag/engine-preference.json"));
+  });
+
   it("o arquivo do índice muda com a pasta de dados", () => {
     expect(load(["--data-dir", "a"]).indexFile).not.toBe(load(["--data-dir", "b"]).indexFile);
   });

@@ -17,7 +17,16 @@ const tmp = workspace.path;
 await cp(join(import.meta.dirname, "fixtures", "vault"), join(tmp, "dados"), { recursive: true });
 const child = spawn(
   process.execPath,
-  [join(import.meta.dirname, "..", "src", "main.ts"), "--data-dir", join(tmp, "dados"), "--port", String(PORT), "--tutor", "fake", "--parent", "stdin", "--index-file", join(tmp, "index.sqlite")],
+  [
+    join(import.meta.dirname, "..", "src", "main.ts"),
+    "--data-dir", join(tmp, "dados"),
+    "--port", String(PORT),
+    "--tutor", "fake",
+    "--parent", "stdin",
+    "--index-file", join(tmp, "index.sqlite"),
+    "--log-dir", join(tmp, "logs"),
+    "--engine-preference-dir", join(tmp, "preference"),
+  ],
   { stdio: ["pipe", "ignore", "inherit"] },
 );
 const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
