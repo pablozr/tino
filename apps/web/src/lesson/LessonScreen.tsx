@@ -3,6 +3,7 @@ import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { CheckBlock } from "./CheckBlock.tsx";
 import { ExampleCallout } from "./ExampleCallout.tsx";
@@ -31,7 +32,16 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
     return (
       <>
         <TopBar title="Aula" />
-        <p className={styles.message}>{lessonQuery.isError ? "Não foi possível abrir esta aula." : "Abrindo a aula…"}</p>
+        {lessonQuery.isError ? (
+          <ErrorState
+            className={styles.message}
+            message="Não foi possível abrir esta aula."
+            onRetry={() => void lessonQuery.refetch()}
+            todayHref={routeHref({ screen: "today" })}
+          />
+        ) : (
+          <p className={styles.message}>Abrindo a aula…</p>
+        )}
       </>
     );
   }
