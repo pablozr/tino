@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { postJson } from "../api/client.ts";
+import { postJson, serverPort } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
+import { ServerNotice } from "../layout/ServerNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { useOverview } from "../layout/useOverview.ts";
@@ -17,7 +18,7 @@ import { useRoute } from "./useRoute.ts";
 
 export function App() {
   const route = useRoute();
-  const { connected } = useServerEvents();
+  const { connected, stalled } = useServerEvents();
   const overview = useOverview().data;
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function App() {
       <SkipLink />
       <Sidebar connected={connected} />
       <main id={contentId} tabIndex={-1} className={styles.main}>
+        {stalled ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />

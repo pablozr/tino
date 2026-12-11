@@ -12,7 +12,7 @@
 }
 
 .composer:focus-within {
-  border-color: var(--focus-ring);
+  border-color: var(--accent);
 }
 
 .input {
@@ -74,6 +74,6 @@
   justify-content: center;
   gap: 12px;
   margin: 6px 0 0;
-  color: var(--icon-tertiary);
+  color: var(--text-secondary);
   font-size: 11px;
 }

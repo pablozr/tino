@@ -55,3 +55,41 @@
   flex-grow: 1;
   min-height: 24px;
 }
+
+.line {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+
+.lineHeading {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.lineItem {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lineItem:hover {
+  color: var(--accent);
+}
+
+/* Abaixo de ~1100 px o "Nesta aula" lateral apertava o texto; vira a linha acima do título. */
+@media (max-width: 1100px) {
+  .aside {
+    display: none;
+  }
+
+  .line {
+    display: flex;
+  }
+}
