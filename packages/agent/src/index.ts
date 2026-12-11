@@ -8,3 +8,4 @@ export { TOOL_PREFIX, WEB_TOOLS } from "./config/agent-options.ts";
 export { TOOL_SETS } from "./tools/tool-sets.ts";
 export { PROMPT_FILES } from "./agents/prompt-files.ts";
 export type { ToolContext } from "./tools/tool-context.ts";
+export { DEFAULT_LIMITS } from "./config/limits.ts";
