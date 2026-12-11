@@ -85,3 +85,12 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+
+/* Sessão (460 px) + Andamento (260 px) não cabem: o Andamento vai para baixo, alinhado à sessão e sem esticar. */
+@container (max-width: 719.98px) {
+  .aside {
+    max-width: 400px;
+    padding: 8px 40px 40px;
+    border-left: 0;
+  }
+}

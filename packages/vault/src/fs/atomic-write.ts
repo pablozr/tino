@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, open, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
+import { vaultPathInfo } from "./vault-path.ts";
 
 const RETRY_DELAYS_MS = [20, 40, 80, 160, 320];
 const RETRYABLE_CODES = new Set(["EPERM", "EBUSY"]);
@@ -10,9 +11,11 @@ function sleep(ms: number): Promise<void> {
 }
 
 // No Windows, antivírus e editores seguram o arquivo por instantes e o rename falha com EPERM/EBUSY.
-export async function renameWithRetry(from: string, to: string): Promise<void> {
+export async function renameWithRetry(root: string, from: string, to: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
+      vaultPathInfo(root, from, "file");
+      vaultPathInfo(root, to, "file");
       await rename(from, to);
       return;
     } catch (error) {
@@ -24,20 +27,24 @@ export async function renameWithRetry(from: string, to: string): Promise<void> {
   }
 }
 
-export async function writeFileAtomic(file: string, data: string): Promise<void> {
+export async function writeFileAtomic(root: string, file: string, data: string): Promise<void> {
+  vaultPathInfo(root, file, "file");
   await mkdir(dirname(file), { recursive: true });
   const temp = `${file}.tmp-${randomBytes(6).toString("hex")}`;
+  let created = false;
   try {
-    const handle = await open(temp, "w");
+    vaultPathInfo(root, temp, "file");
+    const handle = await open(temp, "wx");
+    created = true;
     try {
       await handle.writeFile(data, "utf8");
       await handle.sync();
     } finally {
       await handle.close();
     }
-    await renameWithRetry(temp, file);
+    await renameWithRetry(root, temp, file);
   } catch (error) {
-    await rm(temp, { force: true });
+    if (created && vaultPathInfo(root, temp, "file")) await rm(temp, { force: true });
     throw error;
   }
 }

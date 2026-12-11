@@ -1,5 +1,5 @@
 import type { ConversationEntry } from "@tino/core";
-import { memo, useMemo, type ReactNode } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { ActionRows } from "./ActionRows.tsx";
@@ -8,16 +8,23 @@ import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
+import { nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
-const reasons = {
-  limit: "o limite da assinatura foi atingido",
-  auth: "não foi possível entrar com a assinatura",
-  network: "sem conexão com o serviço",
-  invalid: "a resposta veio em formato inválido",
-  timeout: "a resposta demorou demais",
-  unknown: "erro inesperado",
-};
+/**
+ * A única região viva do chat: uma frase por mudança de estado do turno. A lista não é viva; se fosse, o leitor de
+ * tela releria a resposta a cada pedaço, os cartões remontados, o relógio e a troca final pelas mensagens gravadas.
+ */
+function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) {
+  const [message, setMessage] = useState("");
+  const next = nextAnnouncement(message, turn);
+  if (next !== message) setMessage(next);
+  return (
+    <p role="status" className="sr-only">
+      {next}
+    </p>
+  );
+}
 
 function Meta({ at, text, onRetry, retryLabel = "Refazer" }: { at: string; text: string; onRetry: (() => void) | undefined; retryLabel?: string }) {
   const { copied, copy } = useCopy(text);
@@ -47,6 +54,7 @@ function Assistant({
   status,
   activity,
   streaming,
+  busy,
   meta,
 }: {
   text: string;
@@ -56,12 +64,13 @@ function Assistant({
   status?: string | null;
   activity?: ReactNode;
   streaming?: boolean;
+  busy?: boolean;
   meta?: ReactNode;
 }) {
   // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
   const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
   return (
-    <div className={styles.assistant}>
+    <div className={styles.assistant} aria-busy={busy ? true : undefined}>
       <div className={styles.who}>
         <Icon name="logo" />
         Tino
@@ -75,7 +84,7 @@ function Assistant({
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {status ? <p className={styles.secondary}>{status}</p> : null}
       {interrupted ? <p className={styles.secondary}>Interrompido</p> : error ? (
-        <p className={styles.secondary}>{text ? "A resposta parou no meio" : "O orientador não respondeu"}: {reasons[error.kind]}. A sessão de hoje continua disponível.</p>
+        <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
       ) : null}
       {meta}
     </div>
@@ -109,7 +118,8 @@ export function MessageList({
   const busy = turn ? turnBusy(turn) : false;
   const hasActivity = turn ? turn.steps.length > 0 || turn.thinking !== "" || busy : false;
   return (
-    <div className={styles.list} aria-live="polite">
+    <div className={styles.list}>
+      <TurnAnnouncer turn={turn} />
       {opening ? <Assistant text={opening} /> : null}
       {saved.map((entry, index) =>
         entry.role === "user" ? (
@@ -130,6 +140,7 @@ export function MessageList({
             interrupted={turn.interrupted}
             status={turn.status}
             streaming={turn.running && turn.draft !== ""}
+            busy={turn.running}
             meta={!turn.running && (turn.error || turn.interrupted) ? (
               <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} retryLabel="Tentar de novo" />
             ) : undefined}

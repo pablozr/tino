@@ -11,7 +11,7 @@ export function createReviewRepo(root: string, book: IssueBook) {
   const rel = relativeToRoot(root, file);
 
   async function readReviewState(): Promise<ReviewState> {
-    const text = await readText(file);
+    const text = await readText(root, file);
     if (text === null) return emptyReviewState();
     const parsed = parseJsonText(text, reviewStateSchema);
     if (!parsed.ok) {
@@ -23,7 +23,7 @@ export function createReviewRepo(root: string, book: IssueBook) {
   }
 
   async function writeReviewState(state: ReviewState): Promise<void> {
-    await writeFileAtomic(file, `${serializeJson(reviewStateSchema, state, "revisao.json", 2)}\n`);
+    await writeFileAtomic(root, file, `${serializeJson(reviewStateSchema, state, "revisao.json", 2)}\n`);
     book.clear(rel);
   }
 

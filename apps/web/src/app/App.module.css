@@ -14,6 +14,11 @@
   gap: 8px;
 }
 
+/* O foco chega aqui pelo Pular para o conteúdo; o próximo Tab já cai no conteúdo. */
+.main:focus {
+  outline: none;
+}
+
 .panel {
   flex: 1;
   display: flex;
