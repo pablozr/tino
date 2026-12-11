@@ -25,4 +25,9 @@ describe("classifyError", () => {
     }
     expect(tutorErrorMessage("auth")).not.toMatch(/sk-|ANTHROPIC/);
   });
+
+  it("orienta a entrar no Claude Code com a conta da assinatura e tentar de novo", () => {
+    const message = tutorErrorMessage(classifyError({ assistantError: "authentication_failed" }));
+    expect(message).toMatch(/terminal.*`claude auth login`.*navegador.*conta da sua assinatura.*volte ao Tino.*tente de novo/);
+  });
 });
