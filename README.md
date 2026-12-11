@@ -28,12 +28,18 @@ Courses, lessons and progress are `.md` and `.json` files in a data folder, so t
 - **Confidence.** You choose how sure you are when submitting an exercise or review answer. The trail compares confidence with accuracy and highlights concepts you answered incorrectly with high confidence. A correct guess comes back sooner in review.
 - **Reasoning question.** After grading a written exercise, the grader can ask one question about a weak step in your reasoning. You can answer or skip it before seeing the correction. The first answer determines the grade.
 
+### Lesson formulas
+
+Lessons render LaTeX between `$$` markers as MathML, inline or in a separate block. MathML exposes the structure of a formula to screen readers. See the [formula guide](docs/uso.md#ler-e-escrever-fórmulas-nas-aulas).
+
 ### Grading and review
 
 - **Submitting an exercise** (`POST /api/courses/:course/lessons/:lesson/exercise`) records an assessment and returns it with the rubric. Resending returns the stored assessment. A chosen option is checked by `core`; free text goes to the grader, a separate query with no tools that sees only the prompt, the rubric criteria and the answer. Each criterion is `atendido`, `parcial` or `nao_atendido`, with evidence that must be a literal excerpt of the answer; if the evidence does not check out, the assessment stays `pendente` and is graded later.
 - **Review cards.** Each new lesson carries 3 to 5 cards (selection or text) written with it. Older lessons review through their `check`. Cards are scheduled with [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs): score below 50 is Again, 50 to 79 Hard, 80 or more Good, or Easy when answered within 20 s (selection) or 90 s (text). The exercise score sets when the lesson's cards first come due.
 - **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
 - **Profile.** The `## Avaliações` section of `perfil.md` (firm and fragile concepts) is derived by `core` from the grades, between markers, and the tutor cannot rewrite it.
+
+When the session includes reviews and no new lesson, **Hoje** shows **Hoje é dia de revisão**, the card count and the estimated time. **Começar a revisão** opens the cards when a review is the next pending item.
 
 Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](docs/adr/0018-fsrs-cartoes-e-avaliacoes.md).
 
@@ -166,6 +172,8 @@ The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/su
 ## Data and privacy
 
 User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
+
+Open **Privacidade** at the bottom of the sidebar to see what stays in the data folder, what Tino sends to Claude for the task and when Tino accesses the web. **Ver o mapa completo** opens the [privacy map](docs/mapa-privacidade.md).
 
 ### Where the run logs live
 
