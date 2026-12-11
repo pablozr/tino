@@ -63,7 +63,9 @@ npm run eval:replay -- --report "packages/evals/reports/<runId>/report.json" --c
 
 The command reads the selected case's recorded replies and runs the current YAML's reply-text graders against each completed trial. It reports each result and skips trials that errored or never ran. Graders that need evidence beyond reply text (such as file changes, tool calls, or session rationale) and the model judge are listed as omitted. The command starts no tutor, tools, or judge, and leaves the report and baseline untouched.
 
-The replay exits with `0` when all executed text checks pass, `1` when a text check fails, or `2` for invalid input or zero executable checks. A replay verdict covers those checks only. Run the live eval separately if the case needs new responses or a new judgment.
+For a check scoped to the final turn, pass `--last-turn-start "0=First words of the final reply"` with the trial's recorded index. Repeat the option for each trial as needed. Copy a literal, unambiguous prefix of the final reply from the report. The prefix must start the reply text or follow the blank line that joins response blocks. Without a prefix, final-turn checks are reported as unverified and skipped. Other reply checks still run.
+
+The replay exits with `0` when all executed text checks pass, `1` when a text check fails, or `2` for invalid input, unverified final-turn checks, or zero executable checks. A replay verdict covers those checks only. Run the live eval separately if the case needs new responses or a new judgment.
 
 ## Re-recording transcripts
 
