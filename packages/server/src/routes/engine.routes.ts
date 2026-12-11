@@ -12,6 +12,18 @@ export const codexModels = [
   { id: "gpt-6.2-astra", efforts },
 ];
 
+// IDs fixos para o seletor da assinatura Claude. A configuração dos papéis conserva seus aliases.
+const claudeModelAliases = new Map([
+  ["haiku", "claude-haiku-5-5"],
+  ["sonnet", "claude-sonnet-5-5"],
+  ["opus", "claude-opus-5-5"],
+  ["fable", "claude-fable-5-2"],
+]);
+
+function claudeCatalogId(id: string): string {
+  return claudeModelAliases.get(id) ?? id;
+}
+
 export function engineRoutes(
   models: ModelConfig,
   storage: { file: string; vaultDir: string },
@@ -20,29 +32,32 @@ export function engineRoutes(
 ): Router {
   // A rota oferece um subconjunto estável de níveis para o seletor.
   const defaultEffort: typeof efforts = ["default"];
-  const claudeModels = [...new Set([models.chat, ...Object.values(models)])].map((id) => ({
+  const claudeIds = new Set([models.chat, ...Object.values(models)].map(claudeCatalogId));
+  const claudeModels = [...claudeIds].map((id) => ({
     id,
-    // Aliases sem versão fixa e IDs fora do catálogo podem resolver para modelos com outros níveis.
+    // Só ofereça esforço adicional para o modelo já suportado pelo seletor.
     efforts: id === "claude-sonnet-5-5" ? efforts : defaultEffort,
   }));
   const readCodexStatus = createProviderStatusReader("codex", getPath);
   const readCodexPilotStatus = resolveCodexPilotHome && createProviderStatusReader("codex", getPath, resolveCodexPilotHome);
   const readClaudeStatus = createProviderStatusReader("claude", getPath);
   const store = enginePreferenceStore(storage);
-  function isInCatalog(choice: NonNullable<EnginePreferenceResponse["preference"]>) {
+  function catalogPreference(choice: NonNullable<EnginePreferenceResponse["preference"]>): EnginePreferenceResponse["preference"] {
     const catalog = choice.engineId === "claude" ? claudeModels : codexModels;
-    return catalog.some(({ id, efforts }) => id === choice.modelId && efforts.includes(choice.effort));
+    const modelId = choice.engineId === "claude" ? claudeCatalogId(choice.modelId) : choice.modelId;
+    if (!catalog.some(({ id, efforts }) => id === modelId && efforts.includes(choice.effort))) return null;
+    return { ...choice, modelId };
   }
 
   const router = Router();
   router.get("/api/engines/preference", async (_req, res) => {
     const saved = await store.read();
-    const body: EnginePreferenceResponse = { preference: saved && isInCatalog(saved) ? saved : null };
+    const body: EnginePreferenceResponse = { preference: saved ? catalogPreference(saved) : null };
     res.set("Cache-Control", "no-store").json(body);
   });
   router.post("/api/engines/preference", async (req, res) => {
-    const preference = parseInput(enginePreferenceSchema, req.body);
-    if (!isInCatalog(preference)) {
+    const preference = catalogPreference(parseInput(enginePreferenceSchema, req.body));
+    if (!preference) {
       throw new HttpError(400, "invalid_input", "Modelo ou esforço indisponível no catálogo do motor.");
     }
     await store.write(preference);
@@ -51,7 +66,7 @@ export function engineRoutes(
   });
   router.get("/api/engines", async (_req, res) => {
     const saved = readCodexPilotStatus ? await store.read() : null;
-    const status = saved?.engineId === "codex" && isInCatalog(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
+    const status = saved?.engineId === "codex" && catalogPreference(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
     const [codex, claude] = await Promise.all([status(), readClaudeStatus()]);
     const body: EnginesResponse = {
       engines: [
