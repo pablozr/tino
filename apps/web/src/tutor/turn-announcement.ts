@@ -1,8 +1,8 @@
-import type { startTurn } from "./chat-stream.ts";
+import { turnText, type startTurn } from "./chat-stream.ts";
 
 type Turn = ReturnType<typeof startTurn>;
 
-export const errorReasons = {
+const errorReasons = {
   limit: "o limite da assinatura foi atingido",
   auth: "não foi possível entrar com a assinatura",
   network: "sem conexão com o serviço",
@@ -17,6 +17,11 @@ export const announcements = {
   stopped: "Resposta interrompida.",
 };
 
+export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: boolean): string {
+  const message = partial ? "A resposta parou no meio" : "O orientador não respondeu";
+  return `${message}: ${errorReasons[error.kind] ?? errorReasons.unknown}.`;
+}
+
 /**
  * O que a região de aviso diz para o leitor de tela: uma frase por mudança de estado do turno, nunca o texto que chega.
  * Sem turno, mantém a frase anterior (o turno some quando a conversa gravada chega); se ele sumiu ainda respondendo,
@@ -24,6 +29,7 @@ export const announcements = {
  */
 export function nextAnnouncement(previous: string, turn: Turn | null): string {
   if (!turn) return previous === announcements.responding ? announcements.stopped : previous;
-  if (turn.error) return `O orientador não respondeu: ${errorReasons[turn.error.kind ?? "unknown"] ?? errorReasons.unknown}.`;
+  if (turn.interrupted) return announcements.stopped;
+  if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "");
   return turn.running ? announcements.responding : announcements.ready;
 }

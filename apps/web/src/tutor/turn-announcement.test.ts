@@ -20,6 +20,16 @@ describe("nextAnnouncement", () => {
     expect(nextAnnouncement(announcements.responding, null)).toBe(announcements.stopped);
   });
 
+  it("anuncia a interrupção quando o turno permanece com texto parcial", () => {
+    const stopped = { ...running, running: false, interrupted: true, draft: "Começo da resposta" };
+    expect(nextAnnouncement(announcements.responding, stopped)).toBe(announcements.stopped);
+  });
+
+  it("quando houve texto, anuncia que a resposta parou no meio e informa o motivo", () => {
+    const failed = { ...running, running: false, draft: "Começo da resposta", error: { kind: "network" as const, message: "Caiu" } };
+    expect(nextAnnouncement(announcements.responding, failed)).toBe("A resposta parou no meio: sem conexão com o serviço.");
+  });
+
   it("erro diz o motivo, mesmo sem tipo", () => {
     expect(nextAnnouncement("", { ...running, running: false, error: { kind: "limit", message: "429" } })).toBe(
       "O orientador não respondeu: o limite da assinatura foi atingido.",

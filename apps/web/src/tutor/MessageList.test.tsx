@@ -50,12 +50,24 @@ describe("MessageList", () => {
     expect(running).not.toContain("Refazer");
   });
 
-  it("turno que falhou oferece Refazer; em andamento não", () => {
-    const failed = { ...startTurn("x", 0, 0), running: false, error: { message: "conexão caiu" } } as ReturnType<typeof startTurn>;
+  it("mostra o parcial, o motivo da falha e Tentar de novo, sem cursor ativo", () => {
+    const failed = { ...startTurn("x", 0, 0), running: false, draft: "Resposta parcial", error: { kind: "network" as const, message: "conexão caiu" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={failed} opening={null} onRetry={() => {}} />);
-    expect(html).toContain("Refazer");
+    expect(html).toContain("Resposta parcial");
+    expect(html).toContain("A resposta parou no meio: sem conexão com o serviço.");
+    expect(html).toContain("Tentar de novo");
+    expect(html).not.toContain("streaming");
     const running = renderToStaticMarkup(<MessageList entries={[]} turn={{ ...failed, running: true }} opening={null} onRetry={() => {}} />);
-    expect(running).not.toContain("Refazer");
+    expect(running).not.toContain("Tentar de novo");
+  });
+
+  it("mostra o parcial interrompido e permite repetir a pergunta", () => {
+    const stopped = { ...startTurn("x", 0, 0), running: false, interrupted: true, draft: "Começo da resposta" };
+    const html = renderToStaticMarkup(<MessageList entries={[]} turn={stopped} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("Começo da resposta");
+    expect(html).toContain("Interrompido");
+    expect(html).toContain("Tentar de novo");
+    expect(html).not.toContain("streaming");
   });
 
   it("a lista não é região viva; só o aviso pequeno é, e ele não repete o texto", () => {

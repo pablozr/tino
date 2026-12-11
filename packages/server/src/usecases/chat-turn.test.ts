@@ -140,14 +140,36 @@ describe("runChatTurn", () => {
     expect(seen).toMatchObject({ savedFocus: { id: focus.id }, savedOpen: [{ id: other.id }] });
   });
 
-  it("registra o erro do orientador na entrada e no stream", async () => {
+  it("registra o erro do orientador e o rascunho na entrada e no stream", async () => {
     const { vault } = await vaults.make();
     const error: TutorEvent = { type: "error", kind: "limit", message: "limite" };
     const sent: ChatStreamEvent[] = [];
-    await runChatTurn({ vault, tutor: createScriptedTutor({ chat: [error] }), req: { message: "oi" }, signal: new AbortController().signal, send: (e) => sent.push(e), now });
+    const tutor = createScriptedTutor({ chat: [
+      { type: "text", text: "Primeira parte." },
+      { type: "text_delta", text: "Segunda" },
+      { type: "text_delta", text: " parte por terminar" },
+      error,
+    ] });
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (e) => sent.push(e), now });
     const entries = await vault.readConversation("2026-11-30");
-    expect(entries[1]?.error).toEqual({ kind: "limit", message: "limite" });
-    expect(sent.at(-1)?.type).toBe("done");
+    expect(entries[1]).toMatchObject({ text: "Primeira parte.\n\nSegunda parte por terminar", error: { kind: "limit", message: "limite" } });
+    expect(sent.at(-1)).toEqual({ type: "done", entry: entries[1] });
+  });
+
+  it("não grava uma resposta que o orientador tenta completar depois de Parar", async () => {
+    const { vault } = await vaults.make();
+    const abort = new AbortController();
+    const tutor = createScriptedTutor({ chat: [{ type: "text_delta", text: "Parcial" }, { type: "text", text: "Resposta completa tardia" }] });
+    const sent: ChatStreamEvent[] = [];
+    await runChatTurn({
+      vault, tutor, req: { message: "oi" }, signal: abort.signal, now,
+      send(ev) {
+        sent.push(ev);
+        abort.abort();
+      },
+    });
+    expect(sent).toEqual([{ type: "text_delta", text: "Parcial" }]);
+    expect((await vault.readConversation("2026-11-30")).map(({ role, text }) => ({ role, text }))).toEqual([{ role: "user", text: "oi" }]);
   });
 
   it("converte exceção do orientador em erro e ainda fecha o turno", async () => {

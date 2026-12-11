@@ -38,17 +38,23 @@ export async function runChatTurn(deps: {
     ...(course && progress ? { study: { course, progress } } : {}),
   });
 
+  if (signal.aborted) return;
   await append({ at: now().toISOString(), role: "user", text: req.message });
 
   const started = now();
   let lastActivity: Date | null = null;
   const texts: string[] = [];
+  let draft = "";
   const steps = new Map<string, Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">>>();
   const actions: AgentAction[] = [];
   let error: ConversationEntry["error"];
   try {
     for await (const ev of tutor.chat({ message: req.message, context, signal })) {
-      if (ev.type === "text") texts.push(ev.text);
+      if (signal.aborted) return;
+      if (ev.type === "text") {
+        texts.push(ev.text);
+        draft = "";
+      } else if (ev.type === "text_delta") draft += ev.text;
       else if (ev.type === "thinking") lastActivity = now();
       else if (ev.type === "step_start") {
         lastActivity = now();
@@ -62,10 +68,13 @@ export async function runChatTurn(deps: {
       send(ev);
     }
   } catch {
-    error = { kind: "unknown", message: "O orientador falhou no meio da resposta." };
+    if (signal.aborted) return;
+    error ??= { kind: "unknown", message: "O orientador falhou no meio da resposta." };
     send({ type: "error", ...error });
   }
 
+  if (signal.aborted) return;
+  if (draft) texts.push(draft);
   const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));
   const entry: ConversationEntry = {
     at: now().toISOString(),

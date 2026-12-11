@@ -8,7 +8,7 @@ import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
-import { errorReasons as reasons, nextAnnouncement } from "./turn-announcement.ts";
+import { nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
@@ -26,7 +26,7 @@ function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) 
   );
 }
 
-function Meta({ at, text, onRetry }: { at: string; text: string; onRetry: (() => void) | undefined }) {
+function Meta({ at, text, onRetry, retryLabel = "Refazer" }: { at: string; text: string; onRetry: (() => void) | undefined; retryLabel?: string }) {
   const { copied, copy } = useCopy(text);
 
   return (
@@ -39,7 +39,7 @@ function Meta({ at, text, onRetry }: { at: string; text: string; onRetry: (() =>
       {onRetry ? (
         <button type="button" className={styles.metaButton} onClick={onRetry}>
           <Icon name="retry" />
-          Refazer
+          {retryLabel}
         </button>
       ) : null}
     </div>
@@ -50,6 +50,7 @@ function Assistant({
   text,
   actions,
   error,
+  interrupted,
   status,
   activity,
   streaming,
@@ -59,6 +60,7 @@ function Assistant({
   text: string;
   actions?: ConversationEntry["actions"];
   error?: ConversationEntry["error"] | null;
+  interrupted?: boolean;
   status?: string | null;
   activity?: ReactNode;
   streaming?: boolean;
@@ -81,8 +83,8 @@ function Assistant({
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {status ? <p className={styles.secondary}>{status}</p> : null}
-      {error ? (
-        <p className={styles.secondary}>O orientador não respondeu: {reasons[error.kind]}. A sessão de hoje continua disponível.</p>
+      {interrupted ? <p className={styles.secondary}>Interrompido</p> : error ? (
+        <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
       ) : null}
       {meta}
     </div>
@@ -96,7 +98,7 @@ const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry:
       actions={entry.actions}
       error={entry.error}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
-      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} />}
+      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} />}
     />
   );
 });
@@ -135,10 +137,13 @@ export function MessageList({
             text={turnText(turn)}
             actions={turn.actions}
             error={turn.error}
+            interrupted={turn.interrupted}
             status={turn.status}
-            streaming={turn.draft !== ""}
+            streaming={turn.running && turn.draft !== ""}
             busy={turn.running}
-            meta={!turn.running && turn.error ? <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} /> : undefined}
+            meta={!turn.running && (turn.error || turn.interrupted) ? (
+              <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} retryLabel="Tentar de novo" />
+            ) : undefined}
             activity={
               hasActivity ? (
                 <Activity
