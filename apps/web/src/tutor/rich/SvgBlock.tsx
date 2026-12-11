@@ -1,4 +1,5 @@
 import { svgSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
+import { diagramAlt, svgText } from "./diagram-label.ts";
 import { RichCard } from "./RichCard.tsx";
 import styles from "./rich.module.css";
 
@@ -22,7 +23,7 @@ export function SvgBlock({ source }: { source: string }) {
     .replace(/^<svg(?![^>]*\bfont-family=)/, `<svg font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"`);
   return (
     <RichCard title="Ilustração" icon="note" copyText={source}>
-      <SvgImage svg={svg} alt="Ilustração" />
+      <SvgImage svg={svg} alt={diagramAlt("Ilustração", svgText(svg))} />
     </RichCard>
   );
 }
