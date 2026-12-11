@@ -42,13 +42,20 @@ export function ProvidersSection({ picker = flags.enginePicker, codex = "descone
         guarda senha.
       </p>
       <ul className={styles.cards}>
-        <ProviderCard id={`${id}-claude`} name="Claude" status={claudeStatus} tone="ok" />
+        <ProviderCard
+          id={`${id}-claude`}
+          name="Claude"
+          status={claudeStatus}
+          tone="ok"
+          logo={picker ? "claude" : undefined}
+        />
         {picker ? (
           <ProviderCard
             id={`${id}-codex`}
             name="Codex"
             status={codexStatus[codexState]}
             tone={codexState === "conectado" ? "ok" : busy ? "wait" : "off"}
+            logo="codex"
             headingRef={codexHeading}
           >
             {codexState === "conectado" ? null : (
