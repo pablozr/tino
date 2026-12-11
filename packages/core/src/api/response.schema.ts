@@ -54,7 +54,8 @@ export const enginesResponseSchema = z.object({
     z.object({
       id: z.literal("claude"),
       name: z.literal("Claude"),
-      status: z.literal("available"),
+      /** "not_installed": a CLI `claude` não está no PATH, então o login não tem como ser conferido (card 248). */
+      status: z.enum(["available", "not_installed"]),
       loginStatus: engineLoginStatusSchema,
       models: z.array(selectorModelSchema.extend({ id: modelNameSchema })).min(1),
     }),
