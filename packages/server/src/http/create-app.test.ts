@@ -1,6 +1,9 @@
 import express from "express";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { z } from "zod";
 import { afterEach, describe, expect, it } from "vitest";
+import { createTempVaults } from "../testing/temp-vault.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { createApp } from "./create-app.ts";
 import { HttpError } from "./http-error.ts";
@@ -8,9 +11,10 @@ import { parseInput } from "./parse-input.ts";
 
 const bodySchema = z.object({ status: z.enum(["done", "skipped"]) });
 const logs: string[] = [];
+const fixtures = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
 
-async function boot(devOrigins = false): Promise<number> {
+async function boot(devOrigins = false, webDist: string | null = null): Promise<number> {
   const router = express.Router();
   router.get("/health", (_req, res) => res.json({ ok: true }));
   router.post("/api/echo", (req, res) => res.json(parseInput(bodySchema, req.body)));
@@ -20,7 +24,7 @@ async function boot(devOrigins = false): Promise<number> {
   router.get("/api/nope", () => {
     throw new HttpError(409, "conflict", "Já existe.");
   });
-  running = await startTestServer((port) => createApp({ port, devOrigins, routers: [router], webDist: null, log: (m) => logs.push(m) }));
+  running = await startTestServer((port) => createApp({ port, devOrigins, routers: [router], webDist, log: (m) => logs.push(m) }));
   return running.port;
 }
 
@@ -28,6 +32,7 @@ afterEach(async () => {
   await running?.close();
   running = null;
   logs.length = 0;
+  await fixtures.cleanup();
 });
 
 describe("createApp", () => {
@@ -92,6 +97,33 @@ describe("createApp", () => {
     const res = await send(port, { method: "POST", path: "/api/echo", headers: { "content-type": "application/json" }, body: "{oops" });
     expect(res.status).toBe(400);
     expect(res.json).toMatchObject({ error: { code: "invalid_input" } });
+  });
+
+  it("responde 415 quando o JSON usa uma codificação não suportada", async () => {
+    const port = await boot();
+    const res = await send(port, {
+      method: "POST",
+      path: "/api/echo",
+      headers: { "content-type": "application/json; charset=iso-8859-1" },
+      body: '{"status":"done"}',
+    });
+    expect(res.status).toBe(415);
+    expect(res.json).toEqual({ error: { code: "unsupported_media_type", message: "Codificação não suportada." } });
+  });
+
+  it("serve a interface compilada com a política de conteúdo e mantém o 404 de arquivo ausente", async () => {
+    const { root } = await fixtures.make();
+    await writeFile(join(root, "index.html"), "<h1>Tino de teste</h1>", "utf8");
+    const port = await boot(false, root);
+
+    const page = await send(port, { path: "/" });
+    expect(page.status).toBe(200);
+    expect(page.text).toBe("<h1>Tino de teste</h1>");
+    expect(page.headers["content-security-policy"]).toContain("img-src 'self' data:");
+    expect(page.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    const missing = await send(port, { path: "/nao-existe.css" });
+    expect(missing.status).toBe(404);
+    expect(missing.json).toMatchObject({ error: { code: "not_found" } });
   });
 
   it("recusa corpo fora do esquema com o caminho da issue", async () => {
