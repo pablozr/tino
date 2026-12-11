@@ -1,5 +1,5 @@
-import { enginesResponseSchema } from "@tino/core";
-import { chmod, mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
+import { enginePreferenceResponseSchema, enginesResponseSchema } from "@tino/core";
+import { chmod, mkdir, mkdtempDisposable, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { expect, it, vi } from "vitest";
@@ -27,7 +27,10 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   });
   if (!config.ok) throw new Error(config.error.message);
   const server = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [engineRoutes(config.value.models, () => path)] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [engineRoutes(config.value.models, {
+      file: join(fixture.path, "engine-preference.json"),
+      vaultDir: join(fixture.path, "vault"),
+    }, () => path)] }),
   );
   const efforts = ["default", "low", "medium", "high"];
   const claude = {
@@ -141,4 +144,96 @@ it("devolve estado desconhecido quando a CLI excede o tempo limite", async () =>
   const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
   await writeFile(executable, script, { mode: 0o700 });
   await expect(readCodexLoginStatus(executable, 250)).resolves.toBe("unknown");
+});
+
+it("grava a escolha fora do cofre e a recupera depois de reabrir o servidor", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engine-preference-"));
+  const vaultDir = join(fixture.path, "vault");
+  await mkdir(vaultDir);
+  const config = loadConfig(["--data-dir", vaultDir], {
+    LOCALAPPDATA: join(fixture.path, "local"),
+  });
+  if (!config.ok) throw new Error(config.error.message);
+  const file = config.value.enginePreferenceFile;
+  const path = "/api/engines/preference";
+  const openServer = () => startTestServer((port) =>
+    createApp({
+      port, devOrigins: false, webDist: null, log: () => {},
+      routers: [engineRoutes(config.value.models, { file, vaultDir }, () => undefined)],
+    }),
+  );
+  const preference = { engineId: "codex", modelId: "gpt-6.2-astra", effort: "high" };
+  const server = await openServer();
+  try {
+    expect((await send(server.port, { path })).json).toEqual({ preference: null });
+    async function save(body: unknown) {
+      return send(server.port, {
+        path, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      });
+    }
+    const initial = { engineId: "claude", modelId: config.value.models.chat, effort: "default" };
+    expect((await save(initial)).json).toEqual({ preference: initial });
+    const saved = await save(preference);
+    expect(saved.status).toBe(200);
+    expect(enginePreferenceResponseSchema.parse(saved.json)).toEqual({ preference });
+    expect(saved.headers["cache-control"]).toBe("no-store");
+
+    for (const invalid of [
+      { ...preference, engineId: "unknown" },
+      { ...preference, engineId: "claude" },
+      { ...preference, modelId: "missing" },
+      { ...preference, effort: "max" },
+      { engineId: "claude", modelId: "haiku", effort: "high" },
+      { ...preference, path: vaultDir },
+    ]) {
+      expect((await save(invalid)).status).toBe(400);
+    }
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(preference);
+    expect(await readdir(vaultDir)).toEqual([]);
+  } finally {
+    await server.close();
+  }
+
+  const restarted = await openServer();
+  try {
+    const loaded = await send(restarted.port, { path });
+    expect(loaded.status).toBe(200);
+    expect(loaded.json).toEqual({ preference });
+
+    await writeFile(file, JSON.stringify({ ...preference, modelId: "removed" }));
+    expect((await send(restarted.port, { path })).json).toEqual({ preference: null });
+    await writeFile(file, "{");
+    expect((await send(restarted.port, { path })).json).toEqual({ preference: null });
+  } finally {
+    await restarted.close();
+  }
+});
+
+it.each(["direta", "link"])("recusa gravar dentro do cofre com pasta local %s", async (location) => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engine-overlap-"));
+  const vaultDir = join(fixture.path, "vault");
+  await mkdir(vaultDir);
+  const alias = join(fixture.path, "alias");
+  if (location === "link") await symlink(vaultDir, alias, "junction");
+  const local = location === "link" ? alias : join(vaultDir, "local");
+  const config = loadConfig(["--data-dir", vaultDir], { LOCALAPPDATA: local });
+  if (!config.ok) throw new Error(config.error.message);
+  const server = await startTestServer((port) =>
+    createApp({
+      port, devOrigins: false, webDist: null, log: () => {},
+      routers: [engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir })],
+    }),
+  );
+  try {
+    const result = await send(server.port, {
+      path: "/api/engines/preference",
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ engineId: "claude", modelId: config.value.models.chat, effort: "default" }),
+    });
+    expect(result.status).toBe(500);
+    expect(await readdir(vaultDir)).toEqual([]);
+  } finally {
+    await server.close();
+  }
 });

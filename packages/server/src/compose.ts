@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createClaudeGrader, createClaudeTutor } from "@tino/agent";
+import { DEFAULT_LIMITS, createClaudeGrader, createClaudeTutor } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
@@ -65,9 +65,9 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     webDist: config.webDist,
     mcpRouter: mcp?.router,
     log,
-    routers: [
+    routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models),
+      engineRoutes(config.models, { file: config.enginePreferenceFile, vaultDir: config.dataDir }),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
@@ -94,15 +94,15 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     async start() {
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
-      openDay().catch(logError);
+      if (!config.mcpDesktop) openDay().catch(logError);
 
       unwatch = vault.watch((topics) => {
         // A conversa não é indexada: um turno do chat não deve forçar um sync.
         if (topics.some((topic) => topic !== "conversation")) index.markDirty();
         sse.broadcast({ type: "change", topics });
-        if (topics.includes("profile")) ensureToday.ensure().catch(logError);
+        if (!config.mcpDesktop && topics.includes("profile")) ensureToday.ensure().catch(logError);
       });
-      dayWatch = startDayWatch({ now, ensure: openDay, log });
+      if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: openDay, log });
 
       await new Promise<void>((resolve, reject) => {
         server.once("error", reject);
@@ -112,6 +112,23 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
         });
       });
       log(`escutando em 127.0.0.1:${config.port} (hoje ${toLocalDate(now())})`);
+      if (config.mcpDesktop && mcp) {
+        try {
+          await mcp.offerDesktopRound({
+            vault, index, serialize, now, models: config.models,
+            limits: DEFAULT_LIMITS, cwd: config.dataDir, env: {},
+            queryFn: () => { throw new Error("Acesso do Desktop restrito a leitura."); },
+            fetchTitle: async () => null,
+            signal: new AbortController().signal, counters: new Map(),
+            proposed: { draft: null }, parentRunId: null,
+            emit: () => {}, onCall: () => {}, onRun: () => {},
+          });
+          log("Credencial de leitura do Desktop disponível por até 10 minutos.");
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "Erro desconhecido.";
+          log(`Credencial de leitura do Desktop indisponível. ${reason}`);
+        }
+      }
     },
     async stop() {
       mcp?.close();

@@ -29,6 +29,15 @@ O Codex também informa `loginStatus`, separado da instalação. O Tino consulta
 
 As opções descrevem o catálogo local. O acesso a cada modelo depende da conta e do cliente, e esta rota não comprova acesso nem altera o motor em uso.
 
+### Preferência local do seletor
+
+`GET /api/engines/preference` devolve `{ preference: null }` se não houver escolha válida no catálogo atual.
+`POST /api/engines/preference` aceita um JSON com `engineId`, `modelId` e `effort` e devolve `{ preference }`.
+Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O catálogo inclui os modelos do Codex mesmo quando o executável está ausente. O estado da instalação continua vindo de `GET /api/engines`.
+
+A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json`, por usuário da máquina e fora do cofre.
+Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
+
 ## Consultar a privacidade
 
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
