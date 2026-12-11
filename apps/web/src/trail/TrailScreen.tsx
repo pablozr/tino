@@ -3,6 +3,7 @@ import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
 import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
 import { MistakesBlock } from "./MistakesBlock.tsx";
@@ -29,8 +30,17 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   if (!data) {
     return (
       <>
-        <TopBar title={courseId}>{back}</TopBar>
-        <p className={styles.empty}>{trail.isError ? "Trilha não encontrada." : "Abrindo a trilha…"}</p>
+        <TopBar title="Trilha" />
+        {trail.isError ? (
+          <ErrorState
+            className={styles.message}
+            message="Não foi possível abrir a trilha."
+            onRetry={() => void trail.refetch()}
+            todayHref={routeHref({ screen: "today" })}
+          />
+        ) : (
+          <p className={styles.message}>Abrindo a trilha…</p>
+        )}
       </>
     );
   }
@@ -99,14 +109,13 @@ export function TrailScreen({ courseId }: { courseId: string }) {
                 )}
               </section>
             ) : null}
-            {locked ? (
-              <p role="status" className={styles.hint}>
-                {locked.label} precisa de: {missing.join(", ")}
-              </p>
-            ) : null}
             <TrailMap trail={data} hrefFor={hrefFor} onLocked={setLocked} />
             <MistakesBlock courseId={courseId} mistakes={mistakes.data?.mistakes ?? []} units={data.units} />
             {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
+            {/* Sempre montado, para o leitor de tela anunciar; no fim da coluna e preso à base da área visível, perto do nó clicado. */}
+            <p role="status" className={locked ? styles.hint : "sr-only"}>
+              {locked ? `${locked.label} precisa de: ${missing.join(", ")}` : ""}
+            </p>
           </div>
         )}
       </div>

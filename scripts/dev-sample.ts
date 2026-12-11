@@ -1,6 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { addDays, assessmentDaySchema, assessmentId, combineScore, progressSchema, toLocalDate } from "@tino/core";
+import { addDays, assessmentDaySchema, assessmentId, combineScore, emptyReviewState, parseLessonMarkdown, progressSchema, seedCards, toLocalDate } from "@tino/core";
 
 const root = join(import.meta.dirname, "..");
 const fixture = join(root, "packages/evals/fixtures/vaults/steady-learner");
@@ -13,7 +13,7 @@ await mkdir(vault, { recursive: true });
 for (const name of ["cursos", "perfil.md", "plano.md"]) {
   await cp(join(fixture, name), join(vault, name), { recursive: true });
 }
-// O COURSE.md com conceitos substitui o da fixture
+// O exemplo tem o COURSE.md com conceitos e a aula de replicação com cartões.
 await cp(join(root, "scripts/sample-vault"), vault, { recursive: true });
 
 // A fixture não tem answerLabel; sem ele o exercício não mostra o campo de texto. A troca é só na cópia
@@ -28,6 +28,13 @@ for (const lesson of ["02-consistencia.md", "03-filas.md"]) {
 // Datas relativas a hoje, para o histórico nunca ficar no futuro nem fora da janela de 60 dias
 const today = toLocalDate(new Date());
 const at = (daysAgo: number) => `${addDays(today, -daysAgo)}T10:00:00-03:00`;
+
+// Mantém um exemplo de revisão disponível, além da próxima aula do plano.
+const reviewLessonId = "04-replicacao";
+const reviewLesson = parseLessonMarkdown(reviewLessonId, await readFile(join(vault, "cursos", courseId, reviewLessonId + ".md"), "utf8"));
+if (!reviewLesson.ok) throw new Error(reviewLesson.error.message);
+const review = seedCards(emptyReviewState(), reviewLesson.value, courseId, null, new Date(at(2)));
+await writeFile(join(vault, "revisao.json"), JSON.stringify(review, null, 2) + "\n");
 
 const progress = progressSchema.parse({
   version: 1,

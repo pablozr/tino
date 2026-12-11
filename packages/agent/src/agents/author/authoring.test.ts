@@ -37,6 +37,21 @@ describe("schemas de rascunho", () => {
 });
 
 describe("author_lesson", () => {
+  it.each([
+    ["lessonId", { ...lessonInput, lessonId: "cache" }],
+    ["brief", { ...lessonInput, brief: "" }],
+  ])("recusa %s inválido antes de chamar o modelo ou escrever", async (field, input) => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes, events } = createTestContext({ seed, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(input, ctx);
+
+    expect(out).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(out.text).toContain(`- ${field}:`);
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
   it("grava a aula, emite status e ação com link, e registra a run com o pai", async () => {
     const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });
@@ -50,6 +65,20 @@ describe("author_lesson", () => {
     expect(fake.calls[0]?.options.model).toBe("opus");
     expect(fake.received[0]).toContain("foco em invalidação");
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
+  });
+
+  it("pede LaTeX com dois cifrões e grava fórmulas da aula como Markdown", async () => {
+    const explanation = "### Tempo restante\nO TTL inicial é $$t_0$$.\n\n$$\nt_{restante} = t_0 - t_{decorrido}\n$$";
+    const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, explanation } })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const system = fake.calls[0]?.options.systemPrompt;
+    expect(system).toContain("`$$x^2$$`");
+    expect(system).toContain("cada `$$` em linha própria");
+    expect(system).toContain("Não use `$` sozinho, `\\href`, `\\url` nem imagens na fórmula.");
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(read).toMatchObject({ ok: true, value: { explanation } });
   });
 
   it("envia ao modelo os conceitos que o plano define para a aula", async () => {

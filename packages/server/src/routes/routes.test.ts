@@ -33,6 +33,7 @@ import { boardRoutes } from "./board.routes.ts";
 import { chatRoutes } from "./chat.routes.ts";
 import { conversationRoutes } from "./conversation.routes.ts";
 import { eventsRoutes } from "./events.routes.ts";
+import { vaultHash } from "../config/load-config.ts";
 import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 import { calibrationRoutes } from "./calibration.routes.ts";
@@ -53,11 +54,17 @@ let ensure = vi.fn(async () => {});
 // A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
 let gradePending = async () => {};
 afterEach(async () => {
-  await gradePending();
-  gradePending = async () => {};
-  await running?.close();
-  running = null;
-  await vaults.cleanup();
+  try {
+    await gradePending();
+  } finally {
+    gradePending = async () => {};
+    try {
+      await running?.close();
+    } finally {
+      running = null;
+      await vaults.cleanup();
+    }
+  }
 });
 
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
@@ -84,12 +91,20 @@ async function boot(
   fetchTitle: (url: string) => Promise<string | null> = async (url) => (url.includes("artigo") ? "Artigo sobre ownership" : null),
   map?: Course | { error: TutorErrorKind },
   mistakes: RecurringMistake[] = [],
+  beforeMap?: () => Promise<void>,
 ): Promise<number> {
   const { vault, root } = await vaults.make();
   vaultRoot = root;
   const index = createFakeIndex([], mistakes);
   fakeIndex = index;
   const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }], map });
+  if (beforeMap) {
+    const build = tutor.buildConceptMap;
+    vi.spyOn(tutor, "buildConceptMap").mockImplementation(async (input) => {
+      await beforeMap();
+      return build(input);
+    });
+  }
   const serialize = createSerialQueue();
   ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {}, serialize }).ensure);
   const ensureToday = { ensure };
@@ -103,7 +118,7 @@ async function boot(
       webDist: null,
       log: () => {},
       routers: [
-        healthRoutes({ tutor, index, models, startedAt: "t0" }),
+        healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
         lessonRoutes({ vault, grader, now, serialize }),
@@ -132,6 +147,9 @@ describe("rotas", () => {
     expect(body.index.state).toBe("ready");
     expect(body.models.chat).toBe("sonnet");
     expect(res.text).not.toContain("ANTHROPIC");
+    // o cofre vai só como hash, nunca o caminho
+    expect(body.vaultHash).toBe(vaultHash(vaultRoot));
+    expect(res.text).not.toContain(JSON.stringify(vaultRoot).slice(1, -1));
   });
 
   it("GET /api/overview resume cursos e próxima aula", async () => {
@@ -445,5 +463,37 @@ describe("rotas", () => {
     expect(res.status).toBe(502);
     expect(res.json).toMatchObject({ error: { code: "upstream_failed" } });
     expect((await send(port, { method: "POST", path: "/api/courses/nada/trail/build", headers: json, body: "{}" })).status).toBe(404);
+  });
+
+  it("recusa uma segunda montagem em andamento e preserva uma mudança feita no plano", async () => {
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const port = await boot(undefined, mapped, [], async () => {
+      started.resolve();
+      await finish.promise;
+    });
+    const build = () => send(port, { method: "POST", path: "/api/courses/exemplo/trail/build", headers: json, body: "{}" });
+    const pending = build();
+    const coursePath = join(vaultRoot, "cursos", "exemplo", "COURSE.md");
+    let edited = "";
+    try {
+      await Promise.race([started.promise, pending.then(() => {
+        throw new Error("A montagem terminou antes de consultar o orientador.");
+      })]);
+      const overlap = await build();
+      expect(overlap.status).toBe(409);
+      expect(overlap.json).toMatchObject({ error: { message: "O mapa deste curso já está sendo montado." } });
+      edited = (await readFile(coursePath, "utf8")).replace("title: Primeira", "title: Primeira revisada");
+      expect(edited).toContain("title: Primeira revisada");
+      await writeFile(coursePath, edited, "utf8");
+    } finally {
+      finish.resolve();
+      await pending.catch(() => {});
+    }
+    const stale = await pending;
+    expect(stale.status).toBe(409);
+    expect(stale.json).toMatchObject({ error: { message: "O plano mudou enquanto o mapa era montado. Tente de novo." } });
+    expect(await readFile(coursePath, "utf8")).toBe(edited);
+    expect((await build()).status).toBe(204);
   });
 });

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, followUpResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
@@ -12,7 +12,8 @@ function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(`smoke falhou: ${message}`);
 }
 
-const tmp = await mkdtemp(join(tmpdir(), "tino-smoke-"));
+await using workspace = await mkdtempDisposable(join(tmpdir(), "tino-smoke-"));
+const tmp = workspace.path;
 await cp(join(import.meta.dirname, "fixtures", "vault"), join(tmp, "dados"), { recursive: true });
 const child = spawn(
   process.execPath,
@@ -99,5 +100,4 @@ try {
 } finally {
   child.kill();
   await exited;
-  await rm(tmp, { recursive: true, force: true });
 }

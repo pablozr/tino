@@ -26,6 +26,7 @@ export const icons = {
   link:`<path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/>`,
   note:`<path d="M3 4.5h10M3 8h10M3 11.5h6"/>`,
   close:`<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>`,
+  menu: `<path d="M3 4.5h10M3 8h10M3 11.5h10"/>`,
   circleDashed:`<circle cx="8" cy="8" r="5.5" stroke-dasharray="2 2.6" stroke="var(--icon-tertiary)"/>`,
   more: `<g fill="currentColor" stroke="none"><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12" cy="8" r="1.2"/></g>`,
   archive: `<rect x="2" y="3" width="12" height="3" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6M6.5 9h3"/>`,

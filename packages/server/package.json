@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/main.ts",
     "smoke": "node scripts/smoke.ts",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/typecheck.ts tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
