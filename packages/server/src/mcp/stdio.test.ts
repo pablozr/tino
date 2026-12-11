@@ -6,10 +6,13 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import express from "express";
 import { afterEach, expect, it } from "vitest";
 import { createTestContext } from "../../../agent/src/testing/tool-test-data.ts";
+import { compose } from "../compose.ts";
+import { loadConfig } from "../config/load-config.ts";
 import { createApp } from "../http/create-app.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
-import { startTestServer } from "../testing/test-server.ts";
+import { send, startTestServer } from "../testing/test-server.ts";
+import { desktopCredential } from "./desktop-credential.ts";
 import { createMcpHttp } from "./read-only-http.ts";
 
 const launcher = join(import.meta.dirname, "stdio.ts");
@@ -113,3 +116,84 @@ it("recusa o modo proxy do Node antes de enviar a credencial", async () => {
     timeout: 4000,
   })).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("MCP stdio exige conexão local direta") });
 });
+
+it("o lançador encerra sem credencial emitida", async () => {
+  const listener = await startTestServer((port) => {
+    const mcp = createMcpHttp({ port, now: Date.now, serialize: createSerialQueue() });
+    return createApp({ port, devOrigins: false, routers: [], webDist: null, log: () => {}, mcpRouter: mcp.router });
+  });
+  try {
+    const { TINO_MCP_ROUND_URL: _url, TINO_MCP_ROUND_TOKEN: _token, ...env } = process.env;
+    await expect(exec(process.execPath, [launcher], {
+      env: { ...env, TINO_MCP_STDIO: "1", TINO_MCP_DESKTOP_PORT: String(listener.port) },
+      timeout: 4000,
+    })).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("sem credencial") });
+  } finally {
+    await listener.close();
+  }
+});
+
+it.skipIf(process.platform !== "win32")("emite e revoga por stdio uma credencial de leitura selada pelo Windows", async () => {
+  const { root } = await vaults.make();
+  const { port, close } = await startTestServer(() => express());
+  await close();
+  const config = loadConfig([
+    "--data-dir", root, "--index-file", join(root, "index.sqlite"), "--log-dir", join(root, "logs"),
+    "--port", String(port), "--mcp-http", "--mcp-desktop", "--rebuild-index",
+  ], {});
+  if (!config.ok) throw new Error(config.error.message);
+  const app = compose(config.value, () => {});
+  const client = new Client({ name: "desktop-test", version: "0.0.0" });
+  const ticketPath = "/mcp/desktop-ticket";
+  try {
+    await app.start();
+    expect((await send(port, { path: "/api/today/ensure", method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status).toBe(404);
+    expect((await send(port, { path: ticketPath, headers: { origin: "http://127.0.0.1" } })).status).toBe(403);
+    const ticket = await send(port, { path: ticketPath });
+    expect(ticket.status).toBe(200);
+    expect(ticket.headers["cache-control"]).toBe("no-store");
+    const plaintext = await desktopCredential("unseal", ticket.text);
+    const { url } = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
+    expect((await send(port, { path: new URL(url).pathname, method: "DELETE" })).status).toBe(401);
+
+    await client.connect(new StdioClientTransport({
+      command: process.execPath, args: [launcher], stderr: "pipe",
+      env: { TINO_MCP_STDIO: "1", TINO_MCP_DESKTOP_PORT: String(port), NODE_USE_ENV_PROXY: "0" },
+    }));
+    const { tools } = await client.listTools();
+    expect(tools.map(({ name }) => name).sort()).toEqual(["read_lesson", "read_study_state", "search_vault"]);
+    const result = await client.callTool({ name: "read_lesson", arguments: { courseId: "exemplo", lessonId: "01-primeira" } });
+    expect(result).toMatchObject({ isError: false, content: [{ text: expect.stringContaining("cursos/exemplo/01-primeira.md") }] });
+    await client.close();
+    expect((await send(port, { path: ticketPath })).status).toBe(404);
+  } finally {
+    await client.close();
+    await app.stop();
+  }
+}, 15000);
+
+it.skipIf(process.platform !== "win32")("recusa a credencial do Desktop depois do vencimento", async () => {
+  let now = 0;
+  let mcp!: ReturnType<typeof createMcpHttp>;
+  const listener = await startTestServer((port) => {
+    mcp = createMcpHttp({ port, now: () => now, serialize: createSerialQueue() });
+    return createApp({ port, devOrigins: false, routers: [], webDist: null, log: () => {}, mcpRouter: mcp.router });
+  });
+  try {
+    const { ctx } = createTestContext();
+    await mcp.offerDesktopRound(ctx);
+    const ticket = await send(listener.port, { path: "/mcp/desktop-ticket" });
+    expect(ticket.status).toBe(200);
+    const plaintext = await desktopCredential("unseal", ticket.text);
+    const { url, token } = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
+    const path = new URL(url).pathname;
+    const headers = { authorization: `Bearer ${token}` };
+    expect((await send(listener.port, { path, headers })).status).toBe(405);
+    now += ctx.limits.chat.turnTimeoutMs;
+    expect((await send(listener.port, { path: "/mcp/desktop-ticket" })).status).toBe(404);
+    expect((await send(listener.port, { path, headers })).status).toBe(401);
+  } finally {
+    mcp.close();
+    await listener.close();
+  }
+}, 10000);

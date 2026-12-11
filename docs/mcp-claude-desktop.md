@@ -1,29 +1,43 @@
 # Lançador MCP de leitura para o Claude Desktop
 
-O lançador troca mensagens MCP pela entrada e saída do processo (stdio) e encaminha as chamadas de leitura ao servidor local do Tino. Ele fica desligado por padrão e aceita apenas uma rodada autenticada em `127.0.0.1`.
+O lançador encaminha ao servidor local do tino três ferramentas de leitura. O Claude Desktop pode incluir o conteúdo retornado na conversa com o provedor, então escolha o cofre antes de habilitar o acesso.
 
-## Configuração do lançador
+## Configuração no Windows
 
-1. Em um checkout do Tino com as dependências instaladas e Node 24.15 ou superior, anote os caminhos absolutos para o executável do Node e para `packages/server/src/mcp/stdio.ts`.
-2. No Windows, a configuração local do Claude Desktop fica em `%APPDATA%\Claude\claude_desktop_config.json`. Acrescente a entrada abaixo a `mcpServers`, preservando as demais entradas. Troque os caminhos dos exemplos pelos seus.
-3. O processo pai precisa receber a URL e a credencial temporária da mesma rodada e repassá-las no ambiente do lançador. A entrada abaixo configura apenas o comando e a opção de ligar. A emissão para uso no Claude Desktop está no card 213. Por enquanto, o teste automatizado faz essa etapa com um cofre fictício.
+1. Use um checkout do tino com as dependências instaladas, Node 24.15 ou superior e o Windows PowerShell da própria máquina. Feche o tino se ele estiver usando a mesma porta.
+2. Na raiz do checkout, inicie o servidor de leitura com os caminhos do cofre escolhido e de uma pasta de índice fora dele. O terminal avisa quando a credencial está disponível.
+
+```powershell
+node packages/server/src/main.ts --mcp-http --mcp-desktop --port 47821 --data-dir 'C:\caminho\cofre' --index-file 'C:\caminho\cache\tino-desktop.sqlite'
+```
+
+3. No Windows, a configuração local do Claude Desktop fica em `%APPDATA%\Claude\claude_desktop_config.json`. Acrescente a entrada abaixo a `mcpServers`, preservando as demais entradas. Ajuste os caminhos e a porta.
 
 ```json
 {
   "mcpServers": {
     "tino-leitura": {
       "command": "C:\\caminho\\node.exe",
-      "args": ["C:\\caminho\\tino\\packages\\server\\src\\mcp\\stdio.ts"],
+      "args": [
+        "C:\\caminho\\tino\\packages\\server\\src\\mcp\\stdio.ts"
+      ],
       "env": {
-        "TINO_MCP_STDIO": "1"
+        "TINO_MCP_STDIO": "1",
+        "TINO_MCP_DESKTOP_PORT": "47821"
       }
     }
   }
 }
 ```
 
-O ambiente repassado pelo processo pai contém `TINO_MCP_ROUND_URL` no formato `http://127.0.0.1:PORTA/mcp/ID-DA-RODADA` e `TINO_MCP_ROUND_TOKEN`. Guarde a credencial apenas em memória e no ambiente do processo da rodada. Deixe o JSON livre de credenciais. O lançador requer conexão local direta e recusa o modo proxy do Node. Sem a credencial, com uma rodada encerrada ou com o servidor desligado, as ferramentas ficam indisponíveis.
+4. Abra o Claude Desktop na mesma conta do Windows e confira se aparecem `read_study_state`, `read_lesson` e `search_vault`. O servidor de leitura não abre a sessão do dia nem atende as rotas de escrita do app.
 
-O teste em `packages/server/src/mcp/stdio.test.ts` abre uma rodada fictícia, inicia o lançador e confere a lista e uma leitura ponta a ponta, sem chamar o Claude.
+## Prazo e revogação
 
-[Configuração local do Claude Desktop](https://py.sdk.modelcontextprotocol.io/get-started/real-host/) · [Transportes MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+A credencial dura até 10 minutos a partir do início da rodada. O Windows protege o token para a conta que iniciou o servidor, usando DPAPI. O lançador recebe a credencial protegida pelo endereço local `127.0.0.1`, abre-a em memória e só então a usa. Na configuração ficam apenas caminhos, porta e a opção de ligar.
+
+O encerramento normal do lançador revoga a rodada. Para revogar imediatamente, pare o servidor com `Ctrl+C`. Se a credencial vencer ou o processo fechar abruptamente, inicie uma nova rodada reiniciando o servidor antes de reabrir o cliente. Outro processo da mesma conta do Windows compartilha essa fronteira de confiança.
+
+Chamadas internas ainda podem receber `TINO_MCP_ROUND_URL` e `TINO_MCP_ROUND_TOKEN` no ambiente do processo pai. O modo de proxy do Node é recusado nos dois caminhos.
+
+[Configuração local do Claude Desktop](https://py.sdk.modelcontextprotocol.io/get-started/real-host/) · [Transportes MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [Proteção de dados do Windows](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata)
