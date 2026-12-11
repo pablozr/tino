@@ -1,28 +1,28 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { flags } from "../flags.ts";
 import { Button } from "../ui/Button.tsx";
 import { ProviderCard } from "./ProviderCard.tsx";
-import { claudeStatus, codexSoon, codexStatus, simulatedCheckMs, startCodexCheck } from "./providers.ts";
+import { requestCodexCheck, setCodexLogin, useCodexLogin } from "./codexLogin.ts";
+import { claudeStatus, codexSoon, codexStatus, simulatedCheckMs } from "./providers.ts";
 import styles from "./SettingsScreen.module.css";
-
-type CodexState = keyof typeof codexStatus;
 
 /**
  * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
  * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
  * Flag desligada (padrão): Claude conectado e Codex "Em breve", como o antigo bloco Motores.
  * Flag ligada (card 215): o Codex traz o passo a passo e a conferência simulada; nada sai da tela.
+ * O estado do login é compartilhado com a conversa (card 216), que bloqueia o envio com o Codex desconectado.
  */
-export function ProvidersSection({ picker = flags.enginePicker, codex = "desconectado" }: { picker?: boolean; codex?: CodexState }) {
+export function ProvidersSection({ picker = flags.enginePicker }: { picker?: boolean }) {
   const id = useId();
-  const [codexState, setCodexState] = useState<CodexState>(codex);
+  const codexState = useCodexLogin();
   const checked = useRef(false);
   const codexHeading = useRef<HTMLHeadingElement>(null);
 
   // Conferência simulada: depois de um tempo, "conectando" vira "conectado".
   useEffect(() => {
     if (codexState !== "conectando") return;
-    const timer = setTimeout(() => setCodexState("conectado"), simulatedCheckMs);
+    const timer = setTimeout(() => setCodexLogin("conectado"), simulatedCheckMs);
     return () => clearTimeout(timer);
   }, [codexState]);
 
@@ -76,7 +76,7 @@ export function ProvidersSection({ picker = flags.enginePicker, codex = "descone
                       ? undefined
                       : () => {
                           checked.current = true;
-                          setCodexState(startCodexCheck);
+                          requestCodexCheck();
                         }
                   }
                 >
