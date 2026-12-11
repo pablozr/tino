@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import styles from "./BoardLane.module.css";
 
 export const columnKeys = ["saved", "todo", "week", "done"] as const;
-export type ColumnKey = (typeof columnKeys)[number];
+type ColumnKey = (typeof columnKeys)[number];
 export const columnLabels: Record<ColumnKey, string> = { saved: "Guardado", todo: "A fazer", week: "Esta semana", done: "Feito" };
 
 /** Uma coluna de uma faixa. Para o leitor de tela é um título com o nome da coluna e uma lista de cartões. */
