@@ -97,6 +97,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
       engines: [claude, { ...codex, status: "installed", loginStatus: "not_logged_in" }],
     });
     expect((await send(server.port, { path: "/api/engines" })).json).toEqual(fresh.json);
+    expect((await send(server.port, { path: "/api/engines?fresh=sim" })).status).toBe(400);
     advanceCache();
     const signedOut = await send(server.port, { path: "/api/engines" });
     expect(signedOut.json).toEqual({
