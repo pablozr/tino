@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createFakeQuery } from "../../testing/fake-query.ts";
-import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../testing/sdk-messages.ts";
+import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
+import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { createTestContext } from "../../testing/tool-test-data.ts";
 import { discoverTopicsTool } from "../../tools/discover-topics.tool.ts";
 import { readDiscoveryProposalTool } from "../../tools/read-discovery-proposal.tool.ts";

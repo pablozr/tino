@@ -30,7 +30,7 @@ export async function runFollowUp(deps: Parameters<typeof runGrading>[0], input:
   ].join("\n");
 
   return runStructuredQuery({
-    queryFn: deps.queryFn,
+    runtime: deps.runtime,
     schema: followUpOutputSchema,
     model: deps.models.grader,
     env: deps.env,

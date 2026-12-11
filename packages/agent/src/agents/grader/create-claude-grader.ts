@@ -1,9 +1,10 @@
 import type { GraderPort, ModelConfig, RunRecord } from "@tino/core";
 import { DEFAULT_LIMITS } from "../../config/limits.ts";
 import type { Limits } from "../../config/limits.ts";
-import { cleanAgentEnv } from "../../env/clean-env.ts";
-import { defaultQueryFn } from "../../run/query-fn.ts";
-import type { QueryFn } from "../../run/query-fn.ts";
+import { cleanAgentEnv } from "../../runtime/claude/clean-env.ts";
+import { createClaudeRuntime } from "../../runtime/claude/claude-runtime.ts";
+import type { QueryFn } from "../../runtime/claude/query-fn.ts";
+import type { ModelRuntime } from "../../runtime/model-runtime.ts";
 import { runFollowUp } from "./run-follow-up.ts";
 import { runGrading } from "./run-grading.ts";
 
@@ -14,6 +15,7 @@ export function createClaudeGrader(opts: {
   env?: Record<string, string | undefined>;
   limits?: Limits["grader"];
   queryFn?: QueryFn;
+  runtime?: ModelRuntime;
   now?: () => Date;
   onRun?: (record: RunRecord) => void;
 }): GraderPort {
@@ -22,7 +24,7 @@ export function createClaudeGrader(opts: {
     env: cleanAgentEnv(opts.env ?? process.env).env,
     cwd: opts.cwd,
     limits: opts.limits ?? DEFAULT_LIMITS.grader,
-    queryFn: opts.queryFn ?? defaultQueryFn,
+    runtime: opts.runtime ?? createClaudeRuntime(opts.queryFn),
     now: opts.now ?? (() => new Date()),
     onRun: opts.onRun ?? (() => {}),
   };

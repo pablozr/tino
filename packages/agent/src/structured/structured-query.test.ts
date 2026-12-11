@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { Result } from "@tino/core";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
-import { createFakeQuery } from "../testing/fake-query.ts";
-import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../testing/sdk-messages.ts";
+import { createFakeQuery } from "../runtime/claude/fake-query.test-data.ts";
+import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../runtime/claude/sdk-messages.test-data.ts";
+import { createClaudeRuntime } from "../runtime/claude/claude-runtime.ts";
 import { normalizeUrl, runStructuredQuery } from "./structured-query.ts";
 
 const schema = z.object({ title: z.string().min(1), items: z.array(z.string()).min(1) });
@@ -11,7 +12,7 @@ const schema = z.object({ title: z.string().min(1), items: z.array(z.string()).m
 function run(fake: ReturnType<typeof createFakeQuery>, extra: { signal?: AbortSignal; timeoutMs?: number; repairAttempts?: number; web?: boolean; validate?: (value: z.infer<typeof schema>, seen: { fetchedUrls: ReadonlySet<string> }) => Result<z.infer<typeof schema>, string[]> } = {}) {
   const runs: unknown[] = [];
   const promise = runStructuredQuery({
-    queryFn: fake.queryFn,
+    runtime: createClaudeRuntime(fake.queryFn),
     schema,
     model: DEFAULT_MODELS.author,
     env: { PATH: "x" },

@@ -1,4 +1,3 @@
-import type { EffortLevel } from "@anthropic-ai/claude-agent-sdk";
 import { issueFromZod, modelConfigSchema } from "@tino/core";
 import type { ModelConfig, ModelName, ModelRole, Result } from "@tino/core";
 
@@ -12,8 +11,8 @@ export const DEFAULT_MODELS = {
 } satisfies ModelConfig;
 
 /** Esforço padrão da sessão e das consultas estruturadas (ADR 0016). */
-export const EFFORT: EffortLevel = "medium";
-export const CONCEPT_MAP_EFFORT: EffortLevel = "low";
+export const EFFORT = "medium";
+export const CONCEPT_MAP_EFFORT = "low";
 
 const MODEL_ENV = {
   session: "TINO_MODEL_SESSION",

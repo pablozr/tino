@@ -7,7 +7,8 @@ const problems: string[] = [];
 const internalTypeFiles = new Set([
   "packages/vault/src/fs/issue-book.ts",
   "packages/agent/src/config/limits.ts",
-  "packages/agent/src/run/query-fn.ts",
+  "packages/agent/src/runtime/claude/query-fn.ts",
+  "packages/agent/src/runtime/model-runtime.ts",
   "packages/agent/src/tools/tool-context.ts",
   "packages/agent/src/tools/tool-result.ts",
 ]);

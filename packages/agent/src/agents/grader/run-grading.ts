@@ -3,7 +3,7 @@ import { graderOutputSchema, validateGradedItem } from "@tino/core";
 import type { AbortSignalLike, GradeItem, GraderBatch, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import type { Limits } from "../../config/limits.ts";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
-import type { QueryFn } from "../../run/query-fn.ts";
+import type { ModelRuntime } from "../../runtime/model-runtime.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
 
 type GradingDeps = {
@@ -11,7 +11,7 @@ type GradingDeps = {
   env: Record<string, string>;
   cwd: string;
   limits: Limits["grader"];
-  queryFn: QueryFn;
+  runtime: ModelRuntime;
   now: () => Date;
   onRun: (record: RunRecord) => void;
 };
@@ -62,7 +62,7 @@ export async function runGrading(deps: GradingDeps, input: { items: GradeItem[];
     .map((m) => `- ${m.id}: ${m.label}`);
 
   const found = await runStructuredQuery({
-    queryFn: deps.queryFn,
+    runtime: deps.runtime,
     schema: graderOutputSchema,
     model: deps.models.grader,
     env: deps.env,

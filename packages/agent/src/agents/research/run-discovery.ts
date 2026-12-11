@@ -34,7 +34,7 @@ export async function discoverTopics(ctx: ToolContext, input: { brief: string })
 
   ctx.emit({ type: "status", text: "Pesquisando. Isso leva de 1 a 4 minutos." });
   const found = await runStructuredQuery({
-    queryFn: ctx.queryFn,
+    runtime: ctx.runtime,
     schema: discoverySchema,
     model: ctx.models.research,
     env: ctx.env,

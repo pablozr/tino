@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MODELS } from "./models.config.ts";
+import { DEFAULT_MODELS } from "../../config/models.config.ts";
 import { buildStructuredOptions, buildToolOptions } from "./agent-options.ts";
 
 const base = { model: DEFAULT_MODELS.chat, env: {}, cwd: ".", toolServer: { type: "sdk", name: "tino" } as never, toolNames: ["read_study_state", "write_plan"], maxTurns: 5 };

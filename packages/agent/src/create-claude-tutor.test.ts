@@ -1,10 +1,11 @@
 import type { RunRecord, TutorEvent } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { createClaudeTutor, DEFAULT_MODELS } from "./index.ts";
-import { createFakeQuery } from "./testing/fake-query.ts";
+import { createFakeQuery } from "./runtime/claude/fake-query.test-data.ts";
+import type { ModelRuntime } from "./runtime/model-runtime.ts";
 import { createMemoryIndex } from "./testing/memory-index.ts";
 import { createMemoryVault } from "./testing/memory-vault.ts";
-import { assistantText, initMessage, resultMessage } from "./testing/sdk-messages.ts";
+import { assistantText, initMessage, resultMessage } from "./runtime/claude/sdk-messages.test-data.ts";
 import { sampleDraftCards, sampleCourse, sampleLesson } from "./testing/tool-test-data.ts";
 
 const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
@@ -19,6 +20,42 @@ function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string,
 }
 
 describe("createClaudeTutor", () => {
+  it("aceita um runtime sem tipos do Claude e mantém os eventos do chat", async () => {
+    const requests: Parameters<ModelRuntime["open"]>[0][] = [];
+    let closed = false;
+    const runtime: ModelRuntime = {
+      open(request) {
+        requests.push(request);
+        return {
+          async *[Symbol.asyncIterator]() {
+            yield { kind: "text-delta", text: "Olá" };
+            yield { kind: "assistant", topLevel: true, blocks: [{ kind: "text", text: "Olá!" }] };
+            yield {
+              kind: "end", subtype: "success", message: "", numTurns: 1, deniedTools: [],
+              cumulativeCostUsd: 0,
+              cumulativeUsage: { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 },
+            };
+          },
+          async interrupt() {},
+          close() { closed = true; },
+        };
+      },
+    };
+    const tutor = createClaudeTutor({
+      vault: createMemoryVault().vault,
+      index: createMemoryIndex(),
+      cwd: ".",
+      models: DEFAULT_MODELS,
+      runtime,
+    });
+    const events: TutorEvent[] = [];
+    for await (const event of tutor.chat({ message: "Oi", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) events.push(event);
+    expect(events).toEqual([{ type: "text_delta", text: "Olá" }, { type: "text", text: "Olá!" }]);
+    expect(requests).toMatchObject([{ output: "text", role: "chat", model: DEFAULT_MODELS.chat, web: true }]);
+    await tutor.close();
+    expect(closed).toBe(true);
+  });
+
   it("o chat escreve uma aula de ponta a ponta: tool_use, Opus estruturado, gravação e eventos", async () => {
     const { fake, memory, runs, tutor } = setup([
       [initMessage("none"), { tool: "author_lesson", input: { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" } }, assistantText("Aula criada."), resultMessage()],

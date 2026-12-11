@@ -1,6 +1,6 @@
 import type { AbortSignalLike, Discovery, IndexPort, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
 import type { Limits } from "../config/limits.ts";
-import type { QueryFn } from "../run/query-fn.ts";
+import type { ModelRuntime } from "../runtime/model-runtime.ts";
 
 export type ToolContext = {
   vault: VaultPort;
@@ -10,7 +10,7 @@ export type ToolContext = {
   env: Record<string, string>;
   cwd: string;
   now: () => Date;
-  queryFn: QueryFn;
+  runtime: ModelRuntime;
   /** Fila de escrita do app: ler-modificar-gravar de arquivos que o app também grava passa por ela. Não é reentrante. */
   serialize: <T>(task: () => Promise<T>) => Promise<T>;
   /** Título da página de um link, ou null; nunca lança. Chamar fora de `serialize`. */
@@ -30,6 +30,6 @@ export type ToolContext = {
 };
 
 /** O que o conversador e o gerador de sessão recebem da composição; o resto do contexto é por turno. */
-export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "queryFn" | "serialize" | "fetchTitle" | "onRun"> & {
+export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun"> & {
   onApiKeySource: (source: string) => void;
 };

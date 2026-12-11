@@ -1,10 +1,10 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
-import type { EffortLevel } from "@anthropic-ai/claude-agent-sdk";
 import type { z } from "zod";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
 import type { PROMPT_FILES } from "../prompt-files.ts";
+import type { RuntimeEffort } from "../../runtime/model-runtime.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
 import type { ToolContext } from "../../tools/tool-context.ts";
 import { toolError, toolOk } from "../../tools/tool-result.ts";
@@ -21,14 +21,14 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  * (até `limits.author.repairAttempts` vezes). Falha de infraestrutura não é repetida.
  */
 async function draftWithRepair<D, R>(
-  ctx: Pick<ToolContext, "queryFn" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: EffortLevel },
+  ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: RuntimeEffort },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt(opts.system);
   const user = loadPrompt(opts.user);
   const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
-    queryFn: ctx.queryFn,
+    runtime: ctx.runtime,
     schema: opts.schema,
     model: ctx.models.author,
     env: ctx.env,

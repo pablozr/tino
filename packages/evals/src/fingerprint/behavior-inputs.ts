@@ -14,16 +14,18 @@ const core = (dir: string, file: string) => ({ dir: `packages/core/src/${dir}`, 
 const SHARED_PROMPTS = { dir: "packages/agent/src/agents", pattern: /^(?:prompt-files\.ts|structured-repair\.user\.md)$/ };
 const AUTHOR = { dir: "packages/agent/src/agents/author", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ };
 const RESEARCH = { dir: "packages/agent/src/agents/research", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ };
+const CLAUDE_RUNTIME = { dir: "packages/agent/src/runtime/claude", pattern: /^(?:agent-options|claude-runtime|clean-env|normalize-event|query-fn)\.ts$/ };
 
 export const BEHAVIOR_INPUTS = [
   SHARED_PROMPTS,
-  { dir: "packages/agent/src/agents/tutor", pattern: /^(?:[^/]+\.md|context\.prompt\.ts|options\.ts|tools\.ts)$/ },
+  { dir: "packages/agent/src/agents/tutor", pattern: /^(?:[^/]+\.md|context\.prompt\.ts|tools\.ts)$/ },
   { dir: "packages/agent/src/agents/session", pattern: /^(?:[^/]+\.md|tools\.ts)$/ },
   { dir: "packages/agent/src/tools", pattern: /^(?:[^/]+\.tool\.ts|tool-sets\.ts|tool-result\.ts|tool-spec\.ts)$/ },
   AUTHOR,
   RESEARCH,
   { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ },
-  { dir: "packages/agent/src/config", pattern: /^(?:agent-options|limits|models\.config)\.ts$/ },
+  { dir: "packages/agent/src/config", pattern: /^(?:limits|models\.config)\.ts$/ },
+  CLAUDE_RUNTIME,
   { dir: "packages/agent/src/agents/grader", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ },
   core("assessment", "assessment.schema.ts"),
   core("discovery", "discovery.schema.ts"),
@@ -41,7 +43,7 @@ export const BEHAVIOR_INPUTS = [
   { dir: "packages/evals/judge/rubrics", pattern: /^[^/]+\.md$/ },
 ];
 
-const SUBAGENT_CONFIG = { dir: "packages/agent/src/config", pattern: /^(?:agent-options|limits|models\.config)\.ts$/ };
+const SUBAGENT_CONFIG = { dir: "packages/agent/src/config", pattern: /^(?:limits|models\.config)\.ts$/ };
 const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ };
 
 /** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída do autor (curso e aula). */
@@ -50,6 +52,7 @@ export const AUTHOR_INPUTS = [
   { dir: AUTHOR.dir, pattern: /^(?:author-(?:lesson|course)\.(?:system|user)\.md|(?!.*\.test)[^/]+\.ts)$/ },
   SUBAGENT_STRUCTURED,
   SUBAGENT_CONFIG,
+  CLAUDE_RUNTIME,
   { dir: "packages/agent/src/tools", pattern: /^author-(?:lesson|course)\.tool\.ts$/ },
   core("lesson", "lesson.schema.ts"),
   core("mistake", "mistake.schema.ts"),
@@ -62,6 +65,7 @@ export const RESEARCH_INPUTS = [
   RESEARCH,
   SUBAGENT_STRUCTURED,
   SUBAGENT_CONFIG,
+  CLAUDE_RUNTIME,
   { dir: "packages/agent/src/tools", pattern: /^discover-topics\.tool\.ts$/ },
   core("discovery", "discovery.schema.ts"),
 ];

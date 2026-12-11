@@ -1,7 +1,7 @@
 import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { QueryFn } from "../run/query-fn.ts";
-import type { ToolOutcome } from "../tools/tool-result.ts";
-import { assistantToolUse, resultMessage, toolResultMessage } from "./sdk-messages.ts";
+import type { QueryFn } from "./query-fn.ts";
+import type { ToolOutcome } from "../../tools/tool-result.ts";
+import { assistantToolUse, resultMessage, toolResultMessage } from "./sdk-messages.test-data.ts";
 
 /** Um passo do roteiro: mensagem pronta, chamada de ferramenta (roda no ToolRunner) ou espera até `interrupt()`. */
 type Step = SDKMessage | { tool: string; input: unknown; id?: string } | { hang: true };

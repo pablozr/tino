@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { RuntimeEvent } from "../runtime/model-runtime.ts";
 import { runRecordSchema } from "@tino/core";
 import type { RunRecord, TutorErrorKind } from "@tino/core";
-import { TOOL_PREFIX, WEB_TOOLS } from "../config/agent-options.ts";
+import { TOOL_PREFIX, WEB_TOOLS } from "../runtime/claude/agent-options.ts";
 
 const USAGE_KEYS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"] as const;
 const MEASURED_TOOLS = new Set(["read_study_state", "read_lesson", "search_vault"].map((name) => TOOL_PREFIX + name));
@@ -50,12 +50,12 @@ export function createRunRecorder(opts: {
     onToolCall(call: { name: string; ok: boolean; errorCode: string | null; durationMs: number }) {
       toolCalls.push(call);
     },
-    onMessage(message: SDKMessage) {
-      if (message.type === "system" && message.subtype === "init") apiKeySource = message.apiKeySource;
-      if (message.type === "assistant" && message.message.content.some((b) => b.type === "tool_use")) rounds += 1;
-      if (message.type === "assistant") {
-        for (const block of message.message.content) {
-          if (block.type !== "tool_use") continue;
+    onMessage(message: RuntimeEvent) {
+      if (message.kind === "start") apiKeySource = message.apiKeySource;
+      if (message.kind === "assistant" && message.blocks.some((b) => b.kind === "tool-call")) rounds += 1;
+      if (message.kind === "assistant") {
+        for (const block of message.blocks) {
+          if (block.kind !== "tool-call") continue;
           const web = WEB_TOOLS.includes(block.name);
           if (web) webCalls.set(block.id, { name: block.name, startedAt: opts.now().getTime() });
           if ((web || MEASURED_TOOLS.has(block.name)) && !measuredResults.has(block.id)) {
@@ -63,32 +63,29 @@ export function createRunRecorder(opts: {
           }
         }
       }
-      if (message.type === "user" && Array.isArray(message.message.content)) {
-        for (const block of message.message.content) {
-          if (block.type !== "tool_result") continue;
-          const name = cumulative.pendingToolResults.get(block.tool_use_id);
+      if (message.kind === "tool-results") {
+        for (const block of message.results) {
+          const name = cumulative.pendingToolResults.get(block.id);
           if (name !== undefined) {
             const content = block.content ?? "";
             toolResults.push({ name, bytes: Buffer.byteLength(typeof content === "string" ? content : JSON.stringify(content), "utf8") });
-            cumulative.pendingToolResults.delete(block.tool_use_id);
-            measuredResults.add(block.tool_use_id);
+            cumulative.pendingToolResults.delete(block.id);
+            measuredResults.add(block.id);
           }
-          const call = webCalls.get(block.tool_use_id);
+          const call = webCalls.get(block.id);
           if (!call) continue;
-          webCalls.delete(block.tool_use_id);
-          const failed = block.is_error === true;
-          toolCalls.push({ name: call.name, ok: !failed, errorCode: failed ? "tool_error" : null, durationMs: Math.max(0, opts.now().getTime() - call.startedAt) });
+          webCalls.delete(block.id);
+          toolCalls.push({ name: call.name, ok: block.ok, errorCode: block.ok ? null : "tool_error", durationMs: Math.max(0, opts.now().getTime() - call.startedAt) });
         }
       }
-      if (message.type !== "result" || resultSubtype !== null) return;
-      numTurns = message.num_turns;
+      if ((message.kind !== "end" && message.kind !== "error") || resultSubtype !== null) return;
+      numTurns = message.numTurns;
       resultSubtype = message.subtype;
-      for (const denial of message.permission_denials) if (!deniedTools.includes(denial.tool_name)) deniedTools.push(denial.tool_name);
-      costUsd = Math.max(0, message.total_cost_usd - cumulative.costUsd);
-      cumulative.costUsd = message.total_cost_usd;
-      // O resultado é o total da query. Blocos parciais do assistente podem repetir o uso da mesma resposta.
+      for (const denial of message.deniedTools) if (!deniedTools.includes(denial)) deniedTools.push(denial);
+      costUsd = Math.max(0, message.cumulativeCostUsd - cumulative.costUsd);
+      cumulative.costUsd = message.cumulativeCostUsd;
       for (const key of USAGE_KEYS) {
-        const total = Object.values(message.modelUsage).reduce((sum, m) => sum + m[key], 0);
+        const total = message.cumulativeUsage[key];
         usage[key] += Math.max(0, total - cumulative.usage[key]);
         cumulative.usage[key] = total;
       }
