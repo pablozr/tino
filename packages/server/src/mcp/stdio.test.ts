@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import express from "express";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createTestContext } from "../../../agent/src/testing/tool-test-data.ts";
 import { createApp } from "../http/create-app.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
@@ -62,13 +62,34 @@ it.each([
   { label: "sem token", optIn: "1", token: "", host: "127.0.0.1" },
   { label: "com host fora do formato local", optIn: "1", token: fixtureToken, host: "localhost" },
 ])("encerra $label sem escrever no canal MCP", async ({ optIn, token, host }) => {
-  await expect(exec(process.execPath, [launcher], {
-    env: {
-      ...process.env, TINO_MCP_STDIO: optIn, TINO_MCP_ROUND_TOKEN: token,
-      TINO_MCP_ROUND_URL: `http://${host}:1/mcp/${fixtureId}`,
-    },
-    timeout: 4000,
-  })).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("MCP stdio desligado") });
+  const exitSignal = new Error("process.exit");
+  const exit = vi.spyOn(process, "exit").mockImplementation(() => { throw exitSignal; });
+  const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
+  const createTransport = vi.fn(function () {
+    throw new Error("configuração inválida tentou abrir transporte MCP");
+  });
+  vi.stubEnv("TINO_MCP_STDIO", optIn);
+  vi.stubEnv("TINO_MCP_ROUND_TOKEN", token);
+  vi.stubEnv("TINO_MCP_ROUND_URL", `http://${host}:1/mcp/${fixtureId}`);
+  vi.doMock("@modelcontextprotocol/sdk/client/streamableHttp.js", () => ({
+    StreamableHTTPClientTransport: createTransport,
+  }));
+  // Cada import roda a validação do lançador sem esperar outro Node iniciar.
+  vi.resetModules();
+  try {
+    await expect(import("./stdio.ts")).rejects.toBe(exitSignal);
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(stdout).not.toHaveBeenCalled();
+    expect(stderr).toHaveBeenCalledExactlyOnceWith("MCP stdio desligado ou sem credencial temporária válida.");
+    expect(createTransport).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("@modelcontextprotocol/sdk/client/streamableHttp.js");
+    vi.unstubAllEnvs();
+    exit.mockRestore();
+    stdout.mockRestore();
+    stderr.mockRestore();
+  }
 });
 
 it("encerra com o servidor desligado e sem mostrar a credencial", async () => {
