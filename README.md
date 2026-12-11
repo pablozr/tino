@@ -125,6 +125,8 @@ npm run verify
 | `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
 | `npm run eval:dry` | Prints the eval plan without calling the model. |
 
+For a walkthrough with fictional data and a fake tutor, see the [demo guide](docs/demo-cofre-exemplo.md).
+
 ### Installing on Windows
 
 `npm run dist` produces `apps/desktop/out/installer/Tino Setup <version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
