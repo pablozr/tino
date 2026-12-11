@@ -1,14 +1,13 @@
 import { lessonIdSchema } from "@tino/core/lesson/lesson.schema.ts";
 import { savedIdSchema } from "@tino/core/saved/saved.schema.ts";
+import { selectorEngineIdSchema } from "@tino/core/api/response.schema.ts";
+import type { SelectorEngineId } from "@tino/core";
 import { courseIdSchema } from "@tino/core/shared/id.schema.ts";
-
-/** Provedor que a tela de Configurações destaca ao abrir (card 235): o foco vai para o cartão dele. */
-type SettingsProvider = "claude" | "codex";
 
 type Route =
   | { screen: "today" }
   | { screen: "board" }
-  | { screen: "settings"; provider?: SettingsProvider }
+  | { screen: "settings"; provider?: SelectorEngineId }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   | { screen: "review"; courseId: string; lessonId: string }
   | { screen: "study"; courseId: string; lesson?: string }
@@ -47,8 +46,9 @@ export function parseRoute(hash: string): Route {
   }
   if (screen === "quadro") return { screen: "board" };
   if (screen === "configuracoes") {
-    const provider = params.get("provedor");
-    return { screen: "settings", ...(provider === "claude" || provider === "codex" ? { provider } : {}) };
+    // Provedor que a tela destaca ao abrir (card 235): o foco vai para o cartão dele.
+    const provider = selectorEngineIdSchema.safeParse(params.get("provedor"));
+    return { screen: "settings", ...(provider.success ? { provider: provider.data } : {}) };
   }
   if (screen === "hoje") return { screen: "today" };
   return { screen: "tutor" };

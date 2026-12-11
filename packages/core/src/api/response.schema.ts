@@ -29,7 +29,7 @@ export const healthResponseSchema = z.object({
   models: modelConfigSchema,
 });
 
-const selectorEngineIdSchema = z.enum(["claude", "codex"]);
+export const selectorEngineIdSchema = z.enum(["claude", "codex"]);
 const selectorEffortSchema = z.enum(["default", "low", "medium", "high"]);
 export const enginePreferenceSchema = z.strictObject({
   engineId: selectorEngineIdSchema,

@@ -1,3 +1,4 @@
+import type { SelectorEngineId } from "@tino/core";
 import { useEffect, useId, useRef } from "react";
 import { flags } from "../flags.ts";
 import { Button } from "../ui/Button.tsx";
@@ -7,33 +8,30 @@ import { claudeStatus, codexSoon, codexStatus, simulatedCheckMs } from "./provid
 import styles from "./SettingsScreen.module.css";
 
 /**
- * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
- * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
- * Flag desligada (padrão): Claude conectado e Codex "Em breve", como o antigo bloco Motores.
- * Flag ligada (card 215): o Codex traz o passo a passo e a conferência simulada; nada sai da tela.
- * O estado do login é compartilhado com a conversa (card 216), que bloqueia o envio com o Codex desconectado.
- */
-/** Provedor com cartão na seção; o mesmo valor de `?provedor=` da rota das Configurações. */
-type SettingsProvider = "claude" | "codex";
-
-/**
  * Cartão que recebe o foco ao abrir a seção (card 235). Sem a flag, o Codex é só "Em breve" e não tem o que
  * conectar: ninguém chega por ele, então o foco fica com o título da tela.
  */
-export function focusTarget(provider: SettingsProvider | undefined, picker: boolean): SettingsProvider | null {
+export function focusTarget(provider: SelectorEngineId | undefined, picker: boolean): SelectorEngineId | null {
   if (provider === "claude") return "claude";
   return provider === "codex" && picker ? "codex" : null;
 }
 
 /** Leva o foco ao nome do cartão pedido; os títulos têm tabIndex -1 para poder receber o foco. */
 export function focusCard(
-  target: SettingsProvider | null,
-  headings: Record<SettingsProvider, { focus(): void } | null>,
+  target: SelectorEngineId | null,
+  headings: Record<SelectorEngineId, { focus(): void } | null>,
 ): void {
   if (target) headings[target]?.focus();
 }
 
-export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SettingsProvider }) {
+/**
+ * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
+ * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
+ * Flag desligada (padrão): Claude conectado e Codex "Em breve", como o antigo bloco Motores.
+ * Flag ligada (card 215): o Codex traz o passo a passo e a conferência simulada; nada sai da tela.
+ * O estado do login é compartilhado com a conversa (card 216), que bloqueia o envio com o Codex desconectado.
+ */
+export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SelectorEngineId }) {
   const id = useId();
   const codexState = useCodexLogin();
   const checked = useRef(false);
