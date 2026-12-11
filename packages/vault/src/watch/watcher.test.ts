@@ -1,10 +1,22 @@
+import { EventEmitter } from "node:events";
+import type { FSWatcher, WatchListener } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VaultTopic } from "@tino/core";
 import { createFileVault } from "../create-file-vault.ts";
 import { createWatcher } from "./watcher.ts";
 import { createTempRoots, sampleCourse, sampleSession } from "../testing/vault.test-data.ts";
+
+const { watchFileEvents } = vi.hoisted(() => ({
+  watchFileEvents: vi.fn<(root: string, options: { recursive: boolean }, listener: WatchListener<string>) => FSWatcher>(),
+}));
+
+vi.mock("node:fs", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs")>();
+  watchFileEvents.mockImplementation((root, options, listener) => fs.watch(root, options, listener));
+  return { ...fs, watch: watchFileEvents };
+});
 
 const roots = createTempRoots();
 const closers: (() => void)[] = [];
@@ -43,12 +55,33 @@ describe("watcher", () => {
 
   it("10 escritas em rajada dão no máximo 2 avisos", async () => {
     const vault = createFileVault({ root: await roots.make() });
-    const calls = collect(vault.watch);
-    for (let i = 0; i < 10; i++) await vault.writeToday(sampleSession());
-    await waitFor(() => calls.length > 0);
-    await sleep(600);
-    expect(calls.length).toBeLessThanOrEqual(2);
-    expect(calls.flat().every((t) => t === "today")).toBe(true);
+    let emitChange: WatchListener<string> = () => { throw new Error("watcher não foi aberto"); };
+    watchFileEvents.mockImplementationOnce((_root, _options, listener) => {
+      emitChange = listener;
+      return Object.assign(new EventEmitter(), { close: vi.fn(), ref: vi.fn(), unref: vi.fn() });
+    });
+
+    const calls: VaultTopic[][] = [];
+    vi.useFakeTimers();
+    let close: (() => void) | undefined;
+    try {
+      close = vault.watch((topics) => calls.push(topics));
+      // Um disco ocupado pode separar escritas reais por mais de 200 ms.
+      // Entrega os eventos da rajada num relógio controlado pelo teste.
+      for (let i = 0; i < 10; i++) {
+        await vault.writeToday(sampleSession());
+        emitChange("rename", "hoje.json");
+        vi.advanceTimersByTime(50);
+      }
+      expect(calls).toEqual([]);
+      vi.runAllTimers();
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls.length).toBeLessThanOrEqual(2);
+      expect(calls.flat().every((t) => t === "today")).toBe(true);
+    } finally {
+      close?.();
+      vi.useRealTimers();
+    }
   });
 
   it("agrupa tópicos diferentes da mesma rajada e enxerga subpastas", async () => {
