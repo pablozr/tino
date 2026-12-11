@@ -134,3 +134,61 @@ O passo 10 (voltar ao Hoje) não custou nada: concluir a aula já leva ao Hoje. 
 - Esc para a resposta do orientador, o foco fica na caixa e o aviso "Resposta interrompida." é lido.
 - O anel de foco aparece nos controles visitados. Nos nós do mapa ele é um círculo desenhado; na caixa de mensagem, a borda e a sombra (a leitura automática marcou "sem anel" nos dois, conferido no estilo calculado e nos prints `passo-15-no-focado.png` e `passo-16.png`). Os títulos que recebem foco ao trocar de tela não têm anel, como esperado para foco vindo do app.
 - O mapa da trilha navega por Tab, nó a nó; as setas não fazem nada, o que está de acordo com um mapa de links.
+
+## Depois: medição de novo (card 160)
+
+Data: 2026-12-11. Base: `origin/main` em `79542b7`, já com os cards 148 e 149. Mesmo roteiro e mesma janela (960×600, teclas pelo CDP, sem clique). Mudança na cópia fictícia do cofre: a revisão de hoje passou a ter três cartões, `c1` e `c2` de seleção seguidos e `c3` de texto, para medir o caso seleção→seleção. Por isso a revisão ganhou um passo (13), e a numeração dos passos seguintes sobe um. As voltas de Tab por tela não foram refeitas. Prints em `mockups/160/`, medidas em `mockups/160/_fluxo160.json`.
+
+### Custo em teclas, antes e depois
+
+Teclas de navegação; texto digitado fora da conta.
+
+| Passo | O que | Antes (146) | Depois (160) | Foco no fim, depois |
+| --- | --- | --- | --- | --- |
+| 1 | Hoje: j/k na lista | 2 | 2 | linha "Replicação com líder" ✓ |
+| 2 | Hoje: chegar em "Começar" e abrir | 8 | 4 | título da aula ✓ |
+| 3 | Aula: nota de rodapé e volta | 18 | 18 | referência "1" ✓ |
+| 4 | Aula: ampliar diagrama e fechar com Esc | 28 | 28 | "Ampliar" ✓ |
+| 5 | Aula: copiar código | 8 | 8 | "Código copiado" ✓ |
+| 6 | Aula: pular ao exercício pelo índice | 41 | 19 | primeira opção ✓ |
+| 7 | Exercício: opção 2 e campo "Por quê?" | 4 | 2 | campo ✓ |
+| 8 | Exercício: enviar com Alt+2 | 1 | 1 | seção "Nota" ✓ |
+| 9 | Resposta esperada (R) e "Concluir aula" | 4 | 4 | título do Hoje ✓ |
+| 11 | Hoje: abrir a revisão com Enter | 1 | 1 | título da revisão ✓ |
+| 12 | Revisão, cartão 1 (seleção): 2, Alt+3, Enter | 3 | 3 | título do cartão 2 ✓ |
+| 13 | Revisão, cartão 2 (seleção depois de seleção): 1, Alt+3, Enter | — | 3 | campo do cartão 3 ✓ |
+| 14 | Revisão, último cartão (texto): enviar com Alt+2 | 1 | 1 | título "Revisão concluída" ✓ |
+| 15 | Resumo: Enter volta ao Hoje | 1 | 1 | título do Hoje ✓ |
+| 16 | Curso na lateral → Trilha → primeiro nó | 15 | 18 | nó do mapa ✓ |
+| 17 | Conversa: perguntar e parar com Esc | 8 | 8 | caixa de mensagem ✓ |
+| | **Total** | **143** | **121** (118 sem o passo 13, novo) | **0 perdas de foco** (antes 3) |
+
+- **Passo 6:** caiu de 41 para 19 teclas, como estimado no item 3. O salto do índice leva o foco à seção do exercício, e 1 Tab chega na opção.
+- **Passos 2 e 16:** as linhas do Hoje agora entram no Tab (item 1). Isso encurta o caminho até "Começar", porque o j/k deixa o foco na linha (8 → 4). E alonga o caminho até o curso na lateral: depois do resumo, o Tab sai do título do Hoje e passa pelas 3 linhas (9 → 12 Tabs, 15 → 18 teclas).
+- **Passo 7:** o grupo de opções virou uma parada só (item 4). O "2" marca a opção e leva o foco para ela, e 1 Tab chega no campo.
+
+### Itens do 146, depois
+
+| Item | Situação | O que a medição mostrou |
+| --- | --- | --- |
+| 1. Linhas do Hoje fora do Tab | resolvido | 3 de 3 linhas no Tab; j/k move o foco para a linha (`passo-01.png`) |
+| 2. Foco no vazio depois de enviar | resolvido | exercício → seção "Nota"; último cartão → "Revisão concluída"; cartão conferido → "Próximo cartão" (`passo-08.png`, `passo-14.png`, `passo-12-conferido.png`) |
+| 3. Índice rola sem levar o foco | resolvido | o foco vai para a seção do exercício (`passo-06.png`) |
+| 4. Opções com três paradas | resolvido | uma parada; o número leva o foco à opção marcada (`passo-07.png`) |
+| 5. Atalhos sem anúncio | resolvido nos pontos medidos | `aria-keyshortcuts` em "Começar" (Enter), nas opções 1–3, em Alt+1..3 e em "Sair" (Escape) |
+| 6. Tab sai do diálogo | resolvido | 6 Tabs ficam em "Fechar"; o Esc devolve o foco a "Ampliar" (`passo-04-dialogo.png`) |
+| 7. Nota de rodapé sem foco | resolvido | Enter em "[1]" foca a nota; "Voltar à referência" foca o "1" (`passo-03.png`) |
+| 8. Copiar código sem aviso | resolvido | a região de aviso diz "Código copiado" (`passo-05.png`) |
+
+### Seleção→seleção na revisão
+
+- Do cartão 1 para o cartão 2, os dois de seleção, o Enter leva o foco ao título do cartão 2.
+- O cartão 2 abre sem opção marcada, e o "1" marca a opção e leva o foco a ela.
+- O Alt+3 confere o cartão e leva o foco a "Próximo cartão".
+- O Enter seguinte leva o foco ao campo do cartão 3, de texto.
+- Nenhuma perda de foco e nenhum estado do cartão 1 sobrando (`passo-12.png`, `passo-13-conferido.png`).
+
+### O que sobra
+
+- Os títulos e seções que recebem foco do app ("Nota", "Revisão concluída", título das telas) não têm anel, como esperado para foco vindo do app. A caixa de mensagem e os nós do mapa mostram o foco pela borda e pelo círculo desenhado, como no 146.
+- No exercício, enviar não muda a região de aviso. Quem usa leitor de tela ouve o nome da seção "Nota" ao receber o foco, mas não um aviso separado. Não é perda de foco; fica como observação.
