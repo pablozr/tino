@@ -86,7 +86,9 @@
   max-width: 560px;
 }
 
-.missing {
-  margin: 24px;
+.message {
+  margin: 0;
+  padding: 40px;
   color: var(--text-secondary);
+  font-size: 14px;
 }
