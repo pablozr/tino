@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { flags } from "../flags.ts";
 import { Icon } from "../ui/Icon.tsx";
-import { CodexConnect, type CodexState, codexStatus, simulatedCheckMs, startCodexCheck } from "./CodexConnect.tsx";
+import { CodexConnect, codexStatus, simulatedCheckMs, startCodexCheck } from "./CodexConnect.tsx";
 import styles from "./EnginesNotice.module.css";
 import privacy from "./PrivacyNotice.module.css";
 
 type Engine = { id: string; name: string; status: string; connected: boolean };
+type CodexState = keyof typeof codexStatus;
 
 /** Motores conhecidos (ADR 0027). Só o Claude está conectado; o Codex é o piloto que ainda não chegou. */
 export const engines: readonly Engine[] = [

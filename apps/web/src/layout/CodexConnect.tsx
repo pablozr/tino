@@ -1,15 +1,17 @@
 import { Button } from "../ui/Button.tsx";
 import styles from "./EnginesNotice.module.css";
 
-/** Estados da conexão do Codex. Com a flag `enginePicker` vêm de dados simulados; o real vem com o card 203. */
-export type CodexState = "desconectado" | "conectando" | "conectado";
-
-/** Texto curto de cada estado, usado na linha do Codex e no aviso ao leitor de tela. */
-export const codexStatus: Record<CodexState, string> = {
+/**
+ * Estados da conexão do Codex e o texto curto de cada um, usado na linha do Codex e no aviso ao leitor de tela.
+ * Com a flag `enginePicker` vêm de dados simulados; o real vem com o card 203.
+ */
+export const codexStatus = {
   desconectado: "Não conectado",
   conectando: "Conferindo o login…",
   conectado: "Conectado, pela sua assinatura do ChatGPT",
-};
+} as const;
+
+type CodexState = keyof typeof codexStatus;
 
 /** Tempo da conferência simulada (ms): só para os três estados aparecerem na tela. */
 export const simulatedCheckMs = 1200;
