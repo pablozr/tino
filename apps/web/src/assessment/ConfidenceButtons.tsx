@@ -21,8 +21,8 @@ export function ConfidenceButtons({ disabled, onPick }: { disabled: boolean; onP
   return (
     <div role="group" aria-label="Quanta certeza você tem?" className={styles.group}>
       {confidenceSchema.options.map((confidence, index) => (
-        <Button key={confidence} variant="outline" disabled={disabled} onClick={() => onPick(confidence)}>
-          {CONFIDENCE_LABEL[confidence]} <Kbd>Alt {index + 1}</Kbd>
+        <Button key={confidence} variant="outline" disabled={disabled} aria-keyshortcuts={`Alt+${index + 1}`} onClick={() => onPick(confidence)}>
+          {CONFIDENCE_LABEL[confidence]} <Kbd hidden>Alt {index + 1}</Kbd>
         </Button>
       ))}
     </div>

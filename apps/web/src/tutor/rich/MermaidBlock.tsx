@@ -45,7 +45,10 @@ export function MermaidBlock({ source }: { source: string }) {
     loadMermaid()
       .then((mermaid) => mermaid.render(id, parsed.data))
       .then(({ svg }) => {
-        if (!cancelled) setDrawing({ status: "ready", svg });
+        // O mermaid entrega width="100%" e o tamanho real em style max-width; como imagem, 100% esticaria um diagrama
+        // pequeno até a largura da aula. Com a largura real, o desenho só encolhe (max-width: 100%), nunca cresce.
+        const natural = /style="max-width: ([\d.]+)px;?"/.exec(svg)?.[1];
+        if (!cancelled) setDrawing({ status: "ready", svg: natural ? svg.replace('width="100%"', `width="${natural}"`) : svg });
       })
       .catch(() => {
         // no erro de sintaxe o mermaid deixa no <body> o contêiner temporário d<id> com a mensagem dele

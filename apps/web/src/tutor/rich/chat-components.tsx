@@ -9,7 +9,8 @@ export function chatComponents(source: string, live: boolean): Components {
   return {
     table: ({ node, children }) => (
       <RichCard title="Tabela" icon="board" copyText={source.slice(node?.position?.start.offset, node?.position?.end.offset)}>
-        <div className={styles.tableWrap}>
+        {/* tabela larga rola aqui dentro: com foco, as setas rolam e o leitor de tela anuncia a região */}
+        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Tabela">
           <table>{children}</table>
         </div>
       </RichCard>

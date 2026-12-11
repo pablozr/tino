@@ -82,9 +82,34 @@
   border-collapse: collapse;
 }
 
+/* Célula quebra só entre palavras ("Síncrona" não vira "Síncr/ona"); se a tabela não couber, o quadro dela rola na horizontal. */
 .markdown th,
 .markdown td {
   padding: 6px 10px;
   border: 1px solid var(--border);
   text-align: left;
+  overflow-wrap: normal;
+}
+
+.markdown hr {
+  width: 100%;
+  height: 0;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+/* Lista de tarefas: a caixa já é o marcador. */
+.markdown :global(.contains-task-list) {
+  padding-left: 0;
+  list-style: none;
+}
+
+.markdown :global(.task-list-item) input {
+  margin: 0 8px 0 0;
+  vertical-align: -1px;
+}
+
+.imageFallback {
+  color: var(--text-secondary);
+  font-style: italic;
 }

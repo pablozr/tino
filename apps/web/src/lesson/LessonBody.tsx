@@ -13,7 +13,9 @@ export function LessonBody({ explanation, outline }: { explanation: string; outl
     const anchors = new Map(outline.flatMap((entry) => (entry.line ? [[entry.line, entry.anchor] as const] : [])));
     return {
       ...chatComponents(explanation, false),
-      h3: ({ node, children }) => <h3 id={anchors.get(node?.position?.start.line ?? 0)}>{children}</h3>,
+      // A aula tem h1 no título e o "## Explicação" não aparece; ### é a seção e vira h2, #### vira h3, sem pular nível.
+      h3: ({ node, children }) => <h2 id={anchors.get(node?.position?.start.line ?? 0)}>{children}</h2>,
+      h4: ({ children }) => <h3>{children}</h3>,
     } satisfies Components;
   }, [explanation, key]);
   return (

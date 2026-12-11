@@ -58,6 +58,11 @@
   width: 100%;
 }
 
+/* o cartão corta o que passa da borda (overflow: hidden): o contorno do foco fica por dentro */
+.tableWrap:focus-visible {
+  outline-offset: -1px;
+}
+
 .image {
   display: block;
   max-width: 100%;
