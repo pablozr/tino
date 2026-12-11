@@ -51,7 +51,12 @@ const card = (html: string, name: string) =>
 
 describe("Configurações > Provedores (card 215)", () => {
   it("a tela tem o título Configurações e a seção Provedores com um cartão por provedor", () => {
-    const html = renderToStaticMarkup(<SettingsScreen />);
+    // Card 250: o seletor vem ligado por padrão, e a tela lê GET /api/engines pelo TanStack Query.
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <SettingsScreen />
+      </QueryClientProvider>,
+    );
     expect(html).toContain(">Configurações</h1>");
     expect(html).toMatch(/<section class="[^"]*" aria-labelledby="([^"]+)"><h2 id="\1" class="[^"]*">Provedores<\/h2>/);
     expect(html.match(/<li class="[^"]*" aria-labelledby=/g)).toHaveLength(2);
