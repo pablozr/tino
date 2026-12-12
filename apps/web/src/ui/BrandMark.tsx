@@ -6,12 +6,12 @@ import { useId } from "react";
  * Decorativo: o nome "Tino" sempre vem em texto ao lado, então o leitor de tela não ouve a marca.
  * Os ids dos degradês usam `useId`, porque a marca aparece mais de uma vez na página (lateral e conversa).
  */
-export function BrandMark({ className }: { className?: string }) {
+export function BrandMark() {
   const id = useId().replace(/[^\w-]/g, "");
   const capa = `${id}-capa`;
   const lombada = `${id}-lombada`;
   return (
-    <svg viewBox="0 0 160 160" width="16" height="16" aria-hidden="true" focusable="false" className={className} data-brand="tino">
+    <svg viewBox="0 0 160 160" width="16" height="16" aria-hidden="true" focusable="false" data-brand="tino">
       <defs>
         <linearGradient id={capa} gradientUnits="userSpaceOnUse" x1="54" y1="24" x2="111" y2="124">
           <stop offset="0" stopColor="#E0A47C" />
