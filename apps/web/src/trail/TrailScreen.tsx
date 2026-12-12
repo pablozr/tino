@@ -39,7 +39,11 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <p className={styles.message}>Abrindo a trilha…</p>
+          <div className={styles.scroll}>
+            <div className={styles.content}>
+              <p role="status" className={styles.secondary}>Abrindo a trilha…</p>
+            </div>
+          </div>
         )}
       </>
     );

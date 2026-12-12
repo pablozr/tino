@@ -4,7 +4,8 @@ import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
 import styles from "./ProgressAside.module.css";
 
-export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
+export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+  if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (
