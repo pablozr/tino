@@ -1,10 +1,8 @@
 appId: dev.tino.app
 productName: Tino
 asar: true
-# No alvo zip, devolve o electron.exe original: o binário editado não tem assinatura e o Smart App Control o bloqueia.
-# O script dist:zip usa electron-builder.zip.yml, que desliga a edição de recursos; sem isso o rcedit reedita o binário depois deste hook.
-# O NSIS fica com o Tino.exe editado (ícone e metadados do app).
-afterPack: ./scripts/after-pack.cjs
+# O zip usa electron-builder.zip.yml, que desliga a edição de recursos: o Tino.exe fica sendo o electron.exe
+# original, cujo hash o Smart App Control já conhece. O NSIS mantém o ícone e os metadados do app.
 # Usa o Electron já instalado no workspace em vez de baixar outro.
 electronDist: ../../node_modules/electron/dist
 directories:

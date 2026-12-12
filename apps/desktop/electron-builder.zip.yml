@@ -1,6 +1,6 @@
-# Alvo zip: mantém o electron.exe original e desliga a edição de recursos, para o hash continuar o que o
-# Windows já conhece e o Smart App Control deixar rodar. O afterPack devolve o binário, mas o rcedit rodaria
-# depois dele e mudaria o hash de novo. O NSIS segue com a edição (ícone Retoma e metadados) no arquivo principal.
+# Alvo zip: o electron-builder não edita os recursos do executável, então o Tino.exe é o electron.exe
+# original, cujo hash o Windows já conhece e o Smart App Control deixa rodar. O NSIS segue com a edição
+# (ícone Retoma e metadados) no arquivo principal.
 extends: ./electron-builder.yml
 win:
   signAndEditExecutable: false
