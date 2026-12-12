@@ -138,7 +138,7 @@ For a walkthrough with fictional data and a fake tutor, see the [demo guide](doc
 
 Tino has no code-signing certificate ([ADR 0015](docs/adr/0015-empacotamento-windows.md)), and Windows 11 with Smart App Control on refuses to run unsigned programs it does not recognise. `npm run dist:zip` builds a portable package that works anyway: `apps/desktop/out/installer/Tino-<version>-win.zip`, about 250 MB (most of it is the bundled Claude Code binary). Extract it to a folder you can write to, such as `%LOCALAPPDATA%\Programs\Tino`, and open `Tino.exe`. The app keeps its data in `Documents/Tino` and its index and logs in `%LOCALAPPDATA%\Tino`, as always.
 
-The zip survives Smart App Control because its build turns off resource editing, so `Tino.exe` is the original `electron.exe`, whose hash Windows already knows. The executable is not signed but also not new to Windows. The trade-off: the file properties and the generic Electron icon show up instead of Tino's. The NSIS installer keeps the app icon and metadata.
+The zip survives Smart App Control because it ships the original `electron.exe`, whose hash Windows already knows. The build puts that binary back in the zip after electron-builder touches it, so the executable is not signed but also not new to Windows. The trade-off: the file properties and the generic Electron icon show up instead of Tino's. The NSIS installer keeps the app icon and metadata.
 
 `npm run dist` builds `Tino Setup <version>.exe`, a per-user NSIS installer. It works where Smart App Control is off; where it is on, Windows blocks the installer and the app it installs.
 

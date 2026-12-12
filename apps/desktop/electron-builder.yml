@@ -6,8 +6,10 @@ productName: Tino
 extraMetadata:
   name: Tino
 asar: true
-# O zip usa electron-builder.zip.yml, que desliga a edição de recursos: o Tino.exe fica sendo o electron.exe
-# original, cujo hash o Smart App Control já conhece. O NSIS mantém o ícone e os metadados do app.
+# No alvo zip, o afterPack devolve o electron.exe original depois que o electron-builder mexe no binário:
+# o hash volta a ser o que o Smart App Control conhece. O zip usa electron-builder.zip.yml, que desliga
+# ícone e metadados do Tino; o NSIS fica com o Tino.exe editado. O CI confere os dois hashes na release.
+afterPack: ./scripts/after-pack.cjs
 # Usa o Electron já instalado no workspace em vez de baixar outro.
 electronDist: ../../node_modules/electron/dist
 directories:
