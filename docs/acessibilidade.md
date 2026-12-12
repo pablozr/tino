@@ -11,8 +11,8 @@ Todo o caminho do dia funciona sem mouse: Hoje, aula, exercício, revisão, tril
 - Na **aula**, Enter em [1] leva o foco à nota de rodapé, e "Voltar à referência" devolve à marca. O índice "Nesta aula" pula para a seção e leva o foco com ele.
 - No **diagrama ampliado**, o Tab fica no botão Fechar, e Esc devolve o foco a Ampliar.
 - Em **Copiar**, um aviso anuncia "Código copiado".
-- No **exercício**, as opções são uma parada só de Tab: 1, 2 e 3 marcam a opção e levam o foco. Alt+1, Alt+2 e Alt+3 marcam a certeza. Ao enviar, o foco vai para a seção Nota.
-- Na **revisão**, 1 a 3 marcam a opção, Alt+1 a Alt+3 marcam a certeza, Enter vai ao próximo cartão, Ctrl+. é "Não sei" e Esc sai para o Hoje. No fim, o foco vai para "Revisão concluída".
+- No **exercício**, as opções são uma parada só de Tab: 1, 2 e 3 marcam a opção e levam o foco. Alt+1, Alt+2 e Alt+3 marcam a certeza e **enviam a resposta na hora**, sem pedir outro Enter. Ao enviar, o foco vai para a seção Nota.
+- Na **revisão**, 1 a 3 marcam a opção, Alt+1 a Alt+3 marcam a certeza e **enviam o cartão na hora**, Enter vai ao próximo cartão, Ctrl+. é "Não sei" e Esc sai para o Hoje. No fim, o foco vai para "Revisão concluída".
 - Os atalhos têm nome acessível nos pontos medidos, então o leitor de tela anuncia a tecla.
 
 A auditoria de 11/12 contou 143 teclas e 3 perdas de foco no começo. Depois dos ajustes, o mesmo roteiro não perdeu foco e o caminho ficou mais curto: 121 teclas, sem contar um cartão novo. [Auditoria de teclado](superpowers/specs/2026-12-11-auditoria-teclado.md)
