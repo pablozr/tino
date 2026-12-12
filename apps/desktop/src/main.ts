@@ -1,6 +1,7 @@
 import { app, utilityProcess, type BrowserWindow } from "electron";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
 import { createServerSupervisor } from "./server/server-supervisor";
@@ -66,7 +67,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
             .then(() => writeFileSync(join(dir, "server-ready"), "offline-ok"))
             .catch((error) => {
               exitCode = 1;
-              writeFileSync(join(dir, "server-failed"), String(error));
+              writeFileSync(join(dir, "server-failed"), inspect(error));
             })
             .finally(() => app.quit());
           return;
