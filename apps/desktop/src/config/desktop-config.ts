@@ -21,7 +21,7 @@ const desktopConfigSchema = z.object({
 export function loadDesktopConfig(argv: string[], env: Record<string, string | undefined>, packaged: boolean) {
   const appIndex = packaged ? 0 : argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
   const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
-  const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
+  const serverArgs = withoutShellOptions(appArgs).filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" } }, strict: false });
   const parsed = desktopConfigSchema.safeParse({
     port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
@@ -32,4 +32,21 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   // Com a página do Vite, o servidor precisa liberar a origem dele.
   if (parsed.data.webUrl !== null) serverArgs.push("--dev-origins");
   return { ok: true as const, value: { ...parsed.data, serverArgs } };
+}
+
+/** Opções que o Electron consome para isolar o perfil de teste; o servidor recusa argumento desconhecido. */
+const shellOptionsWithValue = new Set(["--user-data-dir"]);
+
+function withoutShellOptions(args: string[]): string[] {
+  const kept: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (!shellOptionsWithValue.has(arg.split("=")[0]!)) {
+      kept.push(arg);
+    } else if (!arg.includes("=")) {
+      // `--user-data-dir valor`: o caminho é o próximo argumento e também fica na casca.
+      index += 1;
+    }
+  }
+  return kept;
 }
