@@ -6,8 +6,16 @@ import { attachZoomKeys } from "./zoom-keys";
  * Fechar só esconde; `quit()` do app é que encerra. `url` é a página do app (base da navegação permitida);
  * `firstUrl`, quando diferente, é a que abre primeiro (ex.: o aviso de web ausente).
  */
-export function createMainWindow(deps: { url: string; firstUrl?: string; isQuitting: () => boolean; onHidden?: () => void }): BrowserWindow {
+export function createMainWindow(deps: {
+  url: string;
+  firstUrl?: string;
+  icon?: string;
+  isQuitting: () => boolean;
+  onHidden?: () => void;
+}): BrowserWindow {
   const win = new BrowserWindow({
+    // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
+    ...(deps.icon ? { icon: deps.icon } : {}),
     width: 1280,
     height: 800,
     minWidth: 960,
