@@ -6,6 +6,10 @@ Respostas curtas para as dúvidas mais comuns. Cada resposta aponta a página co
 
 Para o orientador de verdade, sim: o Tino usa o login do Claude Code, da sua assinatura. No piloto, o chat também pode usar o Codex, com a conta ChatGPT. A [demonstração](demo-cofre-exemplo.md) com dados fictícios e orientador falso funciona sem conta.
 
+## O Tino custa algo?
+
+Não. O Tino é gratuito e de código aberto, com licença MIT. Ele não tem conta, assinatura nem cobrança próprias: o orientador usa a assinatura do Claude que você já tem ou, no piloto, a conta ChatGPT. A [demonstração](demo-cofre-exemplo.md) funciona sem conta.
+
 ## O Tino funciona sem internet?
 
 O orientador, a correção e a pesquisa usam o modelo pela internet. A conferência de uma alternativa marcada é feita no próprio computador. Sem conexão, a atualização também não baixa, e o Tino tenta de novo na próxima checagem. Seus estudos continuam no computador. [Solução de problemas](solucao-de-problemas.md#a-atualização-falhou)
@@ -14,13 +18,13 @@ O orientador, a correção e a pesquisa usam o modelo pela internet. A conferên
 
 Em `C:\Users\<seu usuário>\Documents\Tino`, fora da pasta do programa. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. [Privacidade](privacidade.md#o-que-fica-só-no-computador)
 
-## Desinstalar apaga meu progresso?
+## Como desinstalo o Tino?
 
-Não. A desinstalação remove o app; cursos, aulas, revisões e conversas ficam na pasta dos estudos. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
+Com o instalador, abra **Configurações do Windows → Aplicativos → Tino** e escolha **Desinstalar**. Com o zip portátil, apague a pasta do programa. Nos dois casos, seus estudos ficam: cursos, aulas, revisões e conversas continuam na pasta dos estudos. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
 
 ## Como o Tino se atualiza?
 
-O instalador confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos. O zip portátil só avisa da versão nova. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
+O instalador confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos. O zip portátil só avisa da versão nova. Baixar e instalar ao sair só vale nas versões que já incluírem a atualização automática; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
 
 ## O Windows avisou que o app não é seguro. E agora?
 
@@ -48,7 +52,7 @@ As fórmulas são desenhadas em MathML, e o Narrador lê a estrutura, não o LaT
 
 ## Onde ficam os logs?
 
-Os logs técnicos de uso ficam em `%LOCALAPPDATA%\Tino\logs`; os diagnósticos do servidor, em `%APPDATA%\Tino\diagnostics`. Os dois guardam só dados técnicos, sem o texto dos estudos. [Privacidade](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) e [Solução de problemas](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
+Os logs técnicos de uso ficam em `%LOCALAPPDATA%\Tino\logs`; os diagnósticos do servidor, em `%APPDATA%\Tino\diagnostics`. Os dois guardam só dados técnicos, sem o texto dos estudos. O log rotativo de diagnóstico só vale nas versões que o incluírem. [Privacidade](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) e [Solução de problemas](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
 
 ## Como começo?
 
