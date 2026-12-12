@@ -10,6 +10,7 @@ export function createMainWindow(deps: {
   url: string;
   firstUrl?: string;
   icon?: string;
+  preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
 }): BrowserWindow {
@@ -22,7 +23,7 @@ export function createMainWindow(deps: {
     minHeight: 600,
     backgroundColor: "#0A0908",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
   });
   win.removeMenu();
   // Sem menu não há atalhos de zoom; eles voltam aqui, sem a barra.

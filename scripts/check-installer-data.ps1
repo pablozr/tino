@@ -35,7 +35,7 @@ function Assert-StudyData($phase) {
 $version = (Get-Content -Raw -LiteralPath "apps/desktop/package.json" | ConvertFrom-Json).version
 $current = [version]$version
 $upgradeVersion = "$($current.Major).$($current.Minor).$($current.Build + 1)"
-$installer = (Resolve-Path -LiteralPath "apps/desktop/out/installer/Tino Setup $version.exe").Path
+$installer = (Resolve-Path -LiteralPath "apps/desktop/out/installer/Tino-Setup-$version.exe").Path
 
 $root = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "tino-installer-$([guid]::NewGuid())")).FullName
 $installDir = Join-Path $root "Tino App"
@@ -54,7 +54,6 @@ npm exec --offline --workspace @tino/desktop -- electron-builder --win --config 
 if ($LASTEXITCODE -ne 0) {
   throw "Could not build the upgrade installer ($upgradeVersion)."
 }
-$upgradeInstaller = (Resolve-Path -LiteralPath (Join-Path $upgradeOutput "Tino Setup $upgradeVersion.exe")).Path
 
 # NSIS expects /D last with the absolute path unquoted, even when it contains spaces.
 Invoke-SilentInstaller $installer "/S /D=$installDir"
@@ -69,14 +68,26 @@ foreach ($file in @("perfil.md", "progresso.json")) {
 }
 Write-Host "PASS: installed Tino $version and seeded study data in $dataDir."
 
-Invoke-SilentInstaller $upgradeInstaller "/S /D=$installDir"
-Assert-InstalledVersion $upgradeVersion
+node scripts/smoke-installer-update.ts "$installedExe" "$upgradeOutput" "$upgradeVersion" "$dataDir" "$root"
+if ($LASTEXITCODE -ne 0) {
+  throw "The installed app did not finish the automatic-update check."
+}
+$deadline = [DateTime]::UtcNow.AddMinutes(2)
+while ($true) {
+  try {
+    Assert-InstalledVersion $upgradeVersion
+    break
+  } catch {
+    if ([DateTime]::UtcNow -ge $deadline) { throw }
+    Start-Sleep -Seconds 1
+  }
+}
 Assert-StudyData "upgrade"
 node scripts/smoke-packaged.ts "$installedExe"
 if ($LASTEXITCODE -ne 0) {
   throw "The upgraded Tino installation did not start successfully."
 }
-Write-Host "PASS: upgraded to Tino $upgradeVersion, preserved study data and started the installed app."
+Write-Host "PASS: automatically upgraded to Tino $upgradeVersion, preserved study data and started the installed app."
 
 Invoke-SilentInstaller $uninstaller "/currentuser /S"
 if (Test-Path -LiteralPath $installedExe) {
