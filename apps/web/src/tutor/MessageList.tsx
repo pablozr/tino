@@ -1,6 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { ActionRows } from "./ActionRows.tsx";
@@ -127,7 +128,7 @@ function Assistant({
   return (
     <div className={styles.assistant} aria-busy={busy ? true : undefined}>
       <div className={styles.who}>
-        <Icon name="logo" />
+        <BrandMark />
         Tino
       </div>
       {activity}
