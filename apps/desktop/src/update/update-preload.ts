@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from "electron";
 
+contextBridge.exposeInMainWorld("tinoFolders", {
+  openStudies: () => ipcRenderer.invoke("folders:studies").catch(() => false),
+  openLogs: () => ipcRenderer.invoke("folders:logs").catch(() => false),
+});
+
 contextBridge.exposeInMainWorld("tinoUpdate", {
   getInfo: () => ipcRenderer.invoke("update:get-info"),
   checkForUpdates: () => ipcRenderer.invoke("update:check").catch(() => ({ state: "error" })),
