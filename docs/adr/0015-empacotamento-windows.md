@@ -16,7 +16,8 @@ O app só rodava a partir do repositório (`npm run desktop`), com o servidor ex
 - O Agent SDK entra no bundle e acha o `claude.exe` por `createRequire(import.meta.url)`. Por isso o pacote `@anthropic-ai/claude-agent-sdk-win32-x64` é copiado para `resources/server/node_modules`.
 - O web compilado vai para `resources/web`. Dados, índice e logs seguem os padrões de sempre (`Documents/Tino`, `%LOCALAPPDATA%/Tino`), nunca a pasta de instalação.
 - Sem assinatura de código: o SmartScreen e o Smart App Control podem bloquear o instalador. Decisão do usuário; o `signAndEditExecutable` fica desligado e o ícone é o padrão do Electron.
-- Sem job de CI para o instalador e sem atualização automática por enquanto.
+- Desde 2026-12-11, o workflow `release` roda `npm run dist` em `windows-latest` por acionamento manual ou por tag de release. O job guarda o `.exe` como artefato `tino-windows-installer`. Na execução por tag, a publicação só começa após o empacotamento e anexa o instalador à release com as notas da versão.
+- A instalação da nova versão continua manual.
 
 ## Consequências
 
