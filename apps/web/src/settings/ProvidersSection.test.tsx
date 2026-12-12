@@ -36,11 +36,15 @@ function withCodex(
   claude: Login = "logged_in",
   claudeStatus: "available" | "not_installed" = "available",
 ) {
+  return renderProviders(true, login ? engines(login, status, claude, claudeStatus) : undefined);
+}
+
+function renderProviders(picker: boolean, list?: ReturnType<typeof engines>) {
   const client = new QueryClient();
-  if (login) client.setQueryData(queryKeys.engines, { engines: engines(login, status, claude, claudeStatus) });
+  if (list) client.setQueryData(queryKeys.engines, { engines: list });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <ProvidersSection picker />
+      <ProvidersSection picker={picker} />
     </QueryClientProvider>,
   );
 }
@@ -51,7 +55,11 @@ const card = (html: string, name: string) =>
 
 describe("Configurações > Provedores (card 215)", () => {
   it("a tela tem o título Configurações e a seção Provedores com um cartão por provedor", () => {
-    const html = renderToStaticMarkup(<SettingsScreen />);
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <SettingsScreen />
+      </QueryClientProvider>,
+    );
     expect(html).toContain(">Configurações</h1>");
     expect(html).toMatch(/<section class="[^"]*" aria-labelledby="([^"]+)"><h2 id="\1" class="[^"]*">Provedores<\/h2>/);
     expect(html.match(/<li class="[^"]*" aria-labelledby=/g)).toHaveLength(2);
@@ -59,7 +67,7 @@ describe("Configurações > Provedores (card 215)", () => {
   });
 
   it("cada cartão tem o nome como rótulo e o selo de estado como descrição", () => {
-    const html = renderToStaticMarkup(<ProvidersSection picker={false} />);
+    const html = renderProviders(false, engines("logged_in"));
     const claude = card(html, "Claude");
     const [, name, status] = claude.match(/aria-labelledby="([^"]+)" aria-describedby="([^"]+)"/) ?? [];
     expect(claude).toContain(`<h3 id="${name}" tabindex="-1"`);
@@ -67,15 +75,15 @@ describe("Configurações > Provedores (card 215)", () => {
   });
 
   it("flag desligada: Codex em breve, sem passo a passo nem botão", () => {
-    const html = renderToStaticMarkup(<ProvidersSection picker={false} />);
+    const html = renderProviders(false, engines("not_logged_in", "installed", "not_logged_in"));
     expect(card(html, "Codex")).toContain('data-tone="off"');
     expect(card(html, "Codex")).toContain("Em breve</span>");
-    expect(html).not.toContain("Conferir login");
-    expect(html).not.toContain("<button");
+    expect(card(html, "Codex")).not.toContain("Conferir login");
+    expect(card(html, "Codex")).not.toContain("<button");
   });
 
   it("flag desligada: cartões sem marca, como antes (card 231)", () => {
-    const html = renderToStaticMarkup(<ProvidersSection picker={false} />);
+    const html = renderProviders(false);
     expect(html).not.toContain("data-logo");
     expect(card(html, "Claude")).toMatch(/<h3 [^>]*>Claude<\/h3>/);
   });
@@ -180,10 +188,11 @@ describe("foco no cartão vindo do aviso (card 235)", () => {
   });
 });
 
-describe("Configurações > Provedores, login real do Claude (card 230)", () => {
-  const withClaude = (login: Login | null) => card(withCodex(login ? "logged_in" : null, "installed", login ?? "unknown"), "Claude");
+describe.each([true, false])("Configurações > Provedores, login real do Claude (seletor: %s)", (picker) => {
+  const withClaude = (login: Login | null) =>
+    card(renderProviders(picker, login ? engines("logged_in", "installed", login) : undefined), "Claude");
 
-  it("flag ligada, Claude sem login: selo, passo a passo com o comando e Conferir login", () => {
+  it("Claude sem login: selo, passo a passo com o comando e Conferir login", () => {
     const claude = withClaude("not_logged_in");
     expect(claude).toContain('data-tone="off"');
     expect(claude).toContain("Não conectado</span>");
@@ -192,7 +201,7 @@ describe("Configurações > Provedores, login real do Claude (card 230)", () => 
     expect(claude).toMatch(new RegExp(`<button type="button" class="[^"]*" data-provider-login="" aria-describedby="${steps}">Conferir login</button>`));
   });
 
-  it("flag ligada, Claude conectado no servidor: selo verde, sem passos nem botão", () => {
+  it("Claude conectado no servidor: selo verde, sem passos nem botão", () => {
     const claude = withClaude("logged_in");
     expect(claude).toContain('data-tone="ok"');
     expect(claude).toContain("Conectado, pela sua assinatura</span>");
@@ -200,7 +209,7 @@ describe("Configurações > Provedores, login real do Claude (card 230)", () => 
     expect(claude).not.toContain("<button");
   });
 
-  it("flag ligada, login do Claude não confirmado: selo neutro e a explicação de que ainda dá para enviar", () => {
+  it("login do Claude não confirmado: selo neutro e a explicação de que ainda dá para enviar", () => {
     const claude = withClaude("unknown");
     expect(claude).toContain('data-tone="unknown"');
     expect(claude).toContain("Login não confirmado</span>");
@@ -208,25 +217,25 @@ describe("Configurações > Provedores, login real do Claude (card 230)", () => 
     expect(claude).toContain(">Conferir login</button>");
   });
 
-  it("flag ligada, enquanto o servidor não responde: o Claude também só mostra conferindo", () => {
+  it("enquanto o servidor não responde: o Claude só mostra conferindo", () => {
     const claude = withClaude(null);
     expect(claude).toContain('data-tone="wait"');
     expect(claude).toContain("Conferindo o login…</span>");
     expect(claude).not.toContain("<button");
   });
 
-  it("flag ligada: nenhum Claude conectado fixo quando o servidor diz outra coisa", () => {
+  it("nenhum Claude conectado fixo quando o servidor diz outra coisa", () => {
     for (const login of ["not_logged_in", "unknown", null] as const) {
       expect(withClaude(login)).not.toContain('data-tone="ok"');
     }
   });
+});
 
-  it("loginState do Claude: o login que o servidor confirmou", () => {
-    expect(loginState(undefined, "claude")).toBe("conferindo");
-    expect(loginState(engines("unknown", "installed", "logged_in"), "claude")).toBe("conectado");
-    expect(loginState(engines("logged_in", "installed", "not_logged_in"), "claude")).toBe("desconectado");
-    expect(loginState(engines("logged_in", "installed", "unknown"), "claude")).toBe("desconhecido");
-  });
+it("loginState do Claude: o login que o servidor confirmou", () => {
+  expect(loginState(undefined, "claude")).toBe("conferindo");
+  expect(loginState(engines("unknown", "installed", "logged_in"), "claude")).toBe("conectado");
+  expect(loginState(engines("logged_in", "installed", "not_logged_in"), "claude")).toBe("desconectado");
+  expect(loginState(engines("logged_in", "installed", "unknown"), "claude")).toBe("desconhecido");
 });
 
 describe("lateral (card 215)", () => {
