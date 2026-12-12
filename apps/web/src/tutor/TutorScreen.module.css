@@ -9,6 +9,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable both-edges;
 }
 
 .thread {
@@ -31,6 +32,14 @@
 
 .message {
   padding: 40px;
+}
+
+.loading {
+  margin: 0;
+}
+
+.message,
+.loading {
   color: var(--text-secondary);
   font-size: 14px;
 }
