@@ -1,4 +1,5 @@
-import { isAbsolute, join } from "node:path";
+import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ const desktopConfigSchema = z.object({
     .refine((value) => ["localhost", "127.0.0.1"].includes(new URL(value).hostname) && new URL(value).protocol === "http:")
     .nullable(),
   hidden: z.boolean(),
+  dataDir: z.string().min(1).transform((path) => resolve(path)),
   smokeDir: z.string({ error: smokeDirError }).refine(isAbsolute, smokeDirError).optional(),
 });
 
@@ -25,13 +27,16 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   const appIndex = packaged ? 0 : argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
   const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
   const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
-  const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" }, "packaged-smoke": { type: "string" } }, strict: false });
+  const { values } = parseArgs({ args: serverArgs, options: {
+    port: { type: "string" }, "packaged-smoke": { type: "string" }, "data-dir": { type: "string" },
+  }, strict: false });
   const parsed = desktopConfigSchema
     .refine(({ smokeDir }) => packaged || smokeDir === undefined, { path: ["smokeDir"], message: smokeDirError })
     .safeParse({
       port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
       webUrl: packaged ? null : (env.TINO_WEB_URL ?? null),
       hidden: appArgs.includes("--hidden"),
+      dataDir: values["data-dir"] ?? env.TINO_DATA_DIR ?? join(homedir(), "Documents", "Tino"),
       smokeDir: values["packaged-smoke"],
     });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
@@ -39,6 +44,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   if (smokeDir !== undefined) {
     return { ok: true as const, value: {
       ...config,
+      dataDir: join(smokeDir, "vault"),
       hidden: true,
       smokeDir,
       serverArgs: [
