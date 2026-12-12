@@ -78,7 +78,7 @@ Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turn
 - **Proteção do `main`** com fluxo de branch e PR.
 - **Cobertura de testes** no CI e no README.
 - **Releases e changelog automáticos** a partir dos Conventional Commits.
-- **Empacotamento do Electron no Windows x64** (feito). O instalador NSIS por usuário é gerado por `npm run dist`, conforme o [ADR 0015](adr/0015-empacotamento-windows.md). Em aberto: assinatura de código e atualização automática.
-- **Fechar o instalador (próxima frente).** Job de CI que gera o instalador e ícone próprio; sem assinatura e sem atualização automática.
+- **Empacotamento do Electron no Windows x64** (feito). A release gera dois artefatos: o instalador NSIS por usuário e o zip portátil para o Smart App Control, ambos pelo workflow `release`, conforme o [ADR 0015](adr/0015-empacotamento-windows.md) ([PR #205](https://github.com/pablozr/tino/pull/205)). O instalador já usa o ícone Retoma ([PR #203](https://github.com/pablozr/tino/pull/203)). Em aberto: assinatura de código.
+- **Atualização automática (em andamento).** Os cards 287 e 288 levam o app a avisar e instalar a nova versão. Como não há assinatura, o download pode passar pelo aviso do SmartScreen.
 - **Testes de front-end com DOM e axe (feito).** O happy-dom sustenta um teste de interação real do seletor de modelo ([PR #184](https://github.com/pablozr/tino/pull/184)), e o axe-core roda na tela de Provedores e no seletor aberto ([PR #185](https://github.com/pablozr/tino/pull/185)).
 - **Evals de injeção por repositório e por página web (casos preparados, sem rodada paga).** Os casos ficam fora da suíte ativa: repositório no [PR #68](https://github.com/pablozr/tino/pull/68) e página web no [PR #188](https://github.com/pablozr/tino/pull/188). A rodada paga só roda quando o Pablo pedir.
