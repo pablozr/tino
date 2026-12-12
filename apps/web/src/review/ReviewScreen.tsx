@@ -1,5 +1,6 @@
 import type { AnswerCardResponse, ReviewItem } from "@tino/core";
 import { useState } from "react";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { useToday } from "../today/useToday.ts";
@@ -44,15 +45,18 @@ function ReviewStatus({ state }: { state: keyof typeof statusText }) {
           <ScreenHeading title="Revisão" className={styles.title} />
         </div>
       </header>
-      <p className={styles.message}>
-        {statusText[state]}
-        {state === "loading" ? null : (
-          <>
-            {" "}
-            <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a>
-          </>
-        )}
-      </p>
+      {state === "missing" ? (
+        <div className={styles.message}>
+          <EmptyState href={routeHref({ screen: "today" })} action="Voltar ao Hoje">
+            {statusText.missing} Os cartões aparecem quando chega o dia de rever a aula.
+          </EmptyState>
+        </div>
+      ) : (
+        <p className={styles.message}>
+          {statusText[state]}
+          {state === "error" ? <> <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a></> : null}
+        </p>
+      )}
     </>
   );
 }
