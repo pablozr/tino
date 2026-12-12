@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 const script = join(import.meta.dirname, "release-notes.ts");
 
-test("gera changelog da main e isola uma versão pela tag", (t) => {
+function historyFixture(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), "tino-release-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = { ...process.env, GIT_AUTHOR_DATE: "2026-12-10T12:00:00Z", GIT_COMMITTER_DATE: "2026-12-10T12:00:00Z" };
@@ -19,6 +19,11 @@ test("gera changelog da main e isola uma versão pela tag", (t) => {
   const generate = (...args: string[]) => execFileSync(process.execPath, [script, ...args], { cwd, encoding: "utf8" });
 
   git("init", "-q", "--initial-branch=main");
+  return { cwd, git, commit, generate };
+}
+
+test("gera changelog da main e isola uma versão pela tag", (t) => {
+  const { cwd, git, commit, generate } = historyFixture(t);
   commit("histórico anterior à convenção");
   commit("feat(web): show today");
   git("tag", "v0.1.0");
@@ -43,4 +48,31 @@ test("gera changelog da main e isola uma versão pela tag", (t) => {
   generate("--output", "CHANGELOG.md");
   assert.equal(readFileSync(join(cwd, "CHANGELOG.md"), "utf8"), changelog);
   assert.equal(generate("--notes", "--ref", "v0.1.1"), "## v0.1.1 (2026-12-10)\n\n### Fixes\n\n- **core:** preserve progress (**breaking**)\n");
+});
+
+test("a prévia em português coincide com a publicação e só inclui PRs desde a tag anterior", (t) => {
+  const { cwd, git, commit, generate } = historyFixture(t);
+  const notes = (ref = "HEAD", ...args: string[]) => generate("--pt-br", "--ref", ref, ...args);
+  commit("feat(web): show the next review date (#1)");
+  const first = notes();
+  assert.match(first, /A tela Hoje mostra a data da próxima revisão\./);
+  git("tag", "v0.1.0");
+  assert.equal(notes("refs/tags/v0.1.0"), first);
+  commit("docs: check links (#2)");
+  commit("fix: local work without a PR");
+  assert.equal(notes(), "Nenhuma mudança para destacar nesta versão.\n");
+  commit("feat(web): render lesson formulas (#3)");
+  commit("fix(server)!: fix login (#4)");
+  commit("perf(agent): summarize long chat history (#5)");
+  commit("revert: restore the prior behavior (#6)");
+  const preview = notes();
+  assert.match(preview, /### Novidades[\s\S]*fórmulas matemáticas[\s\S]*### Correções[\s\S]*mudança incompatível/);
+  assert.match(preview, /### Desempenho[\s\S]*resumo do histórico[\s\S]*### Mudanças desfeitas/);
+  assert.deepEqual(preview.match(/\/pull\/\d+/g), ["/pull/3", "/pull/4", "/pull/5", "/pull/6"]);
+  assert.doesNotMatch(preview, /restore the prior|fix login|render lesson/);
+  git("tag", "-a", "v0.2.0", "-m", "Teste");
+  commit("feat: future change (#7)");
+  notes("refs/tags/v0.2.0", "--output", "notes.md");
+  assert.equal(readFileSync(join(cwd, "notes.md"), "utf8"), preview);
+  assert.doesNotMatch(notes(), /\/pull\/[1-6]/);
 });
