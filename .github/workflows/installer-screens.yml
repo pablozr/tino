@@ -77,8 +77,14 @@ jobs:
           # 2. Desinstalação normal (com janela), capturando a tela.
           $uninstaller = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "Uninstall*.exe" | Select-Object -First 1
           "== Desinstalador: $($uninstaller.FullName) ==" | Out-File $report -Append -Encoding utf8
+          $shell = New-Object -ComObject WScript.Shell
           Start-Process -FilePath $uninstaller.FullName
-          Save-Screens "3-desinstalador" 25
+          Save-Screens "3-desinstalador-pergunta" 4
+          # Confirma a pergunta "Tem certeza que deseja desinstalar Tino?" (OK é o botão padrão).
+          $shell.AppActivate("Desinstalação do Tino") | Out-Null
+          Start-Sleep -Milliseconds 500
+          $shell.SendKeys("{ENTER}")
+          Save-Screens "4-desinstalando" 20
           "== Atalhos depois da desinstalação ==" | Out-File $report -Append -Encoding utf8
           Get-ChildItem $programs -Recurse -Filter "*.lnk" | Where-Object { $_.Name -like "*Tino*" } | ForEach-Object { $_.FullName } | Out-File $report -Append -Encoding utf8
 
@@ -91,6 +97,12 @@ jobs:
             $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName)
             "$($_.FullName) -> $($lnk.TargetPath)"
           } | Out-File $report -Append -Encoding utf8
+          # Print da busca "Tino" no menu Iniciar.
+          $shell.SendKeys("^{ESC}")
+          Start-Sleep -Seconds 3
+          $shell.SendKeys("Tino")
+          Save-Screens "5-iniciar" 6
+          $shell.SendKeys("{ESC}")
           Get-Content $report
       - name: Upload screens
         if: always()
