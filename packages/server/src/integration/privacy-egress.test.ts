@@ -3,7 +3,7 @@ import { Socket } from "node:net";
 import { join } from "node:path";
 import { chatStreamEventSchema, todayResponseSchema } from "@tino/core";
 import express from "express";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createFakeQuery } from "../../../agent/src/runtime/claude/fake-query.test-data.ts";
 import { assistantText, resultMessage } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
 import { compose } from "../compose.ts";
@@ -15,14 +15,19 @@ const { queryFn, lookup } = vi.hoisted(() => ({ queryFn: vi.fn(), lookup: vi.fn(
 vi.mock("../../../agent/src/runtime/claude/query-fn.ts", () => ({ defaultQueryFn: queryFn }));
 vi.mock("node:dns/promises", () => ({ lookup }));
 
-const vaults = createTempVaults();
-afterEach(async () => {
-  vi.restoreAllMocks();
-  await vaults.cleanup();
+it("mantém o cofre e os registros locais, com modelo simulado e web só no link solicitado", async ({ onTestFinished }) => {
+  const vaults = createTempVaults();
+  const exercise = vaults.make().then(({ root }) => checkPrivacyEgress(root));
+  onTestFinished(async () => {
+    // O timeout do Vitest não cancela o corpo. Espere o app fechar o SQLite antes de remover o cofre.
+    await Promise.allSettled([exercise]);
+    vi.restoreAllMocks();
+    await vaults.cleanup();
+  });
+  await exercise;
 });
 
-it("mantém o cofre e os registros locais, com modelo simulado e web só no link solicitado", async () => {
-  const { root } = await vaults.make();
+async function checkPrivacyEgress(root: string): Promise<void> {
   const { port, close } = await startTestServer(() => express());
   await close();
   const logDir = join(root, "logs");
@@ -101,4 +106,4 @@ it("mantém o cofre e os registros locais, com modelo simulado e web só no link
     await app.stop();
   }
   expect(outbound).toEqual(["192.0.2.1:80"]);
-});
+}
