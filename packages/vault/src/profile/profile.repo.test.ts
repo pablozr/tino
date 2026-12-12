@@ -1,15 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createProfileRepo } from "./profile.repo.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 describe("profile.repo", () => {
-  it("perfil e plano fazem ida e volta e são null quando faltam", async () => {
+  vaultTest("perfil e plano fazem ida e volta e são null quando faltam", async (roots) => {
     const root = await roots.make();
     const repo = createProfileRepo(root, createIssueBook());
     expect(await repo.readProfile()).toBeNull();
@@ -23,7 +20,7 @@ describe("profile.repo", () => {
     expect(await repo.readPlan()).toEqual(plan);
   });
 
-  it("arquivo inválido vira issue, não é alterado e a issue some quando volta a ser válido", async () => {
+  vaultTest("arquivo inválido vira issue, não é alterado e a issue some quando volta a ser válido", async (roots) => {
     const root = await roots.make();
     const book = createIssueBook();
     const repo = createProfileRepo(root, book);

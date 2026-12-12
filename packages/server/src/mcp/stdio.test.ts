@@ -173,8 +173,18 @@ it("o lançador encerra sem credencial emitida", async () => {
   }
 });
 
-it("mantém o ticket do Desktop em leitura mesmo com escritas HTTP habilitadas", async () => {
-  const { root } = await vaults.make();
+it("mantém o ticket do Desktop em leitura mesmo com escritas HTTP habilitadas", async ({ onTestFinished }) => {
+  const ticketVault = createTempVaults();
+  const exercise = ticketVault.make().then(({ root }) => checkReadOnlyDesktopTicket(root));
+  onTestFinished(async () => {
+    // O timeout do Vitest não cancela o corpo. Espere o app fechar o SQLite antes de remover o cofre.
+    await Promise.allSettled([exercise]);
+    await ticketVault.cleanup();
+  });
+  await exercise;
+});
+
+async function checkReadOnlyDesktopTicket(root: string): Promise<void> {
   const { port, close } = await startTestServer(() => express());
   await close();
   const config = loadConfig([
@@ -217,7 +227,7 @@ it("mantém o ticket do Desktop em leitura mesmo com escritas HTTP habilitadas",
     protect.mockRestore();
     await app.stop();
   }
-});
+}
 
 // A integração com DPAPI no filho requer Windows local; o CI roda HTTP com um selo
 // fictício e continua rodando DPAPI real no teste de expiração abaixo.

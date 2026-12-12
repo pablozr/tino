@@ -3,7 +3,7 @@ import type { RuntimeEvent } from "../model-runtime.ts";
 
 export function normalizeClaudeEvent(message: SDKMessage): RuntimeEvent | undefined {
   if (message.type === "system" && message.subtype === "init") {
-    return { kind: "start", apiKeySource: message.apiKeySource };
+    return { kind: "start", apiKeySource: message.apiKeySource, model: message.model };
   }
   if (message.type === "stream_event" && message.parent_tool_use_id === null && message.event.type === "content_block_delta") {
     const { delta } = message.event;
@@ -16,7 +16,7 @@ export function normalizeClaudeEvent(message: SDKMessage): RuntimeEvent | undefi
       if (block.type === "text") blocks.push({ kind: "text", text: block.text });
       if (block.type === "tool_use") blocks.push({ kind: "tool-call", id: block.id, name: block.name, input: block.input });
     }
-    return { kind: "assistant", topLevel: message.parent_tool_use_id === null, ...(message.error ? { error: message.error } : {}), blocks };
+    return { kind: "assistant", topLevel: message.parent_tool_use_id === null, model: message.message.model, ...(message.error ? { error: message.error } : {}), blocks };
   }
   if (message.type === "user" && Array.isArray(message.message.content)) {
     const results = message.message.content.flatMap((block) =>
