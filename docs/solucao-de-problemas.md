@@ -36,11 +36,17 @@ O Tino usa uma porta local para falar com o servidor que lê e grava seus estudo
 1. Feche o programa que está usando essa porta.
 2. Clique em **Tentar de novo**.
 
-Se o servidor falhar por outro motivo, a mesma tela oferece **Tentar de novo**. Se o problema continuar, feche o Tino pelo ícone perto do relógio e abra o aplicativo de novo.
+Se o servidor falhar por outro motivo, a mesma tela oferece **Tentar de novo**. Se o problema continuar, saia do Tino e abra o aplicativo de novo:
+
+1. Abra o **Quadro** ou as **Configurações**.
+2. Clique com o botão direito no ícone do Tino perto do relógio e escolha **Sair**.
+3. Abra o Tino de novo.
+
+Fechar a janela no **X** só oculta o app: o Tino continua aberto na bandeja, com o servidor rodando. Para encerrar de verdade, use **Sair** no ícone.
 
 ## A atualização falhou
 
-O instalador procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você fecha o app.
+O instalador procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você sai com o **Sair** no ícone do Tino, com o **Quadro** ou as **Configurações** abertas. Fechar a janela no **X** só oculta o app e não instala a atualização.
 
 Se a consulta ou o download falhar, por exemplo sem internet, com o servidor fora do ar ou com o arquivo corrompido, o Tino não instala nada. Você continua na versão atual, com os seus estudos, e ele tenta de novo na próxima checagem.
 
