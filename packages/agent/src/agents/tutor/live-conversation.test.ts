@@ -75,6 +75,24 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.effort).toBeUndefined();
   });
 
+  it("reabre a sessao quando muda o esforco ou o modelo", async () => {
+    const { fake, conversation, runs } = setup(Array.from({ length: 4 }, () => [assistantText("Oi"), resultMessage()]));
+    const signal = new AbortController().signal;
+    const input = { message: "Oi", context: normal, signal };
+    const sonnet = { model: "claude-sonnet-5-5", effort: "high" } as const;
+    try {
+      for (const modelChoice of [sonnet, sonnet, { ...sonnet, effort: "low" } as const, { model: "opus", effort: "default" } as const]) {
+        for await (const event of conversation.chat({ ...input, modelChoice })) expect(event.type).toBe("text");
+      }
+      expect(runs.map(({ session }) => session)).toEqual(["new", "continued", "reopened", "reopened"]);
+      expect(fake.calls.map(({ options }) => [options.model, options.effort])).toEqual([
+        ["claude-sonnet-5-5", "high"], ["claude-sonnet-5-5", "low"], ["opus", undefined],
+      ]);
+    } finally {
+      conversation.close();
+    }
+  });
+
   it("reabre a conversa longa com resumo, dados do estudo e os últimos turnos íntegros", async () => {
     const history: ConversationEntry[] = Array.from({ length: 26 }, (_, i) => ({
       at: "2026-11-29T10:00:00.000Z",
