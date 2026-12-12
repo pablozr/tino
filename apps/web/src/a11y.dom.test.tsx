@@ -7,6 +7,7 @@ import axe from "axe-core";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axeSerious, installFakeCanvas } from "./a11y-check.ts";
 import { queryKeys } from "./api/query-keys.ts";
 import { SettingsScreen } from "./settings/SettingsScreen.tsx";
 import { resetModelChoice } from "./tutor/modelChoice.ts";
@@ -34,10 +35,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
   document.documentElement.lang = "pt-BR";
   document.title = "Tino";
-  // Card 255: o happy-dom não desenha em canvas, e sem ele o axe pula a regra label-content-name-mismatch com erro
-  // (era o item "a revisar" do card 254). O tino não usa fonte de ícones (os ícones são SVG), então o contexto
-  // fictício responde que todo caractere tem desenho e largura própria: nenhum texto vira ícone e a regra roda.
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(fakeCanvasContext as never);
+  installFakeCanvas();
   host = document.createElement("main");
   document.body.append(host);
   root = createRoot(host);
@@ -51,43 +49,11 @@ afterEach(() => {
   resetModelChoice();
 });
 
-function fakeCanvasContext(this: HTMLCanvasElement) {
-  return {
-    canvas: this,
-    font: "",
-    textAlign: "left",
-    textBaseline: "top",
-    measureText: (text: string) => ({ width: text.length * 16 }),
-    fillText: () => {},
-    clearRect: () => {},
-    getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(Math.ceil(w) * Math.ceil(h) * 4).fill(255) }),
-  };
-}
-
 function render(node: ReactNode, engines: EnginesResponse["engines"]) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
   client.setQueryData(queryKeys.engines, { engines });
   client.setQueryData(queryKeys.enginePreference, { preference: null });
   act(() => root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
-}
-
-/**
- * Roda o axe na página. Sem o CSS (o teste não carrega os módulos de estilo), o contraste de cor não pode ser
- * medido; ele segue garantido pelos tokens do DESIGN.md e pela revisão visual dos prints.
- */
-async function check(scene: string) {
-  const result = await axe.run(document, { rules: { "color-contrast": { enabled: false } } });
-  // Uma tela vazia passaria sem violações: confere que o axe avaliou regras de verdade.
-  expect(result.passes.length).toBeGreaterThan(20);
-  // Nenhuma regra pode ter sido pulada por erro do ambiente de teste (card 255).
-  const skipped = result.incomplete.filter((v) => v.nodes.some((n) => [...n.any, ...n.all, ...n.none].some((c) => c.id === "error-occurred")));
-  expect(skipped.map((v) => v.id)).toEqual([]);
-  const minor = result.violations.filter((v) => v.impact === "minor" || v.impact === "moderate");
-  for (const v of minor) console.info(`[axe ${scene}] ${v.impact}: ${v.id} (${v.nodes.length}) ${v.help}`);
-  for (const v of result.incomplete) console.info(`[axe ${scene}] a revisar: ${v.id} ${v.help}`);
-  return result.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.impact}: ${v.id}: ${v.help} -> ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
 describe("acessibilidade automática (card 254)", () => {
@@ -98,13 +64,13 @@ describe("acessibilidade automática (card 254)", () => {
   ])("Configurações > Provedores: %s", async (scene, engines) => {
     render(<SettingsScreen />, engines);
     expect(host.querySelectorAll("li[aria-labelledby]")).toHaveLength(2);
-    expect(await check(scene)).toEqual([]);
+    expect(await axeSerious(scene)).toEqual([]);
   });
 
   it("seletor aberto na caixa de mensagem", async () => {
     render(<ModelPicker initialOpen />, catalog("logged_in", "logged_in"));
     expect(host.querySelector("[role=dialog]")).not.toBeNull();
-    expect(await check("seletor aberto")).toEqual([]);
+    expect(await axeSerious("seletor aberto")).toEqual([]);
   });
 
   it("o nome do botão do seletor começa pelo texto visível (card 255)", async () => {
