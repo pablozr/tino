@@ -6,7 +6,7 @@ import type { SessionDraft, TutorErrorKind } from "../session/session.types.ts";
 import type { TutorContext, TutorEvent, TutorStatus } from "../tutor/tutor.types.ts";
 
 export interface TutorPort {
-  chat(input: { message: string; context: TutorContext; signal: AbortSignalLike }): AsyncIterable<TutorEvent>;
+  chat(input: { message: string; context: TutorContext; signal: AbortSignalLike; onEngine?: (engine: string) => void }): AsyncIterable<TutorEvent>;
   generateSession(input: {
     date: string;
     dailyMinutes: number;

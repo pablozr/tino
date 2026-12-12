@@ -1,15 +1,12 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createStudiesRepo } from "./studies.repo.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 describe("studies.repo", () => {
-  it("devolve vazio quando não há arquivo e faz ida e volta", async () => {
+  vaultTest("devolve vazio quando não há arquivo e faz ida e volta", async (roots) => {
     const root = await roots.make();
     const repo = createStudiesRepo(root, createIssueBook());
     expect(await repo.readStudies()).toEqual({ version: 1, archived: [] });
@@ -20,7 +17,7 @@ describe("studies.repo", () => {
     expect(await readdir(root)).toEqual(["estudos.json"]);
   });
 
-  it("estudos inválidos são guardados ao lado e viram issue, sem ser sobrescritos", async () => {
+  vaultTest("estudos inválidos são guardados ao lado e viram issue, sem ser sobrescritos", async (roots) => {
     const root = await roots.make();
     const book = createIssueBook();
     const repo = createStudiesRepo(root, book);
