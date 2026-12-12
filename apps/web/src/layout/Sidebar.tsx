@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { BrandMark } from "../ui/BrandMark.tsx";
@@ -77,10 +78,17 @@ export function Sidebar({ connected }: { connected: boolean }) {
           ) : null}
         </a>
       ))}
-      {overview && overview.courses.length > 0 ? (
+      {overview ? (
         <span ref={studiesTitle} className={styles.section} tabIndex={-1}>
           Estudos
         </span>
+      ) : null}
+      {overview && visible.length === 0 ? (
+        <div className={styles.noStudies}>
+          <EmptyState compact href={routeHref({ screen: "tutor" })} action="Criar estudo">
+            {archived.length ? "Todos os seus estudos estão arquivados." : "Seus estudos aparecem aqui quando você escolhe um assunto na conversa."}
+          </EmptyState>
+        </div>
       ) : null}
       {visible.map(renderStudy)}
       {hidden.length > 0 && showAll ? hidden.map(renderStudy) : null}
