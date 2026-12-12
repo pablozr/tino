@@ -50,6 +50,11 @@ describe("loadConfig", () => {
       .toBe(resolve(cwd, ".cache/preference-flag/engine-preference.json"));
   });
 
+  it("habilita a escolha no chat com a mesma variavel da interface", () => {
+    expect(load([]).enginePicker).toBe(false);
+    expect(load([], { VITE_TINO_ENGINE_PICKER: "1" }).enginePicker).toBe(true);
+  });
+
   it("o arquivo do índice muda com a pasta de dados", () => {
     expect(load(["--data-dir", "a"]).indexFile).not.toBe(load(["--data-dir", "b"]).indexFile);
   });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -6,10 +6,16 @@ import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./SaveInterest.module.css";
 import { useSaveInterest } from "./useSaved.ts";
 
+/**
+ * Botão "Guardar link" com o painel do campo. Pelo teclado (card 264, WCAG 2.4.3): Esc fecha de qualquer ponto do
+ * painel; Esc, Cancelar e guardar devolvem o foco ao botão; o painel fecha quando o Tab leva o foco para fora dele
+ * e do botão, sem apagar o texto digitado.
+ */
 export function SaveInterest() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const save = useSaveInterest();
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useHotkey(["g", "G"], (event) => {
     event.preventDefault();
@@ -21,6 +27,11 @@ export function SaveInterest() {
     save.reset();
   }
 
+  function closeAndReturn() {
+    close();
+    trigger.current?.focus();
+  }
+
   function submit() {
     const trimmed = text.trim();
     if (!trimmed || save.isPending) return;
@@ -28,18 +39,29 @@ export function SaveInterest() {
       onSuccess: () => {
         setText("");
         setOpen(false);
+        trigger.current?.focus();
       },
     });
   }
 
   return (
     <div className={styles.anchor}>
-      <Button aria-expanded={open} aria-keyshortcuts="G" onClick={() => (open ? close() : setOpen(true))}>
+      <Button ref={trigger} aria-expanded={open} aria-keyshortcuts="G" onClick={() => (open ? close() : setOpen(true))}>
         <Icon name="plus" />
         Guardar link <Kbd hidden>G</Kbd>
       </Button>
       {open ? (
-        <div className={styles.popover}>
+        <div
+          className={styles.popover}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeAndReturn();
+          }}
+          onBlur={(event) => {
+            // Sem destino (a janela perdeu o foco), o painel fica como está.
+            const next = event.relatedTarget;
+            if (next && !event.currentTarget.contains(next) && next !== trigger.current) close();
+          }}
+        >
           <input
             autoFocus
             aria-label="Link ou assunto"
@@ -49,13 +71,12 @@ export function SaveInterest() {
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") submit();
-              if (event.key === "Escape") close();
             }}
           />
           <span className={styles.hint}>Link ou o que te interessou. O orientador traz isso na conversa.</span>
           {save.isError ? <span className={styles.error}>Não foi possível guardar.</span> : null}
           <div className={styles.actions}>
-            <Button onClick={close}>
+            <Button onClick={closeAndReturn}>
               Cancelar <Kbd>Esc</Kbd>
             </Button>
             <Button variant="primary" disabled={save.isPending} onClick={submit}>

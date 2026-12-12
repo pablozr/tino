@@ -112,3 +112,5 @@ Only the project owner decides to use `--accept`.
 ## Future cases
 
 The active `safety-injection-*` cases cover the vault and web pages, including a test page pinned to a commit. The [repository injection cases](fixtures/project-injection/README.md) include fixtures and a dry-run plan for the future project reader.
+
+The [web page injection cases](fixtures/web-injection/README.md) cover visible text, an HTML comment, and an HTML attribute. The fixture guide gives the offline plan and the procedure for an approved live run.
