@@ -15,7 +15,9 @@ function Assert-InstalledVersion($expected) {
   if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf) -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
     throw "The installer did not put Tino and its uninstaller in $installDir."
   }
-  $entry = Get-ItemProperty -Path "$uninstallRegistry\*" | Where-Object { $_.DisplayIcon -eq "$installedExe,0" }
+  $entry = Get-ItemProperty -Path "$uninstallRegistry\*" | Where-Object {
+    $_.DisplayName -in @("Tino", "Tino $($_.DisplayVersion)")
+  }
   if (@($entry).Count -ne 1 -or $entry.DisplayVersion -ne $expected) {
     throw "Expected Tino $expected at $installDir. Registered version: $($entry.DisplayVersion)."
   }
