@@ -72,7 +72,7 @@ Write-Host "PASS: installed Tino $version and seeded study data in $dataDir."
 Invoke-SilentInstaller $upgradeInstaller "/S /D=$installDir"
 Assert-InstalledVersion $upgradeVersion
 Assert-StudyData "upgrade"
-node scripts/smoke-packaged.ts "$installedExe"
+node scripts/smoke-packaged.ts "$installedExe" --offline
 if ($LASTEXITCODE -ne 0) {
   throw "The upgraded Tino installation did not start successfully."
 }

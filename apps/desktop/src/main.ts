@@ -10,6 +10,7 @@ import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-prot
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
+import { checkOfflineWindow } from "./window/offline-smoke";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 
@@ -41,6 +42,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       app.exit(1);
       return;
     }
+    const offlineSmoke = settings.smokeDir && process.env.TINO_OFFLINE_SMOKE === "1";
     const tray = createTray({
       icon: paths.trayIcon,
       onOpen: showWindow,
@@ -58,6 +60,17 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
         tray.setServerState(state);
         followServerState(state);
         if (!settings.smokeDir || state === "starting" || state === "stopped") return;
+        if (state === "ready" && offlineSmoke && shown) {
+          const dir = settings.smokeDir;
+          void checkOfflineWindow(shown.webContents, pageUrl, settings.port)
+            .then(() => writeFileSync(join(dir, "server-ready"), "offline-ok"))
+            .catch((error) => {
+              exitCode = 1;
+              writeFileSync(join(dir, "server-failed"), String(error));
+            })
+            .finally(() => app.quit());
+          return;
+        }
         if (state === "ready") {
           writeFileSync(join(settings.smokeDir, "server-ready"), "ready");
         } else {
@@ -82,7 +95,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
     const win = createMainWindow({
       url: pageUrl,
-      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl,
+      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : offlineSmoke ? "about:blank" : pageUrl,
       icon: paths.windowIcon,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,

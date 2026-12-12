@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
-import { access, mkdir, mkdtempDisposable, readFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtempDisposable, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -15,6 +15,11 @@ async function smoke() {
   const appData = join(fixture.path, "appdata");
   await Promise.all([mkdir(appData), mkdir(join(fixture.path, "vault"))]);
 
+  const offline = process.argv[3] === "--offline";
+  if (offline) {
+    await cp(join(import.meta.dirname, "../packages/server/scripts/fixtures/vault"), join(fixture.path, "vault"), { recursive: true });
+  }
+
   const listener = createServer();
   listener.listen(0, "127.0.0.1");
   await once(listener, "listening");
@@ -26,7 +31,7 @@ async function smoke() {
     "--hidden", "--port", String(address.port), "--packaged-smoke=" + fixture.path,
   ], {
     cwd: fixture.path,
-    env: { ...process.env, APPDATA: appData, LOCALAPPDATA: appData, ELECTRON_RUN_AS_NODE: undefined },
+    env: { ...process.env, APPDATA: appData, LOCALAPPDATA: appData, ELECTRON_RUN_AS_NODE: undefined, TINO_OFFLINE_SMOKE: offline ? "1" : undefined },
     stdio: "ignore",
     windowsHide: true,
   });
@@ -37,13 +42,14 @@ async function smoke() {
     const [ready, failure, serverLog] = await Promise.all([
       readOutput("server-ready"), readOutput("server-failed"), readOutput("server.log"),
     ]);
-    if (code !== 0 || ready !== "ready") {
+    if (code !== 0 || ready !== (offline ? "offline-ok" : "ready")) {
       const reason = failure || "Servidor empacotado não confirmou /health (saída " + code + ").";
       throw new Error([reason, serverLog.trim()].filter(Boolean).join("\n"));
     }
     const running = await fetch("http://127.0.0.1:" + address.port + "/health", { signal: AbortSignal.timeout(1_000) })
       .then(() => true, () => false);
     if (running) throw new Error("O servidor empacotado continuou ativo depois que o app fechou.");
+    if (offline) console.log("PASS: Hoje, aula local e aviso de conexão na Conversa sem internet.");
     console.log("Smoke empacotado ok: /health respondeu e o app encerrou o servidor.");
   } finally {
     if (child.pid && child.exitCode === null && child.signalCode === null) {
