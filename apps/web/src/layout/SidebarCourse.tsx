@@ -93,8 +93,14 @@ export function SidebarCourse({
         >
           <Ring done={course.done} total={course.total} />
           <span className={styles.courseTitle}>{course.title}</span>
-          {course.lastActivityAt ? <span className={styles.when}>{relativeTime(course.lastActivityAt, now)}</span> : null}
         </a>
+        {/* Fora do link (card 258): o nome do link diz o tempo por extenso, e a forma curta ("há 3 d") dentro dele
+            deixaria o texto visível fora do nome (WCAG 2.5.3). Aqui ela é só visual; o leitor de tela já ouviu "há 3 dias". */}
+        {course.lastActivityAt ? (
+          <span className={styles.when} aria-hidden="true">
+            {relativeTime(course.lastActivityAt, now)}
+          </span>
+        ) : null}
         <button
           type="button"
           className={styles.more}

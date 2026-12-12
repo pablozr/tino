@@ -150,12 +150,6 @@ function renderApp(hash: string) {
   act(() => root.render(<QueryClientProvider client={client}>{<App />}</QueryClientProvider>));
 }
 
-// Exceção conhecida, a ser corrigida no card 258: o link de cada estudo na lateral se anuncia como
-// "Sistemas distribuídos, 1 de 2 aulas, há 3 dias", mas mostra "há 3 d" (WCAG 2.5.3, nome que não contém o texto visível).
-// O teste exige exatamente esta violação: falha se ela sumir (tire daqui ao fechar o 258), mudar ou vier outra junto.
-const knownSidebarIssue =
-  "serious: label-content-name-mismatch: Elements must have their visible text as part of their accessible name -> ._studyLink_1dbccf";
-
 describe("acessibilidade automática das telas principais (card 257)", () => {
   it.each([
     ["Hoje", "#/hoje", "Filas e idempotência"],
@@ -166,6 +160,6 @@ describe("acessibilidade automática das telas principais (card 257)", () => {
     renderApp(hash);
     // Confere que a tela certa abriu com os dados fictícios, e não um "carregando" ou um erro.
     expect(document.querySelector("main")?.textContent).toContain(expected);
-    expect(await axeSerious(scene)).toEqual([knownSidebarIssue]);
+    expect(await axeSerious(scene)).toEqual([]);
   });
 });
