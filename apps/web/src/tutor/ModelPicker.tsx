@@ -52,10 +52,11 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const panelRef = useRef<HTMLDivElement>(null);
   const providers = providerOptions(engines.data?.engines);
   const currentName = providerName(choice.provider);
+  // Card 255 (WCAG 2.5.3): o nome acessível começa pelo texto que aparece no botão, para quem comanda por voz.
   const summary =
     choice.model && choice.effort
-      ? `${currentName}, ${choice.model.name}, esforço ${effortName(choice.effort).toLowerCase()}`
-      : `${currentName}, carregando os modelos`;
+      ? `${currentName} ${choice.model.name} · ${effortName(choice.effort)}, provedor e modelo`
+      : `${currentName}, carregando os modelos, provedor e modelo`;
 
   const savedPreference = saved.data?.preference ?? null;
   useEffect(() => adoptSaved(savedPreference), [savedPreference]);
@@ -105,15 +106,20 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? `${id}-panel` : undefined}
-        aria-label={`Provedor e modelo: ${summary}`}
+        aria-label={summary}
         onClick={() => setOpen((value) => !value)}
       >
         <ProviderLogo provider={choice.provider} className={styles.logo} />
         <span className={styles.provider}>{currentName}</span>
         {choice.model && choice.effort ? (
+          // Os espaços entre as partes não aparecem (o botão é flex, com gap), mas separam as palavras do texto visível
+          // que o leitor de tela e o comando por voz comparam com o nome acessível (card 255).
           <>
-            <span className={styles.model}>{choice.model.name}</span>
-            <span className={styles.dot} aria-hidden="true">·</span>
+            {" "}
+            <span className={styles.model}>{choice.model.name}</span>{" "}
+            <span className={styles.dot} aria-hidden="true">
+              ·
+            </span>{" "}
             <span className={styles.effort}>{effortName(choice.effort)}</span>
           </>
         ) : null}

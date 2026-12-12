@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -6,7 +6,7 @@ import { CollapsibleNav } from "./CollapsibleNav.tsx";
 import { PrivacyNotice } from "./PrivacyNotice.tsx";
 import styles from "./Sidebar.module.css";
 import { SidebarCourse } from "./SidebarCourse.tsx";
-import { arrangeStudies, plural } from "./studies.ts";
+import { arrangeStudies, neighbourAfterRemoval, plural } from "./studies.ts";
 import { useArchiveStudy } from "./useArchiveStudy.ts";
 import { useOverview } from "./useOverview.ts";
 
@@ -19,6 +19,19 @@ export function Sidebar({ connected }: { connected: boolean }) {
   const openCourseId = route.screen === "study" || route.screen === "lesson" || route.screen === "review" ? route.courseId : null;
   const openLessonId = route.screen === "study" ? route.lesson : route.screen === "lesson" || route.screen === "review" ? route.lessonId : undefined;
   const { visible, hidden, archived } = arrangeStudies(overview?.courses ?? [], openCourseId);
+  const studiesTitle = useRef<HTMLSpanElement>(null);
+  // Card 263 (WCAG 2.4.3): o estudo arquivado (ou desarquivado) sai da lista em que estava, e o foco iria para o body.
+  // Ele vai para o estudo seguinte da mesma lista, o anterior se era o último, ou o título "Estudos" se a lista esvaziou.
+  const moveFocusFrom = (course: (typeof visible)[number]) => {
+    const shown = course.archived ? archived : [...visible, ...(showAll ? hidden : [])];
+    const target = neighbourAfterRemoval(
+      shown.map((item) => item.id),
+      course.id,
+    );
+    const nav = studiesTitle.current?.closest("nav");
+    const link = target ? nav?.querySelector<HTMLElement>(`a[href="${routeHref({ screen: "study", courseId: target })}"]`) : null;
+    (link ?? studiesTitle.current)?.focus();
+  };
   const renderStudy = (course: (typeof visible)[number]) => (
     <SidebarCourse
       key={course.id}
@@ -26,7 +39,10 @@ export function Sidebar({ connected }: { connected: boolean }) {
       current={course.id === openCourseId}
       lessonId={openLessonId}
       now={now}
-      onArchive={(next) => archive.mutate({ courseId: course.id, archived: next })}
+      onArchive={(next) => {
+        moveFocusFrom(course);
+        archive.mutate({ courseId: course.id, archived: next });
+      }}
     />
   );
   const nav = [
@@ -60,7 +76,11 @@ export function Sidebar({ connected }: { connected: boolean }) {
           ) : null}
         </a>
       ))}
-      {overview && overview.courses.length > 0 ? <span className={styles.section}>Estudos</span> : null}
+      {overview && overview.courses.length > 0 ? (
+        <span ref={studiesTitle} className={styles.section} tabIndex={-1}>
+          Estudos
+        </span>
+      ) : null}
       {visible.map(renderStudy)}
       {hidden.length > 0 && showAll ? hidden.map(renderStudy) : null}
       {hidden.length > 0 ? (
