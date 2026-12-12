@@ -74,7 +74,7 @@ export function SaveInterest() {
             }}
           />
           <span className={styles.hint}>Link ou o que te interessou. O orientador traz isso na conversa.</span>
-          {save.isError ? <span className={styles.error}>Não foi possível guardar.</span> : null}
+          {save.isError ? <span className={styles.error}>Não foi possível guardar. Tente de novo.</span> : null}
           <div className={styles.actions}>
             <Button onClick={closeAndReturn}>
               Cancelar <Kbd>Esc</Kbd>
