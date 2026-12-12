@@ -69,4 +69,4 @@ A closed book with a ribbon bookmark: you pick up where you left off. Chosen by 
 - Colors come from the palette: cover `#1C1916` to `#3A312A`, ribbon `--accent` `#D4895A` to `--accent-text` `#E0A47C`, pages `--text` `#EDE7DF`. The darker spine stop `#6B4430` exists only inside the mark. The SVG keeps fixed hex values (like the provider logos) because it must look the same outside the app, in the favicon and the `.ico`.
 - In the sidebar the mark is 16 px, 8 px from the word "Tino" in Inter 600. It is decorative: `aria-hidden="true"` and `focusable="false"`, so screen readers read only the word.
 - Don't recolor, outline, rotate or put the mark on the accent fill. Don't redraw it from icons: `BrandMark` copies the micro paths, and a test keeps them equal.
-- The app's own `Tino.exe` keeps the Electron icon while `signAndEditExecutable` stays off (ADR 0015).
+- `Tino.exe` and its Start menu and desktop shortcuts carry the mark too: the build edits the exe resources without signing it (`signExecutable: false`, ADR 0015).
