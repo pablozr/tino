@@ -57,6 +57,7 @@ describe("loadDesktopConfig", () => {
     } });
     expect(loadDesktopConfig(argv("--packaged-smoke=" + smokeDir), {}, false).ok).toBe(false);
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke=relative"], {}, true).ok).toBe(false);
+    expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke"], {}, true).ok).toBe(false);
   });
 
 });

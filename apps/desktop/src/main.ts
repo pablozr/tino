@@ -14,7 +14,7 @@ import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
-if (config.ok && config.value.smokeDir) {
+if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
   const userData = join(config.value.smokeDir, "electron");
   mkdirSync(userData, { recursive: true });
   app.setPath("userData", userData);

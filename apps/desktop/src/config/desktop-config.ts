@@ -25,7 +25,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" }, "packaged-smoke": { type: "string" } }, strict: false });
   const smokeDir = values["packaged-smoke"];
-  if (smokeDir !== undefined && (!packaged || !isAbsolute(smokeDir))) {
+  if (smokeDir !== undefined && (typeof smokeDir !== "string" || !packaged || !isAbsolute(smokeDir))) {
     return { ok: false as const, message: "--packaged-smoke exige o app empacotado e uma pasta tempor\u00e1ria absoluta." };
   }
   const parsed = desktopConfigSchema.safeParse({
