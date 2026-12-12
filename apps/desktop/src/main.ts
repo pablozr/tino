@@ -64,6 +64,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const win = createMainWindow({
       url: pageUrl,
       firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl,
+      icon: paths.windowIcon,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
     });

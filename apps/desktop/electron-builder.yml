@@ -24,8 +24,14 @@ win:
   target:
     - target: nsis
       arch: x64
-  # Sem certificado: o instalador não é assinado (ver ADR 0015). Também evita baixar as ferramentas de assinatura.
-  signAndEditExecutable: false
+  # Marca Retoma (card 278): o mesmo .ico com 16, 24, 32, 48 e 256 px.
+  icon: assets/tino.ico
+  # Sem certificado: nada é assinado (ver ADR 0015). Os recursos do Tino.exe (ícone, versão, nome) ainda são editados
+  # com o rcedit, que o electron-builder baixa no primeiro build (pacote winCodeSign, conferido por SHA-256).
+  signExecutable: false
 nsis:
   oneClick: true
   perMachine: false
+  installerIcon: assets/tino.ico
+  uninstallerIcon: assets/tino.ico
+  installerHeaderIcon: assets/tino.ico
