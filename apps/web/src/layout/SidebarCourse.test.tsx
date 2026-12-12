@@ -42,8 +42,15 @@ describe("SidebarCourse", () => {
 
   it("o tempo visível diz que é desde o último estudo, e o nome do link continua por extenso (card 240)", () => {
     const html = render({ ...course, lastActivityAt: "2026-11-27T12:00:00Z" });
-    expect(html).toMatch(/<span class="[^"]*">há 4 d<\/span><\/a>/);
     expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas, há 4 dias"');
+  });
+
+  it("deixa a forma curta do tempo fora do link e só visual, para o texto do link caber no nome dele (card 258)", () => {
+    const html = render({ ...course, lastActivityAt: "2026-11-27T12:00:00Z" });
+    const linkContent = html.slice(html.indexOf(">", html.indexOf("<a ")), html.indexOf("</a>"));
+    expect(linkContent).toContain("Sistemas distribuídos");
+    expect(linkContent).not.toContain("há 4");
+    expect(html).toMatch(/<\/a><span class="[^"]*" aria-hidden="true">há 4 d<\/span>/);
   });
 
   it("pinta o anel de ok quando todas as aulas estão concluídas", () => {
@@ -68,11 +75,19 @@ describe("SidebarCourse", () => {
     expect(render(course)).not.toContain("?lesson=");
   });
 
-  it("anuncia o menu de opções fechado", () => {
+  it("anuncia o painel de opções fechado, sem prometer um menu ARIA (card 265)", () => {
     const html = render(course);
-    expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("aria-haspopup");
+    expect(html).not.toContain("aria-controls");
     expect(html).not.toContain('role="menu"');
+  });
+
+  it("o painel aberto é uma lista de botões comuns, sem role=menu nem menuitem (card 265)", () => {
+    const html = renderToStaticMarkup(<ArchiveMenu archived={false} onChoose={onArchive} onClose={onArchive} id="opcoes" />);
+    expect(html).toContain('id="opcoes"');
+    expect(html).toContain('<button type="button"');
+    expect(html).not.toContain("role=");
   });
 
   it("rotula o item do menu conforme o estado", () => {
