@@ -23,13 +23,21 @@ export async function startTestServer(build: (port: number) => Express): Promise
 /** Pedido com `node:http`, para poder trocar Host e Origin (o `fetch` não deixa). */
 export function send(
   port: number,
-  options: { method?: string; path: string; headers?: Record<string, string>; body?: string },
+  options: {
+    method?: string;
+    path: string;
+    headers?: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+    onConnect?: () => void;
+  },
 ): Promise<{ status: number; headers: IncomingHttpHeaders; text: string; json: unknown }> {
   return new Promise((resolve, reject) => {
     const req = request(
-      { host: "127.0.0.1", port, method: options.method ?? "GET", path: options.path, headers: options.headers },
+      { host: "127.0.0.1", port, method: options.method ?? "GET", path: options.path, headers: options.headers, signal: options.signal },
       (res) => {
         const chunks: Buffer[] = [];
+        res.on("error", reject);
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
         res.on("end", () => {
           const text = Buffer.concat(chunks).toString("utf8");
@@ -43,6 +51,13 @@ export function send(
         });
       },
     );
+    const onConnect = options.onConnect;
+    if (onConnect) {
+      req.on("socket", (socket) => {
+        if (socket.connecting) socket.once("connect", onConnect);
+        else if (!socket.destroyed) onConnect();
+      });
+    }
     req.on("error", reject);
     req.end(options.body);
   });
