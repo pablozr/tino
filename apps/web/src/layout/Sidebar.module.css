@@ -358,4 +358,31 @@
   .studyLink[aria-current="page"] .ring circle:first-child {
     opacity: 0.4;
   }
+
+  /* O tempo fica fora do link (card 258): o Highlight cobre a linha inteira do estudo atual (card 260). */
+  .study:has(> .studyLink[aria-current="page"]) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .study:has(> .studyLink[aria-current="page"]) .when,
+  .study:has(> .studyLink[aria-current="page"]) .more {
+    color: HighlightText;
+  }
+
+  /* Por fora, o anel cairia no fundo da lateral; ele vai para dentro, sobre o Highlight da linha. */
+  .study:has(> .studyLink[aria-current="page"]) > :focus-visible {
+    outline: 2px solid HighlightText;
+    outline-offset: -3px;
+  }
+
+  .study:has(> .studyLink[aria-current="page"]) .more:hover {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* forced-color-adjust passa por herança: o menu de opções volta às cores do sistema. */
+  .study .menu {
+    forced-color-adjust: auto;
+  }
 }
