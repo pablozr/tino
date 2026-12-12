@@ -139,6 +139,16 @@ For a walkthrough with fictional data and a fake tutor, see the [demo guide](doc
 
 The installer is not code-signed. Windows SmartScreen or Smart App Control may warn about it or block it; whether to run it is your call. The installed app still needs Claude Code logged in on the machine.
 
+### Atualizar e desinstalar
+
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você fecha o app pelo menu do Quadro ou por Configurações, depois que o servidor para. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.
+
+**Zip portátil.** O zip não se atualiza sozinho: ele só avisa que há versão nova e mostra o link da release para baixar e trocar a pasta à mão.
+
+**Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
+
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos.
+
 ## Key decisions
 
 The architecture decision records are written in Portuguese.

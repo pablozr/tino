@@ -40,6 +40,16 @@ Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O 
 A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora do cofre. O servidor lê e grava `engine-preference.json` nessa pasta.
 Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
 
+## Atualizar e desinstalar
+
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você fecha o app pelo menu do Quadro ou por Configurações, depois que o servidor para. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.
+
+**Zip portátil.** O zip não se atualiza sozinho: ele só avisa que há versão nova e mostra o link da release para baixar e trocar a pasta à mão.
+
+**Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
+
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos.
+
 ## Consultar a privacidade
 
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
