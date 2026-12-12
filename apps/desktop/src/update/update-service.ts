@@ -54,7 +54,10 @@ export function createUpdateService(deps: {
         return show({ state: "idle" });
       }
       if (!deps.installed) return show({ state: "portable", version: update.updateInfo.version, releaseUrl: RELEASE_URL });
-      if (readyVersion === update.updateInfo.version) return status;
+      // Após uma falha, só reabilite o instalador já validado se o feed confirmar a mesma versão.
+      if (readyVersion === update.updateInfo.version) {
+        return status.state === "ready" ? status : show({ state: "ready" });
+      }
       readyVersion = undefined;
       show({ state: "downloading" });
       await deps.feed.downloadUpdate();
@@ -63,7 +66,7 @@ export function createUpdateService(deps: {
       return show({ state: "ready" });
     } catch (error) {
       if (!stopped) {
-        if (status.state !== "ready") show({ state: "error" });
+        show({ state: "error" });
         deps.onError(error);
       }
       return { state: "error" };
