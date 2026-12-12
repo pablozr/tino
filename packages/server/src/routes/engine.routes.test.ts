@@ -40,7 +40,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   );
   const efforts = ["default", "low", "medium", "high"];
   const claude = {
-    id: "claude", name: "Claude", status: "available", loginStatus: "unknown",
+    id: "claude", name: "Claude", status: "not_installed", loginStatus: "unknown",
     models: [
       { id: "claude-sonnet-5-5", efforts },
       { id: "claude-haiku-5-5", efforts: ["default"] },
@@ -183,8 +183,9 @@ it("informa a conta Claude pelo comando de status sem abrir a credencial", async
   vi.stubEnv("CLAUDE_CONFIG_DIR", fixture.path);
   try {
     const absent = await send(server.port, { path: "/api/engines" });
+    // Sem a CLI no PATH, o Claude aparece como não instalado (card 248).
     expect(enginesResponseSchema.parse(absent.json).engines[0]).toMatchObject({
-      id: "claude", status: "available", loginStatus: "unknown",
+      id: "claude", status: "not_installed", loginStatus: "unknown",
     });
     for (const [exitCode, output, loginStatus] of states) {
       const result = windows ? `echo ${output}\r\nexit /b ${exitCode}\r\n` : `printf '%s\\n' '${output}'\nexit ${exitCode}\n`;

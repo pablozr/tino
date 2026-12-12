@@ -1,4 +1,4 @@
-import { toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
@@ -80,7 +80,9 @@ export function createLiveConversation(deps: AgentDeps) {
   }
 
   async function runTurn(input: { message: string; context: TutorContext; signal: AbortSignalLike }, push: (event: TutorEvent) => void) {
-    const key = `${toLocalDate(deps.now())}|${input.context.mode}|${input.context.study?.courseId ?? ""}`;
+    const today = toLocalDate(deps.now());
+    const courseId = input.context.study?.courseId;
+    const key = `${today}|${input.context.mode}|${courseId ?? ""}`;
     if (live && live.key !== key) closeLive();
     const isNew = live === null;
     if (!live) openLive(input.context, key, input.signal);
@@ -97,7 +99,15 @@ export function createLiveConversation(deps: AgentDeps) {
     current.ctx.signal = input.signal;
     current.ctx.parentRunId = recorder.runId;
 
-    const prefix = renderTutorContext(input.context, { withRecent: isNew, today: toLocalDate(deps.now()) });
+    const mistakes = isNew && input.context.historySummary?.length
+      ? await deps.index.recurringMistakes({
+          since: addDays(today, -RECURRING_MISTAKES.windowDays),
+          limit: RECURRING_MISTAKES.limit,
+          minCount: RECURRING_MISTAKES.minCount,
+          ...(courseId ? { courseId } : {}),
+        }).catch(() => [])
+      : [];
+    const prefix = renderTutorContext(input.context, { withRecent: isNew, today, mistakes });
     current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
     const toEvents = createTutorEventMapper(deps.now);
