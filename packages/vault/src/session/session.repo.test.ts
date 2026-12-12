@@ -1,36 +1,33 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createSessionRepo } from "./session.repo.ts";
-import { createTempRoots, sampleSession } from "../testing/vault.test-data.ts";
+import { vaultTest, sampleSession } from "../testing/vault.test-data.ts";
 
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
-
-async function setup() {
-  const root = await roots.make();
+async function setup(makeRoot: () => Promise<string>) {
+  const root = await makeRoot();
   const book = createIssueBook();
   return { root, book, repo: createSessionRepo(root, book) };
 }
 
 describe("session.repo", () => {
-  it("ida e volta de hoje.json sem deixar temporários", async () => {
-    const { root, repo } = await setup();
+  vaultTest("ida e volta de hoje.json sem deixar temporários", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     expect(await repo.readToday()).toBeNull();
     await repo.writeToday(sampleSession());
     expect(await repo.readToday()).toEqual(sampleSession());
     expect(await readdir(root)).toEqual(["hoje.json"]);
   });
 
-  it("recusa gravar uma sessão inválida", async () => {
-    const { root, repo } = await setup();
+  vaultTest("recusa gravar uma sessão inválida", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     await expect(repo.writeToday({ ...sampleSession(), date: "30/11/2026" })).rejects.toThrow();
     expect(await readdir(root)).toEqual([]);
   });
 
-  it("archiveToday move hoje.json para sessoes/<data>.json", async () => {
-    const { root, repo } = await setup();
+  vaultTest("archiveToday move hoje.json para sessoes/<data>.json", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     await repo.writeToday(sampleSession("2026-11-29"));
     await repo.archiveToday();
     expect(await repo.readToday()).toBeNull();
@@ -39,8 +36,8 @@ describe("session.repo", () => {
     await expect(repo.archiveToday()).resolves.toBeUndefined();
   });
 
-  it("hoje.json inválido é renomeado, vira issue e não é sobrescrito", async () => {
-    const { root, book, repo } = await setup();
+  vaultTest("hoje.json inválido é renomeado, vira issue e não é sobrescrito", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
     await writeFile(join(root, "hoje.json"), "{ quebrado");
     expect(await repo.readToday()).toBeNull();
 
@@ -58,15 +55,15 @@ describe("session.repo", () => {
     expect((await readdir(root)).sort()).toEqual(["hoje.json", kept ?? ""].sort());
   });
 
-  it("hoje.json com esquema errado também é guardado como inválido", async () => {
-    const { root, repo } = await setup();
+  vaultTest("hoje.json com esquema errado também é guardado como inválido", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     await writeFile(join(root, "hoje.json"), JSON.stringify({ version: 2 }));
     expect(await repo.readToday()).toBeNull();
     expect((await readdir(root)).some((n) => n.startsWith("hoje.invalid-"))).toBe(true);
   });
 
-  it("listSessions devolve só as sessões desde a data, em ordem, e ignora as inválidas", async () => {
-    const { root, book, repo } = await setup();
+  vaultTest("listSessions devolve só as sessões desde a data, em ordem, e ignora as inválidas", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
     for (const date of ["2026-11-27", "2026-11-29", "2026-11-28"]) {
       await repo.writeToday(sampleSession(date));
       await repo.archiveToday();

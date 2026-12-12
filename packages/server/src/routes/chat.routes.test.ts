@@ -1,9 +1,13 @@
-import { createClaudeTutor, DEFAULT_MODELS } from "@tino/agent";
+import { join } from "node:path";
+import { createClaudeTutor, createCodexRuntime, DEFAULT_MODELS } from "@tino/agent";
 import { chatStreamEventSchema, conversationResponseSchema } from "@tino/core";
+import type { RunRecord } from "@tino/core";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFakeQuery } from "../../../agent/src/runtime/claude/fake-query.test-data.ts";
 import { assistantText, resultMessage } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
+import { createEngineCatalog } from "../config/engine-catalog.ts";
+import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -13,6 +17,70 @@ import { conversationRoutes } from "./conversation.routes.ts";
 
 const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
+
+it("usa Claude por padrão e registra Codex na conversa só quando selecionado", async () => {
+  const { root, vault } = await vaults.make();
+  const fake = createFakeQuery([[assistantText("Claude padrão"), resultMessage()]]);
+  let selected = false;
+  let failing = false;
+  const runCli = vi.fn<Parameters<typeof createCodexRuntime>[0]["runCli"]>(async (_input, line) => {
+    if (failing) {
+      line(JSON.stringify({ type: "turn.failed", error: { message: "diagnóstico privado" } }));
+      return false;
+    }
+    line(JSON.stringify({ type: "item.completed", item: { id: "answer", type: "agent_message", text: "Codex selecionado" } }));
+    line(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 2, cached_input_tokens: 0, output_tokens: 1 } }));
+    return true;
+  });
+  const tutor = createClaudeTutor({
+    vault, index: createFakeIndex(), cwd: root, env: {}, models: DEFAULT_MODELS, queryFn: fake.queryFn,
+    async selectChatRuntime() {
+      return selected ? {
+        model: "gpt-6.2-sol",
+        open: () => createCodexRuntime({
+          model: "gpt-6.2-sol", effort: "low", runCli,
+          withRound: async (_signal, task) => task({ url: "http://127.0.0.1:1/mcp/fixture", token: "fake-token" }),
+        }),
+      } : null;
+    },
+  });
+  const now = () => new Date(2026, 10, 30, 12);
+  const local = await vaults.make();
+  const store = enginePreferenceStore({ file: join(local.root, "engine-preference.json"), vaultDir: root });
+  const chatPreference = { store, catalog: createEngineCatalog(DEFAULT_MODELS) };
+  const { port, close } = await startTestServer(() =>
+    express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), chatPreference }), conversationRoutes({ vault, now })),
+  );
+  const chat = async () => {
+    const reply = await send(port, {
+      path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "Oi" }),
+    });
+    expect(reply.status).toBe(200);
+    return reply.text.trim().split("\n").map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+  };
+  try {
+    expect((await chat()).at(-1)).toMatchObject({ type: "done", entry: { text: "Claude padrão" } });
+    expect(runCli).not.toHaveBeenCalled();
+
+    selected = true;
+    await store.write({ engineId: "codex", modelId: "gpt-6.2-sol", effort: "low" });
+    expect((await chat()).at(-1)).toMatchObject({ type: "done", engine: "codex", model: "gpt-6.2-sol", entry: { engine: "codex", text: "Codex selecionado" } });
+    expect(runCli.mock.calls[0]?.[0].args).toContain('model_reasoning_effort="low"');
+
+    failing = true;
+    const failed = await chat();
+    expect(failed).toContainEqual(expect.objectContaining({ type: "error" }));
+    expect(JSON.stringify(failed)).not.toContain("diagnóstico privado");
+    expect(failed.at(-1)).not.toHaveProperty("model");
+    expect(fake.calls).toHaveLength(1);
+    expect(runCli).toHaveBeenCalledTimes(2);
+    const saved = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
+    expect(saved.entries.find((entry) => entry.text === "Codex selecionado")).toMatchObject({ engine: "codex" });
+  } finally {
+    await tutor.close();
+    await close();
+  }
+});
 
 it("reabre a conversa com o parcial depois de interromper o stream HTTP", async () => {
   const { vault } = await vaults.make();
@@ -79,6 +147,50 @@ it("avisa quando falta autenticação e volta a responder após a nova tentativa
     expect(recovered.some((event) => event.type === "error")).toBe(false);
     expect(recovered.at(-1)).toMatchObject({ type: "done", entry: { text: "Vamos estudar filas." } });
     expect(fake.calls).toHaveLength(2);
+  } finally {
+    await tutor.close();
+    await close();
+  }
+});
+
+it.each([
+  { enabled: true, selected: true, effort: "high", model: "claude-sonnet-5-5", sdkEffort: "high", applies: true },
+  { enabled: true, selected: true, effort: "default", model: "claude-opus-5-5", sdkEffort: undefined, applies: true },
+  { enabled: true, selected: true, effort: "high", model: "claude-opus-5-5", sdkEffort: undefined, applies: false },
+  { enabled: true, selected: false, effort: "default", model: "claude-opus-5-5", sdkEffort: undefined, applies: false },
+  { enabled: false, selected: true, effort: "high", model: "claude-sonnet-5-5", sdkEffort: undefined, applies: false },
+] as const)("aplica apenas a preferencia Claude valida com a flag ligada: %j", async ({ enabled, selected, effort, model, sdkEffort, applies }) => {
+  const { root, vault } = await vaults.make();
+  const models = { ...DEFAULT_MODELS, chat: "haiku" as const };
+  const local = await vaults.make();
+  const store = enginePreferenceStore({ file: join(local.root, "engine-preference.json"), vaultDir: root });
+  if (selected) await store.write({ engineId: "claude", modelId: model, effort });
+
+  const fake = createFakeQuery([[assistantText("Vamos estudar filas."), resultMessage()]]);
+  const runs: RunRecord[] = [];
+  const tutor = createClaudeTutor({
+    vault, index: createFakeIndex(), cwd: root, env: {}, models, queryFn: fake.queryFn, onRun: (record) => runs.push(record),
+  });
+  const now = () => new Date(2026, 10, 30, 12);
+  const chatPreference = enabled ? { store, catalog: createEngineCatalog(models) } : undefined;
+  const { port, close } = await startTestServer(() => express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), chatPreference })));
+  try {
+    const response = await send(port, { path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: '{"message":"Oi"}' });
+    expect(response.status).toBe(200);
+    const events = response.text.trim().split("\n").map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.options.model).toBe(applies ? model : "haiku");
+    expect(fake.calls[0]?.options.effort).toBe(sdkEffort);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.model).toBe(applies ? model : "haiku");
+    expect(runs[0]?.effort).toBe(applies ? effort : undefined);
+    const done = events.at(-1);
+    expect(done).toMatchObject({ type: "done", entry: { text: "Vamos estudar filas." } });
+    if (enabled) expect(done).toMatchObject({ engine: "claude", model: applies ? model : "claude-haiku-5-5" });
+    else {
+      expect(done).not.toHaveProperty("engine");
+      expect(done).not.toHaveProperty("model");
+    }
   } finally {
     await tutor.close();
     await close();

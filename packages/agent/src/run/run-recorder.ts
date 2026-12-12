@@ -20,6 +20,7 @@ export function newCumulative() {
 export function createRunRecorder(opts: {
   kind: RunRecord["kind"];
   model: string | null;
+  effort?: RunRecord["effort"];
   promptVersions: Record<string, string>;
   now: () => Date;
   parentRunId?: string | null;
@@ -82,8 +83,10 @@ export function createRunRecorder(opts: {
       numTurns = message.numTurns;
       resultSubtype = message.subtype;
       for (const denial of message.deniedTools) if (!deniedTools.includes(denial)) deniedTools.push(denial);
-      costUsd = Math.max(0, message.cumulativeCostUsd - cumulative.costUsd);
-      cumulative.costUsd = message.cumulativeCostUsd;
+      if (message.cumulativeCostUsd !== null) {
+        costUsd = Math.max(0, message.cumulativeCostUsd - cumulative.costUsd);
+        cumulative.costUsd = message.cumulativeCostUsd;
+      }
       for (const key of USAGE_KEYS) {
         const total = message.cumulativeUsage[key];
         usage[key] += Math.max(0, total - cumulative.usage[key]);
@@ -99,6 +102,7 @@ export function createRunRecorder(opts: {
         startedAt: startedAt.toISOString(),
         durationMs: Math.max(0, opts.now().getTime() - startedAt.getTime()),
         model: opts.model,
+        ...(opts.effort ? { effort: opts.effort } : {}),
         promptVersions: opts.promptVersions,
         apiKeySource,
         numTurns,

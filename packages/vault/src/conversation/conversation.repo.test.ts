@@ -1,25 +1,22 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import type { ConversationEntry } from "@tino/core";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createConversationRepo } from "./conversation.repo.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 function entry(text: string, role: ConversationEntry["role"] = "user"): ConversationEntry {
   return { at: "2026-11-30T10:00:00.000Z", role, text };
 }
 
 describe("conversation.repo", () => {
-  it("devolve lista vazia sem arquivo", async () => {
+  vaultTest("devolve lista vazia sem arquivo", async (roots) => {
     const repo = createConversationRepo(await roots.make(), createIssueBook());
     expect(await repo.readConversation("2026-11-30")).toEqual([]);
   });
 
-  it("appends em sequência e em paralelo preservam a ordem das chamadas, uma linha por entrada", async () => {
+  vaultTest("appends em sequência e em paralelo preservam a ordem das chamadas, uma linha por entrada", async (roots) => {
     const root = await roots.make();
     const repo = createConversationRepo(root, createIssueBook());
     await repo.appendConversation("2026-11-30", entry("um"));
@@ -32,7 +29,7 @@ describe("conversation.repo", () => {
     expect(raw.trimEnd().split("\n")).toHaveLength(7);
   });
 
-  it("linhas inválidas viram issue e as válidas continuam sendo lidas", async () => {
+  vaultTest("linhas inválidas viram issue e as válidas continuam sendo lidas", async (roots) => {
     const root = await roots.make();
     const book = createIssueBook();
     const repo = createConversationRepo(root, book);
@@ -46,7 +43,7 @@ describe("conversation.repo", () => {
     expect(book.list()[0]?.message).toContain("Linha 2");
   });
 
-  it("grava o chat do estudo em conversas/cursos, separado do dia", async () => {
+  vaultTest("grava o chat do estudo em conversas/cursos, separado do dia", async (roots) => {
     const root = await roots.make();
     const repo = createConversationRepo(root, createIssueBook());
     expect(await repo.readCourseConversation("alfa")).toEqual([]);
@@ -58,13 +55,13 @@ describe("conversation.repo", () => {
     expect(await repo.readConversation("2026-11-30")).toEqual([]);
   });
 
-  it("recusa id de curso inválido ao ler e ao gravar", async () => {
+  vaultTest("recusa id de curso inválido ao ler e ao gravar", async (roots) => {
     const repo = createConversationRepo(await roots.make(), createIssueBook());
     await expect(repo.readCourseConversation("../x")).rejects.toThrow();
     await expect(repo.appendCourseConversation("../x", entry("a"))).rejects.toThrow();
   });
 
-  it("recusa data inválida e entrada inválida", async () => {
+  vaultTest("recusa data inválida e entrada inválida", async (roots) => {
     const repo = createConversationRepo(await roots.make(), createIssueBook());
     await expect(repo.appendConversation("../x", entry("a"))).rejects.toThrow();
     await expect(repo.readConversation("../x")).rejects.toThrow();
