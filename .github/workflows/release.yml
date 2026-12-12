@@ -57,6 +57,8 @@ jobs:
         run: node scripts/ensure-electron.ts
       - name: Package Windows installer
         run: npm run dist
+      - name: Smoke test packaged Tino
+        run: node scripts/smoke-packaged.ts
       - name: Upload Windows installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
