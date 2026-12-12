@@ -23,7 +23,9 @@ for (const [name, type] of [["latest.yml", "text/yaml"], [installer, "applicatio
 
 let installerDownloaded = false;
 const feed = createServer((request, response) => {
-  const file = request.url ? files.get(request.url) : undefined;
+  // electron-updater adds a noCache query parameter to the manifest request.
+  const pathname = request.url?.split("?", 1)[0];
+  const file = pathname ? files.get(pathname) : undefined;
   if (!file || request.method !== "GET") {
     response.writeHead(404).end();
     return;
@@ -31,7 +33,7 @@ const feed = createServer((request, response) => {
   const stream = createReadStream(file.path);
   stream.once("error", () => response.destroy());
   response.once("close", () => stream.destroy());
-  if (request.url === `/${installer}`) response.once("finish", () => { installerDownloaded = true; });
+  if (pathname === `/${installer}`) response.once("finish", () => { installerDownloaded = true; });
   response.writeHead(200, { "content-type": file.type, "content-length": file.size });
   stream.pipe(response);
 });
