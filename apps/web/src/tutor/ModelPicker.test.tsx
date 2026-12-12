@@ -65,14 +65,14 @@ describe("seletor na caixa de mensagem", () => {
     const html = wrap(composer(), catalog());
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-label="Provedor e modelo: Claude, Sonnet 5.5, esforço padrão"');
+    expect(html).toContain('aria-label="Claude Sonnet 5.5 · Padrão, provedor e modelo"');
     expect(html).not.toContain('role="dialog"');
     expect(html).toContain('role="status"');
   });
 
   it("antes do catálogo chegar, o botão mostra só o provedor", () => {
     const html = wrap(<ModelPicker initialOpen />);
-    expect(html).toContain('aria-label="Provedor e modelo: Claude, carregando os modelos"');
+    expect(html).toContain('aria-label="Claude, carregando os modelos, provedor e modelo"');
     expect(html).toContain("Carregando os modelos");
     expect(html).not.toContain(">Modelo</legend>");
   });
@@ -99,7 +99,7 @@ describe("seletor na caixa de mensagem", () => {
     choose({ provider: "codex" });
     choose({ effort: "high" });
     const html = wrap(<ModelPicker />, catalog());
-    expect(html).toContain('aria-label="Provedor e modelo: Codex, GPT-6.2 Sol, esforço alto"');
+    expect(html).toContain('aria-label="Codex GPT-6.2 Sol · Alto, provedor e modelo"');
   });
 
   it("marca oficial no botão e em cada provedor do menu, sem ser lida pelo leitor de tela", () => {
@@ -139,14 +139,14 @@ describe("escolha lembrada pelo servidor (card 228)", () => {
   it("enquanto a preferência salva não chega, o botão não pisca o padrão", () => {
     flagState.enginePicker = true;
     const html = wrap(<ModelPicker />, catalog(), "pendente");
-    expect(html).toContain('aria-label="Provedor e modelo: Claude, carregando os modelos"');
+    expect(html).toContain('aria-label="Claude, carregando os modelos, provedor e modelo"');
   });
 
   it("a preferência salva vira a escolha do seletor", () => {
     flagState.enginePicker = true;
     adoptSaved({ engineId: "codex", modelId: "gpt-6.2-astra", effort: "medium" });
     const html = wrap(<ModelPicker />, catalog(), { engineId: "codex", modelId: "gpt-6.2-astra", effort: "medium" });
-    expect(html).toContain('aria-label="Provedor e modelo: Codex, GPT-6.2 Astra, esforço médio"');
+    expect(html).toContain('aria-label="Codex GPT-6.2 Astra · Médio, provedor e modelo"');
     expect(chosenInSession()).toBe(false);
   });
 
@@ -154,7 +154,7 @@ describe("escolha lembrada pelo servidor (card 228)", () => {
     flagState.enginePicker = true;
     adoptSaved({ engineId: "claude", modelId: "claude-antigo-4-0", effort: "low" });
     const html = wrap(<ModelPicker />, catalog(), null);
-    expect(html).toContain('aria-label="Provedor e modelo: Claude, Sonnet 5.5, esforço baixo"');
+    expect(html).toContain('aria-label="Claude Sonnet 5.5 · Baixo, provedor e modelo"');
   });
 
   it("a escolha feita nesta sessão não é trocada pela preferência que chega depois", () => {
@@ -182,7 +182,7 @@ describe("resolveChoice", () => {
   it("trocar de provedor leva ao primeiro modelo dele e mantém o esforço pedido", () => {
     choose({ effort: "low" });
     choose({ provider: "codex" });
-    expect(wrap(<ModelPicker />, catalog())).toContain("Codex, GPT-6.2 Sol, esforço baixo");
+    expect(wrap(<ModelPicker />, catalog())).toContain("Codex GPT-6.2 Sol · Baixo, provedor e modelo");
   });
 
   it("modelo fora do catálogo cai no primeiro; esforço que o modelo não tem cai no primeiro dele", () => {
