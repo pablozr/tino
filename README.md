@@ -135,7 +135,7 @@ For a walkthrough with fictional data and a fake tutor, see the [demo guide](doc
 
 ### Installing on Windows
 
-`npm run dist` produces `apps/desktop/out/installer/Tino Setup <version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
+`npm run dist` produces `apps/desktop/out/installer/Tino-Setup-<version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
 
 The installer is not code-signed. Windows SmartScreen or Smart App Control may warn about it or block it; whether to run it is your call. The installed app still needs Claude Code logged in on the machine.
 

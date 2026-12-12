@@ -1,11 +1,13 @@
-import { app, utilityProcess, type BrowserWindow } from "electron";
+import { app, ipcMain, utilityProcess, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
+import { autoUpdater } from "electron-updater";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
 import { createServerSupervisor } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
+import { canInstallFrom, createUpdateService } from "./update/update-service";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
@@ -41,6 +43,10 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       app.exit(1);
       return;
     }
+    let restartRequested = false;
+    const hostedRunner = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted";
+    const updateSmoke = hostedRunner && process.env.TINO_UPDATE_SMOKE === "1";
+    const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
     const tray = createTray({
       icon: paths.trayIcon,
       onOpen: showWindow,
@@ -82,13 +88,94 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
     const win = createMainWindow({
       url: pageUrl,
-      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl,
       icon: paths.windowIcon,
+      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : updateSmoke ? `${pageUrl}#/configuracoes` : pageUrl,
+      preload: updatesEnabled ? join(__dirname, "update", "update-preload.js") : undefined,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
     });
     shown = win;
     if (!settings.hidden) win.once("ready-to-show", showWindow);
+
+    const writing = new Set<number>();
+    const installed = existsSync(join(dirname(process.execPath), "Uninstall Tino.exe"));
+    const updates = updatesEnabled ? startUpdates() : undefined;
+    if (updates) {
+      ipcMain.handle("update:get-info", (event) => {
+        if (!isUpdateSender(event)) throw new Error("Origem inválida.");
+        return { version: app.getVersion(), portable: !installed };
+      });
+      ipcMain.handle("update:check", async (event) => {
+        if (!isUpdateSender(event)) return { state: "error" };
+        const result = await updates.checkForUpdates();
+        return result.state === "ready" ? { state: "ready", canRestart: canRestartForUpdate() } : result;
+      });
+      ipcMain.handle("update:get-status", (event) => {
+        if (!isUpdateSender(event)) return { state: "idle" };
+        const updateStatus = updates.getStatus();
+        return updateStatus.state === "ready"
+          ? { state: "ready", canRestart: canRestartForUpdate() }
+          : updateStatus;
+      });
+      ipcMain.handle("update:restart", (event) => {
+        if (!isUpdateSender(event) || !canRestartForUpdate()) return false;
+        restartRequested = true;
+        app.quit();
+        return true;
+      });
+      const requests = win.webContents.session.webRequest;
+      const filter = { urls: [`http://127.0.0.1:${settings.port}/api/*`] };
+      requests.onBeforeRequest(filter, (details, callback) => {
+        if (details.method !== "GET" && details.method !== "HEAD" && details.method !== "OPTIONS") writing.add(details.id);
+        callback({ cancel: quitting });
+      });
+      requests.onCompleted(filter, ({ id }) => finishRequest(id));
+      requests.onErrorOccurred(filter, ({ id }) => finishRequest(id));
+      if (updateSmoke) win.webContents.on("did-finish-load", finishUpdateSmoke);
+    }
+
+    function isUpdateSender(event: IpcMainInvokeEvent): boolean {
+      const frame = event.senderFrame;
+      if (win.isDestroyed() || event.sender !== win.webContents || !frame || frame !== event.sender.mainFrame) return false;
+      const url = URL.parse(frame.url);
+      return url?.protocol === "app:" && url.host === "tino" && url.pathname === "/index.html";
+    }
+
+    function canRestartForUpdate(): boolean {
+      return updates?.getStatus().state === "ready" && !quitting && !win.isDestroyed()
+        && writing.size === 0 && canInstallFrom(win.webContents.getURL());
+    }
+
+    function finishRequest(id: number): void {
+      if (writing.delete(id)) finishUpdateSmoke();
+    }
+
+    function finishUpdateSmoke(): void {
+      if (updateSmoke && canRestartForUpdate()) {
+        app.quit();
+      }
+    }
+
+    function startUpdates() {
+      autoUpdater.autoDownload = false;
+      // A casca controla a instalação depois de encerrar o servidor de forma segura.
+      autoUpdater.autoInstallOnAppQuit = false;
+      autoUpdater.allowPrerelease = false;
+      autoUpdater.allowDowngrade = false;
+      autoUpdater.disableWebInstaller = true;
+      // O feed local do ensaio serve arquivos completos.
+      autoUpdater.disableDifferentialDownload = updateSmoke;
+      autoUpdater.on("error", (error) => {
+        console.error("Atualização:", error.message);
+        if (quitting) app.exit(1);
+      });
+      return createUpdateService({
+        feed: autoUpdater,
+        installed,
+        onState: finishUpdateSmoke,
+        onError: (error) => console.error("Falha na atualização:", error),
+      });
+    }
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
     function followServerState(state: Parameters<typeof urlForServerState>[1]): void {
@@ -107,7 +194,15 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       if (quitting) return;
       quitting = true;
       event.preventDefault();
-      void supervisor.stop().finally(() => app.exit(exitCode));
+      const page = win.isDestroyed() || writing.size > 0 ? "" : win.webContents.getURL();
+      if (updates && !win.isDestroyed()) win.setEnabled(false);
+      updates?.stop();
+      void supervisor.stop().then(() => {
+        if (exitCode !== 0 || !updates?.installOnQuit(page, restartRequested)) app.exit(exitCode);
+      }).catch((error: unknown) => {
+        console.error("Falha ao encerrar o servidor:", error);
+        app.exit(1);
+      });
     });
   });
 

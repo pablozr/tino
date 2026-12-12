@@ -26,7 +26,14 @@ win:
   # Sem certificado: nada é assinado (ver ADR 0015). Os recursos do Tino.exe (ícone, versão, nome) ainda são editados
   # com o rcedit, que o electron-builder baixa no primeiro build (pacote winCodeSign, conferido por SHA-256).
   signExecutable: false
+  verifyUpdateCodeSignature: false
+publish:
+  provider: github
+  owner: pablozr
+  repo: tino
+  private: false
 nsis:
+  artifactName: "Tino-Setup-${version}.${ext}"
   oneClick: true
   perMachine: false
   installerIcon: assets/tino.ico

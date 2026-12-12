@@ -9,7 +9,7 @@ Use um Windows 11 x64 limpo e descartável. O teste passa quando o Tino instalad
 3. Use uma conta de teste sem credenciais de produção e deixe o convidado sem rede externa no ensaio. No convidado, use `winver` para registrar a edição e o build, anote o estado do Smart App Control e confira se o SHA-256 coincide com o do host.
 
 ```powershell
-$installer = 'C:\Tino-QA\entrada\Tino Setup 0.1.0.exe' # Ajuste para o nome recebido.
+$installer = 'C:\Tino-QA\entrada\Tino-Setup-0.1.0.exe' # Ajuste para o nome recebido.
 Get-FileHash -LiteralPath $installer -Algorithm SHA256
 Get-AuthenticodeSignature -LiteralPath $installer | Select-Object Status, StatusMessage
 ```
