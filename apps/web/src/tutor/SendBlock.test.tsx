@@ -23,7 +23,7 @@ const catalog = (
   claude: Login = "logged_in",
 ): EnginesResponse["engines"] => [
   { id: "claude", name: "Claude", status: "available", loginStatus: claude, models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
-  { id: "codex", name: "Codex", status: codex, loginStatus, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
+  { id: "codex", name: "Codex", status: codex, loginStatus, pilot: true, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
 ];
 
 function render({ running = false, engines = catalog() }: { running?: boolean; engines?: EnginesResponse["engines"] | null } = {}) {
