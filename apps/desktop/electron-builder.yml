@@ -1,7 +1,8 @@
 appId: dev.tino.app
 productName: Tino
 asar: true
-# Devolve o electron.exe original ao pacote: o binário editado não tem assinatura e o Smart App Control o bloqueia.
+# No alvo zip, devolve o electron.exe original: o binário editado não tem assinatura e o Smart App Control o bloqueia.
+# O NSIS fica com o Tino.exe editado (ícone e metadados do app).
 afterPack: ./scripts/after-pack.cjs
 # Usa o Electron já instalado no workspace em vez de baixar outro.
 electronDist: ../../node_modules/electron/dist
@@ -22,8 +23,6 @@ extraResources:
 win:
   target:
     - target: nsis
-      arch: x64
-    - target: zip
       arch: x64
   # Sem certificado: o instalador não é assinado (ver ADR 0015). Também evita baixar as ferramentas de assinatura.
   signAndEditExecutable: false
