@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 
 const DEFAULT_PORT = 47821;
+const smokeDirError = "--packaged-smoke exige o app empacotado e uma pasta tempor\u00e1ria absoluta.";
 
 const desktopConfigSchema = z.object({
   port: z.coerce.number().int().min(1).max(65535),
@@ -12,6 +13,7 @@ const desktopConfigSchema = z.object({
     .refine((value) => ["localhost", "127.0.0.1"].includes(new URL(value).hostname) && new URL(value).protocol === "http:")
     .nullable(),
   hidden: z.boolean(),
+  smokeDir: z.string({ error: smokeDirError }).refine(isAbsolute, smokeDirError).optional(),
 });
 
 /**
@@ -24,22 +26,23 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
   const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" }, "packaged-smoke": { type: "string" } }, strict: false });
-  const smokeDir = values["packaged-smoke"];
-  if (smokeDir !== undefined && (typeof smokeDir !== "string" || !packaged || !isAbsolute(smokeDir))) {
-    return { ok: false as const, message: "--packaged-smoke exige o app empacotado e uma pasta tempor\u00e1ria absoluta." };
-  }
-  const parsed = desktopConfigSchema.safeParse({
-    port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
-    webUrl: packaged ? null : (env.TINO_WEB_URL ?? null),
-    hidden: smokeDir !== undefined || appArgs.includes("--hidden"),
-  });
+  const parsed = desktopConfigSchema
+    .refine(({ smokeDir }) => packaged || smokeDir === undefined, { path: ["smokeDir"], message: smokeDirError })
+    .safeParse({
+      port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
+      webUrl: packaged ? null : (env.TINO_WEB_URL ?? null),
+      hidden: appArgs.includes("--hidden"),
+      smokeDir: values["packaged-smoke"],
+    });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
+  const { smokeDir, ...config } = parsed.data;
   if (smokeDir !== undefined) {
     return { ok: true as const, value: {
-      ...parsed.data,
+      ...config,
+      hidden: true,
       smokeDir,
       serverArgs: [
-        "--port", String(parsed.data.port), "--tutor", "fake",
+        "--port", String(config.port), "--tutor", "fake",
         "--data-dir", join(smokeDir, "vault"),
         "--engine-preference-dir", join(smokeDir, "preferences"),
         "--log-dir", join(smokeDir, "run-logs"),
@@ -48,6 +51,6 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
     } };
   }
   // Com a página do Vite, o servidor precisa liberar a origem dele.
-  if (parsed.data.webUrl !== null) serverArgs.push("--dev-origins");
-  return { ok: true as const, value: { ...parsed.data, serverArgs } };
+  if (config.webUrl !== null) serverArgs.push("--dev-origins");
+  return { ok: true as const, value: { ...config, serverArgs } };
 }

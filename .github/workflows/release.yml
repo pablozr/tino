@@ -57,6 +57,8 @@ jobs:
         run: node scripts/ensure-electron.ts
       - name: Package Windows installer
         run: npm run dist
+      - name: Smoke test packaged Tino
+        run: node scripts/smoke-packaged.ts
       - name: Check automatic update and uninstall preserve study data
         shell: pwsh
         run: ./scripts/check-installer-data.ps1
