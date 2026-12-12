@@ -4,7 +4,10 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type DesktopUpdateStatus, UPDATE_POLL_MS, type UpdateBridge, UpdateNotice } from "./UpdateNotice.tsx";
+import { UPDATE_POLL_MS, UpdateNotice } from "./UpdateNotice.tsx";
+
+type UpdateBridge = NonNullable<Window["tinoUpdate"]>;
+type DesktopUpdateStatus = Awaited<ReturnType<UpdateBridge["getStatus"]>>;
 
 let root: Root;
 let host: HTMLElement;

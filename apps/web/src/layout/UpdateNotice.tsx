@@ -6,12 +6,12 @@ import styles from "./UpdateNotice.module.css";
  * Estado da atualização automática que o desktop expõe pelo preload (cards 287 e 288). No navegador a ponte não existe.
  * `canRestart` vem só do desktop: falso durante uma sessão de estudo, e o `restart` revalida antes de agir.
  */
-export type DesktopUpdateStatus =
+type DesktopUpdateStatus =
   | { state: "idle" | "downloading" | "error" }
   | { state: "ready"; canRestart: boolean }
   | { state: "portable"; version: string; releaseUrl: string };
 
-export interface UpdateBridge {
+interface UpdateBridge {
   getStatus(): Promise<DesktopUpdateStatus>;
   restart(): Promise<boolean>;
 }
