@@ -36,11 +36,10 @@ O Tino usa uma porta local para falar com o servidor que lê e grava seus estudo
 1. Feche o programa que está usando essa porta.
 2. Clique em **Tentar de novo**.
 
-Se o servidor falhar por outro motivo, a mesma tela oferece **Tentar de novo**. Se o problema continuar, saia do Tino e abra o aplicativo de novo:
+Se o servidor falhar por outro motivo, a mesma tela oferece **Tentar de novo**. Se o problema continuar, saia direto pela bandeja e abra o aplicativo de novo:
 
-1. Abra o **Quadro** ou as **Configurações**.
-2. Clique com o botão direito no ícone do Tino perto do relógio e escolha **Sair**.
-3. Abra o Tino de novo.
+1. Clique com o botão direito no ícone do Tino perto do relógio e escolha **Sair**.
+2. Abra o Tino de novo.
 
 Fechar a janela no **X** só oculta o app: o Tino continua aberto na bandeja, com o servidor rodando. Para encerrar de verdade, use **Sair** no ícone.
 
