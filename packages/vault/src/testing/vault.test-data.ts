@@ -2,20 +2,42 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Course, Lesson, TodaySession } from "@tino/core";
+import { it } from "vitest";
+import type { TestContext } from "vitest";
 
-/** Pastas temporárias do sistema, apagadas por `cleanup()` (chamar no afterEach). */
-export function createTempRoots() {
-  const made: string[] = [];
-  return {
-    async make(): Promise<string> {
-      const dir = await mkdtemp(join(tmpdir(), "study-vault-"));
-      made.push(dir);
-      return dir;
-    },
-    async cleanup(): Promise<void> {
-      await Promise.all(made.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
-    },
-  };
+type TempRoots = {
+  make(): Promise<string>;
+  onCleanup(close: () => void): void;
+};
+
+/** Mesmo se o Vitest marcar timeout, o finally espera o corpo parar de usar as pastas. */
+export function vaultTest(name: string, run: (roots: TempRoots, context: TestContext) => Promise<void>) {
+  it(name, async (context) => {
+    const made: string[] = [];
+    const closers: (() => void)[] = [];
+    try {
+      await run({
+        async make() {
+          const dir = await mkdtemp(join(tmpdir(), "study-vault-"));
+          made.push(dir);
+          return dir;
+        },
+        onCleanup(close) {
+          closers.push(close);
+        },
+      }, context);
+    } finally {
+      try {
+        for (const close of closers.reverse()) close();
+      } finally {
+        const results = await Promise.allSettled(made.map((dir) => rm(dir, {
+          recursive: true, force: true, maxRetries: 4, retryDelay: 30,
+        })));
+        const failures = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
+        if (failures.length) throw new AggregateError(failures, "Falha ao limpar as pastas do teste do cofre.");
+      }
+    }
+  });
 }
 
 export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
