@@ -2,8 +2,14 @@ name: installer-screens
 
 # TEMPORÁRIO (card 285): prints do instalador e do desinstalador em pt-BR no runner Windows.
 # Só execução manual, sem secrets, sem publicação nem tag. Sai num commit próprio antes do merge.
+# O workflow_dispatch só funciona com o arquivo na main; por isso o gatilho é um push restrito à branch do card.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - time/285-instalador-ptbr
+    paths:
+      - .github/workflows/installer-screens.yml
 
 permissions: {}
 
