@@ -103,6 +103,9 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
           >
             Reiniciar agora
           </Button>
+          <a className={styles.link} href="https://github.com/pablozr/tino/releases/latest" target="_blank" rel="noreferrer">
+            Ver notas da versão
+          </a>
           {!status.canRestart ? (
             <p id={hintId} className={styles.hint}>
               Termine a sessão de estudo para reiniciar.

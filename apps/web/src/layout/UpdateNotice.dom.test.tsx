@@ -78,6 +78,17 @@ describe("UpdateNotice", () => {
     expect(await check("pronta")).toEqual([]);
   });
 
+  it.each([true, false])("pronta: notas da versão abrem fora do app com canRestart=%s", async (canRestart) => {
+    await render(fakeBridge({ state: "ready", canRestart }));
+    const link = host.querySelector("a");
+    expect(link?.textContent).toBe("Ver notas da versão");
+    expect(link?.href).toBe("https://github.com/pablozr/tino/releases/latest");
+    expect(link?.target).toBe("_blank");
+    expect(link?.rel).toBe("noreferrer");
+    link?.focus();
+    expect(document.activeElement).toBe(link);
+  });
+
   it("pronta durante a sessão de estudo: botão focável, mas desabilitado e explicado", async () => {
     const bridge = fakeBridge({ state: "ready", canRestart: false });
     await render(bridge);

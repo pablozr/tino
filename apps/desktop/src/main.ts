@@ -12,6 +12,7 @@ import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
+import { serverStartup } from "./window/server-startup";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
 if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
@@ -71,7 +72,6 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     handleAppProtocol(paths.webDist, settings.port);
     const pageUrl = withPort(settings.webUrl ?? APP_URL, settings.port);
     let shown: BrowserWindow | null = null;
-    supervisor.start();
 
     const noticeFile = join(app.getPath("userData"), "aviso-bandeja-mostrado");
     const hideNotice = createHideNotice({
@@ -80,9 +80,15 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       show: tray.notify,
     });
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
+    const startup = app.isPackaged && !settings.smokeDir && !webMissing
+      ? serverStartup(settings.port, pageUrl, () => supervisor.start())
+      : null;
+    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl;
+    supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
-      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl,
+      firstUrl,
+      handleNavigation: startup?.handleNavigation,
       icon: paths.windowIcon,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
@@ -92,6 +98,13 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
     function followServerState(state: Parameters<typeof urlForServerState>[1]): void {
+      if (startup && !startup.opened) {
+        const next = startup.page(state);
+        if (!next) return;
+        if (shown) void shown.loadURL(next);
+        else firstUrl = next;
+        return;
+      }
       if (!shown || webMissing) return;
       const current = shown.webContents.getURL() || pageUrl;
       if (!isInsideApp(current, pageUrl)) return;
