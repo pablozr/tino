@@ -27,15 +27,15 @@ describe("nextAnnouncement", () => {
 
   it("quando houve texto, anuncia que a resposta parou no meio e informa o motivo", () => {
     const failed = { ...running, running: false, draft: "Começo da resposta", error: { kind: "network" as const, message: "Caiu" } };
-    expect(nextAnnouncement(announcements.responding, failed)).toBe("A resposta parou no meio: sem conexão com o serviço.");
+    expect(nextAnnouncement(announcements.responding, failed)).toBe("A resposta parou no meio: sem conexão com o provedor.");
   });
 
   it("erro diz o motivo, mesmo sem tipo", () => {
     expect(nextAnnouncement("", { ...running, running: false, error: { kind: "limit", message: "429" } })).toBe(
-      "O orientador não respondeu: o limite da assinatura foi atingido.",
+      "O orientador não respondeu: o limite da sua assinatura foi atingido.",
     );
     const noKind = { ...running, running: false, error: { message: "caiu" } } as typeof running;
-    expect(nextAnnouncement("", noKind)).toBe("O orientador não respondeu: erro inesperado.");
+    expect(nextAnnouncement("", noKind)).toBe("O orientador não respondeu: algo deu errado.");
   });
 
   it("erro de login avisa que falta entrar, sem ler os passos", () => {
