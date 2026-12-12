@@ -47,11 +47,11 @@ The builds are unsigned. Windows SmartScreen may warn you and Smart App Control 
 
 For the live tutor, install [Claude Code](https://claude.com/claude-code) and run `claude auth login`. The [demo](docs/demo-cofre-exemplo.md) works without an account.
 
-[First steps (pt-BR)](docs/primeiros-passos.md) · [Troubleshooting (pt-BR)](https://github.com/pablozr/tino/blob/b0d48290b6e5ec27059979154a998e7c1f0ba52b/docs/solucao-de-problemas.md) · [Privacy (pt-BR)](https://github.com/pablozr/tino/blob/9fc931f212b5cf76c4d24ce80796c2b8b5bf6163/docs/privacidade.md)
+[First steps (pt-BR)](docs/primeiros-passos.md) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md).
 
 ### Update and uninstall
 
-- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you quit from the tray or Settings. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
+- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Sair** in the tray icon with **Quadro** or **Configurações** open. Closing the window only hides Tino, and quitting from another screen such as **Hoje** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
 - **Portable ZIP.** Follow the update notice to Releases. Quit Tino and replace the application folder with the newly extracted copy.
 - **Remove Tino.** Go to **Windows Settings → Apps → Installed apps → Tino → Uninstall**, or delete the portable application folder. Your study files stay in `Documents\Tino`.
 
