@@ -2,6 +2,7 @@ import type { SelectorEngineId } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
+import { useProviderLogin } from "../settings/providerLogin.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -14,7 +15,7 @@ import { useSendBlock } from "./useSendBlock.ts";
 
 type ComposerProps = {
   initialDraft: string;
-  /** Com a flag, guarda o rascunho com esta chave enquanto o app está aberto (card 234). */
+  /** Guarda o rascunho com esta chave enquanto o app está aberto. */
   draftKey?: string;
   placeholder?: string;
   running: boolean;
@@ -22,13 +23,19 @@ type ComposerProps = {
   onStop: () => void;
 };
 
-/** Com a flag `enginePicker`, a caixa ganha o seletor (card 218) e o aviso de provedor desconectado (card 216). */
+/** Sem seletor, a conversa usa o Claude e só pausa o envio se o login estiver ausente. */
 export function Composer(props: ComposerProps) {
   return flags.enginePicker ? (
     <PickerComposer {...props} />
   ) : (
-    <ComposerView {...props} draftKey={undefined} picker={false} notice={null} />
+    <ClaudeComposer {...props} />
   );
+}
+
+function ClaudeComposer(props: ComposerProps) {
+  const { state } = useProviderLogin("claude", true);
+  const notice = state === "desconectado" ? { provider: "Claude", kind: "blocked", other: null } as const : null;
+  return <ComposerView {...props} picker={false} notice={notice} />;
 }
 
 function PickerComposer(props: ComposerProps) {

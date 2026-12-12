@@ -1,10 +1,13 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Composer } from "./Composer.tsx";
 
 function render(running: boolean) {
   return renderToStaticMarkup(
-    <Composer initialDraft="" running={running} onSend={() => {}} onStop={() => {}} />,
+    <QueryClientProvider client={new QueryClient()}>
+      <Composer initialDraft="" running={running} onSend={() => {}} onStop={() => {}} />
+    </QueryClientProvider>,
   );
 }
 

@@ -1,0 +1,72 @@
+// @vitest-environment happy-dom
+import type { EnginesResponse } from "@tino/core";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import { queryKeys } from "../api/query-keys.ts";
+import { Composer } from "./Composer.tsx";
+import { resetDrafts } from "./draftStore.ts";
+
+vi.mock("../flags.ts", () => ({ flags: { enginePicker: false } }));
+
+it("mostra o aviso antes de enviar e preserva o texto ao voltar das configurações", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  const onSend = vi.fn();
+  const composer = (
+    <QueryClientProvider client={client}>
+      <Composer initialDraft="" draftKey="conversa" running={false} onSend={onSend} onStop={() => {}} />
+    </QueryClientProvider>
+  );
+  function setLogin(loginStatus: "logged_in" | "not_logged_in") {
+    client.setQueryData(queryKeys.engines, {
+      engines: [{
+        id: "claude", name: "Claude", status: "available", loginStatus,
+        models: [{ id: "claude-sonnet-5-5", efforts: ["default"] }],
+      }],
+    } satisfies EnginesResponse);
+  }
+  const box = () => host.querySelector("textarea")!;
+  const send = () => host.querySelector<HTMLButtonElement>('button[aria-label="Enviar"]')!;
+  const message = "Quero estudar lógica por 15 minutos por dia.";
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  try {
+    setLogin("not_logged_in");
+    await act(async () => root.render(composer));
+    const notice = document.getElementById(box().getAttribute("aria-describedby") ?? "");
+    expect(notice?.textContent).toBe("O Claude ainda não está conectado. Conecte para enviar.");
+    expect(host.querySelector("a")?.getAttribute("href")).toBe("#/configuracoes?provedor=claude");
+
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      setValue?.call(box(), message);
+      box().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(send().disabled).toBe(true);
+    await act(async () => {
+      box().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      box().form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box().value).toBe(message);
+
+    await act(async () => root.render(null));
+    setLogin("logged_in");
+    await act(async () => root.render(composer));
+    expect(box().value).toBe(message);
+    expect(box().hasAttribute("aria-describedby")).toBe(false);
+    expect(send().disabled).toBe(false);
+    await act(async () => send().click());
+    expect(onSend).toHaveBeenCalledExactlyOnceWith(message);
+    expect(box().value).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    client.clear();
+    resetDrafts();
+    vi.unstubAllGlobals();
+  }
+});
