@@ -70,7 +70,7 @@ export function engineRoutes(
     const [codex, claude] = await Promise.all([readCodexStatus(fresh), readClaudeStatus(fresh)]);
     const body: EnginesResponse = {
       engines: [
-        { id: "claude", name: "Claude", status: "available", loginStatus: claude.loginStatus, models: claudeModels },
+        { id: "claude", name: "Claude", status: claude.installed ? "available" : "not_installed", loginStatus: claude.loginStatus, models: claudeModels },
         { id: "codex", name: "Codex", status: codex.installed ? "installed" : "not_installed", loginStatus: codex.loginStatus, models: codexModels },
       ],
     };
