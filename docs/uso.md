@@ -55,3 +55,7 @@ Neste estágio, o orientador continua executando com a configuração do servido
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
 
 Os arquivos de estudo ficam na pasta do cofre. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
+
+## Perguntas frequentes
+
+As dúvidas mais comuns estão nas [perguntas frequentes](perguntas-frequentes.md).

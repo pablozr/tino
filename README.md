@@ -85,6 +85,8 @@ Courses, answers and conversations live on your computer. The index, logs and pr
 
 **The live tutor uses an online service.** Claude receives the context needed for a task, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacidade** in the sidebar or read the [privacy map](docs/mapa-privacidade.md).
 
+Short answers to common questions about accounts, offline use, updates and your data are in the [FAQ (pt-BR)](docs/perguntas-frequentes.md).
+
 ## Development
 
 From a checkout on Windows 11 with Node.js 24.15 or later, start the simulated tutor with these commands.
