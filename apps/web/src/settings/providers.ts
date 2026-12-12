@@ -2,8 +2,7 @@ import type { EnginesResponse } from "@tino/core";
 
 /**
  * Provedores de IA conhecidos (ADR 0027) e o estado do login em cada um.
- * Com a flag `enginePicker`, o estado vem de GET /api/engines: instalação e `loginStatus` do Codex (card 223)
- * e `loginStatus` do Claude (card 227).
+ * O estado vem de GET /api/engines: instalação e `loginStatus` do Codex (card 223) e do Claude (card 227).
  */
 
 type Engine = EnginesResponse["engines"][number];
@@ -17,12 +16,10 @@ const common = {
   desconhecido: "Login não confirmado",
 } as const;
 
-/** O Claude é o provedor de hoje: sem a flag, aparece conectado, como no antigo bloco Motores. */
-export const claudeStatus = "Conectado, pela sua assinatura";
 export const codexSoon = "Em breve";
 
 export const loginStatusText = {
-  claude: { ...common, conectado: claudeStatus },
+  claude: { ...common, conectado: "Conectado, pela sua assinatura" },
   codex: { ...common, conectado: "Conectado, pela sua assinatura do ChatGPT" },
 } as const;
 

@@ -47,13 +47,13 @@ function Meta({
   answer,
 }: {
   at: string;
-  text: string;
+  text: string | undefined;
   onRetry: (() => void) | undefined;
   retryLabel?: string;
   engine?: string | undefined;
   answer?: Answer | undefined;
 }) {
-  const { copied, copy } = useCopy(text);
+  const { copied, copy } = useCopy(text ?? "");
   const answered = answer && (answer.engine || answer.model) ? answerText(answer) : null;
 
   return (
@@ -71,10 +71,12 @@ function Meta({
           <span className="sr-only">{`Respondido por ${engineLabel(engine)}`}</span>
         </span>
       ) : null}
-      <button type="button" className={styles.metaButton} onClick={copy}>
-        <Icon name="copy" />
-        {copied ? "Copiado" : "Copiar"}
-      </button>
+      {text !== undefined ? (
+        <button type="button" className={styles.metaButton} onClick={copy}>
+          <Icon name="copy" />
+          {copied ? "Copiado" : "Copiar"}
+        </button>
+      ) : null}
       {onRetry ? (
         <button type="button" className={styles.metaButton} onClick={onRetry}>
           <Icon name="retry" />
@@ -91,6 +93,7 @@ function LoginSteps() {
   const { copied, copy } = useCopy(loginCommand);
   return (
     <div className={styles.login}>
+      <p>Conecte sua conta do Claude Code para continuar.</p>
       <Markdown>{loginSteps}</Markdown>
       <div>
         <button type="button" className={styles.metaButton} onClick={copy}>
@@ -124,6 +127,7 @@ function Assistant({
   meta?: ReactNode;
 }) {
   // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
+  const loginRequired = !interrupted && error?.kind === "auth";
   const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
   return (
     <div className={styles.assistant} aria-busy={busy ? true : undefined}>
@@ -132,17 +136,16 @@ function Assistant({
         Tino
       </div>
       {activity}
-      {text ? (
+      {!loginRequired && text ? (
         <div className={streaming ? styles.streaming : undefined}>
           <Markdown components={components}>{text}</Markdown>
         </div>
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
-      {status ? <p className={styles.secondary}>{status}</p> : null}
-      {interrupted ? <p className={styles.secondary}>Interrompido</p> : error ? (
+      {!loginRequired && status ? <p className={styles.secondary}>{status}</p> : null}
+      {interrupted ? <p className={styles.secondary}>Interrompido</p> : loginRequired ? <LoginSteps /> : error ? (
         <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
       ) : null}
-      {!interrupted && error?.kind === "auth" ? <LoginSteps /> : null}
       {meta}
     </div>
   );
@@ -165,7 +168,7 @@ const SavedAssistant = memo(function SavedAssistant({
       error={entry.error}
       interrupted={interrupted}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
-      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} answer={answer} />}
+      meta={<Meta at={entry.at} text={entry.error?.kind === "auth" ? undefined : entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} answer={answer} />}
     />
   );
 });
@@ -217,7 +220,7 @@ export function MessageList({
             streaming={turn.running && turn.draft !== ""}
             busy={turn.running}
             meta={!turn.running && (turn.error || turn.interrupted) ? (
-              <Meta at={new Date(turn.startedAt).toISOString()} text={turnText(turn)} onRetry={onRetry} retryLabel="Tentar de novo" />
+              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel="Tentar de novo" />
             ) : undefined}
             activity={
               hasActivity ? (

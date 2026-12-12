@@ -19,7 +19,7 @@ export function TodayEmpty({
       <p className={styles.secondary}>{emptyMessage(needsInterview, hasCourse)}</p>
       <div>
         <Button variant="primary" onClick={onStart}>
-          Começar a conversa
+          {needsInterview || !hasCourse ? "Criar meu primeiro estudo" : "Começar a conversa"}
         </Button>
       </div>
     </section>
