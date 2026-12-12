@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { Composer } from "./Composer.tsx";
@@ -16,7 +17,7 @@ import { useFollowScroll } from "./useFollowScroll.ts";
 const orderQuestion = "Por que essa ordem na sessão de hoje?";
 const savedQuestion = "Quero decidir o que fazer com este guardado.";
 const firstOpening = "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.";
-const opening = "Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.";
+const opening = "Você ainda não enviou mensagens nesta conversa. Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.";
 
 /** Na primeira conversa, a abertura também diz que é preciso entrar no Claude Code; com o login já visto, não repete. */
 export function openingText(profileExists: boolean, credentialSource: string | null): string {
@@ -67,7 +68,13 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
       <div className={styles.body}>
         <div className={styles.scroll} ref={scrollRef}>
           <div className={styles.thread} ref={contentRef}>
-            {saved ? <SavedFocus id={saved} /> : null}
+            {saved ? (
+              <SavedFocus id={saved} fallback={
+                <EmptyState compact href={routeHref({ screen: "board" })} action="Ver quadro">
+                  Este assunto não está mais entre os guardados. Escolha outro no quadro.
+                </EmptyState>
+              } />
+            ) : null}
             <MessageList answer={answer}
               entries={entries}
               turn={turn}

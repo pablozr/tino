@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { routeHref } from "../app/routes.ts";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { ProviderLogo } from "../ui/ProviderLogo.tsx";
 import styles from "./ModelPicker.module.css";
@@ -45,11 +47,13 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const providers = providerOptions(engines.data?.engines);
+  const noProviders = engines.data?.engines.length === 0;
   const currentName = providerName(choice.provider);
   // Card 255 (WCAG 2.5.3): o nome acessível começa pelo texto que aparece no botão, para quem comanda por voz.
   const summary =
     choice.model && choice.effort
       ? `${currentName} ${choice.model.name} · ${effortName(choice.effort)}, provedor e modelo`
+      : noProviders ? `${currentName}, sem provedores disponíveis, provedor e modelo`
       : `${currentName}, carregando os modelos, provedor e modelo`;
 
   const savedPreference = saved.data?.preference ?? null;
@@ -73,7 +77,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
 
   useEffect(() => {
     if (!open) return;
-    panelRef.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+    panelRef.current?.querySelector<HTMLElement>("input:checked, a")?.focus();
     function onPointerDown(event: PointerEvent) {
       if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -133,6 +137,11 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
             close();
           }}
         >
+          {noProviders ? (
+            <EmptyState compact href={routeHref({ screen: "settings" })} action="Configurar provedores">
+              Nenhum provedor disponível para escolher um modelo. Confira a instalação e o login.
+            </EmptyState>
+          ) : (
           <fieldset className={styles.group}>
             <legend className={styles.legend}>Provedor</legend>
             {providers.map((provider) => (
@@ -153,7 +162,8 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
               </label>
             ))}
           </fieldset>
-          {choice.models.length === 0 ? <p className={styles.note}>{engines.isError ? "Não deu para ler os modelos agora." : "Carregando os modelos…"}</p> : null}
+          )}
+          {!noProviders && choice.models.length === 0 ? <p className={styles.note}>{engines.isError ? "Não deu para ler os modelos agora." : "Carregando os modelos…"}</p> : null}
           {choice.models.length > 0 ? (
           <fieldset className={styles.group}>
             <legend className={styles.legend}>Modelo</legend>
@@ -195,7 +205,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
             {choice.efforts.length === 1 ? <p className={styles.hint}>Este modelo só tem o esforço padrão.</p> : null}
           </fieldset>
           ) : null}
-          <p className={styles.note}>A escolha vale para as próximas mensagens. Por enquanto o tino ainda responde com o Claude da configuração.</p>
+          {!noProviders && <p className={styles.note}>A escolha vale para as próximas mensagens. Por enquanto o tino ainda responde com o Claude da configuração.</p>}
         </div>
       ) : null}
       <p role="status" className="sr-only">

@@ -20,7 +20,7 @@ export function useSendBlock(
   if (state === "conferindo" || state === "conectado") return null;
   const otherId: SelectorEngineId = chosen === "codex" ? "claude" : "codex";
   const otherState = logins[otherId].state;
-  const usable = otherState !== "desconectado" && otherState !== "naoInstalado";
+  const usable = logins[otherId].engines?.length !== 0 && otherState !== "desconectado" && otherState !== "naoInstalado";
   return {
     provider: providerName(chosen),
     kind: state === "desconectado" ? "blocked" : "unknown",

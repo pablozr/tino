@@ -8,6 +8,9 @@ import { BoardScreen } from "./board/BoardScreen.tsx";
 import { Sidebar } from "./layout/Sidebar.tsx";
 import { ReviewScreen } from "./review/ReviewScreen.tsx";
 import { TodayScreen } from "./today/TodayScreen.tsx";
+import { StudyScreen } from "./study/StudyScreen.tsx";
+import { ModelPicker } from "./tutor/ModelPicker.tsx";
+import { TutorScreen } from "./tutor/TutorScreen.tsx";
 import { TrailScreen } from "./trail/TrailScreen.tsx";
 
 let root: Root;
@@ -18,7 +21,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
   root = createRoot(document.body.appendChild(document.createElement("div")));
   client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, retryOnMount: false } } });
-  client.setQueryData(queryKeys.overview, { courses: [], todayRemaining: 0, boardPending: 0 });
+  client.setQueryData(queryKeys.overview, { tutor: { lastApiKeySource: "oauth" }, courses: [], todayRemaining: 0, boardPending: 0 });
   client.setQueryData(queryKeys.today, {
     session: null, needsInterview: true,
     andamento: { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null },
@@ -81,4 +84,53 @@ it("sem o curso da trilha oferece voltar ao Hoje", async () => {
   render(<TrailScreen courseId="sd" />);
   expect(document.body.textContent).toContain("Este estudo não foi encontrado");
   checkLink("Voltar ao Hoje", "#/hoje");
+});
+
+function focusMessage(label: string) {
+  const action = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === label);
+  expect(action).toBeDefined();
+  action?.focus();
+  action?.click();
+  expect(document.activeElement).toBe(document.querySelector("textarea"));
+}
+
+it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (profileExists) => {
+  client.setQueryData(queryKeys.overview, { profileExists, tutor: { lastApiKeySource: "oauth" } });
+  client.setQueryData(queryKeys.conversation, { entries: [] });
+  render(<TutorScreen ask={undefined} draft="Meu rascunho" saved={undefined} />);
+  expect(document.body.textContent).toContain(profileExists ? "ainda não enviou" : "Antes da primeira sessão");
+  focusMessage("Escrever mensagem");
+  expect(document.querySelector("textarea")?.value).toBe("Meu rascunho");
+});
+
+it("guardado ausente oferece o quadro", () => {
+  client.setQueryData(queryKeys.conversation, { entries: [{ role: "user", text: "Olá", at: "2026-12-11T10:00:00.000Z" }] });
+  render(<TutorScreen ask={undefined} draft={undefined} saved="2026-11-16-ownership-em-rust" />);
+  expect(document.body.textContent).toContain("não está mais entre os guardados");
+  checkLink("Ver quadro", "#/quadro");
+});
+
+it("estudo sem aulas e sem mensagens oferece escrever no próprio estudo", () => {
+  client.setQueryData(queryKeys.overview, { courses: [{ id: "sd", title: "Filas", lessons: [], planned: [], total: 0, done: 0 }] });
+  client.setQueryData([...queryKeys.conversation, "sd"], { entries: [] });
+  render(<StudyScreen courseId="sd" lesson={undefined} />);
+  expect(document.body.textContent).toContain("Ainda não há mensagens aqui");
+  expect(document.body.textContent).toContain("Ainda não há aulas");
+  focusMessage("Escrever pedido");
+  focusMessage("Escrever mensagem");
+});
+
+it("estudo ausente tem saída", () => {
+  render(<StudyScreen courseId="sd" lesson={undefined} />);
+  expect(document.body.textContent).toContain("Estudo não encontrado");
+  checkLink("Voltar ao Hoje", "#/hoje");
+});
+
+it("catálogo vazio não fica carregando", () => {
+  client.setQueryData(queryKeys.engines, { engines: [] });
+  client.setQueryData(queryKeys.enginePreference, { preference: null });
+  render(<ModelPicker initialOpen />);
+  expect(document.body.textContent).not.toContain("Carregando os modelos");
+  checkLink("Configurar provedores", "#/configuracoes");
+  expect(document.activeElement?.textContent).toBe("Configurar provedores");
 });
