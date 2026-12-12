@@ -1,4 +1,5 @@
 import type { TodayAndamento } from "@tino/core";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
@@ -51,6 +52,11 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
             <span key={index} className={hadSession ? styles.cellOn : styles.cell} />
           ))}
         </div>
+        {sessions14 === 0 ? (
+          <EmptyState compact href={routeHref({ screen: "tutor" })} action="Planejar uma sessão">
+            Nenhuma sessão registrada nos últimos 14 dias. Seus dias de estudo aparecem aqui.
+          </EmptyState>
+        ) : null}
         {streakNote ? <span className={styles.note}>{streakNote}</span> : null}
       </div>
     </aside>

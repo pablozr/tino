@@ -386,3 +386,7 @@
     forced-color-adjust: auto;
   }
 }
+
+.noStudies {
+  padding: 4px 8px;
+}
