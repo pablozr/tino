@@ -93,7 +93,7 @@ Evals que chamam o agente de verdade rodam só à mão (`npm run eval`), nunca n
 
 ### Mudanças de comportamento do agente
 
-Mudar um prompt, uma ferramenta, as opções do SDK, os limites, os modelos, a baseline dos evals ou um schema do `core` que o modelo lê muda a impressão digital do agente, e o `npm run verify` falha quando já existe uma baseline viva. Rodar os evals vivos de novo e gravar a baseline gasta a assinatura do Claude, então só acontece com pedido explícito do dono do projeto. Se a mudança não puder afetar o agente (um comentário, um nome), `npm run eval:fingerprint -- --accept "<motivo>"` registra isso sem gastar, mas só o dono do projeto decide usar essa opção. Achou um caso de borda? Siga o "Found an edge case?" do README dos evals.
+Mudar um prompt, uma ferramenta, as opções do SDK, os limites, os modelos ou um schema do `core` que o modelo lê muda a impressão digital do agente. A baseline viva é só a referência de comparação, não entra na impressão digital. Quando o comportamento diverge da baseline, `npm run eval:fingerprint` apenas avisa na execução local e termina com 0; com `CI` definido ou `--strict` (`npm run check:evals:strict`), ele falha até existir uma baseline nova. Rodar os evals vivos de novo e gravar a baseline gasta a assinatura do Claude, então só acontece com pedido explícito do dono do projeto. Se a mudança não puder afetar o agente (um comentário, um nome), `npm run eval:fingerprint -- --accept "<motivo>"` registra isso sem gastar, mas só o dono do projeto decide usar essa opção. Achou um caso de borda? Siga o "Found an edge case?" do README dos evals.
 
 ## Links da documentação
 
