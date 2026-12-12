@@ -57,6 +57,8 @@ jobs:
         run: node scripts/ensure-electron.ts
       - name: Package Windows installer
         run: npm run dist
+      - name: Simulate missing packaged server for card 271
+        run: Rename-Item -LiteralPath apps/desktop/out/installer/win-unpacked/resources/server/main.mjs -NewName main.disabled.mjs
       - name: Smoke test packaged Tino
         run: node scripts/smoke-packaged.ts
       - name: Upload Windows installer
