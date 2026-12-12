@@ -1,0 +1,102 @@
+// @vitest-environment happy-dom
+import axe from "axe-core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { installFakeCanvas } from "../a11y-check.ts";
+import { AboutSection } from "./AboutSection.tsx";
+
+let root: Root;
+const releaseUrl = "https://github.com/pablozr/tino/releases/latest";
+const status = () => document.querySelector('[role="status"]')?.textContent;
+const button = () => document.querySelector("button")!;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  installFakeCanvas();
+  document.documentElement.lang = "pt-BR";
+  document.title = "Tino";
+  document.body.innerHTML = "<main><h1>Configurações</h1><div></div></main>";
+  root = createRoot(document.querySelector("main div")!);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+async function render() {
+  await act(async () => root.render(<AboutSection />));
+}
+
+async function checkAxe() {
+  const report = await axe.run(document, {
+    rules: { "color-contrast": { enabled: false }, "link-in-text-block": { enabled: false } },
+  });
+  expect(report.passes.length).toBeGreaterThan(10);
+  expect(report.violations.map((v) => v.id)).toEqual([]);
+}
+
+it("no navegador mostra só a versão do build", async () => {
+  vi.stubGlobal("tinoUpdate", undefined);
+  await render();
+  expect(import.meta.env.TINO_VERSION).toMatch(/^\d+\.\d+\.\d+/);
+  expect(document.body.textContent).toContain("Tino " + import.meta.env.TINO_VERSION);
+  expect(button()).toBeNull();
+  await checkAxe();
+});
+
+it.each([
+  ["idle", "em dia"],
+  ["downloading", "Baixando"],
+  ["ready", "Atualização pronta"],
+  ["error", "Não foi possível"],
+  ["portable", "Versão 2.0.0 disponível"],
+])("consulta manual com resultado %s", async (state, text) => {
+  const portable = state === "portable";
+  const checkForUpdates = vi.fn(async () => ({ state, version: "2.0.0", releaseUrl }));
+  vi.stubGlobal("tinoUpdate", { getInfo: async () => ({ version: "1.2.3", portable }), checkForUpdates });
+  await render();
+  expect(document.body.textContent).toContain("Tino 1.2.3");
+  expect(document.body.textContent).toContain(portable ? "Zip portátil" : "Instalador");
+  expect(checkForUpdates).not.toHaveBeenCalled();
+  expect(button().textContent).toBe("Procurar atualização");
+  button().focus();
+  await act(async () => button().click());
+  expect(document.activeElement).toBe(button());
+  expect(checkForUpdates).toHaveBeenCalledOnce();
+  expect(status()).toContain(text);
+  expect(document.querySelector("a")?.href).toBe(portable ? releaseUrl : undefined);
+  await checkAxe();
+});
+
+it("mantém o foco e impede outra consulta até a primeira terminar", async () => {
+  let finish!: () => void;
+  const checkForUpdates = vi.fn(() => new Promise((resolve) => { finish = () => resolve({ state: "idle" }); }));
+  vi.stubGlobal("tinoUpdate", { getInfo: async () => ({ version: "1", portable: false }), checkForUpdates });
+  await render();
+  button().focus();
+  act(() => button().click());
+  expect(status()).toContain("Procurando");
+  expect(button().getAttribute("aria-disabled")).toBe("true");
+  act(() => button().click());
+  expect(checkForUpdates).toHaveBeenCalledOnce();
+  await act(async () => finish());
+  expect(document.activeElement).toBe(button());
+  expect(status()).toContain("em dia");
+});
+
+it("não abre links de terceiros e permite tentar de novo após falha", async () => {
+  const checkForUpdates = vi.fn().mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ state: "portable", version: "2", releaseUrl: "https://example.org" });
+  vi.stubGlobal("tinoUpdate", { getInfo: async () => ({ version: "1", portable: true }), checkForUpdates });
+  await render();
+  for (let i = 0; i < 2; i++) {
+    await act(async () => button().click());
+    expect(status()).toContain("Não foi possível");
+    expect(document.querySelector("a")).toBeNull();
+  }
+  expect(checkForUpdates).toHaveBeenCalledTimes(2);
+});
