@@ -49,9 +49,7 @@ export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: bo
 export function nextAnnouncement(previous: string, turn: Turn | null): string {
   if (!turn) return previous === announcements.responding ? announcements.stopped : previous;
   if (turn.interrupted) return announcements.stopped;
-  if (turn.error) {
-    const message = replyErrorMessage(turn.error, turnText(turn) !== "");
-    return turn.error.kind === "auth" ? `${message} ${loginHint}` : message;
-  }
+  if (turn.error?.kind === "auth") return loginHint;
+  if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "");
   return turn.running ? announcements.responding : announcements.ready;
 }

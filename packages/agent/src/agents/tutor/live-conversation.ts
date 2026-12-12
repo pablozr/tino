@@ -127,7 +127,7 @@ export function createLiveConversation(deps: AgentDeps) {
     current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
     const toEvents = createTutorEventMapper(deps.now);
-    if (pilot) input.onEngine?.("codex");
+    if (pilot) input.onEngine?.("codex", pilot.model);
     const deadline = startDeadline({ ms: deps.limits.chat.turnTimeoutMs, signal: input.signal, stop: () => void current.query.interrupt() });
     let record: RunRecord;
     try {
