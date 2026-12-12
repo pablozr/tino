@@ -57,8 +57,23 @@ jobs:
         run: node scripts/ensure-electron.ts
       - name: Package Windows installer
         run: npm run dist
+      - name: Smoke test packaged Tino
+        run: node scripts/smoke-packaged.ts
+      - name: Check upgrade and uninstall preserve study data
+        shell: pwsh
+        run: ./scripts/check-installer-data.ps1
       - name: Package portable zip
         run: npm run dist:zip
+      - name: The zip keeps the stock Electron executable
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem apps/desktop/out/installer/*.zip | Select-Object -First 1
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\zipcheck" -Force
+          $stock = (Get-FileHash node_modules/electron/dist/electron.exe -Algorithm SHA256).Hash
+          $packed = (Get-FileHash "$env:RUNNER_TEMP\zipcheck\Tino.exe" -Algorithm SHA256).Hash
+          "electron.exe: $stock"
+          "Tino.exe:     $packed"
+          if ($stock -ne $packed) { throw "O Tino.exe do zip difere do electron.exe; o Smart App Control bloquearia." }
       - name: Upload Windows installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
