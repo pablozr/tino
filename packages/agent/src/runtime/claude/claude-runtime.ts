@@ -42,6 +42,7 @@ export function createClaudeRuntime(queryFn: QueryFn = defaultQueryFn): ModelRun
               ...(request.maxCostUsd !== undefined ? { maxBudgetUsd: request.maxCostUsd } : {}),
             }),
             ...(request.role === "session" ? { effort: EFFORT } as const : CHAT_STREAM_OPTIONS),
+            ...(request.effort ? { effort: request.effort } : {}),
           };
       const tools: ToolRunner = request.output === "text"
         ? { call: request.tools.call }

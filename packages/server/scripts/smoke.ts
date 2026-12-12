@@ -2,8 +2,9 @@ import { spawn } from "node:child_process";
 import { cp, mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, followUpResponseSchema, healthResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, followUpResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
+import { waitForSmokeReadiness } from "./smoke-readiness.ts";
 
 const PORT = 47899;
 const json = { "content-type": "application/json" };
@@ -15,6 +16,7 @@ function check(condition: boolean, message: string): void {
 await using workspace = await mkdtempDisposable(join(tmpdir(), "tino-smoke-"));
 const tmp = workspace.path;
 await cp(join(import.meta.dirname, "fixtures", "vault"), join(tmp, "dados"), { recursive: true });
+const startedAt = performance.now();
 const child = spawn(
   process.execPath,
   [
@@ -32,17 +34,8 @@ const child = spawn(
 const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
 
 try {
-  const deadline = Date.now() + 5000;
-  let ready = false;
-  while (!ready && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    try {
-      ready = healthResponseSchema.parse((await send(PORT, { path: "/health" })).json).index.state === "ready";
-    } catch {
-      // o servidor ainda não está escutando
-    }
-  }
-  check(ready, "o índice não ficou pronto em 5 s");
+  const { connectionMs, indexReadyMs } = await waitForSmokeReadiness(PORT, startedAt);
+  console.log(`smoke: conexão aceita em ${connectionMs} ms; índice ready em ${indexReadyMs} ms desde o início`);
 
   const ensured = await send(PORT, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
   check(ensured.status === 204, "POST /api/today/ensure não deu 204");

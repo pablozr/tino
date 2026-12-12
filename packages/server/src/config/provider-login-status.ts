@@ -9,11 +9,11 @@ type LoginStatus = EnginesResponse["engines"][number]["loginStatus"];
 type CommandResult = { code: number; stdout: string; stderr: string };
 const STATUS_TTL_MS = 5_000;
 
-async function findOnPath(provider: "claude" | "codex", path: string | undefined): Promise<string | null> {
+export async function findOnPath(provider: "claude" | "codex", path: string | undefined, nativeOnly = false): Promise<string | null> {
   const windows = process.platform === "win32";
-  const names = windows
-    ? [`${provider}.exe`, `${provider}.cmd`, `${provider}.bat`, `${provider}.com`]
-    : [provider];
+  const names = !windows ? [provider] : nativeOnly
+    ? [`${provider}.exe`]
+    : [`${provider}.exe`, `${provider}.cmd`, `${provider}.bat`, `${provider}.com`];
   for (const entry of (path ?? "").split(delimiter)) {
     const directory = windows ? entry.replace(/^"(.*)"$/, "$1") : entry;
     // Ignore entradas relativas e caminhos UNC no PATH.
@@ -32,8 +32,11 @@ async function findOnPath(provider: "claude" | "codex", path: string | undefined
   return null;
 }
 
-export function createProviderStatusReader(provider: "claude" | "codex", getPath: () => string | undefined) {
-  const readStatus = provider === "claude" ? readClaudeLoginStatus : readCodexLoginStatus;
+export function createProviderStatusReader(
+  provider: "claude" | "codex",
+  getPath: () => string | undefined,
+  resolveCodexHome?: () => Promise<string | null>,
+) {
   let expiresAt = 0;
   let snapshot: Promise<{ installed: boolean; loginStatus: LoginStatus }> | undefined;
   // `fresh`: "Conferir login" pede uma leitura nova, sem esperar o fim do cache (card 249).
@@ -42,8 +45,11 @@ export function createProviderStatusReader(provider: "claude" | "codex", getPath
       expiresAt = Infinity;
       snapshot = (async () => {
         const executable = await findOnPath(provider, getPath());
-        const loginStatus = executable ? await readStatus(executable) : "unknown";
-        return { installed: executable !== null, loginStatus };
+        if (!executable) return { installed: false, loginStatus: "unknown" } as const;
+        if (provider === "claude") return { installed: true, loginStatus: await readClaudeLoginStatus(executable) };
+        const codexHome = await resolveCodexHome?.();
+        const loginStatus = codexHome === null ? "unknown" : await readCodexLoginStatus(executable, undefined, codexHome);
+        return { installed: true, loginStatus };
       })().finally(() => {
         expiresAt = Date.now() + STATUS_TTL_MS;
       });
@@ -52,8 +58,8 @@ export function createProviderStatusReader(provider: "claude" | "codex", getPath
   };
 }
 
-export async function readCodexLoginStatus(executable: string, timeout = 2_000): Promise<LoginStatus> {
-  const result = await runStatus(executable, ["login", "status"], "CODEX_HOME", timeout);
+export async function readCodexLoginStatus(executable: string, timeout = 2_000, codexHome?: string): Promise<LoginStatus> {
+  const result = await runStatus(executable, ["login", "status"], "CODEX_HOME", timeout, codexHome);
   if (!result) return "unknown";
   // A CLI também usa exit 1 para erros de leitura. Só confirme estados conhecidos.
   const lines = [result.stdout.trim(), result.stderr.trim()].filter(Boolean);
@@ -84,12 +90,14 @@ async function runStatus(
   statusArgs: ["auth" | "login", "status"],
   configVar: "CODEX_HOME" | "CLAUDE_CONFIG_DIR",
   timeout: number,
+  configDir?: string,
 ): Promise<CommandResult | undefined> {
   // Preserve os locais de instalação e do perfil. Não encaminhe chaves ou tokens pelo ambiente.
   const allowed = /^(PATH|PATHEXT|SYSTEMROOT|USERPROFILE|HOME|LOCALAPPDATA|APPDATA|TEMP|TMP)$/i;
   const env = Object.fromEntries(Object.keys(process.env)
-    .filter((key) => allowed.test(key) || key.toUpperCase() === configVar)
+    .filter((key) => allowed.test(key) || (configDir === undefined && key.toUpperCase() === configVar))
     .map((key) => [key, process.env[key]]));
+  if (configDir !== undefined) env[configVar] = configDir;
   const windows = process.platform === "win32";
   const systemRoot = windows ? Object.entries(env).find(([key]) => key.toUpperCase() === "SYSTEMROOT")?.[1] : undefined;
   const systemBin = systemRoot && /^[a-z]:[\\/]/i.test(systemRoot) ? join(systemRoot, "System32") : undefined;

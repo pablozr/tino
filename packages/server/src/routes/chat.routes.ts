@@ -1,13 +1,21 @@
-import { chatRequestSchema } from "@tino/core";
+import { chatRequestSchema, modelNameSchema } from "@tino/core";
 import type { TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
+import type { createEngineCatalog } from "../config/engine-catalog.ts";
+import type { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { openNdjson } from "../http/ndjson.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { runChatTurn } from "../usecases/chat-turn.ts";
 
-export function chatRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; log: (message: string) => void }): Router {
-  const { vault, tutor, now, log } = deps;
+export function chatRoutes(deps: {
+  vault: VaultPort;
+  tutor: TutorPort;
+  now: () => Date;
+  log: (message: string) => void;
+  chatPreference?: { store: ReturnType<typeof enginePreferenceStore>; catalog: ReturnType<typeof createEngineCatalog> };
+}): Router {
+  const { vault, tutor, now, log, chatPreference } = deps;
   const router = Router();
   router.post("/api/chat", async (req, res) => {
     const request = parseInput(chatRequestSchema, req.body);
@@ -19,7 +27,17 @@ export function chatRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () =
     }
     const stream = openNdjson(res);
     try {
-      await runChatTurn({ vault, tutor, req: request, signal: stream.signal, send: stream.send, now });
+      const saved = await chatPreference?.store.read().catch((error: unknown) => {
+        log(error instanceof Error ? error.message : String(error));
+        return null;
+      });
+      const choice = saved?.engineId === "claude" ? chatPreference?.catalog.catalogPreference(saved) : null;
+      const model = modelNameSchema.safeParse(choice?.modelId);
+      const modelChoice = choice && model.success ? { model: model.data, effort: choice.effort } : undefined;
+      await runChatTurn({
+        vault, tutor, req: request, signal: stream.signal, send: stream.send, now,
+        modelChoice, reportModel: chatPreference !== undefined,
+      });
     } catch (err) {
       // Depois dos cabeçalhos não dá mais para mudar o status: o erro vira uma linha do stream.
       log(err instanceof Error ? (err.stack ?? err.message) : String(err));
