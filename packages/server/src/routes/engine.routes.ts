@@ -7,6 +7,12 @@ import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 
+const efforts: EnginesResponse["engines"][number]["models"][number]["efforts"] = ["default", "low", "medium", "high"];
+export const codexModels = [
+  { id: "gpt-6.2-sol", efforts },
+  { id: "gpt-6.2-astra", efforts },
+];
+
 // ?fresh=1: o botão "Conferir login" lê o status de novo em vez de usar o cache de 5 s (card 249).
 const enginesQuerySchema = z.object({ fresh: z.literal("1").optional() });
 
@@ -26,9 +32,9 @@ export function engineRoutes(
   models: ModelConfig,
   storage: { file: string; vaultDir: string },
   getPath = () => process.env.PATH,
+  resolveCodexPilotHome?: () => Promise<string | null>,
 ): Router {
   // A rota oferece um subconjunto estável de níveis para o seletor.
-  const efforts: EnginesResponse["engines"][number]["models"][number]["efforts"] = ["default", "low", "medium", "high"];
   const defaultEffort: typeof efforts = ["default"];
   const claudeIds = new Set([models.chat, ...Object.values(models)].map(claudeCatalogId));
   const claudeModels = [...claudeIds].map((id) => ({
@@ -36,11 +42,8 @@ export function engineRoutes(
     // Só ofereça esforço adicional para o modelo já suportado pelo seletor.
     efforts: id === "claude-sonnet-5-5" ? efforts : defaultEffort,
   }));
-  const codexModels = [
-    { id: "gpt-6.2-sol", efforts },
-    { id: "gpt-6.2-astra", efforts },
-  ];
   const readCodexStatus = createProviderStatusReader("codex", getPath);
+  const readCodexPilotStatus = resolveCodexPilotHome && createProviderStatusReader("codex", getPath, resolveCodexPilotHome);
   const readClaudeStatus = createProviderStatusReader("claude", getPath);
   const store = enginePreferenceStore(storage);
   function catalogPreference(choice: NonNullable<EnginePreferenceResponse["preference"]>): EnginePreferenceResponse["preference"] {
@@ -67,7 +70,9 @@ export function engineRoutes(
   });
   router.get("/api/engines", async (req, res) => {
     const fresh = parseInput(enginesQuerySchema, { fresh: req.query.fresh }).fresh === "1";
-    const [codex, claude] = await Promise.all([readCodexStatus(fresh), readClaudeStatus(fresh)]);
+    const saved = readCodexPilotStatus ? await store.read() : null;
+    const status = saved?.engineId === "codex" && catalogPreference(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
+    const [codex, claude] = await Promise.all([status(fresh), readClaudeStatus(fresh)]);
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: claude.installed ? "available" : "not_installed", loginStatus: claude.loginStatus, models: claudeModels },

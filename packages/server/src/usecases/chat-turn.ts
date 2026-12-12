@@ -48,8 +48,9 @@ export async function runChatTurn(deps: {
   const steps = new Map<string, Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">>>();
   const actions: AgentAction[] = [];
   let error: ConversationEntry["error"];
+  let engine: ConversationEntry["engine"];
   try {
-    for await (const ev of tutor.chat({ message: req.message, context, signal })) {
+    for await (const ev of tutor.chat({ message: req.message, context, signal, onEngine: (selected) => { engine = selected; } })) {
       if (signal.aborted) break;
       if (ev.type === "text") {
         texts.push(ev.text);
@@ -86,6 +87,7 @@ export async function runChatTurn(deps: {
     at: now().toISOString(),
     role: "assistant",
     text,
+    ...(engine ? { engine } : {}),
     ...(lastActivity ? { activity: { ms: Math.max(0, lastActivity.getTime() - started.getTime()), steps: finished } } : {}),
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),

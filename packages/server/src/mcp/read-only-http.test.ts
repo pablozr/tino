@@ -2,6 +2,7 @@ import { Server } from "node:http";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { createCodexRuntime, DEFAULT_MODELS, TOOL_SETS } from "@tino/agent";
 import { afterEach, expect, it, vi } from "vitest";
 import { createTestContext } from "../../../agent/src/testing/tool-test-data.ts";
 import { compose } from "../compose.ts";
@@ -21,6 +22,17 @@ afterEach(async () => {
 const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
 const lesson = { name: "read_lesson", arguments: { courseId: "exemplo", lessonId: "01-primeira" } };
 
+const codexRequest = {
+  model: DEFAULT_MODELS.chat, output: "text", role: "chat", systemPrompt: "Orientação fictícia", messages: "Leia a aula fictícia",
+  cwd: ".", env: {}, web: false, maxRounds: 12,
+  tools: { definitions: TOOL_SETS.chat, timeoutMs: 1000, async call() { throw new Error("O teste usa o MCP HTTP"); } },
+} as const;
+
+async function collect<T>(source: AsyncIterable<T>): Promise<T[]> {
+  const events: T[] = [];
+  for await (const event of source) events.push(event);
+  return events;
+}
 async function setup(allowWrites = false) {
   const { vault } = await vaults.make();
   const { ctx } = createTestContext();
@@ -65,6 +77,84 @@ async function setup(allowWrites = false) {
     },
   };
 }
+
+it("o CLI Codex simulado consulta o MCP com o token da rodada e emite eventos neutros", async () => {
+  const fixture = await setup();
+  let access!: { url: string; token: string };
+  try {
+    const runtime = createCodexRuntime({
+      model: "gpt-6.2-sol",
+      effort: "medium",
+      withRound: (signal, task) => fixture.mcp.withRound({ ...fixture.ctx, signal }, async (round) => {
+        access = round;
+        return task(round);
+      }, { maxCalls: 1 }),
+      async runCli({ args, prompt, token }, line) {
+        expect(prompt).toContain("Leia a aula fictícia");
+        expect(prompt).not.toContain(token);
+        expect(args.join(" ")).not.toContain(token);
+        expect(args).toContain('mcp_servers.tino.bearer_token_env_var="TINO_CODEX_MCP_TOKEN"');
+        const client = new Client({ name: "codex-simulado", version: "0.0.0" });
+        try {
+          await client.connect(new StreamableHTTPClientTransport(new URL(access.url), {
+            requestInit: { headers: { authorization: `Bearer ${token}` } },
+          }));
+          expect((await client.listTools()).tools.map(({ name }) => name).sort()).toEqual(["read_lesson", "read_study_state", "search_vault"]);
+          const item = { id: "read-1", type: "mcp_tool_call", server: "tino", tool: "read_lesson" };
+          line(JSON.stringify({ type: "item.started", item: { ...item, status: "in_progress" } }));
+          expect(await client.callTool(lesson)).toMatchObject({
+            isError: false, content: [{ type: "text", text: expect.stringContaining("cursos/exemplo/01-primeira.md") }],
+          });
+          expect(await client.callTool(lesson)).toMatchObject({ isError: true });
+          line(JSON.stringify({ type: "item.completed", item: { ...item, status: "completed" } }));
+          line(JSON.stringify({ type: "item.completed", item: { id: "text-1", type: "agent_message", text: "Aula encontrada." } }));
+          line(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 10, cached_input_tokens: 3, output_tokens: 2 } }));
+          return true;
+        } finally {
+          await client.close();
+        }
+      },
+    });
+    const events = await collect(runtime.open(codexRequest));
+    expect(events.map((event) => event.kind)).toEqual(["assistant", "tool-results", "assistant", "end"]);
+    expect(events.at(-1)).toMatchObject({ cumulativeCostUsd: null, cumulativeUsage: { inputTokens: 7, cacheReadInputTokens: 3, outputTokens: 2 } });
+    expect((await fixture.post(access.url, access.token)).status).toBe(401);
+  } finally {
+    await fixture.close();
+  }
+});
+
+it("o Codex revoga o token quando o turno é interrompido", async () => {
+  const fixture = await setup();
+  const running = Promise.withResolvers<{ url: string; token: string }>();
+  try {
+    let access!: { url: string; token: string };
+    const runtime = createCodexRuntime({
+      model: "gpt-6.2-sol", effort: "default",
+      withRound: (signal, task) => fixture.mcp.withRound({ ...fixture.ctx, signal }, async (round) => {
+        access = round;
+        return task(round);
+      }),
+      async runCli({ signal }) {
+        const stopped = Promise.withResolvers<void>();
+        signal.addEventListener("abort", () => stopped.resolve(), { once: true });
+        running.resolve(access);
+        await stopped.promise;
+        expect((await fixture.post(access.url, access.token)).status).toBe(401);
+        return false;
+      },
+    });
+    const session = runtime.open(codexRequest);
+    const finished = collect(session);
+    const round = await running.promise;
+    expect((await fixture.post(round.url, round.token)).status).toBe(200);
+    await session.interrupt();
+    expect(await finished).toEqual([]);
+    expect((await fixture.post(round.url, round.token)).status).toBe(401);
+  } finally {
+    await fixture.close();
+  }
+});
 
 it("exige o token da rodada, rejeita origens HTTP e revoga a credencial no fim", async () => {
   const fixture = await setup();
