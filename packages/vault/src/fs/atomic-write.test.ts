@@ -1,20 +1,17 @@
 import { mkdir, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join, sep } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, vi } from "vitest";
 import { writeFileAtomic } from "./atomic-write.ts";
 import { readText } from "./read-files.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs/promises")>();
   return { ...fs, open: vi.fn(fs.open), rm: vi.fn(fs.rm) };
 });
 
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
-
 describe("writeFileAtomic", () => {
-  it("cria a pasta, grava o conteúdo e não deixa temporário", async () => {
+  vaultTest("cria a pasta, grava o conteúdo e não deixa temporário", async (roots) => {
     const root = await roots.make();
     const file = join(root, "a", "b", "arquivo.md");
     await writeFileAtomic(root, file, "conteúdo");
@@ -22,7 +19,7 @@ describe("writeFileAtomic", () => {
     expect(await readdir(join(root, "a", "b"))).toEqual(["arquivo.md"]);
   });
 
-  it("substitui um arquivo existente", async () => {
+  vaultTest("substitui um arquivo existente", async (roots) => {
     const root = await roots.make();
     const file = join(root, "arquivo.md");
     await writeFile(file, "antigo");
@@ -30,7 +27,7 @@ describe("writeFileAtomic", () => {
     expect(await readFile(file, "utf8")).toBe("novo");
   });
 
-  it("apaga o temporário quando a gravação falha", async () => {
+  vaultTest("apaga o temporário quando a gravação falha", async (roots) => {
     const root = await roots.make();
     const target = join(root, "alvo");
     await mkdir(target);
@@ -38,7 +35,7 @@ describe("writeFileAtomic", () => {
     expect(await readdir(root)).toEqual(["alvo"]);
   });
 
-  it("relança o erro da gravação mesmo quando a remoção do temporário falha", async () => {
+  vaultTest("relança o erro da gravação mesmo quando a remoção do temporário falha", async (roots) => {
     const root = await roots.make();
     const target = join(root, "arquivo.md");
     await writeFile(target, "conteúdo anterior");
@@ -59,13 +56,13 @@ describe("writeFileAtomic", () => {
 });
 
 describe("readText", () => {
-  it("devolve null quando o arquivo não existe", async () => {
+  vaultTest("devolve null quando o arquivo não existe", async (roots) => {
     const root = await roots.make();
     expect(await readText(root, join(root, "nada.md"))).toBeNull();
   });
 });
 
-it("recusa caminhos fora da raiz antes de ler ou gravar", async () => {
+vaultTest("recusa caminhos fora da raiz antes de ler ou gravar", async (roots) => {
   const root = await roots.make();
   const outside = await roots.make();
   const existing = join(outside, "ficticio.md");

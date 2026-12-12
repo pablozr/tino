@@ -1,16 +1,13 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { emptyProgress } from "@tino/core";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createProgressRepo } from "./progress.repo.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 describe("progress.repo", () => {
-  it("devolve progresso vazio quando não há arquivo e faz ida e volta", async () => {
+  vaultTest("devolve progresso vazio quando não há arquivo e faz ida e volta", async (roots) => {
     const root = await roots.make();
     const repo = createProgressRepo(root, createIssueBook());
     expect(await repo.readProgress()).toEqual(emptyProgress());
@@ -21,7 +18,7 @@ describe("progress.repo", () => {
     expect(await readdir(root)).toEqual(["progresso.json"]);
   });
 
-  it("progresso inválido é guardado ao lado e vira issue, sem ser sobrescrito", async () => {
+  vaultTest("progresso inválido é guardado ao lado e vira issue, sem ser sobrescrito", async (roots) => {
     const root = await roots.make();
     const book = createIssueBook();
     const repo = createProgressRepo(root, book);

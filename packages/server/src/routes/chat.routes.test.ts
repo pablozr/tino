@@ -1,4 +1,4 @@
-import { createClaudeTutor, DEFAULT_MODELS } from "@tino/agent";
+import { createClaudeTutor, createCodexRuntime, DEFAULT_MODELS } from "@tino/agent";
 import { chatStreamEventSchema, conversationResponseSchema } from "@tino/core";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
@@ -13,6 +13,65 @@ import { conversationRoutes } from "./conversation.routes.ts";
 
 const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
+
+it("usa Claude por padrão e registra Codex na conversa só quando selecionado", async () => {
+  const { root, vault } = await vaults.make();
+  const fake = createFakeQuery([[assistantText("Claude padrão"), resultMessage()]]);
+  let selected = false;
+  let failing = false;
+  const runCli = vi.fn<Parameters<typeof createCodexRuntime>[0]["runCli"]>(async (_input, line) => {
+    if (failing) {
+      line(JSON.stringify({ type: "turn.failed", error: { message: "diagnóstico privado" } }));
+      return false;
+    }
+    line(JSON.stringify({ type: "item.completed", item: { id: "answer", type: "agent_message", text: "Codex selecionado" } }));
+    line(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 2, cached_input_tokens: 0, output_tokens: 1 } }));
+    return true;
+  });
+  const tutor = createClaudeTutor({
+    vault, index: createFakeIndex(), cwd: root, env: {}, models: DEFAULT_MODELS, queryFn: fake.queryFn,
+    async selectChatRuntime() {
+      return selected ? {
+        model: "gpt-6.2-sol",
+        open: () => createCodexRuntime({
+          model: "gpt-6.2-sol", effort: "low", runCli,
+          withRound: async (_signal, task) => task({ url: "http://127.0.0.1:1/mcp/fixture", token: "fake-token" }),
+        }),
+      } : null;
+    },
+  });
+  const now = () => new Date(2026, 10, 30, 12);
+  const { port, close } = await startTestServer(() =>
+    express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn() }), conversationRoutes({ vault, now })),
+  );
+  const chat = async () => {
+    const reply = await send(port, {
+      path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "Oi" }),
+    });
+    expect(reply.status).toBe(200);
+    return reply.text.trim().split("\n").map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+  };
+  try {
+    expect((await chat()).at(-1)).toMatchObject({ type: "done", entry: { text: "Claude padrão" } });
+    expect(runCli).not.toHaveBeenCalled();
+
+    selected = true;
+    expect((await chat()).at(-1)).toMatchObject({ type: "done", entry: { engine: "codex", text: "Codex selecionado" } });
+    expect(runCli.mock.calls[0]?.[0].args).toContain('model_reasoning_effort="low"');
+
+    failing = true;
+    const failed = await chat();
+    expect(failed).toContainEqual(expect.objectContaining({ type: "error" }));
+    expect(JSON.stringify(failed)).not.toContain("diagnóstico privado");
+    expect(fake.calls).toHaveLength(1);
+    expect(runCli).toHaveBeenCalledTimes(2);
+    const saved = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
+    expect(saved.entries.find((entry) => entry.text === "Codex selecionado")).toMatchObject({ engine: "codex" });
+  } finally {
+    await tutor.close();
+    await close();
+  }
+});
 
 it("reabre a conversa com o parcial depois de interromper o stream HTTP", async () => {
   const { vault } = await vaults.make();
