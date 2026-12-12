@@ -1,0 +1,7 @@
+# Alvo zip: desliga a edição de ícone e metadados, que mudaria o hash do executável de um jeito que o
+# Smart App Control recusa. O afterPack ainda devolve o electron.exe original por cima do binário que o
+# electron-builder preparou (ele mexe no manifesto e no nível de execução); o hash final é o do Electron.
+# O NSIS segue com a edição (ícone Retoma e metadados) no arquivo principal.
+extends: ./electron-builder.yml
+win:
+  signAndEditExecutable: false
