@@ -1,0 +1,53 @@
+<!-- Ajustar quando entrarem: zip e Smart App Control (#205), falha de atualização (#224, card 303), porta ocupada e Tentar de novo (card 296), logs de diagnóstico (card 300) e botões das pastas (cards 305 e 306). -->
+
+# Solução de problemas
+
+A maior parte dos problemas tem uma causa simples. Veja abaixo o que fazer em cada caso.
+
+## O Windows avisa ou bloqueia o app
+
+O Tino não tem assinatura digital. Por isso, o SmartScreen pode mostrar um aviso quando você baixa ou abre o programa. Se você baixou do repositório oficial do Tino, pode escolher continuar. Se não reconhece a origem do arquivo, não execute.
+
+O Smart App Control, comum em Windows 11 novo, é mais rígido: ele bloqueia programas sem assinatura que ainda não conhece e não tem uma exceção por aplicativo. Nesse caso, o instalador é bloqueado. Use o zip portátil que vem na mesma versão:
+
+1. Baixe o arquivo `Tino-<versão>-win.zip` na seção **Assets** da versão.
+2. Extraia para uma pasta em que você possa gravar, por exemplo `%LOCALAPPDATA%\Programs\Tino`.
+3. Abra o `Tino.exe` que está dentro da pasta.
+
+O zip passa pelo Smart App Control porque traz o `electron.exe` original, cujo arquivo o Windows já conhece. O limite é visual: o ícone e as propriedades do arquivo mostram Electron. A janela, a bandeja e o nome continuam Tino.
+
+O instalador NSIS funciona nas máquinas em que o Smart App Control está desligado. Com a proteção ligada, o Windows bloqueia o instalador e o app que ele instala.
+
+## O login do Claude não funciona
+
+O Tino usa o login do Claude Code, com a conta da sua assinatura. Na primeira vez, ou se o login tiver vencido:
+
+1. Abra o Terminal.
+2. Execute `claude auth login`.
+3. Entre com a conta da sua assinatura do Claude.
+4. Volte para o Tino.
+
+Se o Tino continuar dizendo que você não entrou, confira no Terminal com `claude auth status`. Feche e abra o Tino de novo depois de entrar.
+
+## O app não abre ou avisa que a porta está ocupada
+
+O Tino usa uma porta local para falar com o servidor que lê e grava seus estudos. Se outro programa estiver usando a mesma porta, a janela mostra **O Tino não conseguiu iniciar o servidor local** e explica qual porta está ocupada.
+
+1. Feche o programa que está usando essa porta.
+2. Clique em **Tentar de novo**.
+
+Se o servidor falhar por outro motivo, a mesma tela oferece **Tentar de novo**. Se o problema continuar, feche o Tino pelo ícone perto do relógio e abra o aplicativo de novo.
+
+## A atualização falhou
+
+O instalador procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você fecha o app.
+
+Se a consulta ou o download falhar, por exemplo sem internet, com o servidor fora do ar ou com o arquivo corrompido, o Tino não instala nada. Você continua na versão atual, com os seus estudos, e ele tenta de novo na próxima checagem.
+
+O zip portátil não se atualiza sozinho: ele só avisa quando há uma versão nova. Para atualizar, baixe o zip novo na release. Os estudos ficam fora da pasta do programa e não são afetados.
+
+## Onde ficam os estudos e os logs
+
+Seus estudos ficam em `C:\Users\<seu usuário>\Documents\Tino`. A pasta fica fora da pasta do programa, então atualizar ou desinstalar o Tino não apaga o que você estudou.
+
+Os logs de diagnóstico ficam em `%APPDATA%\Tino\diagnostics`. O arquivo `server.log` guarda apenas a hora em UTC e o estado do servidor local, sem mensagens do aluno, senhas ou conteúdo do estudo. O Tino mantém até cinco arquivos de 1 MB cada, contando o atual.
