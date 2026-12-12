@@ -100,3 +100,40 @@ it("não abre links de terceiros e permite tentar de novo após falha", async ()
   }
   expect(checkForUpdates).toHaveBeenCalledTimes(2);
 });
+
+it("abre cada pasta sem enviar caminhos e preserva o foco", async () => {
+  const pending = Promise.withResolvers<boolean>();
+  const openStudies = vi.fn(() => pending.promise);
+  const openLogs = vi.fn(async () => true);
+  vi.stubGlobal("tinoFolders", { openStudies, openLogs });
+  await render();
+  const buttons = document.querySelectorAll("button");
+  const studies = buttons.item(0);
+  const logs = buttons.item(1);
+  expect(studies.textContent).toBe("Abrir pasta dos estudos");
+  expect(logs.textContent).toBe("Abrir pasta de logs");
+  studies.focus();
+  act(() => studies.click());
+  expect(logs.getAttribute("aria-disabled")).toBe("true");
+  act(() => logs.click());
+  await act(async () => pending.resolve(true));
+  expect(document.activeElement).toBe(studies);
+  expect(openStudies.mock.calls).toEqual([[]]);
+  expect(openLogs).not.toHaveBeenCalled();
+  await act(async () => logs.click());
+  expect(openLogs.mock.calls).toEqual([[]]);
+  await checkAxe();
+});
+
+it("anuncia falha da pasta e permite tentar de novo", async () => {
+  const openLogs = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("falha")).mockResolvedValue(true);
+  vi.stubGlobal("tinoFolders", { openStudies: async () => true, openLogs });
+  await render();
+  const logs = document.querySelectorAll("button").item(1);
+  for (let i = 0; i < 2; i++) {
+    await act(async () => logs.click());
+    expect(document.querySelector('[role="status"]:last-child')?.textContent).toContain("Não foi possível abrir a pasta");
+  }
+  await act(async () => logs.click());
+  expect(document.body.textContent).not.toContain("Não foi possível abrir a pasta");
+});
