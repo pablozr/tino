@@ -47,7 +47,7 @@ The builds are unsigned. Windows SmartScreen may warn you and Smart App Control 
 
 For the live tutor, install [Claude Code](https://claude.com/claude-code) and run `claude auth login`. The [demo](docs/demo-cofre-exemplo.md) works without an account.
 
-[First steps (pt-BR)](docs/primeiros-passos.md) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md).
+[First steps (pt-BR)](docs/primeiros-passos.md) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
 
 ### Update and uninstall
 
