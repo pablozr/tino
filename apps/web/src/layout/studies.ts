@@ -14,6 +14,13 @@ export function arrangeStudies(courses: OverviewCourse[], currentId: string | nu
   return { visible, hidden, archived: byRecent(courses.filter((course) => course.archived)) };
 }
 
+/** Para onde vai o foco quando `id` sai da lista `ids`: o seguinte, o anterior se era o último, ou nada se esvaziou. */
+export function neighbourAfterRemoval(ids: readonly string[], id: string): string | null {
+  const index = ids.indexOf(id);
+  if (index < 0) return null;
+  return ids[index + 1] ?? ids[index - 1] ?? null;
+}
+
 type Elapsed =
   | { unit: "now" }
   | { unit: "yesterday" }

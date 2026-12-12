@@ -25,7 +25,9 @@ describe("format", () => {
   });
 
   it("escolhe o texto do dia vazio", () => {
-    expect(emptyMessage(true, false)).toBe("O orientador ainda não te conhece.");
+    expect(emptyMessage(true, false)).toBe(
+      "O orientador ainda não te conhece. Seu primeiro estudo nasce na conversa: conte o assunto e quanto tempo por dia você tem para estudar.",
+    );
     expect(emptyMessage(false, true)).toBe("Nada pendente hoje. Peça a próxima aula ao orientador.");
     expect(emptyMessage(false, false)).toBe("Nenhuma aula escrita ainda. Diga ao orientador o que quer estudar.");
   });

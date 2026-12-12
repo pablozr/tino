@@ -1,5 +1,5 @@
 import { app, utilityProcess, type BrowserWindow } from "electron";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
@@ -14,6 +14,11 @@ import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
+if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
+  const userData = join(config.value.smokeDir, "electron");
+  mkdirSync(userData, { recursive: true });
+  app.setPath("userData", userData);
+}
 if (!config.ok) {
   console.error(`configuração inválida:\n${config.message}`);
   app.exit(2);
@@ -23,13 +28,19 @@ if (!config.ok) {
   run(config.value);
 }
 
-function run(settings: { port: number; webUrl: string | null; hidden: boolean; serverArgs: string[] }): void {
+function run(settings: { port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; smokeDir?: string }): void {
   const paths = resolveShellPaths(__dirname, app.isPackaged ? process.resourcesPath : null);
   let quitting = false;
+  let exitCode = 0;
 
   registerAppScheme();
 
   void app.whenReady().then(() => {
+    if (settings.smokeDir && !existsSync(paths.serverEntry)) {
+      writeFileSync(join(settings.smokeDir, "server-failed"), "Servidor empacotado ausente: resources/server/main.mjs");
+      app.exit(1);
+      return;
+    }
     const tray = createTray({
       icon: paths.trayIcon,
       onOpen: showWindow,
@@ -42,10 +53,18 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       entry: paths.serverEntry,
       args: settings.serverArgs,
       port: settings.port,
-      logFile: join(app.getPath("logs"), "server.log"),
+      logFile: join(settings.smokeDir ?? app.getPath("logs"), "server.log"),
       onState: (state) => {
         tray.setServerState(state);
         followServerState(state);
+        if (!settings.smokeDir || state === "starting" || state === "stopped") return;
+        if (state === "ready") {
+          writeFileSync(join(settings.smokeDir, "server-ready"), "ready");
+        } else {
+          exitCode = 1;
+          writeFileSync(join(settings.smokeDir, "server-failed"), `Servidor empacotado n\u00e3o respondeu ao /health: ${state}`);
+        }
+        app.quit();
       },
     });
 
@@ -64,6 +83,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const win = createMainWindow({
       url: pageUrl,
       firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : pageUrl,
+      icon: paths.windowIcon,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
     });
@@ -87,7 +107,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       if (quitting) return;
       quitting = true;
       event.preventDefault();
-      void supervisor.stop().finally(() => app.exit(0));
+      void supervisor.stop().finally(() => app.exit(exitCode));
     });
   });
 

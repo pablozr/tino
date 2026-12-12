@@ -7,8 +7,4 @@ describe("ícones", () => {
   it.each(Object.entries(icons))("%s não usa o atributo style", (_name, markup) => {
     expect(markup).not.toMatch(/\sstyle\s*=/i);
   });
-
-  it("o logo pinta o fundo com a cor de destaque por atributo", () => {
-    expect(icons.logo).toContain('fill="var(--accent)"');
-  });
 });

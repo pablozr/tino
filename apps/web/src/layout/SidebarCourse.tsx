@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -35,9 +35,40 @@ function Ring({ done, total }: { done: number; total: number }) {
   );
 }
 
-export function ArchiveMenu({ archived, onChoose, onClose }: { archived: boolean; onChoose: () => void; onClose: () => void }) {
+/**
+ * Menu de opções do estudo. `onClose` fecha sem mexer no foco (clique fora); `onEscape` fecha e devolve o foco ao botão
+ * que abriu. Quando o Tab leva o foco para fora do menu e do botão, o menu também fecha com `onClose` (card 262, WCAG 2.4.3).
+ * É um painel de botões comuns na ordem do Tab, sem `role="menu"` (card 265): um menu ARIA promete foco no primeiro
+ * item e setas, e aqui o teclado anda só com Tab (WCAG 4.1.2).
+ */
+export function ArchiveMenu({
+  archived,
+  onChoose,
+  onClose,
+  onEscape = onClose,
+  trigger,
+  id,
+}: {
+  archived: boolean;
+  onChoose: () => void;
+  onClose: () => void;
+  onEscape?: () => void;
+  trigger?: RefObject<HTMLButtonElement | null>;
+  id?: string;
+}) {
   const ref = useRef<HTMLUListElement>(null);
-  useHotkey(["Escape"], onClose, true);
+  useHotkey(["Escape"], onEscape, true);
+  // Só o Tab dispara: sem `relatedTarget` (janela perdeu o foco, clique em área sem foco) o clique fora já cuida.
+  useEffect(() => {
+    function onFocusOut(event: FocusEvent) {
+      const next = event.relatedTarget;
+      if (!(next instanceof Node)) return;
+      if (ref.current?.contains(next) || trigger?.current?.contains(next)) return;
+      onClose();
+    }
+    document.addEventListener("focusout", onFocusOut);
+    return () => document.removeEventListener("focusout", onFocusOut);
+  }, [onClose, trigger]);
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !ref.current?.contains(event.target)) onClose();
@@ -46,9 +77,9 @@ export function ArchiveMenu({ archived, onChoose, onClose }: { archived: boolean
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [onClose]);
   return (
-    <ul ref={ref} role="menu" className={styles.menu}>
-      <li role="none">
-        <button type="button" role="menuitem" onClick={onChoose}>
+    <ul ref={ref} id={id} className={styles.menu}>
+      <li>
+        <button type="button" onClick={onChoose}>
           <Icon name="archive" />
           {archived ? "Desarquivar" : "Arquivar"}
         </button>
@@ -72,7 +103,13 @@ export function SidebarCourse({
   onArchive: (archived: boolean) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
   const closeMenu = () => setMenuOpen(false);
+  const escapeMenu = () => {
+    setMenuOpen(false);
+    moreRef.current?.focus();
+  };
 
   const nowLesson = course.lessons.find((lesson) => lesson.id === (lessonId ?? course.next?.id));
   const afterIndex = nowLesson ? course.lessons.indexOf(nowLesson) + 1 : 0;
@@ -93,14 +130,21 @@ export function SidebarCourse({
         >
           <Ring done={course.done} total={course.total} />
           <span className={styles.courseTitle}>{course.title}</span>
-          {course.lastActivityAt ? <span className={styles.when}>{relativeTime(course.lastActivityAt, now)}</span> : null}
         </a>
+        {/* Fora do link (card 258): o nome do link diz o tempo por extenso, e a forma curta ("há 3 d") dentro dele
+            deixaria o texto visível fora do nome (WCAG 2.5.3). Aqui ela é só visual; o leitor de tela já ouviu "há 3 dias". */}
+        {course.lastActivityAt ? (
+          <span className={styles.when} aria-hidden="true">
+            {relativeTime(course.lastActivityAt, now)}
+          </span>
+        ) : null}
         <button
+          ref={moreRef}
           type="button"
           className={styles.more}
           aria-label={`Opções de ${course.title}`}
-          aria-haspopup="menu"
           aria-expanded={menuOpen}
+          aria-controls={menuOpen ? menuId : undefined}
           onClick={() => setMenuOpen((open) => !open)}
         >
           <Icon name="more" />
@@ -109,6 +153,9 @@ export function SidebarCourse({
           <ArchiveMenu
             archived={course.archived}
             onClose={closeMenu}
+            onEscape={escapeMenu}
+            trigger={moreRef}
+            id={menuId}
             onChoose={() => {
               closeMenu();
               onArchive(!course.archived);

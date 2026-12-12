@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="16" viewBox="0 0 160 160">
+<title>tino · Retoma</title>
+<defs>
+  <linearGradient id="capa" gradientUnits="userSpaceOnUse" x1="54" y1="24" x2="111" y2="124"><stop offset="0" stop-color="#E0A47C"/><stop offset="0.5" stop-color="#D4895A"/><stop offset="1" stop-color="#8A5536"/></linearGradient>
+  <linearGradient id="lombada" gradientUnits="userSpaceOnUse" x1="20" y1="37" x2="53" y2="100"><stop offset="0" stop-color="#8A5536"/><stop offset="0.5" stop-color="#6B4430"/><stop offset="1" stop-color="#3A312A"/></linearGradient>
+  <linearGradient id="papel" gradientUnits="userSpaceOnUse" x1="63" y1="118" x2="66" y2="144"><stop offset="0" stop-color="#C9C0B4"/><stop offset="1" stop-color="#EDE7DF"/></linearGradient>
+  <linearGradient id="fita" gradientUnits="userSpaceOnUse" x1="98" y1="16" x2="111" y2="83"><stop offset="0" stop-color="#1C1916"/><stop offset="1" stop-color="#3A312A"/></linearGradient>
+</defs>
+<path fill="url(#lombada)" d="M20 65L140 65V128Q140 135 130 136L45 150Q20 153 20 130Z"/>
+<path fill="#EDE7DF" d="M45 111L132 99V125L45 139Q30 141 30 128Q30 113 45 111Z"/>
+<path fill="url(#capa)" d="M20 45Q20 21 45 18L72 14.55V22L108 18V10L131 7Q140 6 140 16V90Q140 99 132 100L45 114Q27 117 20 130Z"/>
+<path fill="#1C1916" d="M70 14.7L110 9.6V81L90 62L70 87Z"/>
+</svg>

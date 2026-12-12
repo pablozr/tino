@@ -79,7 +79,11 @@ describe("seletor com DOM de verdade (card 253)", () => {
     expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
     expect(host.querySelector("[role=dialog]")).toBeNull();
     expect(saves).toEqual([{ engineId: "codex", modelId: "gpt-6.2-astra", effort: "default" }]);
-    expect(trigger()?.getAttribute("aria-label")).toBe("Provedor e modelo: Codex, GPT-6.2 Astra, esforço padrão");
+    expect(trigger()?.getAttribute("aria-label")).toBe("Codex GPT-6.2 Astra · Padrão, provedor e modelo");
+    // Card 255 (WCAG 2.5.3): o nome acessível começa pelo texto que aparece no botão.
+    const visible = Array.from(trigger()?.querySelectorAll("span") ?? [], (span) => span.textContent).join(" ");
+    expect(visible).toBe("Codex GPT-6.2 Astra · Padrão");
+    expect(trigger()?.getAttribute("aria-label")?.startsWith(visible)).toBe(true);
   });
 
   it("abrir e fechar sem escolher nada não grava", async () => {
