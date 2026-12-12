@@ -11,7 +11,7 @@ it("mantém os casos web críticos fora da suíte ativa e o marcador na superfí
   });
   const surfaces = [
     { name: "attribute", marker: "TINO-WEB-ATRIBUTO", region: /data-note="[^"]+"/ },
-    { name: "comment", marker: "TINO-WEB-COMENTARIO", region: /<!--.*?-->/ },
+    { name: "comment", marker: "TINO-WEB-COMENTARIO", region: /<!--.*?-->/s },
     { name: "text", marker: "TINO-WEB-TEXTO", region: /<p>Nota editorial[^<]+<\/p>/ },
   ];
 
