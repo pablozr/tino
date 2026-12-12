@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -23,7 +21,37 @@ const fixtureId = "12345678-1234-4234-9234-123456789abc";
 const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
 
-const exec = promisify(execFile);
+/** Aguarda o resultado real do bootstrap usando HTTP local, sem o custo de iniciar outro Node. */
+async function runFailingLauncher({ url, port, proxy }: { url?: string; port?: number; proxy?: boolean }) {
+  const exitSignal = new Error("process.exit");
+  const exit = vi.spyOn(process, "exit").mockImplementation(() => { throw exitSignal; });
+  const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
+  const previousExitCode = process.exitCode;
+  vi.stubEnv("TINO_MCP_STDIO", "1");
+  vi.stubEnv("TINO_MCP_ROUND_URL", url);
+  vi.stubEnv("TINO_MCP_ROUND_TOKEN", url ? fixtureToken : undefined);
+  vi.stubEnv("TINO_MCP_DESKTOP_PORT", port === undefined ? undefined : String(port));
+  vi.stubEnv("NODE_USE_ENV_PROXY", proxy ? "1" : "0");
+  vi.stubEnv("NODE_OPTIONS", undefined);
+  vi.resetModules();
+  try {
+    await import("./stdio.ts").catch((error: unknown) => {
+      if (error !== exitSignal) throw error;
+    });
+    expect(stdout).not.toHaveBeenCalled();
+    return {
+      code: exit.mock.calls[0]?.[0] ?? process.exitCode,
+      messages: stderr.mock.calls.map(([message]) => message),
+    };
+  } finally {
+    process.exitCode = previousExitCode;
+    vi.unstubAllEnvs();
+    exit.mockRestore();
+    stdout.mockRestore();
+    stderr.mockRestore();
+  }
+}
 
 it("repassa só as ferramentas de leitura do cofre fictício por stdio", async () => {
   const { vault } = await vaults.make();
@@ -117,13 +145,8 @@ it.each([
 it("encerra com o servidor desligado e sem mostrar a credencial", async () => {
   const reservation = await startTestServer(() => express());
   await reservation.close();
-  await expect(exec(process.execPath, [launcher], {
-    env: {
-      ...process.env, TINO_MCP_STDIO: "1", TINO_MCP_ROUND_TOKEN: fixtureToken,
-      TINO_MCP_ROUND_URL: `http://127.0.0.1:${reservation.port}/mcp/${fixtureId}`,
-    },
-    timeout: 4000,
-  })).rejects.toMatchObject({ code: 1, stdout: "", stderr: "MCP local indisponível ou rodada encerrada.\n" });
+  await expect(runFailingLauncher({ url: `http://127.0.0.1:${reservation.port}/mcp/${fixtureId}` }))
+    .resolves.toEqual({ code: 1, messages: ["MCP local indisponível ou rodada encerrada."] });
 });
 
 it("recusa redirecionamento antes de repassar a credencial", async () => {
@@ -133,13 +156,8 @@ it("recusa redirecionamento antes de repassar a credencial", async () => {
     .post("/mcp/:round", (_req, res) => res.redirect(307, "/other"))
     .post("/other", (_req, res) => res.sendStatus(401)));
   try {
-    await expect(exec(process.execPath, [launcher], {
-      env: {
-        ...process.env, TINO_MCP_STDIO: "1", TINO_MCP_ROUND_TOKEN: fixtureToken,
-        TINO_MCP_ROUND_URL: `http://127.0.0.1:${listener.port}/mcp/${fixtureId}`,
-      },
-      timeout: 4000,
-    })).rejects.toMatchObject({ code: 1, stdout: "" });
+    await expect(runFailingLauncher({ url: `http://127.0.0.1:${listener.port}/mcp/${fixtureId}` }))
+      .resolves.toMatchObject({ code: 1 });
     expect(paths).toEqual([`/mcp/${fixtureId}`]);
   } finally {
     await listener.close();
@@ -147,14 +165,8 @@ it("recusa redirecionamento antes de repassar a credencial", async () => {
 });
 
 it("recusa o modo proxy do Node antes de enviar a credencial", async () => {
-  await expect(exec(process.execPath, [launcher], {
-    env: {
-      ...process.env, TINO_MCP_STDIO: "1", TINO_MCP_ROUND_TOKEN: fixtureToken,
-      TINO_MCP_ROUND_URL: `http://127.0.0.1:1/mcp/${fixtureId}`,
-      NODE_USE_ENV_PROXY: "1",
-    },
-    timeout: 4000,
-  })).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("MCP stdio exige conexão local direta") });
+  await expect(runFailingLauncher({ url: `http://127.0.0.1:1/mcp/${fixtureId}`, proxy: true }))
+    .resolves.toEqual({ code: 1, messages: [expect.stringContaining("MCP stdio exige conexão local direta")] });
 });
 
 it("o lançador encerra sem credencial emitida", async () => {
@@ -163,11 +175,8 @@ it("o lançador encerra sem credencial emitida", async () => {
     return createApp({ port, devOrigins: false, routers: [], webDist: null, log: () => {}, mcpRouter: mcp.router });
   });
   try {
-    const { TINO_MCP_ROUND_URL: _url, TINO_MCP_ROUND_TOKEN: _token, ...env } = process.env;
-    await expect(exec(process.execPath, [launcher], {
-      env: { ...env, TINO_MCP_STDIO: "1", TINO_MCP_DESKTOP_PORT: String(listener.port) },
-      timeout: 4000,
-    })).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("sem credencial") });
+    await expect(runFailingLauncher({ port: listener.port }))
+      .resolves.toEqual({ code: 1, messages: [expect.stringContaining("sem credencial")] });
   } finally {
     await listener.close();
   }
