@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { Composer } from "./Composer.tsx";
 import { adoptSaved, choose, chosenInSession, modelName, resetModelChoice, resolveChoice, useModelChoice } from "./modelChoice.ts";
-import { ModelPicker, pilotOffText, providerOptions } from "./ModelPicker.tsx";
+import { ModelPicker, pilotOffText, providerOptions, shouldSave } from "./ModelPicker.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: false }));
 vi.mock("../flags.ts", () => ({ flags: flagState }));
@@ -254,5 +254,22 @@ describe("Codex sem o piloto ativo (card 250)", () => {
     const html = wrap(<ModelPicker initialOpen />, catalog("not_installed", false));
     expect(html).toContain("Não instalado");
     expect(html).not.toContain(pilotOffText);
+  });
+});
+
+describe("gravação da preferência (card 249)", () => {
+  it("uma escolha completa no painel (provedor, modelo, esforço) gera uma gravação só, ao fechar", () => {
+    const saved = "claude|claude-sonnet-5-5|default";
+    const clicks = ["codex|gpt-6.2-sol|default", "codex|gpt-6.2-astra|default", "codex|gpt-6.2-astra|high"];
+    // Painel aberto: cada clique muda a escolha, mas nada é gravado.
+    expect(clicks.map((key) => shouldSave(true, key, saved))).toEqual([false, false, false]);
+    // Fechou: grava a escolha final uma vez; depois de gravada, não grava de novo.
+    expect(shouldSave(false, "codex|gpt-6.2-astra|high", saved)).toBe(true);
+    expect(shouldSave(false, "codex|gpt-6.2-astra|high", "codex|gpt-6.2-astra|high")).toBe(false);
+  });
+
+  it("fechar sem mudar nada, ou sem escolha na sessão, não grava", () => {
+    expect(shouldSave(false, "claude|claude-sonnet-5-5|default", "claude|claude-sonnet-5-5|default")).toBe(false);
+    expect(shouldSave(false, null, null)).toBe(false);
   });
 });

@@ -27,7 +27,7 @@ export function openingText(profileExists: boolean, credentialSource: string | n
 export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; draft: string | undefined; saved: string | undefined }) {
   const conversation = useConversation();
   const overview = useOverview().data;
-  const { turn, send, retry, stop } = useChat();
+  const { turn, send, retry, stop, answer } = useChat();
   const context = saved ? { savedId: saved } : {};
   const entries = conversation.data?.entries;
   const asked = useRef(false);
@@ -68,7 +68,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
         <div className={styles.scroll} ref={scrollRef}>
           <div className={styles.thread} ref={contentRef}>
             {saved ? <SavedFocus id={saved} /> : null}
-            <MessageList
+            <MessageList answer={answer}
               entries={entries}
               turn={turn}
               onRetry={() => retry(entries, context)}

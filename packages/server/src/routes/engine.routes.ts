@@ -1,10 +1,14 @@
 import { enginePreferenceSchema } from "@tino/core";
 import type { EnginePreferenceResponse, EnginesResponse, ModelConfig } from "@tino/core";
 import { Router } from "express";
+import { z } from "zod";
 import { createProviderStatusReader } from "../config/provider-login-status.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
+
+// ?fresh=1: o botão "Conferir login" lê o status de novo em vez de usar o cache de 5 s (card 249).
+const enginesQuerySchema = z.object({ fresh: z.literal("1").optional() });
 
 // IDs fixos para o seletor da assinatura Claude. A configuração dos papéis conserva seus aliases.
 const claudeModelAliases = new Map([
@@ -61,8 +65,9 @@ export function engineRoutes(
     const body: EnginePreferenceResponse = { preference };
     res.set("Cache-Control", "no-store").json(body);
   });
-  router.get("/api/engines", async (_req, res) => {
-    const [codex, claude] = await Promise.all([readCodexStatus(), readClaudeStatus()]);
+  router.get("/api/engines", async (req, res) => {
+    const fresh = parseInput(enginesQuerySchema, { fresh: req.query.fresh }).fresh === "1";
+    const [codex, claude] = await Promise.all([readCodexStatus(fresh), readClaudeStatus(fresh)]);
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: claude.installed ? "available" : "not_installed", loginStatus: claude.loginStatus, models: claudeModels },
