@@ -6,6 +6,7 @@ import { cleanAgentEnv } from "./runtime/claude/clean-env.ts";
 import { createClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
 import type { QueryFn } from "./runtime/claude/query-fn.ts";
 import type { ModelRuntime } from "./runtime/model-runtime.ts";
+import type { AgentDeps } from "./tools/tool-context.ts";
 import { generateSession } from "./agents/session/generate-session.ts";
 import { createLiveConversation } from "./agents/tutor/live-conversation.ts";
 
@@ -19,6 +20,7 @@ export function createClaudeTutor(opts: {
   limits?: Limits;
   queryFn?: QueryFn;
   runtime?: ModelRuntime;
+  selectChatRuntime?: AgentDeps["selectChatRuntime"];
   now?: () => Date;
   serialize?: <T>(task: () => Promise<T>) => Promise<T>;
   fetchTitle?: (url: string) => Promise<string | null>;
@@ -34,6 +36,7 @@ export function createClaudeTutor(opts: {
     env: cleaned.env,
     limits: opts.limits ?? DEFAULT_LIMITS,
     runtime: opts.runtime ?? createClaudeRuntime(opts.queryFn),
+    ...(opts.selectChatRuntime ? { selectChatRuntime: opts.selectChatRuntime } : {}),
     now: opts.now ?? (() => new Date()),
     serialize: opts.serialize ?? (<T>(task: () => Promise<T>) => task()),
     fetchTitle: opts.fetchTitle ?? (async () => null),
