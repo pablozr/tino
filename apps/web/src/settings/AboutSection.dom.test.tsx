@@ -51,7 +51,7 @@ it("no navegador mostra só a versão do build", async () => {
 it.each([
   ["idle", "em dia"],
   ["downloading", "Baixando"],
-  ["ready", "Atualização pronta"],
+  ["ready", "Atualização pronta. Para instalar, mantenha a tela de Configurações aberta, clique com o botão direito no ícone do Tino perto do relógio e escolha Sair."],
   ["error", "Não foi possível"],
   ["portable", "Versão 2.0.0 disponível"],
 ])("consulta manual com resultado %s", async (state, text) => {
