@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
+import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { CollapsibleNav } from "./CollapsibleNav.tsx";
 import { PrivacyNotice } from "./PrivacyNotice.tsx";
@@ -54,7 +55,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
   return (
     <CollapsibleNav label="Principal" className={styles.sidebar}>
       <div className={styles.brand}>
-        <Icon name="logo" />
+        <BrandMark />
         Tino
       </div>
       {nav.map((item) => (

@@ -1,7 +1,6 @@
 // Caminhos copiados de docs/design/mockups. O traço usa currentColor; só o que é preenchido define a própria cor.
 // Cor por atributo de apresentação (fill, stroke), nunca por style="...": o SVG entra por innerHTML e a CSP (style-src 'self') descarta atributo style vindo de HTML.
 export const icons = {
-  logo: `<rect x="1" y="1" width="14" height="14" rx="4" fill="var(--accent)" stroke="none"/><path d="M5 10.5c.6.6 1.7 1 3 1 1.7 0 3-.8 3-2s-1.3-1.6-3-1.9S5 6.9 5 5.9 6.3 4.5 8 4.5c1.2 0 2.2.3 2.8.9" stroke="var(--on-accent)"/>`,
   today: `<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"/>`,
   tutor: `<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11A1.5 1.5 0 0 1 3 9.5z"/>`,
   settings: `<path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/>`,
