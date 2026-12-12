@@ -32,3 +32,10 @@ nsis:
   installerIcon: assets/tino.ico
   uninstallerIcon: assets/tino.ico
   installerHeaderIcon: assets/tino.ico
+  # Só pt-BR (card 285): o instalador e o desinstalador não mudam com o idioma do Windows.
+  installerLanguages:
+    - pt_BR
+  # LCID 1046 = Português (Brasil), usado na versão do instalador.
+  language: "1046"
+  shortcutName: Tino
+  uninstallDisplayName: Tino
