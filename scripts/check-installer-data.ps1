@@ -37,7 +37,11 @@ $installer = (Resolve-Path -LiteralPath "apps/desktop/out/installer/Tino Setup $
 
 $root = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "tino-installer-$([guid]::NewGuid())")).FullName
 $installDir = Join-Path $root "Tino App"
-$dataDir = Join-Path $root "study-data"
+# Match the server's default vault path on this disposable runner.
+$dataDir = node -p "require('node:path').join(require('node:os').homedir(), 'Documents', 'Tino')"
+if ($LASTEXITCODE -ne 0 -or -not $dataDir -or (Test-Path -LiteralPath $dataDir)) {
+  throw "Expected the runner's default study directory to be absent: $dataDir."
+}
 $upgradeOutput = Join-Path $root "upgrade"
 $installedExe = Join-Path $installDir "Tino.exe"
 $uninstaller = Join-Path $installDir "Uninstall Tino.exe"
@@ -61,7 +65,7 @@ $studyHashes = @{}
 foreach ($file in @("perfil.md", "progresso.json")) {
   $studyHashes[$file] = (Get-FileHash -LiteralPath (Join-Path $dataDir $file)).Hash
 }
-Write-Host "PASS: installed Tino $version and seeded study data."
+Write-Host "PASS: installed Tino $version and seeded study data in $dataDir."
 
 Invoke-SilentInstaller $upgradeInstaller "/S /D=$installDir"
 Assert-InstalledVersion $upgradeVersion
