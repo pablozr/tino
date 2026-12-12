@@ -37,21 +37,19 @@ function Ring({ done, total }: { done: number; total: number }) {
 
 /**
  * Menu de opções do estudo. `onClose` fecha sem mexer no foco (clique fora); `onEscape` fecha e devolve o foco ao botão
- * que abriu, e `onLeave` fecha quando o Tab leva o foco para fora do menu e do botão (card 262, WCAG 2.4.3).
+ * que abriu. Quando o Tab leva o foco para fora do menu e do botão, o menu também fecha com `onClose` (card 262, WCAG 2.4.3).
  */
 export function ArchiveMenu({
   archived,
   onChoose,
   onClose,
   onEscape = onClose,
-  onLeave = onClose,
   trigger,
 }: {
   archived: boolean;
   onChoose: () => void;
   onClose: () => void;
   onEscape?: () => void;
-  onLeave?: () => void;
   trigger?: RefObject<HTMLButtonElement | null>;
 }) {
   const ref = useRef<HTMLUListElement>(null);
@@ -62,11 +60,11 @@ export function ArchiveMenu({
       const next = event.relatedTarget;
       if (!(next instanceof Node)) return;
       if (ref.current?.contains(next) || trigger?.current?.contains(next)) return;
-      onLeave();
+      onClose();
     }
     document.addEventListener("focusout", onFocusOut);
     return () => document.removeEventListener("focusout", onFocusOut);
-  }, [onLeave, trigger]);
+  }, [onClose, trigger]);
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !ref.current?.contains(event.target)) onClose();
