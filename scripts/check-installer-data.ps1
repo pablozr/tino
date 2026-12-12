@@ -1,0 +1,84 @@
+$ErrorActionPreference = "Stop"
+
+if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONMENT -ne "github-hosted" -or -not $env:RUNNER_TEMP) {
+  throw "Run this installer test only on a GitHub-hosted Windows runner."
+}
+
+function Invoke-SilentInstaller($file, $arguments) {
+  $process = Start-Process -FilePath $file -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+  if ($process.ExitCode -ne 0) {
+    throw "$file exited with code $($process.ExitCode)."
+  }
+}
+
+function Assert-InstalledVersion($expected) {
+  if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf) -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+    throw "The installer did not put Tino and its uninstaller in $installDir."
+  }
+  $entry = Get-ItemProperty -Path "$uninstallRegistry\*" | Where-Object { $_.DisplayIcon -eq "$installedExe,0" }
+  if (@($entry).Count -ne 1 -or $entry.DisplayVersion -ne $expected) {
+    throw "Expected Tino $expected at $installDir. Registered version: $($entry.DisplayVersion)."
+  }
+}
+
+function Assert-StudyData($phase) {
+  foreach ($file in $studyHashes.Keys) {
+    $path = Join-Path $dataDir $file
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path).Hash -ne $studyHashes[$file]) {
+      throw "Study data changed during ${phase}: $file."
+    }
+  }
+}
+
+$version = (Get-Content -Raw -LiteralPath "apps/desktop/package.json" | ConvertFrom-Json).version
+$current = [version]$version
+$upgradeVersion = "$($current.Major).$($current.Minor).$($current.Build + 1)"
+$installer = (Resolve-Path -LiteralPath "apps/desktop/out/installer/Tino Setup $version.exe").Path
+
+$root = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "tino-installer-$([guid]::NewGuid())")).FullName
+$installDir = Join-Path $root "Tino App"
+# Match the server's default vault path on this disposable runner.
+$dataDir = node -p "require('node:path').join(require('node:os').homedir(), 'Documents', 'Tino')"
+if ($LASTEXITCODE -ne 0 -or -not $dataDir -or (Test-Path -LiteralPath $dataDir)) {
+  throw "Expected the runner's default study directory to be absent: $dataDir."
+}
+$upgradeOutput = Join-Path $root "upgrade"
+$installedExe = Join-Path $installDir "Tino.exe"
+$uninstaller = Join-Path $installDir "Uninstall Tino.exe"
+$uninstallRegistry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall"
+
+# Reuse the compiled bundles and keep the upgrade installer outside the release artifact directory.
+npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.version=$upgradeVersion" "-c.directories.output=$upgradeOutput"
+if ($LASTEXITCODE -ne 0) {
+  throw "Could not build the upgrade installer ($upgradeVersion)."
+}
+$upgradeInstaller = (Resolve-Path -LiteralPath (Join-Path $upgradeOutput "Tino Setup $upgradeVersion.exe")).Path
+
+# NSIS expects /D last with the absolute path unquoted, even when it contains spaces.
+Invoke-SilentInstaller $installer "/S /D=$installDir"
+Assert-InstalledVersion $version
+
+New-Item -ItemType Directory -Path $dataDir | Out-Null
+Set-Content -LiteralPath (Join-Path $dataDir "perfil.md") -Value "---`nupdatedAt: 2026-12-12`n---`n`n# CI student" -Encoding utf8
+Set-Content -LiteralPath (Join-Path $dataDir "progresso.json") -Value '{"version":1,"lessons":{}}' -Encoding utf8
+$studyHashes = @{}
+foreach ($file in @("perfil.md", "progresso.json")) {
+  $studyHashes[$file] = (Get-FileHash -LiteralPath (Join-Path $dataDir $file)).Hash
+}
+Write-Host "PASS: installed Tino $version and seeded study data in $dataDir."
+
+Invoke-SilentInstaller $upgradeInstaller "/S /D=$installDir"
+Assert-InstalledVersion $upgradeVersion
+Assert-StudyData "upgrade"
+node scripts/smoke-packaged.ts "$installedExe"
+if ($LASTEXITCODE -ne 0) {
+  throw "The upgraded Tino installation did not start successfully."
+}
+Write-Host "PASS: upgraded to Tino $upgradeVersion, preserved study data and started the installed app."
+
+Invoke-SilentInstaller $uninstaller "/currentuser /S"
+if (Test-Path -LiteralPath $installedExe) {
+  throw "The uninstaller left Tino.exe in the installation directory."
+}
+Assert-StudyData "uninstall"
+Write-Host "PASS: uninstalled Tino and preserved study data."
