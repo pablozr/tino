@@ -6,7 +6,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Phases 1 and 2 are implemented. The app runs from source or from an unsigned Windows installer built locally. See [Evals](#evals) for the status of the live baseline.
+> Phases 1 and 2 are implemented. The app runs from source or from a portable Windows build (a zip; the unsigned NSIS installer is blocked by Smart App Control). See [Evals](#evals) for the status of the live baseline.
 
 ## What it is
 
@@ -128,16 +128,21 @@ npm run verify
 | `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
 | `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
 | `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](#where-the-run-logs-live)). |
-| `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
+| `npm run dist` | Builds the Windows installer and the portable zip into `apps/desktop/out/installer`. |
+| `npm run dist:zip` | Builds only the portable zip, for machines with Smart App Control on. |
 | `npm run eval:dry` | Prints the eval plan without calling the model. |
 
 For a walkthrough with fictional data and a fake tutor, see the [demo guide](docs/demo-cofre-exemplo.md).
 
 ### Installing on Windows
 
-`npm run dist` produces `apps/desktop/out/installer/Tino Setup <version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
+Tino has no code-signing certificate ([ADR 0015](docs/adr/0015-empacotamento-windows.md)), and Windows 11 with Smart App Control on refuses to run unsigned programs it does not recognise. `npm run dist:zip` builds a portable package that works anyway: `apps/desktop/out/installer/Tino-<version>-win.zip`, about 250 MB (most of it is the bundled Claude Code binary). Extract it to a folder you can write to, such as `%LOCALAPPDATA%\Programs\Tino`, and open `Tino.exe`. The app keeps its data in `Documents/Tino` and its index and logs in `%LOCALAPPDATA%\Tino`, as always.
 
-The installer is not code-signed. Windows SmartScreen or Smart App Control may warn about it or block it; whether to run it is your call. The installed app still needs Claude Code logged in on the machine.
+The zip survives Smart App Control because it ships the original `electron.exe`, whose hash Windows already knows. The build puts that binary back after electron-builder edits it, so the executable is not signed but also not new to Windows. The trade-off: the file properties and the generic Electron icon show up instead of Tino's.
+
+`npm run dist` also builds `Tino Setup <version>.exe`, a per-user NSIS installer. It works where Smart App Control is off; where it is on, Windows blocks the installer and the app it installs.
+
+Neither package is code-signed, so SmartScreen may still warn about a download. The app needs Claude Code logged in on the machine.
 
 ## Key decisions
 
