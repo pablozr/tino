@@ -33,13 +33,18 @@ function Assert-StudyData($phase) {
   }
 }
 
-$env:USERPROFILE = [Environment]::GetFolderPath("UserProfile")
-$env:LOCALAPPDATA = [Environment]::GetFolderPath("LocalApplicationData")
-$env:APPDATA = [Environment]::GetFolderPath("ApplicationData")
-if ([Environment]::UserName -ne "João Silva" -or (Split-Path $env:USERPROFILE -Leaf) -ne "João Silva" -or
-    -not $env:LOCALAPPDATA.StartsWith("$env:USERPROFILE\") -or -not $env:APPDATA.StartsWith("$env:USERPROFILE\")) {
-  throw "Expected a separate Windows profile with spaces and accents."
+# Start-Process inherits the runner's environment even with -LoadUserProfile.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$profiles = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList"
+$env:USERPROFILE = Get-ItemPropertyValue -LiteralPath "$profiles\$($identity.User.Value)" -Name ProfileImagePath
+if ($identity.Name -ne "$env:COMPUTERNAME\João Silva" -or (Split-Path $env:USERPROFILE -Leaf) -ne "João Silva") {
+  throw "Unexpected Windows identity or profile: $($identity.Name) ($env:USERPROFILE)."
 }
+$env:USERNAME = "João Silva"
+$env:HOME = $env:USERPROFILE
+$env:LOCALAPPDATA = Join-Path $env:USERPROFILE "AppData\Local"
+$env:APPDATA = Join-Path $env:USERPROFILE "AppData\Roaming"
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $env:TEMP = $env:TMP = Join-Path $env:LOCALAPPDATA "Temp"
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 $env:Path = "$PSScriptRoot;$env:Path"
