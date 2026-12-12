@@ -75,7 +75,8 @@ function chooseFromKeyboard(title: string) {
   const more = host.querySelector<HTMLButtonElement>(`button[aria-label="Opções de ${title}"]`) as HTMLButtonElement;
   act(() => more.focus());
   act(() => more.click());
-  const item = host.querySelector<HTMLButtonElement>("[role=menuitem]") as HTMLButtonElement;
+  const panel = document.getElementById(more.getAttribute("aria-controls") ?? "") as HTMLElement;
+  const item = panel.querySelector<HTMLButtonElement>("button") as HTMLButtonElement;
   act(() => item.focus());
   act(() => item.click());
 }
