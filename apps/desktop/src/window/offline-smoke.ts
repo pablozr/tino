@@ -1,26 +1,21 @@
 import type { WebContents } from "electron";
 import { setTimeout as delay } from "node:timers/promises";
-import { z } from "zod";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 /** Só no smoke instalado, com cofre temporário e tutor fake. A API local continua acessível. */
-export async function checkOfflineWindow(page: WebContents, url: string, port: number) {
+export async function checkOfflineWindow(page: WebContents, url: string, port: number, dir: string) {
   const local = "http://127.0.0.1:" + port;
-  // A janela oculta não dispara a geração automática da sessão ao ganhar visibilidade.
-  const health = z.object({ index: z.object({ state: z.string() }) });
-  const signal = AbortSignal.timeout(10_000);
-  while (health.parse(await (await fetch(local + "/health", { signal, headers: { connection: "close" } })).json()).index.state !== "ready") {
-    await delay(200);
+  const signal = AbortSignal.timeout(20_000);
+  while (!existsSync(join(dir, "today-ready"))) {
+    signal.throwIfAborted();
+    await delay(100);
   }
-  const response = await fetch(local + "/api/today/ensure", {
-    signal, method: "POST", headers: { connection: "close", "content-type": "application/json" }, body: "{}",
-  });
-  if (!response.ok) throw new Error("Falha ao preparar Hoje: " + response.status);
   page.session.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*"] }, (request, respond) => {
     respond({ cancel: new URL(request.url).origin !== local });
   });
-  page.debugger.attach();
-  await page.debugger.sendCommand("Network.overrideNetworkState", {
-    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0, connectionType: "none",
+  page.session.registerPreloadScript({
+    type: "frame", filePath: join(__dirname, "offline-preload.js"),
   });
 
   async function expectScreen(name: string, condition: string) {

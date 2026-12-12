@@ -55,6 +55,8 @@ describe("BoardLane", () => {
     expect(html).toContain("ainda não escrita");
     expect(html).toContain("#/orientador?draft=");
     expect(html).toContain("Saga");
+    const query = html.match(/href="#\/orientador\?([^"]+)"/)?.[1] ?? "";
+    expect(new URLSearchParams(query).get("draft")).toBe('Escreva a aula "Saga" do estudo Sistemas distribuídos');
   });
 
   it("dá a cada coluna com cartões um título para o leitor e uma lista", () => {

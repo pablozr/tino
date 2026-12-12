@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
-import { access, cp, mkdir, mkdtempDisposable, readFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -8,6 +8,33 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 const executable = resolve(process.argv[2] ?? "apps/desktop/out/installer/win-unpacked/Tino.exe");
+
+async function prepareToday(dir: string, port: number, child: ReturnType<typeof spawn>) {
+  const { healthResponseSchema } = await import("@tino/core");
+  const signal = AbortSignal.timeout(35_000);
+  while (!(await readFile(join(dir, "server-ready"), "utf8").catch(() => ""))) {
+    if (child.exitCode !== null) throw new Error("O app encerrou antes de preparar Hoje.");
+    signal.throwIfAborted();
+    await delay(100);
+  }
+  const base = "http://127.0.0.1:" + port;
+  const health = async () => healthResponseSchema.parse(await (await fetch(base + "/health", { signal })).json());
+  const first = await health();
+  console.log("Servidor local pronto", base, first.pid);
+  let current = first;
+  while (current.index.state !== "ready") {
+    await delay(100);
+    current = await health();
+  }
+  const response = await fetch(base + "/api/today/ensure", {
+    signal, method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+  });
+  if (!response.ok) throw new Error("Falha ao preparar Hoje: " + response.status);
+  const after = await health();
+  if (first.pid !== after.pid || first.startedAt !== after.startedAt) throw new Error("Servidor reiniciado ao preparar Hoje.");
+  console.log("Sessão de hoje pronta no mesmo processo", after.pid);
+  await writeFile(join(dir, "today-ready"), "ok");
+}
 
 async function smoke() {
   await access(executable).catch(() => { throw new Error("Tino.exe não encontrado: " + executable); });
@@ -38,11 +65,12 @@ async function smoke() {
   const exited = once(child, "exit");
   const readOutput = (name: string) => readFile(join(fixture.path, name), "utf8").catch(() => "");
   try {
+    if (offline) await prepareToday(fixture.path, address.port, child);
     const code = await Promise.race([exited.then(([status]) => status), delay(45_000, "timeout", { ref: false })]);
     const [ready, failure, serverLog] = await Promise.all([
       readOutput("server-ready"), readOutput("server-failed"), readOutput("server.log"),
     ]);
-    if (code !== 0 || ready !== (offline ? "offline-ok" : "ready")) {
+    if (code !== 0 || ready !== "ready" || (offline && await readOutput("offline-ok") !== "ok")) {
       const reason = failure || "Servidor empacotado não confirmou /health (saída " + code + ").";
       throw new Error([reason, serverLog.trim()].filter(Boolean).join("\n"));
     }

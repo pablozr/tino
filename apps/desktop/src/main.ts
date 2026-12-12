@@ -14,6 +14,7 @@ import { isInsideApp } from "./window/navigation-policy";
 import { checkOfflineWindow } from "./window/offline-smoke";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
+import { serverStartup } from "./window/server-startup";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
 if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
@@ -63,8 +64,9 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
         if (!settings.smokeDir || state === "starting" || state === "stopped") return;
         if (state === "ready" && offlineSmoke && shown) {
           const dir = settings.smokeDir;
-          void checkOfflineWindow(shown.webContents, pageUrl, settings.port)
-            .then(() => writeFileSync(join(dir, "server-ready"), "offline-ok"))
+          writeFileSync(join(dir, "server-ready"), "ready");
+          void checkOfflineWindow(shown.webContents, pageUrl, settings.port, dir)
+            .then(() => writeFileSync(join(dir, "offline-ok"), "ok"))
             .catch((error) => {
               exitCode = 1;
               writeFileSync(join(dir, "server-failed"), inspect(error));
@@ -85,7 +87,6 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     handleAppProtocol(paths.webDist, settings.port);
     const pageUrl = withPort(settings.webUrl ?? APP_URL, settings.port);
     let shown: BrowserWindow | null = null;
-    supervisor.start();
 
     const noticeFile = join(app.getPath("userData"), "aviso-bandeja-mostrado");
     const hideNotice = createHideNotice({
@@ -94,9 +95,15 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       show: tray.notify,
     });
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
+    const startup = app.isPackaged && !settings.smokeDir && !webMissing
+      ? serverStartup(settings.port, pageUrl, () => supervisor.start())
+      : null;
+    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged) : offlineSmoke ? "about:blank" : pageUrl;
+    supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
-      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : offlineSmoke ? "about:blank" : pageUrl,
+      firstUrl,
+      handleNavigation: startup?.handleNavigation,
       icon: paths.windowIcon,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
@@ -106,6 +113,13 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
     function followServerState(state: Parameters<typeof urlForServerState>[1]): void {
+      if (startup && !startup.opened) {
+        const next = startup.page(state);
+        if (!next) return;
+        if (shown) void shown.loadURL(next);
+        else firstUrl = next;
+        return;
+      }
       if (!shown || webMissing) return;
       const current = shown.webContents.getURL() || pageUrl;
       if (!isInsideApp(current, pageUrl)) return;
