@@ -31,7 +31,7 @@ export function BoardCard({ card, column, courseTitle, inbox = false }: { card: 
   if (card.kind === "saved") return <SavedCard card={card} inbox={inbox} />;
   const href = card.lessonRef
     ? routeHref({ screen: "lesson", ...card.lessonRef })
-    : routeHref({ screen: "tutor", draft: `Escreva a aula "${card.title}" do curso ${courseTitle}` });
+    : routeHref({ screen: "tutor", draft: `Escreva a aula "${card.title}" do estudo ${courseTitle}` });
   const hint = cardHint(card, column);
   return (
     <a href={href} className={`${styles.card} ${card.kind === "planned" || column === "done" ? styles.muted : ""}`}>
