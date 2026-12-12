@@ -4,6 +4,7 @@ import { memo, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { ActionRows } from "./ActionRows.tsx";
+import { answerText, type makeAnswer } from "./answered-by.ts";
 import { Activity } from "./activity/Activity.tsx";
 import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
 import styles from "./MessageList.module.css";
@@ -27,6 +28,8 @@ function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) 
   );
 }
 
+type Answer = ReturnType<typeof makeAnswer>;
+
 const engineNames: Record<string, string> = { claude: "Claude", codex: "Codex" };
 
 /** Nome do motor para a tela; um motor desconhecido aparece como veio gravado. */
@@ -40,20 +43,28 @@ function Meta({
   onRetry,
   retryLabel = "Refazer",
   engine,
+  answer,
 }: {
   at: string;
   text: string;
   onRetry: (() => void) | undefined;
   retryLabel?: string;
   engine?: string | undefined;
+  answer?: Answer | undefined;
 }) {
   const { copied, copy } = useCopy(text);
+  const answered = answer && (answer.engine || answer.model) ? answerText(answer) : null;
 
   return (
     <div className={styles.meta}>
       <span>{formatMessageTime(at, new Date())}</span>
-      {/* Card 207: só aparece quando a entrada traz o motor (ADR 0027); hoje nenhuma traz. */}
-      {engine ? (
+      {/* Card 247: com a flag, quem respondeu vem do fim da resposta; sem ele, o motor gravado (card 207). */}
+      {answered ? (
+        <span>
+          <span aria-hidden="true">{answered.via}</span>
+          <span className="sr-only">{answered.spoken}</span>
+        </span>
+      ) : engine ? (
         <span>
           <span aria-hidden="true">{`via ${engineLabel(engine)}`}</span>
           <span className="sr-only">{`Respondido por ${engineLabel(engine)}`}</span>
@@ -69,6 +80,7 @@ function Meta({
           {retryLabel}
         </button>
       ) : null}
+      {answered?.note ? <p className={styles.answerNote}>{answered.note}</p> : null}
     </div>
   );
 }
@@ -135,7 +147,15 @@ function Assistant({
   );
 }
 
-const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry: ConversationEntry; onRetry: (() => void) | undefined }) {
+const SavedAssistant = memo(function SavedAssistant({
+  entry,
+  onRetry,
+  answer,
+}: {
+  entry: ConversationEntry;
+  onRetry: (() => void) | undefined;
+  answer: Answer | undefined;
+}) {
   const interrupted = entry.error?.kind === interruptedReply.kind && entry.error.message === interruptedReply.message;
   return (
     <Assistant
@@ -144,7 +164,7 @@ const SavedAssistant = memo(function SavedAssistant({ entry, onRetry }: { entry:
       error={entry.error}
       interrupted={interrupted}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
-      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} />}
+      meta={<Meta at={entry.at} text={entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} answer={answer} />}
     />
   );
 });
@@ -154,11 +174,14 @@ export function MessageList({
   turn,
   opening,
   onRetry,
+  answer,
 }: {
   entries: ConversationEntry[];
   turn: ReturnType<typeof startTurn> | null;
   opening: string | null;
   onRetry?: () => void;
+  /** Card 247: quem respondeu cada mensagem nesta sessão, pela hora da resposta. */
+  answer?: (at: string) => Answer | undefined;
 }) {
   const saved = turn ? entries.slice(0, turn.baseline) : entries;
   const busy = turn ? turnBusy(turn) : false;
@@ -173,7 +196,12 @@ export function MessageList({
             {entry.text}
           </div>
         ) : (
-          <SavedAssistant key={`${entry.at}-assistant`} entry={entry} onRetry={!turn && index === saved.length - 1 ? onRetry : undefined} />
+          <SavedAssistant
+            key={`${entry.at}-assistant`}
+            entry={entry}
+            onRetry={!turn && index === saved.length - 1 ? onRetry : undefined}
+            answer={answer?.(entry.at)}
+          />
         ),
       )}
       {turn ? (
