@@ -38,7 +38,7 @@ describe("TodayScreen", () => {
     const client = new QueryClient();
     client.setQueryData(queryKeys.today, today);
     const html = render(client);
-    expect(html).toContain("Começar a conversa");
+    expect(html).toContain("Criar meu primeiro estudo");
     expect(html).toContain("Últimos 14 dias");
     expect(html).not.toContain("Abrindo o dia…");
   });
