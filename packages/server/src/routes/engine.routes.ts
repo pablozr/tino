@@ -46,7 +46,7 @@ export function engineRoutes(
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: claude.installed ? "available" : "not_installed", loginStatus: claude.loginStatus, models: claudeModels },
-        { id: "codex", name: "Codex", status: codex.installed ? "installed" : "not_installed", loginStatus: codex.loginStatus, models: codexModels },
+        { id: "codex", name: "Codex", status: codex.installed ? "installed" : "not_installed", loginStatus: codex.loginStatus, pilot: false, models: codexModels },
       ],
     };
     res.set("Cache-Control", "no-store").json(body);

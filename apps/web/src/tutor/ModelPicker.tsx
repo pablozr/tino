@@ -2,23 +2,29 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { ProviderLogo } from "../ui/ProviderLogo.tsx";
 import styles from "./ModelPicker.module.css";
-import { adoptSaved, choose, chosenInSession, effortName, providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
+import { adoptSaved, choose, chosenInSession, effortName, providerName, resolveChoice, selectable, useModelChoice } from "./modelChoice.ts";
 import { useEnginePreference, useSaveEnginePreference } from "./useEnginePreference.ts";
 import { useEngines } from "./useEngines.ts";
 
 type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
 
+/** Explicação abaixo dos provedores quando o Codex está instalado, mas o piloto não está ativo (card 250). */
+export const pilotOffText = "O Codex ainda está em teste e não responde neste app. Por enquanto, quem responde é o Claude.";
+
 /**
  * Provedores do /api/engines. Sem resposta ainda, só o Claude, o provedor padrão. Sem a CLI, os dois mostram
  * "Não instalado" (card 248), mas só o Codex fica desligado: o Claude segue como padrão e a resposta diz se falhar.
+ * O Codex instalado só fica escolhível com o piloto ativo (card 250).
  */
-export function providerOptions(engines: readonly { id: "claude" | "codex"; name: string; status: string }[] | undefined): ProviderOption[] {
+export function providerOptions(
+  engines: readonly { id: "claude" | "codex"; name: string; status: string; pilot?: boolean }[] | undefined,
+): ProviderOption[] {
   if (!engines) return [{ id: "claude", name: "Claude", note: null, disabled: false }];
   return engines.map((engine) => ({
     id: engine.id,
     name: engine.name,
-    note: engine.status === "not_installed" ? "Não instalado" : null,
-    disabled: engine.id === "codex" && engine.status === "not_installed",
+    note: engine.status === "not_installed" ? "Não instalado" : selectable(engine) ? null : "Em teste",
+    disabled: !selectable(engine),
   }));
 }
 
@@ -152,6 +158,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                 <Mark on={choice.provider === provider.id} />
               </label>
             ))}
+            {providers.some((provider) => provider.note === "Em teste") ? <p className={styles.hint}>{pilotOffText}</p> : null}
           </fieldset>
           {choice.models.length === 0 ? <p className={styles.note}>{engines.isError ? "Não deu para ler os modelos agora." : "Carregando os modelos…"}</p> : null}
           {choice.models.length > 0 ? (

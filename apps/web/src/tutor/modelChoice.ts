@@ -103,13 +103,22 @@ type ResolvedChoice = {
 };
 
 /**
+ * Provedor escolhível: o Claude sempre (é o padrão, card 248); o Codex instalado e com o piloto ativo (card 250).
+ * Enquanto o piloto não existir na main, o servidor manda `pilot: false` e o Codex fica fora.
+ */
+export function selectable(engine: { id: ProviderId; status: string; pilot?: boolean }): boolean {
+  if (engine.id === "claude") return true;
+  return engine.status !== "not_installed" && engine.pilot === true;
+}
+
+/**
  * Escolha efetiva diante do catálogo. Sem catálogo ainda, só o provedor. Provedor fora do catálogo ou não
  * instalado volta ao Claude, que está sempre disponível.
  */
 export function resolveChoice(wish: Wish, engines: readonly Engine[] | undefined): ResolvedChoice {
   if (!engines) return { provider: wish.provider, models: [], model: null, efforts: [], effort: null };
   const wanted = engines.find((engine) => engine.id === wish.provider);
-  const engine = wanted && wanted.status !== "not_installed" ? wanted : engines.find((item) => item.id === "claude");
+  const engine = wanted && selectable(wanted) ? wanted : engines.find((item) => item.id === "claude");
   if (!engine) return { provider: "claude", models: [], model: null, efforts: [], effort: null };
   const picked = engine.models.find((model) => model.id === wish.model) ?? engine.models[0];
   const efforts: Effort[] = picked ? [...picked.efforts] : [];
