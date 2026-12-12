@@ -113,16 +113,15 @@
 }
 
 .courseTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* O tempo desde o último estudo fica ao lado do link, não dentro dele (card 258). */
 .study {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Reserva o espaço das opções mesmo quando não há data de estudo. */
+  grid-template-columns: minmax(0, 1fr) minmax(26px, max-content);
   align-items: center;
   border-radius: var(--radius);
 }
@@ -142,7 +141,7 @@
   align-items: center;
   gap: 8px;
   min-height: var(--h-nav);
-  padding: 0 8px;
+  padding: 4px 8px;
   border-radius: var(--radius);
   color: var(--text-body);
   text-decoration: none;
@@ -171,7 +170,8 @@
 
 .more {
   position: absolute;
-  top: 5px;
+  top: 50%;
+  transform: translateY(-50%);
   right: 6px;
   display: none;
   align-items: center;
@@ -204,7 +204,7 @@
 
 .menu {
   position: absolute;
-  top: 30px;
+  top: 100%;
   right: 6px;
   z-index: 20;
   width: 190px;
