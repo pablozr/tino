@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -38,6 +38,8 @@ function Ring({ done, total }: { done: number; total: number }) {
 /**
  * Menu de opções do estudo. `onClose` fecha sem mexer no foco (clique fora); `onEscape` fecha e devolve o foco ao botão
  * que abriu. Quando o Tab leva o foco para fora do menu e do botão, o menu também fecha com `onClose` (card 262, WCAG 2.4.3).
+ * É um painel de botões comuns na ordem do Tab, sem `role="menu"` (card 265): um menu ARIA promete foco no primeiro
+ * item e setas, e aqui o teclado anda só com Tab (WCAG 4.1.2).
  */
 export function ArchiveMenu({
   archived,
@@ -45,12 +47,14 @@ export function ArchiveMenu({
   onClose,
   onEscape = onClose,
   trigger,
+  id,
 }: {
   archived: boolean;
   onChoose: () => void;
   onClose: () => void;
   onEscape?: () => void;
   trigger?: RefObject<HTMLButtonElement | null>;
+  id?: string;
 }) {
   const ref = useRef<HTMLUListElement>(null);
   useHotkey(["Escape"], onEscape, true);
@@ -73,9 +77,9 @@ export function ArchiveMenu({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [onClose]);
   return (
-    <ul ref={ref} role="menu" className={styles.menu}>
-      <li role="none">
-        <button type="button" role="menuitem" onClick={onChoose}>
+    <ul ref={ref} id={id} className={styles.menu}>
+      <li>
+        <button type="button" onClick={onChoose}>
           <Icon name="archive" />
           {archived ? "Desarquivar" : "Arquivar"}
         </button>
@@ -100,6 +104,7 @@ export function SidebarCourse({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
   const closeMenu = () => setMenuOpen(false);
   const escapeMenu = () => {
     setMenuOpen(false);
@@ -138,8 +143,8 @@ export function SidebarCourse({
           type="button"
           className={styles.more}
           aria-label={`Opções de ${course.title}`}
-          aria-haspopup="menu"
           aria-expanded={menuOpen}
+          aria-controls={menuOpen ? menuId : undefined}
           onClick={() => setMenuOpen((open) => !open)}
         >
           <Icon name="more" />
@@ -150,6 +155,7 @@ export function SidebarCourse({
             onClose={closeMenu}
             onEscape={escapeMenu}
             trigger={moreRef}
+            id={menuId}
             onChoose={() => {
               closeMenu();
               onArchive(!course.archived);

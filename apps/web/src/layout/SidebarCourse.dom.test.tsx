@@ -46,9 +46,12 @@ afterEach(() => {
   after.remove();
 });
 
-const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-haspopup=menu]") as HTMLButtonElement;
-const menu = () => host.querySelector("[role=menu]");
-const item = () => host.querySelector<HTMLButtonElement>("[role=menuitem]") as HTMLButtonElement;
+const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-label^='Opções de']") as HTMLButtonElement;
+const menu = () => {
+  const id = trigger().getAttribute("aria-controls");
+  return id ? document.getElementById(id) : null;
+};
+const item = () => menu()?.querySelector<HTMLButtonElement>("button") as HTMLButtonElement;
 
 function open() {
   act(() => trigger().focus());
