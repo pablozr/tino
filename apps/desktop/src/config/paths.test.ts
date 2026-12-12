@@ -11,6 +11,7 @@ describe("resolveShellPaths", () => {
     expect(paths.webDist).toBe(join(root, "apps", "web", "dist"));
     expect(paths.serverEntry).toBe(join(root, "packages", "server", "src", "main.ts"));
     expect(paths.trayIcon).toBe(join(root, "apps", "desktop", "assets", "tray.png"));
+    expect(paths.windowIcon).toBe(join(root, "apps", "desktop", "assets", "tino.ico"));
   });
 
   it("empacotado, servidor e web vêm de resources", () => {
@@ -19,5 +20,6 @@ describe("resolveShellPaths", () => {
     expect(paths.webDist).toBe(join(resources, "web"));
     expect(paths.serverEntry).toBe(join(resources, "server", "main.mjs"));
     expect(paths.trayIcon).toBe(join(resources, "app.asar", "assets", "tray.png"));
+    expect(paths.windowIcon).toBe(join(resources, "app.asar", "assets", "tino.ico"));
   });
 });
