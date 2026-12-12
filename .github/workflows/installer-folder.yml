@@ -1,0 +1,126 @@
+name: installer-folder
+
+# TEMPORÁRIO (card 286): pasta instalada "Tino" e atualização a partir da 0.1.0 com a pasta antiga (@tinodesktop).
+# Sem secrets, sem publicação nem tag, só leitura. Sai num commit próprio antes do merge.
+# O workflow_dispatch só funciona com o arquivo na main; por isso o gatilho é um push restrito à branch do card.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - time/286-pasta-tino
+    paths:
+      - .github/workflows/installer-folder.yml
+
+permissions: {}
+
+jobs:
+  folder:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Ensure Electron is available
+        run: node scripts/ensure-electron.ts
+      - name: Package Windows installer
+        run: npm run dist
+      - name: Package the old 0.1.0 (package name folder) and the 0.1.1 upgrade
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "builds"
+          npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.name=@tino/desktop" "-c.directories.output=$out/antigo"
+          if ($LASTEXITCODE -ne 0) { throw "old build failed" }
+          npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.version=0.1.1" "-c.directories.output=$out/novo"
+          if ($LASTEXITCODE -ne 0) { throw "upgrade build failed" }
+      - name: Install, capture and check folders
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $out = Join-Path $env:RUNNER_TEMP "screens"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          function Save-Screens([string]$prefix, [int]$seconds) {
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $end = (Get-Date).AddSeconds($seconds)
+            $i = 0
+            while ((Get-Date) -lt $end) {
+              $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+              $bmp.Save((Join-Path $out ("{0}-{1:D3}.png" -f $prefix, $i)))
+              $g.Dispose(); $bmp.Dispose()
+              $i++
+              Start-Sleep -Milliseconds 500
+            }
+          }
+          function Stop-Tino { Get-Process -Name "Tino" -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2 }
+          function Write-Report([string]$text) { $text | Out-File $report -Append -Encoding utf8 }
+          function Write-State([string]$title) {
+            Write-Report "== $title =="
+            Write-Report "Pastas em LocalAppData\Programs:"
+            Get-ChildItem $programsRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object { Write-Report "  $($_.Name)" }
+            Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | ForEach-Object { Get-ItemProperty $_.PSPath } |
+              Where-Object { $_.DisplayName -like "*Tino*" } | ForEach-Object { Write-Report "Registro: $($_.DisplayName) $($_.DisplayVersion)" }
+            Get-ChildItem "HKCU:\Software" -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match "^[0-9a-f-]{36}$" } |
+              ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.InstallLocation } | ForEach-Object { Write-Report "InstallLocation: $($_.InstallLocation)" }
+            Get-ChildItem $startMenu -Recurse -Filter "*.lnk" | Where-Object { $_.Name -like "*Tino*" } | ForEach-Object {
+              Write-Report "Atalho: $($_.Name) -> $($shell.CreateShortcut($_.FullName).TargetPath)"
+            }
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $programsRoot = Join-Path $env:LOCALAPPDATA "Programs"
+          $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+          $report = Join-Path $out "relatorio.txt"
+          $builds = Join-Path $env:RUNNER_TEMP "builds"
+          $novo = (Resolve-Path "apps/desktop/out/installer/Tino Setup 0.1.0.exe").Path
+          $antigo = (Resolve-Path "$builds/antigo/Tino Setup 0.1.0.exe").Path
+          $upgrade = (Resolve-Path "$builds/novo/Tino Setup 0.1.1.exe").Path
+
+          # A. Instalação nova, normal (oneClick com janela).
+          $proc = Start-Process -FilePath $novo -PassThru
+          Save-Screens "1-instalando" 12
+          $proc.WaitForExit(180000) | Out-Null
+          Start-Sleep -Seconds 8
+          Write-State "A. Instalação nova da 0.1.0"
+          Write-Report "Pastas do app em AppData\Roaming (userData) com o Tino aberto:"
+          Get-ChildItem $env:APPDATA -Directory | Where-Object { $_.Name -like "*ino*" } | ForEach-Object { Write-Report "  $($_.Name)" }
+          Stop-Tino
+          Start-Process explorer.exe $programsRoot
+          Start-Sleep -Seconds 4
+          Save-Screens "2-pasta-programs" 3
+          Start-Process explorer.exe (Join-Path $programsRoot "Tino")
+          Start-Sleep -Seconds 4
+          Save-Screens "3-pasta-tino" 3
+          Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+          $un = Get-ChildItem $programsRoot -Recurse -Filter "Uninstall Tino.exe" | Select-Object -First 1
+          Start-Process -FilePath $un.FullName -ArgumentList "/currentuser /S" -Wait
+          Start-Sleep -Seconds 3
+          Write-State "A. Depois de desinstalar"
+
+          # B. Atualização: 0.1.0 antiga (pasta do nome do pacote) e depois 0.1.1 com a pasta Tino. /S só para listar.
+          Start-Process -FilePath $antigo -ArgumentList "/S" -Wait
+          Start-Sleep -Seconds 5
+          Stop-Tino
+          Write-State "B. Depois da 0.1.0 antiga"
+          Start-Process -FilePath $upgrade -ArgumentList "/S" -Wait
+          Start-Sleep -Seconds 5
+          Stop-Tino
+          Write-State "B. Depois de atualizar para 0.1.1"
+          Get-Content $report
+      - name: Upload screens
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: installer-folder
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: warn
+          retention-days: 7
