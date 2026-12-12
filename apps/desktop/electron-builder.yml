@@ -1,5 +1,10 @@
 appId: dev.tino.app
 productName: Tino
+# Pasta de instalação "Tino" (card 286). No oneClick por usuário, o NSIS usa o nome do pacote (@tino/desktop vira
+# @tinodesktop), não o productName. Só o package.json empacotado muda; o pacote npm continua @tino/desktop.
+# O app em execução segue usando o productName (userData em %APPDATA%\Tino).
+extraMetadata:
+  name: Tino
 asar: true
 # Usa o Electron já instalado no workspace em vez de baixar outro.
 electronDist: ../../node_modules/electron/dist
