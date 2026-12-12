@@ -2,6 +2,8 @@ import { z } from "zod";
 import { isoDateTimeSchema } from "../shared/id.schema.ts";
 import { tutorErrorKindSchema } from "../session/session.schema.ts";
 
+import { modelEffortSchema } from "./models.schema.ts";
+
 const countSchema = z.number().int().min(0);
 export const runSessionSchema = z.enum(["new", "continued", "reopened"]);
 export const toolResultSizeSchema = z.object({ name: z.string().min(1), bytes: countSchema });
@@ -14,6 +16,7 @@ export const runRecordSchema = z.object({
   startedAt: isoDateTimeSchema,
   durationMs: z.number().min(0),
   model: z.string().min(1).nullable(),
+  effort: modelEffortSchema.optional(),
   promptVersions: z.record(z.string(), z.string()),
   apiKeySource: z.string().nullable(),
   numTurns: countSchema.nullable(),

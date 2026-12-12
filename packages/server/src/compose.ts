@@ -5,9 +5,10 @@ import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
+import { createEngineCatalog } from "./config/engine-catalog.ts";
+import { enginePreferenceStore } from "./config/engine-preference.ts";
 import { vaultHash } from "./config/load-config.ts";
 import { findOnPath } from "./config/provider-login-status.ts";
-import { enginePreferenceStore } from "./config/engine-preference.ts";
 import { createApp } from "./http/create-app.ts";
 import { createSseHub } from "./http/sse.ts";
 import { createFakeGrader } from "./dev/fake-grader.ts";
@@ -18,7 +19,7 @@ import { codexCli, resolveCodexPilotHome } from "./mcp/run-codex-cli.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
-import { codexModels, engineRoutes } from "./routes/engine.routes.ts";
+import { engineRoutes } from "./routes/engine.routes.ts";
 import { eventsRoutes } from "./routes/events.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
 import { lessonRoutes } from "./routes/lesson.routes.ts";
@@ -51,12 +52,16 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     : undefined;
   const engineStorage = { file: config.enginePreferenceFile, vaultDir: config.dataDir };
   const preferences = enginePreferenceStore(engineStorage);
+  const catalog = createEngineCatalog(config.models);
+  const chatPreference = config.enginePicker && config.tutor === "claude"
+    ? { store: preferences, catalog }
+    : undefined;
   const pilotProfile = join(dirname(config.enginePreferenceFile), "codex-pilot");
   const resolvePilotHome = () => resolveCodexPilotHome(pilotProfile, config.dataDir);
   const selectChatRuntime: NonNullable<Parameters<typeof createClaudeTutor>[0]["selectChatRuntime"]> = async () => {
     const preference = await preferences.read();
     if (preference?.engineId !== "codex") return null;
-    if (!mcp || !codexModels.some((model) => model.id === preference.modelId && model.efforts.includes(preference.effort))) {
+    if (!mcp || !catalog.catalogPreference(preference)) {
       throw new Error("Piloto Codex indisponível.");
     }
     const executable = await findOnPath("codex", process.env.PATH, true);
@@ -113,7 +118,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       boardRoutes({ vault, now }),
       savedRoutes({ vault, now, serialize, fetchTitle, log }),
       conversationRoutes({ vault, now }),
-      chatRoutes({ vault, tutor, now, log }),
+      chatRoutes({ vault, tutor, now, log, chatPreference }),
       eventsRoutes({ sse }),
     ],
   });
