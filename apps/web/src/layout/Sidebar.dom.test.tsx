@@ -1,0 +1,111 @@
+// @vitest-environment happy-dom
+// Card 263: depois de arquivar (ou desarquivar) pelo teclado, o foco vai a um lugar previsível (lacuna 2 do relatório 261).
+import type { OverviewResponse } from "@tino/core";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "../api/query-keys.ts";
+import { Sidebar } from "./Sidebar.tsx";
+
+type Course = OverviewResponse["courses"][number];
+const study = (id: string, title: string, lastActivityAt: string, archived = false): Course => ({
+  id,
+  title,
+  goal: "g",
+  lessons: [{ id: "01", title: "Introdução", summary: "s", minutes: 10, hasCheck: false, written: true }],
+  planned: [],
+  total: 1,
+  done: 0,
+  completed: [],
+  next: { id: "01", title: "Introdução" },
+  archived,
+  lastActivityAt,
+});
+// Ordem da lateral (mais recente primeiro): Redes, Bancos, Compiladores.
+const redes = study("redes", "Redes", "2026-12-10T10:00:00.000Z");
+const bancos = study("bancos", "Bancos de dados", "2026-12-09T10:00:00.000Z");
+const compiladores = study("comp", "Compiladores", "2026-12-08T10:00:00.000Z");
+const antigo = study("antigo", "Estudo antigo", "2026-11-01T10:00:00.000Z", true);
+
+let root: Root;
+let host: HTMLDivElement;
+let posts: unknown[];
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  posts = [];
+  // Guarda só o POST de arquivar. A releitura da lista que vem depois falha no esquema e o cache mantém a lista antiga.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") posts.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+    }),
+  );
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+function render(courses: Course[]) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  const overview: OverviewResponse = {
+    profileExists: true,
+    courses,
+    todayRemaining: 0,
+    boardPending: 0,
+    issues: [],
+    tutor: { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null },
+  };
+  client.setQueryData(queryKeys.overview, overview);
+  act(() => root.render(<QueryClientProvider client={client}>{<Sidebar connected />}</QueryClientProvider>));
+}
+
+const link = (id: string) => host.querySelector<HTMLAnchorElement>(`nav a[href="#/estudo/${id}"]`);
+
+/** Teclado: foco no botão Opções do estudo, Enter abre o menu, Tab vai ao item e Enter escolhe. */
+function chooseFromKeyboard(title: string) {
+  const more = host.querySelector<HTMLButtonElement>(`button[aria-label="Opções de ${title}"]`) as HTMLButtonElement;
+  act(() => more.focus());
+  act(() => more.click());
+  const item = host.querySelector<HTMLButtonElement>("[role=menuitem]") as HTMLButtonElement;
+  act(() => item.focus());
+  act(() => item.click());
+}
+
+describe("foco depois de arquivar pela lateral", () => {
+  it("vai ao estudo seguinte da lista", async () => {
+    render([redes, bancos, compiladores]);
+    chooseFromKeyboard("Bancos de dados");
+    expect(document.activeElement).toBe(link("comp"));
+    await vi.waitFor(() => expect(posts).toEqual([{ archived: true }]));
+  });
+
+  it("vai ao anterior quando o arquivado era o último da lista", () => {
+    render([redes, bancos, compiladores]);
+    chooseFromKeyboard("Compiladores");
+    expect(document.activeElement).toBe(link("bancos"));
+  });
+
+  it("vai ao título Estudos quando a lista fica vazia", () => {
+    render([redes]);
+    chooseFromKeyboard("Redes");
+    expect(document.activeElement?.textContent).toBe("Estudos");
+  });
+
+  it("desarquivar segue a mesma regra na lista de arquivados", async () => {
+    render([redes, antigo]);
+    const archived = host.querySelector("details") as HTMLDetailsElement;
+    archived.open = true;
+    chooseFromKeyboard("Estudo antigo");
+    expect(document.activeElement?.textContent).toBe("Estudos");
+    await vi.waitFor(() => expect(posts).toEqual([{ archived: false }]));
+  });
+});
