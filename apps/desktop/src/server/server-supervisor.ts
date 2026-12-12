@@ -60,7 +60,7 @@ export function createServerSupervisor(deps: {
     const deadline = Date.now() + readyTimeoutMs;
     while (run === current && state === "starting" && Date.now() < deadline) {
       const health = await probe();
-      if (run === current && state === "starting" && health?.pid === current.child.pid) return setState("ready");
+      if (run === current && state === "starting" && health && health.pid === current.child.pid) return setState("ready");
       await sleep(pollMs);
     }
     if (run === current && state === "starting") {
@@ -72,9 +72,16 @@ export function createServerSupervisor(deps: {
 
   function start(): void {
     if (run && state !== "crashed" && state !== "port-busy") return;
-    mkdirSync(dirname(deps.logFile), { recursive: true });
+    let child: ServerChild;
+    try {
+      mkdirSync(dirname(deps.logFile), { recursive: true });
+      child = deps.fork(deps.entry, [...deps.args, "--parent", "utility"], { stdio: "pipe", env: { ...process.env }, serviceName: "tino-server" });
+    } catch (error) {
+      console.error("Falha ao iniciar o servidor local", error);
+      return setState("crashed");
+    }
     const log = createWriteStream(deps.logFile, { flags: "a" });
-    const child = deps.fork(deps.entry, [...deps.args, "--parent", "utility"], { stdio: "pipe", env: { ...process.env }, serviceName: "tino-server" });
+    log.on("error", (error) => console.error("Falha ao gravar o log do servidor", error));
     child.stdout?.pipe(log, { end: false });
     child.stderr?.pipe(log, { end: false });
     const ping = setInterval(() => child.postMessage({ type: "ping" }), pingMs);
