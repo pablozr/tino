@@ -34,6 +34,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
   document.documentElement.lang = "pt-BR";
   document.title = "Tino";
+  // Card 255: o happy-dom não desenha em canvas, e sem ele o axe pula a regra label-content-name-mismatch com erro
+  // (era o item "a revisar" do card 254). O tino não usa fonte de ícones (os ícones são SVG), então o contexto
+  // fictício responde que todo caractere tem desenho e largura própria: nenhum texto vira ícone e a regra roda.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(fakeCanvasContext as never);
   host = document.createElement("main");
   document.body.append(host);
   root = createRoot(host);
@@ -43,8 +47,22 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   resetModelChoice();
 });
+
+function fakeCanvasContext(this: HTMLCanvasElement) {
+  return {
+    canvas: this,
+    font: "",
+    textAlign: "left",
+    textBaseline: "top",
+    measureText: (text: string) => ({ width: text.length * 16 }),
+    fillText: () => {},
+    clearRect: () => {},
+    getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(Math.ceil(w) * Math.ceil(h) * 4).fill(255) }),
+  };
+}
 
 function render(node: ReactNode, engines: EnginesResponse["engines"]) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
@@ -61,6 +79,9 @@ async function check(scene: string) {
   const result = await axe.run(document, { rules: { "color-contrast": { enabled: false } } });
   // Uma tela vazia passaria sem violações: confere que o axe avaliou regras de verdade.
   expect(result.passes.length).toBeGreaterThan(20);
+  // Nenhuma regra pode ter sido pulada por erro do ambiente de teste (card 255).
+  const skipped = result.incomplete.filter((v) => v.nodes.some((n) => [...n.any, ...n.all, ...n.none].some((c) => c.id === "error-occurred")));
+  expect(skipped.map((v) => v.id)).toEqual([]);
   const minor = result.violations.filter((v) => v.impact === "minor" || v.impact === "moderate");
   for (const v of minor) console.info(`[axe ${scene}] ${v.impact}: ${v.id} (${v.nodes.length}) ${v.help}`);
   for (const v of result.incomplete) console.info(`[axe ${scene}] a revisar: ${v.id} ${v.help}`);
@@ -84,5 +105,12 @@ describe("acessibilidade automática (card 254)", () => {
     render(<ModelPicker initialOpen />, catalog("logged_in", "logged_in"));
     expect(host.querySelector("[role=dialog]")).not.toBeNull();
     expect(await check("seletor aberto")).toEqual([]);
+  });
+
+  it("o nome do botão do seletor começa pelo texto visível (card 255)", async () => {
+    render(<ModelPicker />, catalog("logged_in", "logged_in"));
+    const result = await axe.run(document, { runOnly: ["label-content-name-mismatch"] });
+    expect(result.passes.map((r) => r.id)).toEqual(["label-content-name-mismatch"]);
+    expect([...result.violations, ...result.incomplete].map((r) => r.id)).toEqual([]);
   });
 });
