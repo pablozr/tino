@@ -67,14 +67,14 @@ describe("TodayScreen com a sessão do dia", () => {
   it("antes da entrevista, chama para a conversa em vez da sessão", () => {
     const html = render({ session, needsInterview: true, andamento });
     expect(html).toContain("O orientador ainda não te conhece.");
-    expect(html).toContain("Começar a conversa");
+    expect(html).toContain("Criar meu primeiro estudo");
     expect(html).not.toContain("Filas e idempotência");
   });
 
   it("sem aulas, diz para falar com o orientador", () => {
     const html = render({ session: { ...session, items: [] }, needsInterview: false, andamento });
     expect(html).toContain("Nenhuma aula escrita ainda.");
-    expect(html).toContain("Começar a conversa");
+    expect(html).toContain("Criar meu primeiro estudo");
   });
 
   describe("dia só com revisão", () => {
@@ -154,7 +154,7 @@ describe("TodayScreen com a sessão do dia", () => {
       const html = render({ session: null, needsInterview: true, andamento, nextReview });
       expect(html).toContain("Próxima revisão: ");
       expect(html).toContain("O orientador ainda não te conhece.");
-      expect(html).toContain("Começar a conversa");
+      expect(html).toContain("Criar meu primeiro estudo");
     });
 
     it("sem cartões, não fala de revisão", () => {

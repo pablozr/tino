@@ -5,6 +5,7 @@ import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { ServerNotice } from "../layout/ServerNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { contentId, SkipLink } from "../layout/SkipLink.tsx";
+import { UpdateNotice } from "../layout/UpdateNotice.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
@@ -38,6 +39,7 @@ export function App() {
       <main id={contentId} tabIndex={-1} className={styles.main}>
         {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
+        <UpdateNotice />
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
         ) : (
