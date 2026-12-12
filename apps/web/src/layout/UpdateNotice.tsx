@@ -93,7 +93,7 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
     <div role="status" className={styles.region}>
       {status.state === "ready" ? (
         <div className={styles.notice}>
-          <p className={styles.text}>Atualização pronta: instala quando você fechar o Tino.</p>
+          <p className={styles.text}>Atualização pronta. Instala quando você sair do Tino.</p>
           <Button
             variant="outline"
             className={styles.action}
@@ -112,7 +112,7 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
             </p>
           ) : null}
           {failed && status.canRestart ? (
-            <p className={styles.hint}>Não deu para reiniciar agora. A atualização instala quando você fechar o Tino.</p>
+            <p className={styles.hint}>Não deu para reiniciar agora. A atualização instala quando você sair do Tino.</p>
           ) : null}
         </div>
       ) : null}
