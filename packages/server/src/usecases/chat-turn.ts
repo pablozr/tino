@@ -52,12 +52,14 @@ export async function runChatTurn(deps: {
   const steps = new Map<string, Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | "ms">>>();
   const actions: AgentAction[] = [];
   let error: ConversationEntry["error"];
+  let engine: ConversationEntry["engine"];
   let model: string | undefined;
   try {
     for await (const ev of tutor.chat({
       message: req.message, context, signal,
+      onEngine: (selected) => { engine = selected; },
       ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
-      ...(deps.reportModel ? { onModel: (id) => { model = claudeCatalogId(id); } } : {}),
+      ...(deps.reportModel ? { onModel: (id) => { model = id; } } : {}),
     })) {
       if (signal.aborted) break;
       if (ev.type === "text") {
@@ -95,10 +97,18 @@ export async function runChatTurn(deps: {
     at: now().toISOString(),
     role: "assistant",
     text,
+    ...(engine ? { engine } : {}),
     ...(lastActivity ? { activity: { ms: Math.max(0, lastActivity.getTime() - started.getTime()), steps: finished } } : {}),
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),
   };
   await append(entry);
-  if (!signal.aborted) send({ type: "done", entry, ...(model && !error ? { engine: "claude", model } : {}) });
+  if (!signal.aborted) {
+    const responseEngine = engine === "codex" ? "codex" : "claude";
+    send({
+      type: "done",
+      entry,
+      ...(model && !error ? { engine: responseEngine, model: responseEngine === "codex" ? model : claudeCatalogId(model) } : {}),
+    });
+  }
 }

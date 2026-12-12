@@ -1,14 +1,11 @@
 import { link, mkdir, readdir, readFile, realpath, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, parse, resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { createFileVault } from "./create-file-vault.ts";
-import { createTempRoots, sampleCourse, sampleLesson, sampleSession } from "./testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest, sampleCourse, sampleLesson, sampleSession } from "./testing/vault.test-data.ts";
 
 describe("createFileVault", () => {
-  it("expõe o caminho da aula dentro da raiz e recusa ids que escapam", async () => {
+  vaultTest("expõe o caminho da aula dentro da raiz e recusa ids que escapam", async (roots) => {
     const root = resolve(await roots.make());
     const vault = createFileVault({ root });
     const path = vault.lessonFilePath({ courseId: "sistemas-distribuidos", lessonId: "03-filas" });
@@ -17,7 +14,7 @@ describe("createFileVault", () => {
     expect(() => vault.lessonFilePath({ courseId: "curso", lessonId: "../../x" })).toThrow();
   });
 
-  it("nunca escreve fora da raiz, mesmo com ids e datas maliciosos", async () => {
+  vaultTest("nunca escreve fora da raiz, mesmo com ids e datas maliciosos", async (roots) => {
     const parent = await roots.make();
     const root = join(parent, "dados");
     const vault = createFileVault({ root });
@@ -36,7 +33,7 @@ describe("createFileVault", () => {
     expect(await readdir(root)).toEqual(["perfil.md"]);
   });
 
-  it("valida a raiz antes de montar o cofre, sem criar arquivos", async () => {
+  vaultTest("valida a raiz antes de montar o cofre, sem criar arquivos", async (roots) => {
     const parent = await roots.make();
     const regularFile = join(parent, "arquivo");
     await writeFile(regularFile, "fictício");
@@ -46,7 +43,7 @@ describe("createFileVault", () => {
     expect(() => createFileVault({ root: regularFile })).toThrow("caminho recusado");
   });
 
-  it("abre pelo caminho real quando há uma junção acima da raiz", async () => {
+  vaultTest("abre pelo caminho real quando há uma junção acima da raiz", async (roots) => {
     const parent = await roots.make();
     const target = await roots.make();
     const alias = join(parent, "atalho");
@@ -61,7 +58,7 @@ describe("createFileVault", () => {
       .toBe(join(await realpath(root), "cursos", "sistemas-distribuidos", "03-filas.md"));
   });
 
-  it("recusa diretório vinculado na leitura, no manifesto e na escrita", async () => {
+  vaultTest("recusa diretório vinculado na leitura, no manifesto e na escrita", async (roots) => {
     const root = await roots.make();
     const outside = await roots.make();
     const externalVault = createFileVault({ root: outside });
@@ -89,7 +86,7 @@ describe("createFileVault", () => {
     expect(await readdir(externalCourse)).toEqual(["03-filas.md", "COURSE.md"]);
   });
 
-  it("recusa redirecionamento de sessões e conversas sem escrever no destino", async () => {
+  vaultTest("recusa redirecionamento de sessões e conversas sem escrever no destino", async (roots) => {
     const root = await roots.make();
     const outside = await roots.make();
     const warnings: string[] = [];
@@ -108,7 +105,7 @@ describe("createFileVault", () => {
     expect(await readdir(outside)).toEqual([]);
   });
 
-  it("recusa arquivo com outro vínculo antes de ler, indexar ou gravar", async () => {
+  vaultTest("recusa arquivo com outro vínculo antes de ler, indexar ou gravar", async (roots) => {
     const root = await roots.make();
     const outside = await roots.make();
     const file = join(outside, "ficticio.md");
@@ -124,7 +121,7 @@ describe("createFileVault", () => {
     expect(await readFile(file, "utf8")).toBe("Exemplo externo");
   });
 
-  it("recusa links simbólicos de arquivo quando o sistema permite criá-los", async (context) => {
+  vaultTest("recusa links simbólicos de arquivo quando o sistema permite criá-los", async (roots, context) => {
     const root = await roots.make();
     const outside = await roots.make();
     const file = join(outside, "ficticio.md");
@@ -147,7 +144,7 @@ describe("createFileVault", () => {
     expect(await readFile(file, "utf8")).toBe("Exemplo externo");
   });
 
-  it("guarda hoje, arquiva e lista; progresso, perfil, plano e conversa fazem ida e volta pela porta", async () => {
+  vaultTest("guarda hoje, arquiva e lista; progresso, perfil, plano e conversa fazem ida e volta pela porta", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
 

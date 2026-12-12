@@ -1,0 +1,90 @@
+// @vitest-environment happy-dom
+// Card 253: o único arquivo de teste do web com DOM; os demais seguem no ambiente node com renderToStaticMarkup.
+import type { EnginesResponse } from "@tino/core";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "../api/query-keys.ts";
+import { resetModelChoice } from "./modelChoice.ts";
+import { ModelPicker } from "./ModelPicker.tsx";
+
+const all = ["default", "low", "medium", "high"] as const;
+/** Catálogo fictício no formato de GET /api/engines: os dois provedores instalados e conectados. */
+const engines: EnginesResponse["engines"] = [
+  { id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
+  {
+    id: "codex",
+    name: "Codex",
+    status: "installed",
+    loginStatus: "logged_in",
+    models: [
+      { id: "gpt-6.2-sol", efforts: [...all] },
+      { id: "gpt-6.2-astra", efforts: [...all] },
+    ],
+  },
+];
+
+let root: Root;
+let host: HTMLDivElement;
+let saves: unknown[];
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  saves = [];
+  // O servidor fictício só responde a gravação da preferência; o resto já vem no cache do TanStack Query.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      const preference = JSON.parse(String(init?.body ?? "null"));
+      saves.push(preference);
+      return new Response(JSON.stringify({ preference }), { status: 200, headers: { "content-type": "application/json" } });
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  client.setQueryData(queryKeys.engines, { engines });
+  client.setQueryData(queryKeys.enginePreference, { preference: null });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(<QueryClientProvider client={client}><ModelPicker /></QueryClientProvider>));
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+  resetModelChoice();
+});
+
+const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-haspopup=dialog]");
+const option = (value: string) => host.querySelector<HTMLInputElement>(`[role=dialog] input[value="${value}"]`);
+const click = async (element: HTMLElement | null) => {
+  if (!element) throw new Error("elemento não encontrado");
+  await act(async () => element.click());
+};
+
+describe("seletor com DOM de verdade (card 253)", () => {
+  it("abrir, escolher provedor e modelo e fechar grava a preferência uma vez só", async () => {
+    await click(trigger());
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+
+    await click(option("codex"));
+    await click(option("gpt-6.2-astra"));
+    expect(option("codex")?.checked).toBe(true);
+    expect(option("gpt-6.2-astra")?.checked).toBe(true);
+    expect(saves).toHaveLength(0);
+
+    await click(trigger());
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector("[role=dialog]")).toBeNull();
+    expect(saves).toEqual([{ engineId: "codex", modelId: "gpt-6.2-astra", effort: "default" }]);
+    expect(trigger()?.getAttribute("aria-label")).toBe("Provedor e modelo: Codex, GPT-6.2 Astra, esforço padrão");
+  });
+
+  it("abrir e fechar sem escolher nada não grava", async () => {
+    await click(trigger());
+    await click(trigger());
+    expect(saves).toHaveLength(0);
+  });
+});

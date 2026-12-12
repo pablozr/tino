@@ -2,16 +2,13 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { KnownManifestEntry } from "@tino/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { createFileVault } from "../create-file-vault.ts";
 import { createManifestReader } from "./manifest.ts";
-import { createTempRoots, sampleCourse, sampleLesson, sampleSession } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest, sampleCourse, sampleLesson, sampleSession } from "../testing/vault.test-data.ts";
 
 describe("manifest", () => {
-  it("lista os 7 tipos de arquivo, ordenados por caminho, com hash do conteúdo", async () => {
+  vaultTest("lista os 7 tipos de arquivo, ordenados por caminho, com hash do conteúdo", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     await vault.writeToday(sampleSession("2026-11-30"));
@@ -41,7 +38,7 @@ describe("manifest", () => {
     expect(profile.size).toBeGreaterThan(0);
   });
 
-  it("lista avaliações por dia e o estado da revisão", async () => {
+  vaultTest("lista avaliações por dia e o estado da revisão", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     await vault.writeReviewState({ version: 1, cards: {} });
@@ -56,7 +53,7 @@ describe("manifest", () => {
     ]);
   });
 
-  it("muda o hash quando o conteúdo muda", async () => {
+  vaultTest("muda o hash quando o conteúdo muda", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     await vault.writeProfile({ updatedAt: "2026-11-30", body: "A" });
@@ -67,7 +64,7 @@ describe("manifest", () => {
     expect(after.sha256).not.toBe(before.sha256);
   });
 
-  it("ignora temporários, arquivos inválidos e nomes que não são ids", async () => {
+  vaultTest("ignora temporários, arquivos inválidos e nomes que não são ids", async (roots) => {
     const root = await roots.make();
     await mkdir(join(root, "sessoes"));
     await mkdir(join(root, "cursos", "Curso Ruim"), { recursive: true });
@@ -84,7 +81,7 @@ describe("manifest", () => {
     expect((await createManifestReader(root).manifest()).map((e) => e.path)).toEqual(["hoje.json"]);
   });
 
-  it("devolve lista vazia para uma pasta vazia", async () => {
+  vaultTest("devolve lista vazia para uma pasta vazia", async (roots) => {
     const root = await roots.make();
     expect(await createManifestReader(root).manifest()).toEqual([]);
   });
@@ -93,8 +90,8 @@ describe("manifest", () => {
     const realSha = (text: string) => createHash("sha256").update(text).digest("hex");
 
     // Arquivo com mtime de 1 hora atrás; `known` aponta um sha falso para provar se houve leitura.
-    async function setup(overrides: (info: { mtimeMs: number; size: number }) => Partial<KnownManifestEntry>) {
-      const root = await roots.make();
+    async function setup(makeRoot: () => Promise<string>, overrides: (info: { mtimeMs: number; size: number }) => Partial<KnownManifestEntry>) {
+      const root = await makeRoot();
       await writeFile(join(root, "perfil.md"), "conteudo");
       const old = new Date(Date.now() - 3_600_000);
       await utimes(join(root, "perfil.md"), old, old);
@@ -103,27 +100,27 @@ describe("manifest", () => {
       return { root, known };
     }
 
-    it("reusa o hash quando tamanho e mtime não mudaram e o arquivo estava quieto", async () => {
-      const { root, known } = await setup(() => ({}));
+    vaultTest("reusa o hash quando tamanho e mtime não mudaram e o arquivo estava quieto", async (roots) => {
+      const { root, known } = await setup(roots.make, () => ({}));
       expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe("falso");
     });
 
-    it("recalcula quando o arquivo foi hasheado dentro da janela de 2 s do mtime", async () => {
-      const { root, known } = await setup((info) => ({ hashedAtMs: info.mtimeMs + 1000 }));
+    vaultTest("recalcula quando o arquivo foi hasheado dentro da janela de 2 s do mtime", async (roots) => {
+      const { root, known } = await setup(roots.make, (info) => ({ hashedAtMs: info.mtimeMs + 1000 }));
       expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
     });
 
-    it("recalcula quando o tamanho é diferente", async () => {
-      const { root, known } = await setup((info) => ({ size: info.size + 1 }));
+    vaultTest("recalcula quando o tamanho é diferente", async (roots) => {
+      const { root, known } = await setup(roots.make, (info) => ({ size: info.size + 1 }));
       expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
     });
 
-    it("recalcula quando o mtime mudou", async () => {
-      const { root, known } = await setup((info) => ({ mtimeMs: info.mtimeMs - 5000 }));
+    vaultTest("recalcula quando o mtime mudou", async (roots) => {
+      const { root, known } = await setup(roots.make, (info) => ({ mtimeMs: info.mtimeMs - 5000 }));
       expect((await createManifestReader(root).manifest(known))[0]!.sha256).toBe(realSha("conteudo"));
     });
 
-    it("recalcula quando o mtime está no futuro", async () => {
+    vaultTest("recalcula quando o mtime está no futuro", async (roots) => {
       const root = await roots.make();
       await writeFile(join(root, "perfil.md"), "conteudo");
       const future = new Date(Date.now() + 3_600_000);

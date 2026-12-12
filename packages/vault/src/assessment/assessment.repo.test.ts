@@ -1,14 +1,11 @@
 import { readdir, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { toLocalDate } from "@tino/core";
 import type { Assessment } from "@tino/core";
 import { createIssueBook } from "../fs/issue-book.ts";
 import { createAssessmentRepo } from "./assessment.repo.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 function assessment(answeredAt: string, overrides: Partial<Assessment> = {}): Assessment {
   return {
@@ -28,7 +25,7 @@ function assessment(answeredAt: string, overrides: Partial<Assessment> = {}): As
 }
 
 describe("assessment.repo", () => {
-  it("devolve vazio sem a pasta e faz ida e volta no arquivo do dia local", async () => {
+  vaultTest("devolve vazio sem a pasta e faz ida e volta no arquivo do dia local", async (roots) => {
     const root = await roots.make();
     const repo = createAssessmentRepo(root, createIssueBook());
     expect(await repo.listAssessments()).toEqual([]);
@@ -39,7 +36,7 @@ describe("assessment.repo", () => {
     expect(await readdir(join(root, "avaliacoes"))).toEqual([`${toLocalDate(new Date(a.answeredAt))}.json`]);
   });
 
-  it("salvar de novo o mesmo id substitui em vez de duplicar", async () => {
+  vaultTest("salvar de novo o mesmo id substitui em vez de duplicar", async (roots) => {
     const root = await roots.make();
     const repo = createAssessmentRepo(root, createIssueBook());
     const pending = assessment("2026-11-30T12:00:00.000Z");
@@ -53,7 +50,7 @@ describe("assessment.repo", () => {
     expect(all[0]).toEqual(graded);
   });
 
-  it("filtra por intervalo de datas", async () => {
+  vaultTest("filtra por intervalo de datas", async (roots) => {
     const root = await roots.make();
     const repo = createAssessmentRepo(root, createIssueBook());
     const early = assessment("2026-11-10T12:00:00.000Z");
@@ -65,7 +62,7 @@ describe("assessment.repo", () => {
     expect(await repo.listAssessments({ to: "2026-11-15" })).toEqual([early]);
   });
 
-  it("arquivo do dia inválido vai para a quarentena e vira issue", async () => {
+  vaultTest("arquivo do dia inválido vai para a quarentena e vira issue", async (roots) => {
     const root = await roots.make();
     const book = createIssueBook();
     const repo = createAssessmentRepo(root, book);

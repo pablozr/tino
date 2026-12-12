@@ -1,29 +1,26 @@
 import { mkdir, readdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, vi } from "vitest";
 import { createCourseRepo } from "./course.repo.ts";
 import { createIssueBook } from "../fs/issue-book.ts";
-import { createTempRoots, sampleCourse, sampleLesson } from "../testing/vault.test-data.ts";
+import { vaultTest, sampleCourse, sampleLesson } from "../testing/vault.test-data.ts";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
   return { ...actual, readFile: vi.fn(actual.readFile) };
 });
 
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
-
 const LONG_AGO = new Date(Date.now() - 60_000);
 
-async function setup() {
-  const root = await roots.make();
+async function setup(makeRoot: () => Promise<string>) {
+  const root = await makeRoot();
   const book = createIssueBook();
   return { root, book, repo: createCourseRepo(root, book) };
 }
 
 describe("course.repo", () => {
-  it("ida e volta de curso e aula", async () => {
-    const { repo } = await setup();
+  vaultTest("ida e volta de curso e aula", async (roots) => {
+    const { repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());
     await repo.writeLesson("sistemas-distribuidos", sampleLesson());
 
@@ -33,24 +30,24 @@ describe("course.repo", () => {
     expect(lesson).toEqual({ ok: true, value: sampleLesson() });
   });
 
-  it("devolve erro para curso e aula inexistentes ou com id inválido", async () => {
-    const { repo } = await setup();
+  vaultTest("devolve erro para curso e aula inexistentes ou com id inválido", async (roots) => {
+    const { repo } = await setup(roots.make);
     expect((await repo.readCourse("nada")).ok).toBe(false);
     expect((await repo.readLesson({ courseId: "nada", lessonId: "01-a" })).ok).toBe(false);
     expect((await repo.readCourse("../fora")).ok).toBe(false);
     expect((await repo.readLesson({ courseId: "curso", lessonId: "../../x" })).ok).toBe(false);
   });
 
-  it("não escreve fora da raiz com ids maliciosos", async () => {
-    const { root, repo } = await setup();
+  vaultTest("não escreve fora da raiz com ids maliciosos", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     await expect(repo.writeCourse(sampleCourse({ id: "../fora" }))).rejects.toThrow();
     await expect(repo.writeLesson("../fora", sampleLesson())).rejects.toThrow();
     await expect(repo.writeLesson("curso", sampleLesson({ id: "../../x" }))).rejects.toThrow();
     expect(await readdir(root)).toEqual([]);
   });
 
-  it("lista cursos na ordem do outline, com aulas fora dele no fim e planejadas", async () => {
-    const { repo } = await setup();
+  vaultTest("lista cursos na ordem do outline, com aulas fora dele no fim e planejadas", async (roots) => {
+    const { repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse({ outline: [{ id: "03-filas", title: "Filas" }, { id: "05-futura", title: "Futura" }] }));
     await repo.writeLesson("sistemas-distribuidos", sampleLesson({ id: "03b-outbox" }));
     await repo.writeLesson("sistemas-distribuidos", sampleLesson());
@@ -63,8 +60,8 @@ describe("course.repo", () => {
     expect(courses[0]?.total).toBe(3);
   });
 
-  it("aula inválida aparece em issues e o arquivo continua intacto", async () => {
-    const { root, book, repo } = await setup();
+  vaultTest("aula inválida aparece em issues e o arquivo continua intacto", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());
     await repo.writeLesson("sistemas-distribuidos", sampleLesson());
     const broken = join(root, "cursos", "sistemas-distribuidos", "04-outbox.md");
@@ -78,8 +75,8 @@ describe("course.repo", () => {
     expect(await readFile(broken, "utf8")).toBe("sem frontmatter nenhum");
   });
 
-  it("a listagem de um curso só lê os seus arquivos e mantém issues dos outros cursos", async () => {
-    const { root, book, repo } = await setup();
+  vaultTest("a listagem de um curso só lê os seus arquivos e mantém issues dos outros cursos", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());
     await repo.writeLesson("sistemas-distribuidos", sampleLesson());
     await repo.writeCourse(sampleCourse({ id: "outro" }));
@@ -94,8 +91,8 @@ describe("course.repo", () => {
     expect(vi.mocked(readFile).mock.calls.some(([path]) => String(path).includes(join("cursos", "outro")))).toBe(false);
   });
 
-  it("curso sem COURSE.md, com COURSE.md inválido ou com nome inválido vira issue", async () => {
-    const { root, repo } = await setup();
+  vaultTest("curso sem COURSE.md, com COURSE.md inválido ou com nome inválido vira issue", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     await mkdir(join(root, "cursos", "vazio"), { recursive: true });
     await mkdir(join(root, "cursos", "quebrado"), { recursive: true });
     await writeFile(join(root, "cursos", "quebrado", "COURSE.md"), "---\ntitle: x\n---\n");
@@ -106,16 +103,16 @@ describe("course.repo", () => {
     expect(issues.map((i) => i.path).sort()).toEqual(["cursos/Nome Ruim", "cursos/quebrado/COURSE.md", "cursos/vazio/COURSE.md"]);
   });
 
-  it("arquivo de aula com nome inválido vira issue", async () => {
-    const { root, repo } = await setup();
+  vaultTest("arquivo de aula com nome inválido vira issue", async (roots) => {
+    const { root, repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());
     await writeFile(join(root, "cursos", "sistemas-distribuidos", "Anotacoes.md"), "texto");
     const { issues } = await repo.listCourses();
     expect(issues.map((i) => i.path)).toEqual(["cursos/sistemas-distribuidos/Anotacoes.md"]);
   });
 
-  it("a issue some quando o arquivo volta a ser válido", async () => {
-    const { root, book, repo } = await setup();
+  vaultTest("a issue some quando o arquivo volta a ser válido", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());
     await writeFile(join(root, "cursos", "sistemas-distribuidos", "03-filas.md"), "quebrado");
     await repo.listCourses();
@@ -124,8 +121,8 @@ describe("course.repo", () => {
     expect(book.list()).toEqual([]);
   });
 
-  it("uma listagem em andamento não regrava issue de aula que acabou de ser corrigida", async () => {
-    const { root, book, repo } = await setup();
+  vaultTest("uma listagem em andamento não regrava issue de aula que acabou de ser corrigida", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());
     await writeFile(join(root, "cursos", "sistemas-distribuidos", "03-filas.md"), "quebrado");
 
@@ -140,8 +137,8 @@ describe("course.repo", () => {
     const lessonPath = (root: string) => join(root, "cursos", "sistemas-distribuidos", "03-filas.md");
     const markdownReads = () => vi.mocked(readFile).mock.calls.filter(([file]) => String(file).endsWith(".md")).length;
 
-    it("não relê arquivos antigos e inalterados", async () => {
-      const { root, repo } = await setup();
+    vaultTest("não relê arquivos antigos e inalterados", async (roots) => {
+      const { root, repo } = await setup(roots.make);
       await repo.writeCourse(sampleCourse());
       await repo.writeLesson("sistemas-distribuidos", sampleLesson());
       await utimes(lessonPath(root), LONG_AGO, LONG_AGO);
@@ -155,8 +152,8 @@ describe("course.repo", () => {
       expect(second).toEqual(first);
     });
 
-    it("detecta a mudança de um arquivo em cache", async () => {
-      const { root, repo } = await setup();
+    vaultTest("detecta a mudança de um arquivo em cache", async (roots) => {
+      const { root, repo } = await setup(roots.make);
       await repo.writeCourse(sampleCourse());
       await repo.writeLesson("sistemas-distribuidos", sampleLesson());
       await utimes(lessonPath(root), LONG_AGO, LONG_AGO);
@@ -169,8 +166,8 @@ describe("course.repo", () => {
       expect(courses[0]?.lessons[0]?.title).toBe("Título novo, bem mais longo");
     });
 
-    it("a issue continua aparecendo nas listagens com cache", async () => {
-      const { root, book, repo } = await setup();
+    vaultTest("a issue continua aparecendo nas listagens com cache", async (roots) => {
+      const { root, book, repo } = await setup(roots.make);
       await repo.writeCourse(sampleCourse());
       await writeFile(lessonPath(root), "quebrado");
       await utimes(lessonPath(root), LONG_AGO, LONG_AGO);

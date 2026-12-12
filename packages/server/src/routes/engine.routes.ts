@@ -15,9 +15,11 @@ export function engineRoutes(
   models: ModelConfig,
   storage: { file: string; vaultDir: string },
   getPath = () => process.env.PATH,
+  resolveCodexPilotHome?: () => Promise<string | null>,
 ): Router {
   const { claudeModels, codexModels, catalogPreference } = createEngineCatalog(models);
   const readCodexStatus = createProviderStatusReader("codex", getPath);
+  const readCodexPilotStatus = resolveCodexPilotHome && createProviderStatusReader("codex", getPath, resolveCodexPilotHome);
   const readClaudeStatus = createProviderStatusReader("claude", getPath);
   const store = enginePreferenceStore(storage);
 
@@ -38,7 +40,9 @@ export function engineRoutes(
   });
   router.get("/api/engines", async (req, res) => {
     const fresh = parseInput(enginesQuerySchema, { fresh: req.query.fresh }).fresh === "1";
-    const [codex, claude] = await Promise.all([readCodexStatus(fresh), readClaudeStatus(fresh)]);
+    const saved = readCodexPilotStatus ? await store.read() : null;
+    const status = saved?.engineId === "codex" && catalogPreference(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
+    const [codex, claude] = await Promise.all([status(fresh), readClaudeStatus(fresh)]);
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: claude.installed ? "available" : "not_installed", loginStatus: claude.loginStatus, models: claudeModels },
