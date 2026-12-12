@@ -75,11 +75,19 @@ describe("SidebarCourse", () => {
     expect(render(course)).not.toContain("?lesson=");
   });
 
-  it("anuncia o menu de opções fechado", () => {
+  it("anuncia o painel de opções fechado, sem prometer um menu ARIA (card 265)", () => {
     const html = render(course);
-    expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("aria-haspopup");
+    expect(html).not.toContain("aria-controls");
     expect(html).not.toContain('role="menu"');
+  });
+
+  it("o painel aberto é uma lista de botões comuns, sem role=menu nem menuitem (card 265)", () => {
+    const html = renderToStaticMarkup(<ArchiveMenu archived={false} onChoose={onArchive} onClose={onArchive} id="opcoes" />);
+    expect(html).toContain('id="opcoes"');
+    expect(html).toContain('<button type="button"');
+    expect(html).not.toContain("role=");
   });
 
   it("rotula o item do menu conforme o estado", () => {
