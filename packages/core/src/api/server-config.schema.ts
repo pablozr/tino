@@ -8,6 +8,7 @@ export const serverConfigSchema = z.object({
   webDist: z.string().min(1).nullable(),
   tutor: z.enum(["claude", "fake"]),
   parent: z.enum(["utility", "stdin", "none"]),
+  enginePicker: z.boolean().optional(),
   enginePreferenceFile: z.string().min(1),
   logDir: z.string().min(1),
   indexFile: z.string().min(1),
