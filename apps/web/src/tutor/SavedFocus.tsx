@@ -3,10 +3,10 @@ import { savedAge } from "../board/format.ts";
 import { useBoard } from "../board/useBoard.ts";
 import styles from "./SavedFocus.module.css";
 
-export function SavedFocus({ id }: { id: string }) {
+export function SavedFocus({ id, fallback }: { id: string; fallback?: React.ReactNode }) {
   const board = useBoard().data;
   const card = [...(board?.inbox ?? []), ...(board?.lanes.flatMap((lane) => lane.columns.saved) ?? [])].find((item) => item.id === `saved:${id}`);
-  if (!card?.saved) return null;
+  if (!card?.saved) return board ? fallback ?? null : null;
   return (
     <div className={styles.focus}>
       <Icon name={card.saved.kind === "link" ? "link" : "note"} />

@@ -1,6 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -190,7 +191,16 @@ export function MessageList({
   return (
     <div className={styles.list}>
       <TurnAnnouncer turn={turn} />
-      {opening ? <Assistant text={opening} /> : null}
+      {opening ? (
+        <>
+          <Assistant text={opening} />
+          <div>
+            <Button variant="primary" onClick={() => document.getElementById("message-input")?.focus()}>
+              Escrever mensagem
+            </Button>
+          </div>
+        </>
+      ) : null}
       {saved.map((entry, index) =>
         entry.role === "user" ? (
           <div key={`${entry.at}-user`} className={styles.user}>

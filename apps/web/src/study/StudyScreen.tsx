@@ -7,11 +7,12 @@ import { MessageList } from "../tutor/MessageList.tsx";
 import { useChat } from "../tutor/useChat.ts";
 import { useConversation } from "../tutor/useConversation.ts";
 import { useFollowScroll } from "../tutor/useFollowScroll.ts";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { StudyAside } from "./StudyAside.tsx";
 import styles from "./StudyScreen.module.css";
 
-const opening = "Este é o chat do estudo. Pergunte sobre as aulas ou peça a próxima.";
+const opening = "Este é o chat do estudo. Ainda não há mensagens aqui. Pergunte sobre as aulas ou peça a próxima.";
 
 export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: string | undefined }) {
   const overview = useOverview();
@@ -25,8 +26,12 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   if (overview.data && !course) {
     return (
       <div className={styles.card}>
-        <TopBar title={courseId} />
-        <p className={styles.message}>Estudo não encontrado.</p>
+        <TopBar title="Estudo" />
+        <div className={styles.message}>
+          <EmptyState href={routeHref({ screen: "today" })} action="Voltar ao Hoje">
+            Estudo não encontrado. Este link não corresponde a um estudo no seu cofre.
+          </EmptyState>
+        </div>
       </div>
     );
   }

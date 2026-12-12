@@ -93,3 +93,9 @@
   margin-left: auto;
   font-size: 12px;
 }
+
+.empty p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin: 0 0 16px;
+}

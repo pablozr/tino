@@ -39,6 +39,12 @@ function render({ running = false, engines = catalog() }: { running?: boolean; e
 const sendButton = (html: string) => html.match(/<button type="submit"[^>]*>/)?.[0] ?? "";
 
 describe("aviso de provedor desconectado (card 216)", () => {
+  it("sem catálogo não sugere trocar para um provedor ausente", () => {
+    const html = render({ engines: [] });
+    expect(html).not.toContain("Usar o Codex");
+    expect(html).toContain("Conferir o login");
+  });
+
   it("com o Claude, nada de aviso e o envio fica livre", () => {
     const html = render();
     expect(html).not.toContain("não está conectado");
