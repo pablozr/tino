@@ -118,8 +118,12 @@
   white-space: nowrap;
 }
 
+/* O tempo desde o último estudo fica ao lado do link, não dentro dele (card 258). */
 .study {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   border-radius: var(--radius);
 }
 
@@ -134,7 +138,7 @@
 
 .studyLink {
   display: grid;
-  grid-template-columns: 18px 1fr auto;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: var(--h-nav);
@@ -159,6 +163,7 @@
 }
 
 .when {
+  padding-right: 8px;
   color: var(--text-secondary);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
@@ -343,7 +348,6 @@
   .studyLink[aria-current="page"] * {
     color: inherit;
   }
-
   /* O anel do curso pinta com tokens que viram Highlight, a cor do fundo: na tela atual ele usa HighlightText. */
   .studyLink[aria-current="page"] .ring {
     --accent-text: HighlightText;
@@ -353,5 +357,32 @@
 
   .studyLink[aria-current="page"] .ring circle:first-child {
     opacity: 0.4;
+  }
+
+  /* O tempo fica fora do link (card 258): o Highlight cobre a linha inteira do estudo atual (card 260). */
+  .study:has(> .studyLink[aria-current="page"]) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .study:has(> .studyLink[aria-current="page"]) .when,
+  .study:has(> .studyLink[aria-current="page"]) .more {
+    color: HighlightText;
+  }
+
+  /* Por fora, o anel cairia no fundo da lateral; ele vai para dentro, sobre o Highlight da linha. */
+  .study:has(> .studyLink[aria-current="page"]) > :focus-visible {
+    outline: 2px solid HighlightText;
+    outline-offset: -3px;
+  }
+
+  .study:has(> .studyLink[aria-current="page"]) .more:hover {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* forced-color-adjust passa por herança: o menu de opções volta às cores do sistema. */
+  .study .menu {
+    forced-color-adjust: auto;
   }
 }
