@@ -24,7 +24,7 @@ Com o instalador, abra **Configurações do Windows → Aplicativos → Tino** e
 
 ## Como o Tino se atualiza?
 
-O instalador confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos. O zip portátil só avisa da versão nova. Baixar e instalar ao sair só vale nas versões que já incluírem a atualização automática; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
+Numa versão com o atualizador, o instalador confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos; se uma tentativa falhar, ele tenta de novo na próxima checagem. O zip portátil só avisa da versão nova. Esses avisos, a consulta periódica e a nova tentativa só valem nas versões que já incluírem o atualizador; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
 
 ## O Windows avisou que o app não é seguro. E agora?
 
