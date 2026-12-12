@@ -128,3 +128,41 @@
     color: CanvasText;
   }
 }
+
+.section + .section {
+  margin-top: 32px;
+}
+
+.aboutRow {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.updateResult:empty {
+  position: absolute;
+}
+
+.updateResult a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+  .updateResult a {
+    color: LinkText;
+  }
+
+  .aboutRow [aria-disabled="true"] {
+    color: GrayText;
+    opacity: 1;
+  }
+
+  .aboutRow button:focus-visible,
+  .updateResult a:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
