@@ -21,7 +21,9 @@ afterEach(() => vaults.cleanup());
 it("usa Claude por padrão e registra Codex na conversa só quando selecionado", async () => {
   const { root, vault } = await vaults.make();
   const fake = createFakeQuery([[assistantText("Claude padrão"), resultMessage()]]);
-  let selected = false;
+  const local = await vaults.make();
+  const store = enginePreferenceStore({ file: join(local.root, "engine-preference.json"), vaultDir: root });
+  const chatPreference = { store, catalog: createEngineCatalog(DEFAULT_MODELS) };
   let failing = false;
   const runCli = vi.fn<Parameters<typeof createCodexRuntime>[0]["runCli"]>(async (_input, line) => {
     if (failing) {
@@ -35,19 +37,18 @@ it("usa Claude por padrão e registra Codex na conversa só quando selecionado",
   const tutor = createClaudeTutor({
     vault, index: createFakeIndex(), cwd: root, env: {}, models: DEFAULT_MODELS, queryFn: fake.queryFn,
     async selectChatRuntime() {
-      return selected ? {
-        model: "gpt-6.2-sol",
+      const preference = await store.read();
+      const choice = preference?.engineId === "codex" ? chatPreference.catalog.catalogPreference(preference) : null;
+      return choice ? {
+        model: choice.modelId,
         open: () => createCodexRuntime({
-          model: "gpt-6.2-sol", effort: "low", runCli,
+          model: choice.modelId, effort: choice.effort, runCli,
           withRound: async (_signal, task) => task({ url: "http://127.0.0.1:1/mcp/fixture", token: "fake-token" }),
         }),
       } : null;
     },
   });
   const now = () => new Date(2026, 10, 30, 12);
-  const local = await vaults.make();
-  const store = enginePreferenceStore({ file: join(local.root, "engine-preference.json"), vaultDir: root });
-  const chatPreference = { store, catalog: createEngineCatalog(DEFAULT_MODELS) };
   const { port, close } = await startTestServer(() =>
     express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), chatPreference }), conversationRoutes({ vault, now })),
   );
@@ -62,18 +63,28 @@ it("usa Claude por padrão e registra Codex na conversa só quando selecionado",
     expect((await chat()).at(-1)).toMatchObject({ type: "done", entry: { text: "Claude padrão" } });
     expect(runCli).not.toHaveBeenCalled();
 
-    selected = true;
-    await store.write({ engineId: "codex", modelId: "gpt-6.2-sol", effort: "low" });
-    expect((await chat()).at(-1)).toMatchObject({ type: "done", engine: "codex", model: "gpt-6.2-sol", entry: { engine: "codex", text: "Codex selecionado" } });
-    expect(runCli.mock.calls[0]?.[0].args).toContain('model_reasoning_effort="low"');
+    await store.write({ engineId: "codex", modelId: "gpt-6.2-astra", effort: "low" });
+    expect((await chat()).at(-1)).toMatchObject({
+      type: "done", engine: "codex", model: "gpt-6.2-astra", entry: { engine: "codex", text: "Codex selecionado" },
+    });
+    const firstArgs = runCli.mock.calls[0]![0].args;
+    expect(firstArgs[firstArgs.indexOf("--model") + 1]).toBe("gpt-6.2-astra");
+    expect(firstArgs).toContain('model_reasoning_effort="low"');
+
+    await store.write({ engineId: "codex", modelId: "gpt-6.2-sol", effort: "default" });
+    expect((await chat()).at(-1)).toMatchObject({ type: "done", engine: "codex", model: "gpt-6.2-sol" });
+    const secondArgs = runCli.mock.calls[1]![0].args;
+    expect(secondArgs[secondArgs.indexOf("--model") + 1]).toBe("gpt-6.2-sol");
+    expect(secondArgs.some((arg) => arg.startsWith("model_reasoning_effort="))).toBe(false);
 
     failing = true;
     const failed = await chat();
     expect(failed).toContainEqual(expect.objectContaining({ type: "error" }));
     expect(JSON.stringify(failed)).not.toContain("diagnóstico privado");
+    expect(failed.at(-1)).not.toHaveProperty("engine");
     expect(failed.at(-1)).not.toHaveProperty("model");
     expect(fake.calls).toHaveLength(1);
-    expect(runCli).toHaveBeenCalledTimes(2);
+    expect(runCli).toHaveBeenCalledTimes(3);
     const saved = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
     expect(saved.entries.find((entry) => entry.text === "Codex selecionado")).toMatchObject({ engine: "codex" });
   } finally {
