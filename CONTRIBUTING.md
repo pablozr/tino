@@ -36,9 +36,9 @@ The version is the one in `apps/desktop/package.json`, which is what the install
 
 1. **Preview** (changes nothing): `npx git-cliff@2.14.2 --bumped-version` prints the next version and `npx git-cliff@2.14.2 --bump --unreleased` prints what goes in it. The same preview runs on GitHub in Actions, workflow `release`, "Run workflow".
 2. **Release pull request**: on a branch, run `npx git-cliff@2.14.2 --bump -o CHANGELOG.md` and `npm version <X.Y.Z> -w @tino/desktop --no-git-tag-version --allow-same-version` (the same number the preview printed, without the `v`; `--allow-same-version` is what lets the first release, `0.1.0`, pass, since the app already has that version). Run `npm run verify` and open a pull request titled `chore(release): vX.Y.Z`.
-3. **Tag**: after the merge, the owner tags the merge commit and pushes the tag: `git tag vX.Y.Z <commit>` and `git push origin vX.Y.Z`. The `release` workflow checks that the tag matches `apps/desktop/package.json` and creates the GitHub release with the notes of that version.
+3. **Tag**: after the merge, the owner tags the merge commit and pushes the tag: `git tag vX.Y.Z <commit>` and `git push origin vX.Y.Z`. The `release` workflow checks that the tag matches `apps/desktop/package.json` and creates the GitHub release with the version notes and the Windows installer.
 
-The workflow does not depend on `verify`, never runs on a plain push to `main`, and does not build or attach the installer; `npm run dist` stays manual.
+The `release` workflow runs independently of `verify` and starts only on manual dispatch or a release tag. Both runs provide the `tino-windows-installer` artifact. A manual run also previews the next version and leaves releases untouched.
 
 ## Live agent evals
 
