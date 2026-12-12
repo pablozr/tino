@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { z } from "zod";
 import { Button } from "../ui/Button.tsx";
 import styles from "./UpdateNotice.module.css";
 
@@ -6,10 +7,17 @@ import styles from "./UpdateNotice.module.css";
  * Estado da atualização automática que o desktop expõe pelo preload (cards 287 e 288). No navegador a ponte não existe.
  * `canRestart` vem só do desktop: falso durante uma sessão de estudo, e o `restart` revalida antes de agir.
  */
-type DesktopUpdateStatus =
-  | { state: "idle" | "downloading" | "error" }
-  | { state: "ready"; canRestart: boolean }
-  | { state: "portable"; version: string; releaseUrl: string };
+const desktopUpdateStatusSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.enum(["idle", "downloading", "error"]) }),
+  z.object({ state: z.literal("ready"), canRestart: z.boolean() }),
+  z.object({
+    state: z.literal("portable"),
+    version: z.string().trim().min(1),
+    releaseUrl: z.url({ protocol: /^https$/, normalize: true }),
+  }),
+]);
+
+type DesktopUpdateStatus = z.infer<typeof desktopUpdateStatusSchema>;
 
 interface UpdateBridge {
   getStatus(): Promise<DesktopUpdateStatus>;
@@ -28,15 +36,8 @@ export const UPDATE_POLL_MS = 60_000;
 /** O que chega da ponte é conferido: formato estranho, rejeição ou link que não é https vira silêncio. */
 async function readStatus(bridge: UpdateBridge): Promise<DesktopUpdateStatus> {
   try {
-    const s: unknown = await bridge.getStatus();
-    if (typeof s !== "object" || s === null) return SILENT;
-    const v = s as Record<string, unknown>;
-    if (v.state === "ready") return { state: "ready", canRestart: v.canRestart === true };
-    if (v.state === "portable" && typeof v.version === "string" && v.version !== "" && typeof v.releaseUrl === "string") {
-      const url = new URL(v.releaseUrl);
-      if (url.protocol === "https:") return { state: "portable", version: v.version, releaseUrl: url.href };
-    }
-    return SILENT;
+    const result = desktopUpdateStatusSchema.safeParse(await bridge.getStatus());
+    return result.success ? result.data : SILENT;
   } catch {
     return SILENT;
   }
