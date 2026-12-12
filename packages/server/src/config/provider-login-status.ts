@@ -36,8 +36,9 @@ export function createProviderStatusReader(provider: "claude" | "codex", getPath
   const readStatus = provider === "claude" ? readClaudeLoginStatus : readCodexLoginStatus;
   let expiresAt = 0;
   let snapshot: Promise<{ installed: boolean; loginStatus: LoginStatus }> | undefined;
-  return () => {
-    if (!snapshot || Date.now() >= expiresAt) {
+  // `fresh`: "Conferir login" pede uma leitura nova, sem esperar o fim do cache (card 249).
+  return (fresh = false) => {
+    if (!snapshot || Date.now() >= expiresAt || (fresh && expiresAt !== Infinity)) {
       expiresAt = Infinity;
       snapshot = (async () => {
         const executable = await findOnPath(provider, getPath());
