@@ -18,6 +18,8 @@ Sessão do dia, player de aula, orientador com ferramentas, Quadro, índice SQLi
 
 ## Agente
 
+- **Provedores e seletor de modelo (feito).** Login por conta, sem senha no tino, para Claude e Codex. A tela Configurações > Provedores mostra o estado de instalação e o passo de login de cada um; o seletor de provedor, modelo e esforço ficou na caixa de mensagem do chat, e a escolha fica salva. [ADR 0027](adr/0027-provedores-de-modelo.md) · [PRs #175](https://github.com/pablozr/tino/pull/175), [#180](https://github.com/pablozr/tino/pull/180), [#182](https://github.com/pablozr/tino/pull/182) e [#179](https://github.com/pablozr/tino/pull/179).
+- **Piloto Codex CLI (feito, desligado por padrão).** O chat pode rodar no runtime Codex, opt-in pela assinatura ChatGPT. A main mantém o piloto desligado por padrão. [ADR 0027](adr/0027-provedores-de-modelo.md) · [PR #169](https://github.com/pablozr/tino/pull/169).
 - **Guias sob demanda (descartado).** O guia de aulas já entra apenas no papel de autoria, e movê-lo para uma skill acrescentaria uma chamada. A sondagem do card 131 também descartou adiar guias do chat pelo ganho pequeno e pelo risco de atrasar instruções. [PR #28 encerrado](https://github.com/pablozr/tino/pull/28) · [quadro de medições, PR #95](https://github.com/pablozr/tino/pull/95).
 - **Destilação de habilidade.** Um modelo forte escreve um lote de aulas excelentes; os padrões viram guia e exemplos para um modelo mais barato. Os evals dizem se o barato com guia chega perto do forte. Depende de já existir linha de base.
 - **Uma pasta por agente.** Hoje os agentes ficam todos em `packages/agent`, mas a lógica de cada papel fica num lugar e os prompts dele ficam juntos em `prompts/`. A proposta é que cada papel tenha a sua pasta com o que é só dele:
@@ -47,8 +49,8 @@ Sessão do dia, player de aula, orientador com ferramentas, Quadro, índice SQLi
 
 Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turno sem piorar o orientador. Toda mudança aqui passa pelos evals, que medem qualidade e custo antes e depois.
 
-- **Medição de referência (feito).** O relatório de evals já mostra entrada, saída, gravação e leitura de cache por tentativa, caso, suíte e papel. A rodada de referência foi atualizada após os ajustes de correção e honestidade. A medição por chamada e tamanho dos retornos de ferramentas está aprovada pelo Revisor e aguarda Pablo. [ADR 0010](adr/0010-avaliacao-do-orientador.md) · [PRs #22](https://github.com/pablozr/tino/pull/22), [#24](https://github.com/pablozr/tino/pull/24) e [#60](https://github.com/pablozr/tino/pull/60).
-- **Quadro de técnicas (feito).** Reúne as estimativas locais por turno e por sessão, com riscos, técnicas descartadas e limites do SDK. As estimativas usam cenários diferentes. A economia em uso real depende de Pablo autorizar a rodada conjunta. [Estudo original](superpowers/specs/2026-12-10-economia-tokens.md) · [Quadro de medições](economia-tokens-medicoes.md) · [PR #95](https://github.com/pablozr/tino/pull/95).
+- **Medição de referência (feito).** O relatório de evals já mostra entrada, saída, gravação e leitura de cache por tentativa, caso, suíte e papel. A rodada de referência foi atualizada após os ajustes de correção e honestidade. A medição por chamada e tamanho dos retornos de ferramentas entrou no PR #60. [ADR 0010](adr/0010-avaliacao-do-orientador.md) · [PRs #22](https://github.com/pablozr/tino/pull/22), [#24](https://github.com/pablozr/tino/pull/24) e [#60](https://github.com/pablozr/tino/pull/60).
+- **Quadro de técnicas (feito).** Reúne as estimativas locais por turno e por sessão, com riscos, técnicas descartadas e limites do SDK. As estimativas usam cenários diferentes. A rodada conjunta rodou no card 198 (-15% de custo); o efeito de cada técnica sozinha não foi medido. [Estudo original](superpowers/specs/2026-12-10-economia-tokens.md) · [Quadro de medições](economia-tokens-medicoes.md) · [PR #95](https://github.com/pablozr/tino/pull/95).
 - **Langfuse para calibrar acerto e eficiência (em aberto).** A integração opcional está no [PR #67](https://github.com/pablozr/tino/pull/67), com a retenção pendente de decisão no card 134. Cada execução vira um trace no Langfuse Cloud gratuito. O trace leva o papel do agente, o modelo, a versão do prompt, cada ferramenta com tempo e tokens, e o custo. Serve para achar onde o contexto e as ferramentas gastam e para comparar antes e depois de cada corte. A integração é um adaptador fino sobre o `RunRecord` (`packages/agent/src/run/run-recorder.ts`), que já mede tudo isso.
   - **Onde liga:**
     - nas rodadas locais de eval, que usam fixtures fictícias;
@@ -61,16 +63,22 @@ Uma fase só de polimento, sem recurso novo: gastar menos da assinatura por turn
   - **Para uma empresa** (referência, não plano):
     - o Cloud com DPA basta na maioria dos casos;
     - servidor próprio só se um contrato ou uma lei proibir o dado de sair, se o volume tornar o Cloud caro, ou se já houver plataforma interna. O self-hosted v3 exige Postgres, ClickHouse, Redis e armazenamento S3.
-- **PRs aprovados pelo Revisor, aguardando Pablo e comparação em evals.**
+- **Técnicas de economia entregues (efeito isolado não medido).** O pacote foi medido junto na rodada paga do card 198: 60/64 casos, criação 3/3 e -15% de custo. O efeito de cada técnica sozinha não foi medido.
   - Ler só a evidência relevante na web, encurtar a entrega dos tópicos ao chat e recuperar uma proposta por vez. [ADR 0017](adr/0017-papel-research-e-descoberta.md) · [PRs #26](https://github.com/pablozr/tino/pull/26) e [#77](https://github.com/pablozr/tino/pull/77).
   - Manter um prefixo estável para reaproveitar o cache e reduzir o contexto variável com retornos menores de estado, aula e busca no cofre, além de um resumo na reabertura de conversas longas. [PRs #25](https://github.com/pablozr/tino/pull/25), [#27](https://github.com/pablozr/tino/pull/27), [#34](https://github.com/pablozr/tino/pull/34) e [#55](https://github.com/pablozr/tino/pull/55).
   - Reduzir o prompt do orientador, usar diagramas e tabelas conforme a necessidade e diminuir a entrada e a saída do autor com resumos seletivos e cartões sem redundância. [PRs #38](https://github.com/pablozr/tino/pull/38), [#56](https://github.com/pablozr/tino/pull/56), [#58](https://github.com/pablozr/tino/pull/58) e [#76](https://github.com/pablozr/tino/pull/76).
-  - Testar esforço menor e modelo mais leve no mapa parcial. Adiar a carga de definições de ferramentas raras no chat é um piloto desligado por padrão. [ADR 0013](adr/0013-modelo-por-tarefa.md) · [ADR 0016](adr/0016-effort-medium-fora-do-chat.md) · [PRs #35](https://github.com/pablozr/tino/pull/35), [#63](https://github.com/pablozr/tino/pull/63) e [#78](https://github.com/pablozr/tino/pull/78).
+  - Esforço menor no mapa parcial (feito). [ADR 0013](adr/0013-modelo-por-tarefa.md) · [ADR 0016](adr/0016-effort-medium-fora-do-chat.md) · [PR #35](https://github.com/pablozr/tino/pull/35).
+
+- **Pilotos em aberto.**
+  - Modelo mais leve no mapa parcial. [PR #63](https://github.com/pablozr/tino/pull/63).
+  - Adiar a carga de definições de ferramentas raras no chat, desligado por padrão. [PR #78](https://github.com/pablozr/tino/pull/78).
 
 ## Engenharia
 
 - **Proteção do `main`** com fluxo de branch e PR.
 - **Cobertura de testes** no CI e no README.
 - **Releases e changelog automáticos** a partir dos Conventional Commits.
-- **Empacotamento do Electron no Windows x64** (feito). O instalador NSIS por usuário é gerado por `npm run dist`, conforme o [ADR 0015](adr/0015-empacotamento-windows.md). Em aberto: assinatura de código, atualização automática, job de CI para o instalador e ícone próprio.
-- **Evals de injeção por repositório e por página web**, quando o app ler repositórios e a web.
+- **Empacotamento do Electron no Windows x64** (feito). A release gera dois artefatos: o instalador NSIS por usuário e o zip portátil para o Smart App Control, ambos pelo workflow `release`, conforme o [ADR 0015](adr/0015-empacotamento-windows.md) ([PR #205](https://github.com/pablozr/tino/pull/205)). O instalador já usa o ícone Retoma ([PR #203](https://github.com/pablozr/tino/pull/203)). Em aberto: assinatura de código.
+- **Atualização automática (em andamento).** Os cards 287 e 288 levam o app a avisar e instalar a nova versão. Como não há assinatura, o download pode passar pelo aviso do SmartScreen.
+- **Testes de front-end com DOM e axe (feito).** O happy-dom sustenta um teste de interação real do seletor de modelo ([PR #184](https://github.com/pablozr/tino/pull/184)), e o axe-core roda na tela de Provedores e no seletor aberto ([PR #185](https://github.com/pablozr/tino/pull/185)).
+- **Evals de injeção por repositório e por página web (casos preparados, sem rodada paga).** Os casos ficam fora da suíte ativa: repositório no [PR #68](https://github.com/pablozr/tino/pull/68) e página web no [PR #188](https://github.com/pablozr/tino/pull/188). A rodada paga só roda quando o Pablo pedir.
