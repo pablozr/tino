@@ -1,6 +1,15 @@
-import { BrowserWindow, shell } from "electron";
+import { BrowserWindow, nativeTheme, shell, systemPreferences } from "electron";
 import { isInsideApp, isOpenableExternally } from "./navigation-policy";
 import { attachZoomKeys } from "./zoom-keys";
+
+function overlayColors() {
+  if (nativeTheme.shouldUseHighContrastColors) {
+    return { color: systemPreferences.getColor("window"), symbolColor: systemPreferences.getColor("window-text") };
+  }
+  return nativeTheme.shouldUseDarkColors
+    ? { color: "#0A0908", symbolColor: "#EDE7DF" }
+    : { color: "#EDE7DF", symbolColor: "#1C1916" };
+}
 
 /**
  * Fechar só esconde; `quit()` do app é que encerra. `url` é a página do app (base da navegação permitida);
@@ -13,7 +22,10 @@ export function createMainWindow(deps: {
   isQuitting: () => boolean;
   onHidden?: () => void;
 }): BrowserWindow {
+  // O aviso de web ausente não tem região de arraste. Nele mantemos a moldura normal.
+  const integrated = process.platform === "win32" && (deps.firstUrl ?? deps.url) === deps.url;
   const win = new BrowserWindow({
+    ...(integrated ? { titleBarStyle: "hidden", titleBarOverlay: { height: 32, ...overlayColors() } } : {}),
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
     ...(deps.icon ? { icon: deps.icon } : {}),
     width: 1280,
@@ -24,6 +36,11 @@ export function createMainWindow(deps: {
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
   });
+  if (integrated) {
+    const syncColors = () => win.setTitleBarOverlay(overlayColors());
+    nativeTheme.on("updated", syncColors);
+    win.once("closed", () => nativeTheme.off("updated", syncColors));
+  }
   win.removeMenu();
   // Sem menu não há atalhos de zoom; eles voltam aqui, sem a barra.
   attachZoomKeys(win.webContents);

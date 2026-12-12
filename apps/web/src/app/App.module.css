@@ -32,3 +32,8 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+
+.app[data-window-bar] {
+  --bar-height: max(32px, env(titlebar-area-height, 32px));
+  padding-top: calc(var(--bar-height) + 8px);
+}
