@@ -42,7 +42,7 @@ Neste estágio, o orientador continua executando com a configuração do servido
 
 ## Atualizar e desinstalar
 
-**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você fecha o app pelo menu do Quadro ou por Configurações, depois que o servidor para. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.
 
 **Zip portátil.** O zip não se atualiza sozinho: ele só avisa que há versão nova e mostra o link da release para baixar e trocar a pasta à mão.
 
