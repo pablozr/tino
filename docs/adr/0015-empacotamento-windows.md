@@ -23,7 +23,7 @@ O app só rodava a partir do repositório (`npm run desktop`), com o servidor ex
 ## Consequências
 
 - O instalador passa de 250 MB, quase tudo o `claude.exe`.
-- Atualizar o app é instalar a nova versão por cima, à mão.
+- Atualizar o app é instalar a nova versão por cima, à mão. A atualização e a desinstalação preservam os arquivos de estudo no cofre, que fica fora da pasta de instalação. O CI instala silenciosamente, grava dados fictícios no local padrão do cofre (`Documents\Tino` na conta temporária do runner Windows), instala uma versão maior, verifica que ela abre e confere o conteúdo dos arquivos após as duas operações.
 - Trocar de plataforma ou arquitetura exige copiar o pacote nativo correspondente do SDK.
 - Mexer na leitura dos prompts em `packages/agent` exige manter os `.md` ao lado do bundle.
 - Quem instalou uma versão anterior na pasta `@tinodesktop` continua nela ao atualizar: o instalador reaproveita a pasta gravada no registro (`InstallLocation`). Fica uma pasta só, sem cópia duplicada. Para passar à pasta `Tino`, é preciso desinstalar e instalar de novo; os estudos ficam fora da pasta de instalação e não se perdem. Conferido no runner Windows do CI (card 286).
