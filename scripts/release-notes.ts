@@ -53,7 +53,7 @@ function releaseSections(ref: string, publicNotes: boolean): Section[] {
     if (parents.includes(" ")) continue;
     const match = /^(feat|fix|perf|revert)(?:\(([a-z0-9][a-z0-9-]*)\))?(!)?: (.+)$/.exec(subject);
     if (!match) continue;
-    const [, type = "", scope, marker, summary] = match;
+    const [, type = "", scope, marker, summary = ""] = match;
     const breaking = Boolean(marker) || /^BREAKING[ -]CHANGE: /m.test(body);
     const lines = section.entries.get(type) ?? [];
     lines.push({ scope, summary, breaking });
