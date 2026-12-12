@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.build.json",
     "build:server": "vite build --config vite.server.config.mts",
     "dist": "npm run build -w @tino/web && npm run build && npm run build:server && electron-builder --win --config electron-builder.yml --publish never",
-    "dist:zip": "npm run build -w @tino/web && npm run build && npm run build:server && electron-builder --win zip --config electron-builder.yml --publish never",
+    "dist:zip": "npm run build -w @tino/web && npm run build && npm run build:server && electron-builder --win zip --config electron-builder.zip.yml --publish never",
     "typecheck": "node ../../scripts/typecheck.ts tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
