@@ -118,3 +118,14 @@
     border: 1px solid ButtonText;
   }
 }
+
+/* Card 247: aviso curto quando quem respondeu não foi o escolhido; quebra para a linha de baixo. */
+.meta {
+  flex-wrap: wrap;
+}
+
+.answerNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-body);
+}
