@@ -7,11 +7,11 @@ import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createServerSupervisor } from "./server-supervisor";
 
-function fakeChild(pid = 4242) {
+function fakeChild(pid: number | null = 4242) {
   const emitter = new EventEmitter();
   const messages: unknown[] = [];
   const child = {
-    pid,
+    pid: pid ?? undefined,
     stdout: new PassThrough(),
     stderr: new PassThrough(),
     postMessage: (message: unknown) => {
@@ -70,6 +70,24 @@ function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChi
 
 describe("createServerSupervisor", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("não abre a interface sem PID nem resposta de saúde", async () => {
+    const t = setup({ fetch: healthFetch(null), child: fakeChild(null) });
+    t.supervisor.start();
+    await waitFor(() => t.states.includes("crashed"));
+    expect(t.states).toEqual(["starting", "crashed"]);
+  });
+
+  it("permite tentar de novo se nem foi possível criar o processo", () => {
+    const t = setup({ fetch: healthFetch(null) });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    t.fork.mockImplementationOnce(() => { throw new Error("fork"); });
+    t.supervisor.start();
+    expect(t.states).toEqual(["crashed"]);
+    t.supervisor.start();
+    expect(t.states).toEqual(["crashed", "starting"]);
+    t.exit(1);
+  });
 
   it("sobe o filho com --parent utility e fica pronto quando o /health é do filho", async () => {
     const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }) });

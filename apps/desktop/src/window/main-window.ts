@@ -13,6 +13,7 @@ export function createMainWindow(deps: {
   preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
+  handleNavigation?: (url: string) => boolean;
 }): BrowserWindow {
   const win = new BrowserWindow({
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
@@ -38,6 +39,7 @@ export function createMainWindow(deps: {
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
+    if (deps.handleNavigation?.(url)) return event.preventDefault();
     if (isInsideApp(url, deps.url)) return;
     event.preventDefault();
     if (isOpenableExternally(url)) void shell.openExternal(url);
