@@ -40,7 +40,7 @@ describe("nextAnnouncement", () => {
 
   it("erro de login avisa que falta entrar, sem ler os passos", () => {
     const said = nextAnnouncement(announcements.responding, { ...running, running: false, error: { kind: "auth", message: "401" } });
-    expect(said).toBe("O orientador não respondeu: não foi possível entrar com a assinatura. Falta entrar no Claude Code: os passos estão na conversa.");
+    expect(said).toBe("Falta entrar no Claude Code: os passos estão na conversa.");
     expect(said).not.toContain("claude auth login");
   });
 
