@@ -41,7 +41,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   );
   const efforts = ["default", "low", "medium", "high"];
   const claude = {
-    id: "claude", name: "Claude", status: "available", loginStatus: "unknown",
+    id: "claude", name: "Claude", status: "not_installed", loginStatus: "unknown",
     models: [
       { id: "claude-sonnet-5-5", efforts },
       { id: "claude-haiku-5-5", efforts: ["default"] },
@@ -92,6 +92,13 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
     await writeFile(executable, correctArgs + `echo Not logged in >&2\n${exit} 1\n`);
     const cached = await send(server.port, { path: "/api/engines" });
     expect(cached.json).toEqual(present.json);
+    // Card 249: "Conferir login" pede ?fresh=1 e vê o estado novo antes de o cache vencer.
+    const fresh = await send(server.port, { path: "/api/engines?fresh=1" });
+    expect(fresh.json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "not_logged_in" }],
+    });
+    expect((await send(server.port, { path: "/api/engines" })).json).toEqual(fresh.json);
+    expect((await send(server.port, { path: "/api/engines?fresh=sim" })).status).toBe(400);
     advanceCache();
     const signedOut = await send(server.port, { path: "/api/engines" });
     expect(signedOut.json).toEqual({
@@ -137,12 +144,13 @@ it("consulta o perfil do piloto quando a preferência salva é Codex", async () 
   await writeFile(executable, script, { mode: 0o700 });
   const config = loadConfig(["--data-dir", vaultDir], {});
   if (!config.ok) throw new Error(config.error.message);
+  let pilotAvailable = true;
   const server = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: () => {},
-    routers: [engineRoutes(config.value.models, { file, vaultDir }, () => fixture.path, () => resolveCodexPilotHome(profile, vaultDir))],
+    routers: [engineRoutes(config.value.models, { file, vaultDir }, () => fixture.path, () => pilotAvailable ? resolveCodexPilotHome(profile, vaultDir) : Promise.resolve(null))],
   }));
-  async function loginStatus() {
-    const response = await send(server.port, { path: "/api/engines" });
+  async function loginStatus(path = "/api/engines") {
+    const response = await send(server.port, { path });
     expect(response.status).toBe(200);
     return enginesResponseSchema.parse(response.json).engines.find(({ id }) => id === "codex")?.loginStatus;
   }
@@ -155,6 +163,9 @@ it("consulta o perfil do piloto quando a preferência salva é Codex", async () 
     });
     expect(saved.status).toBe(200);
     expect(await loginStatus()).toBe("not_logged_in");
+    pilotAvailable = false;
+    expect(await loginStatus()).toBe("not_logged_in");
+    expect(await loginStatus("/api/engines?fresh=1")).toBe("unknown");
     expect(process.env.CODEX_HOME).toBe(defaultHome);
   } finally {
     vi.unstubAllEnvs();
@@ -229,8 +240,9 @@ it("informa a conta Claude pelo comando de status sem abrir a credencial", async
   vi.stubEnv("CLAUDE_CONFIG_DIR", fixture.path);
   try {
     const absent = await send(server.port, { path: "/api/engines" });
+    // Sem a CLI no PATH, o Claude aparece como não instalado (card 248).
     expect(enginesResponseSchema.parse(absent.json).engines[0]).toMatchObject({
-      id: "claude", status: "available", loginStatus: "unknown",
+      id: "claude", status: "not_installed", loginStatus: "unknown",
     });
     for (const [exitCode, output, loginStatus] of states) {
       const result = windows ? `echo ${output}\r\nexit /b ${exitCode}\r\n` : `printf '%s\\n' '${output}'\nexit ${exitCode}\n`;

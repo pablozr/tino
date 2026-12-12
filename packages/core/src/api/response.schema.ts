@@ -54,7 +54,8 @@ export const enginesResponseSchema = z.object({
     z.object({
       id: z.literal("claude"),
       name: z.literal("Claude"),
-      status: z.literal("available"),
+      /** "not_installed": a CLI `claude` não está no PATH, então o login não tem como ser conferido (card 248). */
+      status: z.enum(["available", "not_installed"]),
       loginStatus: engineLoginStatusSchema,
       models: z.array(selectorModelSchema.extend({ id: modelNameSchema })).min(1),
     }),
@@ -159,7 +160,7 @@ export const conversationResponseSchema = z.object({ entries: z.array(conversati
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [
   ...tutorEventSchema.options,
-  z.object({ type: z.literal("done"), entry: conversationEntrySchema }),
+  z.object({ type: z.literal("done"), entry: conversationEntrySchema, engine: selectorEngineIdSchema.optional(), model: z.string().min(1).optional() }),
 ]);
 
 /** Eventos de GET /api/events (SSE). */

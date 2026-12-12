@@ -57,6 +57,15 @@ describe("searchDocuments", () => {
     expect(hits[0]).toMatchObject({ kind: "discovery", path: "descobertas/2026-11-30-avaliacao-de-agentes.md", courseId: null, lessonId: null, title: "Avaliação de agentes" });
   });
 
+  it("continua uma busca com os mesmos filtros sem repetir resultados", () => {
+    const query = { text: "outbox", courseId: "sistemas", kinds: ["lesson" as const] };
+    const first = searchDocuments(db, { ...query, limit: 1 });
+    const next = searchDocuments(db, { ...query, limit: 1, offset: 1 });
+    expect(first.map((hit) => hit.lessonId)).toEqual(["04-outbox"]);
+    expect(next.map((hit) => hit.lessonId)).toEqual(["05-sagas"]);
+    expect(searchDocuments(db, { ...query, offset: 2 })).toEqual([]);
+  });
+
   it("recusa consulta inválida", () => {
     expect(() => searchDocuments(db, { text: "  " })).toThrow();
   });

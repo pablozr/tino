@@ -1,7 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { ChatRequest, ConversationEntry } from "@tino/core";
+import type { EnginesResponse } from "@tino/core";
 import { useSyncExternalStore } from "react";
-import { getTurn, sendTurn, stopTurn, subscribeTurns } from "./chat-turns.ts";
+import { queryKeys } from "../api/query-keys.ts";
+import { flags } from "../flags.ts";
+import { pickedNow } from "./answered-by.ts";
+import { currentWish } from "./modelChoice.ts";
+import { answerFor, getTurn, sendTurn, stopTurn, subscribeTurns } from "./chat-turns.ts";
 
 /** `courseId` escolhe a conversa: sem ele, a geral; com ele, o chat do estudo. */
 export function useChat(courseId?: string) {
@@ -10,7 +15,9 @@ export function useChat(courseId?: string) {
   const turn = useSyncExternalStore(subscribeTurns, () => getTurn(key));
 
   function send(message: string, context: ChatRequest["context"], baseline: number) {
-    return sendTurn(key, queryClient, message, context, baseline);
+    const engines = queryClient.getQueryData<EnginesResponse>(queryKeys.engines)?.engines;
+    const wanted = flags.enginePicker ? pickedNow(currentWish(), engines) : null;
+    return sendTurn(key, queryClient, message, context, baseline, wanted);
   }
 
   /** Um turno que falhou ou foi parado refaz a própria pergunta. */
@@ -19,5 +26,5 @@ export function useChat(courseId?: string) {
     if (text) void send(text, context, entries.length);
   }
 
-  return { turn, send, retry, stop: () => stopTurn(key) };
+  return { turn, send, retry, stop: () => stopTurn(key), answer: (at: string) => answerFor(key, at) };
 }

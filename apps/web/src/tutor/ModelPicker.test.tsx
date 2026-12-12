@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { Composer } from "./Composer.tsx";
 import { adoptSaved, choose, chosenInSession, modelName, resetModelChoice, resolveChoice, useModelChoice } from "./modelChoice.ts";
-import { ModelPicker, providerOptions } from "./ModelPicker.tsx";
+import { ModelPicker, providerOptions, shouldSave } from "./ModelPicker.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: false }));
 vi.mock("../flags.ts", () => ({ flags: flagState }));
@@ -131,6 +131,15 @@ describe("seletor na caixa de mensagem", () => {
     expect(providerOptions(undefined).map((item) => item.id)).toEqual(["claude"]);
     expect(providerOptions(catalog()).map((item) => item.disabled)).toEqual([false, false]);
   });
+
+  it("Claude sem a CLI mostra Não instalado, mas segue escolhível como padrão (card 248)", () => {
+    const options = providerOptions([
+      { id: "claude", name: "Claude", status: "not_installed" },
+      { id: "codex", name: "Codex", status: "not_installed" },
+    ]);
+    expect(options.map((item) => item.note)).toEqual(["Não instalado", "Não instalado"]);
+    expect(options.map((item) => item.disabled)).toEqual([false, true]);
+  });
 });
 
 describe("escolha lembrada pelo servidor (card 228)", () => {
@@ -208,5 +217,22 @@ describe("modelName", () => {
     expect(modelName("haiku")).toBe("Haiku");
     expect(modelName("default")).toBe("Padrão do Claude");
     expect(modelName("claude-3-7-sonnet-latest")).toBe("claude-3-7-sonnet-latest");
+  });
+});
+
+describe("gravação da preferência (card 249)", () => {
+  it("uma escolha completa no painel (provedor, modelo, esforço) gera uma gravação só, ao fechar", () => {
+    const saved = "claude|claude-sonnet-5-5|default";
+    const clicks = ["codex|gpt-6.2-sol|default", "codex|gpt-6.2-astra|default", "codex|gpt-6.2-astra|high"];
+    // Painel aberto: cada clique muda a escolha, mas nada é gravado.
+    expect(clicks.map((key) => shouldSave(true, key, saved))).toEqual([false, false, false]);
+    // Fechou: grava a escolha final uma vez; depois de gravada, não grava de novo.
+    expect(shouldSave(false, "codex|gpt-6.2-astra|high", saved)).toBe(true);
+    expect(shouldSave(false, "codex|gpt-6.2-astra|high", "codex|gpt-6.2-astra|high")).toBe(false);
+  });
+
+  it("fechar sem mudar nada, ou sem escolha na sessão, não grava", () => {
+    expect(shouldSave(false, "claude|claude-sonnet-5-5|default", "claude|claude-sonnet-5-5|default")).toBe(false);
+    expect(shouldSave(false, null, null)).toBe(false);
   });
 });

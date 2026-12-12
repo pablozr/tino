@@ -8,15 +8,23 @@ import { useEngines } from "./useEngines.ts";
 
 type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
 
-/** Provedores do /api/engines. Sem resposta ainda, só o Claude, que está sempre disponível. */
+/**
+ * Provedores do /api/engines. Sem resposta ainda, só o Claude, o provedor padrão. Sem a CLI, os dois mostram
+ * "Não instalado" (card 248), mas só o Codex fica desligado: o Claude segue como padrão e a resposta diz se falhar.
+ */
 export function providerOptions(engines: readonly { id: "claude" | "codex"; name: string; status: string }[] | undefined): ProviderOption[] {
   if (!engines) return [{ id: "claude", name: "Claude", note: null, disabled: false }];
   return engines.map((engine) => ({
     id: engine.id,
     name: engine.name,
     note: engine.status === "not_installed" ? "Não instalado" : null,
-    disabled: engine.status === "not_installed",
+    disabled: engine.id === "codex" && engine.status === "not_installed",
   }));
+}
+
+/** Grava só com o painel fechado e só quando a escolha difere da salva: uma escolha completa, uma gravação. */
+export function shouldSave(open: boolean, saveKey: string | null, savedKey: string | null): boolean {
+  return !open && saveKey !== null && saveKey !== savedKey;
 }
 
 /**
@@ -47,6 +55,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   useEffect(() => adoptSaved(savedPreference), [savedPreference]);
 
   // Grava a escolha efetiva (já cruzada com o catálogo) quando a pessoa escolhe algo diferente do que está salvo.
+  // Card 249: com o painel aberto, cada clique só muda a escolha; a gravação sai uma vez, ao fechar.
   const toSave =
     chosenInSession() && choice.model && choice.effort
       ? { engineId: choice.provider, modelId: choice.model.id, effort: choice.effort }
@@ -55,11 +64,11 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const savedKey = savedPreference ? `${savedPreference.engineId}|${savedPreference.modelId}|${savedPreference.effort}` : null;
   const { mutate: persist } = save;
   useEffect(() => {
-    if (!toSave || saveKey === savedKey) return;
+    if (!shouldSave(open, saveKey, savedKey) || !toSave) return;
     persist(toSave, { onError: () => setAnnounce("Não deu para guardar a escolha. Ela vale até fechar o app.") });
     // A chave resume a escolha; o objeto muda a cada renderização.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha
-  }, [saveKey]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha e de o painel fechar
+  }, [saveKey, open]);
 
   useEffect(() => {
     if (!open) return;

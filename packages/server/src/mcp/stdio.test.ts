@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
 import { createTestContext } from "../../../agent/src/testing/tool-test-data.ts";
@@ -33,15 +35,25 @@ it("repassa só as ferramentas de leitura do cofre fictício por stdio", async (
   });
   try {
     await mcp.withRound({ ...ctx, vault }, async ({ url, token }) => {
+      // Mantém o protocolo stdio real nos dois sentidos, sem iniciar outro Node.
+      const requests = new PassThrough();
+      const responses = new PassThrough();
+      const launcherTransport = new StdioServerTransport(requests, responses);
       const client = new Client({ name: "stdio-test", version: "0.0.0" });
+      const stdin = vi.spyOn(process, "stdin", "get").mockReturnValue(requests as unknown as typeof process.stdin);
+      const exit = vi.spyOn(process, "exit").mockImplementation((code) => { throw new Error(`Lançador encerrou: ${code}`); });
+      vi.stubEnv("TINO_MCP_STDIO", "1");
+      vi.stubEnv("TINO_MCP_ROUND_URL", url);
+      vi.stubEnv("TINO_MCP_ROUND_TOKEN", token);
+      vi.stubEnv("NODE_USE_ENV_PROXY", "0");
+      vi.stubEnv("NODE_OPTIONS", undefined);
+      vi.doMock("@modelcontextprotocol/sdk/server/stdio.js", () => ({
+        StdioServerTransport: function () { return launcherTransport; },
+      }));
+      vi.resetModules();
       try {
-        await client.connect(new StdioClientTransport({
-          command: process.execPath, args: [launcher], stderr: "pipe",
-          env: {
-            TINO_MCP_STDIO: "1", TINO_MCP_ROUND_URL: url, TINO_MCP_ROUND_TOKEN: token,
-            NODE_USE_ENV_PROXY: "0",
-          },
-        }));
+        await import("./stdio.ts");
+        await client.connect(new StdioServerTransport(responses, requests));
         const { tools } = await client.listTools();
         expect(tools.map((tool) => tool.name).sort()).toEqual(["read_lesson", "read_study_state", "search_vault"]);
         await expect(client.callTool({ name: "write_plan", arguments: {} })).rejects.toThrow("Ferramenta de leitura desconhecida.");
@@ -52,6 +64,13 @@ it("repassa só as ferramentas de leitura do cofre fictício por stdio", async (
         });
       } finally {
         await client.close();
+        await launcherTransport.close();
+        requests.destroy();
+        responses.destroy();
+        vi.doUnmock("@modelcontextprotocol/sdk/server/stdio.js");
+        vi.unstubAllEnvs();
+        stdin.mockRestore();
+        exit.mockRestore();
       }
     });
   } finally {
