@@ -59,9 +59,9 @@ jobs:
         run: npm run dist
       - name: Smoke test packaged Tino
         run: node scripts/smoke-packaged.ts
-      - name: Check automatic update and uninstall preserve study data
+      - name: Check study, automatic update and uninstall under an accented Windows profile
         shell: pwsh
-        run: ./scripts/check-installer-data.ps1
+        run: ./scripts/check-installer-profile.ps1
       - name: Upload Windows installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
