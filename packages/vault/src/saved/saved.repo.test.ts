@@ -1,12 +1,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SavedDraft } from "@tino/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { createFileVault } from "../create-file-vault.ts";
-import { createTempRoots } from "../testing/vault.test-data.ts";
-
-const roots = createTempRoots();
-afterEach(() => roots.cleanup());
+import { vaultTest } from "../testing/vault.test-data.ts";
 
 const draft = (title: string, savedAt: string): SavedDraft => ({
   kind: "note",
@@ -21,20 +18,20 @@ const draft = (title: string, savedAt: string): SavedDraft => ({
 const noon = new Date(2026, 10, 30, 12).toISOString();
 
 describe("saved.repo", () => {
-  it("add grava entrada/<data>-<slug>.json e devolve o item", async () => {
+  vaultTest("add grava entrada/<data>-<slug>.json e devolve o item", async (roots) => {
     const vault = createFileVault({ root: await roots.make() });
     const item = await vault.addSaved(draft("Ownership em Rust", noon));
     expect(item.id).toBe("2026-11-30-ownership-em-rust");
     expect(await vault.listSaved()).toEqual([item]);
   });
 
-  it("segundo add com o mesmo título ganha sufixo -2", async () => {
+  vaultTest("segundo add com o mesmo título ganha sufixo -2", async (roots) => {
     const vault = createFileVault({ root: await roots.make() });
     await vault.addSaved(draft("Monads", noon));
     expect((await vault.addSaved(draft("Monads", noon))).id).toBe("2026-11-30-monads-2");
   });
 
-  it("list devolve os válidos por savedAt e registra issue para JSON inválido", async () => {
+  vaultTest("list devolve os válidos por savedAt e registra issue para JSON inválido", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     const newer = await vault.addSaved(draft("Novo", new Date(2026, 10, 30, 15).toISOString()));
@@ -44,7 +41,7 @@ describe("saved.repo", () => {
     expect(vault.issues().map((i) => i.path)).toEqual(["entrada/2026-11-30-quebrado.json"]);
   });
 
-  it("read devolve o item, null se não existe e null com issue se é inválido", async () => {
+  vaultTest("read devolve o item, null se não existe e null com issue se é inválido", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     const item = await vault.addSaved(draft("Ownership", noon));
@@ -55,11 +52,11 @@ describe("saved.repo", () => {
     expect(vault.issues().map((i) => i.path)).toEqual(["entrada/2026-11-30-quebrado.json"]);
   });
 
-  it("list sem a pasta entrada/ devolve vazio", async () => {
+  vaultTest("list sem a pasta entrada/ devolve vazio", async (roots) => {
     expect(await createFileVault({ root: await roots.make() }).listSaved()).toEqual([]);
   });
 
-  it("ignora JSON com id divergente na lista e relê o guardado após o conserto", async () => {
+  vaultTest("ignora JSON com id divergente na lista e relê o guardado após o conserto", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     const item = await vault.addSaved(draft("Monads", noon));
@@ -78,14 +75,14 @@ describe("saved.repo", () => {
     expect(vault.issues()).toEqual([]);
   });
 
-  it("write troca o status do item", async () => {
+  vaultTest("write troca o status do item", async (roots) => {
     const vault = createFileVault({ root: await roots.make() });
     const item = await vault.addSaved(draft("Monads", noon));
     await vault.writeSaved({ ...item, status: "discarded", resolvedAt: noon });
     expect((await vault.listSaved())[0]?.status).toBe("discarded");
   });
 
-  it("write rejeita item inválido e preserva a versão gravada", async () => {
+  vaultTest("write rejeita item inválido e preserva a versão gravada", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
     const item = await vault.addSaved(draft("Monads", noon));

@@ -1,5 +1,5 @@
 import { RECURRING_MISTAKES, addDays, toLocalDate } from "@tino/core";
-import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent } from "@tino/core";
+import type { AbortSignalLike, RunRecord, TutorContext, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
 import { consumeTurn } from "../../run/consume-query.ts";
@@ -17,6 +17,8 @@ import { createAsyncQueue } from "../../run/async-queue.ts";
  * Reabre quando o dia, o modo ou o estudo muda, fecha por inatividade e depois de qualquer falha ou interrupção.
  */
 export function createLiveConversation(deps: AgentDeps) {
+  type ChatInput = Parameters<TutorPort["chat"]>[0];
+  type ChatRuntime = Awaited<ReturnType<NonNullable<AgentDeps["selectChatRuntime"]>>>;
   let live: {
     key: string;
     query: RuntimeSession;
@@ -38,7 +40,7 @@ export function createLiveConversation(deps: AgentDeps) {
     live = null;
   }
 
-  function openLive(context: TutorContext, key: string, signal: AbortSignalLike) {
+  function openLive(context: TutorContext, key: string, signal: AbortSignalLike, pilot: ChatRuntime) {
     const mode = context.mode === "interview" ? "interview" : "chat";
     const tutor = loadPrompt("tutor.system");
     const interview = loadPrompt("interview.system");
@@ -64,7 +66,8 @@ export function createLiveConversation(deps: AgentDeps) {
       proposed: { draft: null },
     };
     const prompts = createAsyncQueue<string>();
-    const query = deps.runtime.open({
+    const runtime = pilot ? pilot.open(ctx) : deps.runtime;
+    const query = runtime.open({
       output: "text",
       role: mode,
       model: deps.models.chat,
@@ -79,20 +82,28 @@ export function createLiveConversation(deps: AgentDeps) {
     live = { key, query, iter: query[Symbol.asyncIterator](), prompts, ctx, cumulative: newCumulative(), promptVersions };
   }
 
-  async function runTurn(input: { message: string; context: TutorContext; signal: AbortSignalLike }, push: (event: TutorEvent) => void) {
+  async function runTurn(input: ChatInput, push: (event: TutorEvent) => void) {
+    let pilot: ChatRuntime = null;
+    try {
+      if (input.context.mode !== "interview" && deps.selectChatRuntime) pilot = await deps.selectChatRuntime();
+    } catch {
+      push({ type: "error", kind: "unknown", message: "Não foi possível iniciar o motor escolhido. Confira a preferência do chat e a instalação do piloto Codex." });
+      return;
+    }
+    if (input.signal.aborted) return;
     const today = toLocalDate(deps.now());
     const courseId = input.context.study?.courseId;
     const key = `${today}|${input.context.mode}|${courseId ?? ""}`;
-    if (live && live.key !== key) closeLive();
+    if (live && (pilot || live.key !== key)) closeLive();
     const isNew = live === null;
-    if (!live) openLive(input.context, key, input.signal);
+    if (!live) openLive(input.context, key, input.signal, pilot);
     if (!live) return;
     if (idleTimer) clearTimeout(idleTimer);
     const current = live;
 
     const session = isNew ? (openedBefore ? "reopened" : "new") : "continued";
     openedBefore = true;
-    const recorder = createRunRecorder({ kind: "chat-turn", model: deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative, session });
+    const recorder = createRunRecorder({ kind: "chat-turn", model: pilot?.model ?? deps.models.chat, promptVersions: current.promptVersions, now: deps.now, cumulative: current.cumulative, session });
     current.ctx.counters.clear();
     current.ctx.emit = push;
     current.ctx.onCall = recorder.onToolCall;
@@ -111,6 +122,7 @@ export function createLiveConversation(deps: AgentDeps) {
     current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
     const toEvents = createTutorEventMapper(deps.now);
+    if (pilot) input.onEngine?.("codex");
     const deadline = startDeadline({ ms: deps.limits.chat.turnTimeoutMs, signal: input.signal, stop: () => void current.query.interrupt() });
     let record: RunRecord;
     try {
@@ -123,7 +135,9 @@ export function createLiveConversation(deps: AgentDeps) {
         maxToolRounds: deps.limits.chat.maxToolRounds,
         onLimit: () => void current.query.interrupt(),
       });
-      const failure = (kind: TutorErrorKind, message = tutorErrorMessage(kind)) => {
+      const failure = (kind: TutorErrorKind, message = pilot && kind === "unknown"
+        ? "O Codex não respondeu. Confira o login da assinatura e a instalação do piloto."
+        : tutorErrorMessage(kind)) => {
         push({ type: "error", kind, message });
         closeLive();
         return recorder.finish({ outcome: "error", errorKind: kind });
@@ -143,6 +157,7 @@ export function createLiveConversation(deps: AgentDeps) {
       record = recorder.finish({ outcome: "error", errorKind: "unknown" });
     } finally {
       deadline.clear();
+      if (pilot) closeLive();
     }
     deps.onRun(record);
     if (live) idleTimer = setTimeout(closeLive, deps.limits.chat.idleCloseMs);
@@ -151,7 +166,7 @@ export function createLiveConversation(deps: AgentDeps) {
 
   return {
     /** Mensagens são atendidas uma por vez; eventos saem na ordem em que chegam, inclusive os das ferramentas. */
-    async *chat(input: { message: string; context: TutorContext; signal: AbortSignalLike }): AsyncGenerator<TutorEvent> {
+    async *chat(input: ChatInput): AsyncGenerator<TutorEvent> {
       const previous = tail;
       let release: () => void = () => {};
       tail = new Promise<void>((resolve) => (release = resolve));

@@ -82,8 +82,10 @@ export function createRunRecorder(opts: {
       numTurns = message.numTurns;
       resultSubtype = message.subtype;
       for (const denial of message.deniedTools) if (!deniedTools.includes(denial)) deniedTools.push(denial);
-      costUsd = Math.max(0, message.cumulativeCostUsd - cumulative.costUsd);
-      cumulative.costUsd = message.cumulativeCostUsd;
+      if (message.cumulativeCostUsd !== null) {
+        costUsd = Math.max(0, message.cumulativeCostUsd - cumulative.costUsd);
+        cumulative.costUsd = message.cumulativeCostUsd;
+      }
       for (const key of USAGE_KEYS) {
         const total = message.cumulativeUsage[key];
         usage[key] += Math.max(0, total - cumulative.usage[key]);
