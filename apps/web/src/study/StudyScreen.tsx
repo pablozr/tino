@@ -16,7 +16,7 @@ const opening = "Este é o chat do estudo. Pergunte sobre as aulas ou peça a pr
 export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: string | undefined }) {
   const overview = useOverview();
   const conversation = useConversation(courseId);
-  const { turn, send, retry, stop } = useChat(courseId);
+  const { turn, send, retry, stop, answer } = useChat(courseId);
   const { scrollRef, contentRef } = useFollowScroll(turn?.startedAt);
   const course = overview.data?.courses.find((c) => c.id === courseId);
   const entries = conversation.data?.entries;
@@ -61,7 +61,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
           </TopBar>
           <div className={styles.scroll} ref={scrollRef}>
             <div className={styles.thread} ref={contentRef}>
-              <MessageList entries={entries} turn={turn} opening={entries.length === 0 && !turn ? opening : null} onRetry={() => retry(entries, context)} />
+              <MessageList answer={answer} entries={entries} turn={turn} opening={entries.length === 0 && !turn ? opening : null} onRetry={() => retry(entries, context)} />
             </div>
           </div>
           <div className={styles.composer}>

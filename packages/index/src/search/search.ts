@@ -30,14 +30,14 @@ export function searchDocuments(db: DatabaseSync, input: SearchQuery): SearchHit
     filters.push("AND course_id = ?");
     params.push(query.courseId);
   }
-  params.push(query.limit);
+  params.push(query.limit, query.offset ?? 0);
 
   const rows = db
     .prepare(
       `SELECT path, kind, course_id, lesson_id, title, snippet(search, 5, '«', '»', '…', 12) AS snippet,
               -bm25(search, 0, 0, 0, 0, 5, 1) AS score
        FROM search WHERE search MATCH ? ${filters.join(" ")}
-       ORDER BY score DESC LIMIT ?`,
+       ORDER BY score DESC, rowid LIMIT ? OFFSET ?`,
     )
     .all(...params);
   return z.array(rowSchema).parse(rows).map((row) => ({
