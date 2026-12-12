@@ -42,6 +42,14 @@ describe("loadDesktopConfig", () => {
     const result = loadDesktopConfig(["Tino.exe", "--hidden", "--data-dir", "D:/dados"], { TINO_WEB_URL: "http://localhost:5173" }, true);
     expect(result).toEqual({ ok: true, value: { port: 47821, webUrl: null, hidden: true, serverArgs: ["--data-dir", "D:/dados"] } });
   });
+
+  it("não repassa ao servidor o --user-data-dir do perfil isolado", () => {
+    const separated = loadDesktopConfig(["Tino.exe", "--user-data-dir", "C:/tmp/perfil", "--data-dir", "C:/tmp/dados"], {}, true);
+    expect(separated.ok && separated.value.serverArgs).toEqual(["--data-dir", "C:/tmp/dados"]);
+    const joined = loadDesktopConfig(argv("--user-data-dir=C:/tmp/perfil", "--tutor", "fake"), {}, false);
+    expect(joined.ok && joined.value.serverArgs).toEqual(["--tutor", "fake"]);
+  });
+
   it("isola o servidor e usa o orientador fict\u00edcio no smoke empacotado", () => {
     const smokeDir = join(tmpdir(), "tino-smoke");
     const result = loadDesktopConfig(["Tino.exe", "--packaged-smoke=" + smokeDir, "--port", "50123", "--tutor", "claude"], {}, true);
@@ -59,5 +67,4 @@ describe("loadDesktopConfig", () => {
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke=relative"], {}, true).ok).toBe(false);
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke"], {}, true).ok).toBe(false);
   });
-
 });
