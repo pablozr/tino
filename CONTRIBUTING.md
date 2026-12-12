@@ -1,6 +1,6 @@
 # Como contribuir
 
-O Tino é um app pessoal, mas o repositório segue as mesmas regras de qualquer projeto: um card por vez, um PR pequeno e o `verify` verde antes de abrir a revisão.
+O Tino é um app pessoal, mas o repositório segue as mesmas regras de qualquer projeto: um card por vez, um PR pequeno e a checagem verde antes de abrir a revisão. O CI do GitHub cobre os PRs de docs, telas e pacotes; o `verify` local pela fila fica para o que mexe no desktop, no instalador, no CI ou no release.
 
 ## Rodar o app
 
@@ -56,13 +56,26 @@ Os primeiros commits do histórico estão em português e são anteriores à con
 
 ## Verificação
 
-Antes de cada commit e de abrir o PR, rode:
+Antes de cada commit e de abrir o PR, rode as checagens rápidas do pacote que você mexeu: o `vitest` do pacote e o `typecheck`. Por exemplo:
 
 ```
-npm run verify
+npm run typecheck -w @tino/web
+npm run test -w @tino/web
 ```
 
-O comando passa por codificação, links dos docs, typecheck, regras de camadas, impressão digital dos evals, testes, build e um smoke do servidor. Ele precisa terminar com saída 0.
+O PR que **não** toca `apps/desktop/`, o instalador, `.github/workflows/` nem o release não precisa de `npm run verify` local. A evidência é o CI do GitHub verde no head exato do PR (`gh pr checks <N>`), com só o `check:evals` vermelho aceito. O `check:evals` falha quando a baseline está antiga, igual na `main`; sozinho, ele não reprova o PR.
+
+O PR que toca `apps/desktop/`, o instalador, o CI ou o release continua com o `npm run verify` local pela fila. O comando passa por codificação, links dos docs, typecheck, regras de camadas, impressão digital dos evals, testes, build e um smoke do servidor, e precisa terminar com saída 0.
+
+### Como ler o CI
+
+No job `verify`, quando a baseline está antiga, o passo `npm run verify` falha no `check:evals` e pula teste, build e smoke. O job conta como verde quando:
+
+- `check:encoding`, `check:docs`, `typecheck` e `check:layers` passaram no log antes da falha;
+- a falha é só a impressão digital dos evals;
+- o passo "Measure test coverage" está verde.
+
+Como o build não roda nesse caso, o PR que toca `apps/web` ou `packages/` também registra o `npm run build` local verde. Atualizar a baseline custa eval pago: só com pedido do dono do projeto.
 
 ### Fila do verify
 
@@ -80,7 +93,7 @@ Evals que chamam o agente de verdade rodam só à mão (`npm run eval`), nunca n
 
 ### Mudanças de comportamento do agente
 
-Mudar um prompt, uma ferramenta, as opções do SDK, os limites, os modelos ou um schema do `core` que o modelo lê muda a impressão digital do agente, e o `npm run verify` falha quando já existe uma baseline viva. Rode os evals vivos de novo e grave a baseline com o comando que a conferência imprime. Se a mudança não puder afetar o agente (um comentário, um nome), `npm run eval:fingerprint -- --accept "<motivo>"` registra isso sem gastar, mas só o dono do projeto decide usar essa opção. Achou um caso de borda? Siga o "Found an edge case?" do README dos evals.
+Mudar um prompt, uma ferramenta, as opções do SDK, os limites, os modelos, a baseline dos evals ou um schema do `core` que o modelo lê muda a impressão digital do agente, e o `npm run verify` falha quando já existe uma baseline viva. Rodar os evals vivos de novo e gravar a baseline gasta a assinatura do Claude, então só acontece com pedido explícito do dono do projeto. Se a mudança não puder afetar o agente (um comentário, um nome), `npm run eval:fingerprint -- --accept "<motivo>"` registra isso sem gastar, mas só o dono do projeto decide usar essa opção. Achou um caso de borda? Siga o "Found an edge case?" do README dos evals.
 
 ## Links da documentação
 
@@ -108,7 +121,7 @@ As decisões de arquitetura ficam em [`docs/adr/`](docs/adr/), um arquivo por de
 
 Um ADR aceito não é editado. Quando a decisão muda, um ADR novo a substitui, e o antigo recebe o status "Substituído por NNNN". Uma decisão nova de arquitetura vira um ADR; não deixe a regra só no código.
 
-Decisões sensíveis precisam do dono do projeto antes do merge: ADR novo ou alterado, dependência nova, regra de camadas, prompts ou modelos dos agentes e formato dos arquivos do cofre.
+Decisões sensíveis precisam do dono do projeto antes do merge: ADR novo ou alterado, dependência nova ou major, regra de camadas, CI, prompts, modelos ou baseline dos evals e formato dos arquivos do cofre.
 
 ## Dados
 
