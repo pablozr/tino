@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -35,9 +35,38 @@ function Ring({ done, total }: { done: number; total: number }) {
   );
 }
 
-export function ArchiveMenu({ archived, onChoose, onClose }: { archived: boolean; onChoose: () => void; onClose: () => void }) {
+/**
+ * Menu de opções do estudo. `onClose` fecha sem mexer no foco (clique fora); `onEscape` fecha e devolve o foco ao botão
+ * que abriu, e `onLeave` fecha quando o Tab leva o foco para fora do menu e do botão (card 262, WCAG 2.4.3).
+ */
+export function ArchiveMenu({
+  archived,
+  onChoose,
+  onClose,
+  onEscape = onClose,
+  onLeave = onClose,
+  trigger,
+}: {
+  archived: boolean;
+  onChoose: () => void;
+  onClose: () => void;
+  onEscape?: () => void;
+  onLeave?: () => void;
+  trigger?: RefObject<HTMLButtonElement | null>;
+}) {
   const ref = useRef<HTMLUListElement>(null);
-  useHotkey(["Escape"], onClose, true);
+  useHotkey(["Escape"], onEscape, true);
+  // Só o Tab dispara: sem `relatedTarget` (janela perdeu o foco, clique em área sem foco) o clique fora já cuida.
+  useEffect(() => {
+    function onFocusOut(event: FocusEvent) {
+      const next = event.relatedTarget;
+      if (!(next instanceof Node)) return;
+      if (ref.current?.contains(next) || trigger?.current?.contains(next)) return;
+      onLeave();
+    }
+    document.addEventListener("focusout", onFocusOut);
+    return () => document.removeEventListener("focusout", onFocusOut);
+  }, [onLeave, trigger]);
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !ref.current?.contains(event.target)) onClose();
@@ -72,7 +101,12 @@ export function SidebarCourse({
   onArchive: (archived: boolean) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
   const closeMenu = () => setMenuOpen(false);
+  const escapeMenu = () => {
+    setMenuOpen(false);
+    moreRef.current?.focus();
+  };
 
   const nowLesson = course.lessons.find((lesson) => lesson.id === (lessonId ?? course.next?.id));
   const afterIndex = nowLesson ? course.lessons.indexOf(nowLesson) + 1 : 0;
@@ -102,6 +136,7 @@ export function SidebarCourse({
           </span>
         ) : null}
         <button
+          ref={moreRef}
           type="button"
           className={styles.more}
           aria-label={`Opções de ${course.title}`}
@@ -115,6 +150,8 @@ export function SidebarCourse({
           <ArchiveMenu
             archived={course.archived}
             onClose={closeMenu}
+            onEscape={escapeMenu}
+            trigger={moreRef}
             onChoose={() => {
               closeMenu();
               onArchive(!course.archived);
