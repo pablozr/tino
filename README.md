@@ -1,199 +1,110 @@
-# Tino
+<p align="center">
+  <img src="docs/assets/retoma.svg" width="92" height="92" alt="Tino's Retoma bookmark">
+</p>
+<h1 align="center">Tino</h1>
+<p align="center"><strong>A Windows study coach that turns your programming courses into a daily plan of reviews, lessons and practice.</strong></p>
+<p align="center">
+  <a href="https://github.com/pablozr/tino/actions/workflows/verify.yml"><img src="https://github.com/pablozr/tino/actions/workflows/verify.yml/badge.svg" alt="CI verification"></a>
+  <a href="https://github.com/pablozr/tino/actions/workflows/codeql.yml"><img src="https://github.com/pablozr/tino/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-418667" alt="MIT license"></a>
+  <a href="#installing-on-windows"><img src="https://img.shields.io/badge/Windows-11-2463a6" alt="Windows 11"></a>
+  <a href="https://github.com/pablozr/tino/releases"><img src="https://img.shields.io/github/package-json/v/pablozr/tino?filename=apps%2Fdesktop%2Fpackage.json&amp;label=desktop&amp;color=cd8152" alt="Latest desktop version in source"></a>
+</p>
+<p align="center">
+  <a href="#installing-on-windows">Install</a> ·
+  <a href="docs/demo-cofre-exemplo.md">Try the demo</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#development">Develop</a>
+</p>
 
-[![verify](https://github.com/pablozr/tino/actions/workflows/verify.yml/badge.svg)](https://github.com/pablozr/tino/actions/workflows/verify.yml)
-[![codeql](https://github.com/pablozr/tino/actions/workflows/codeql.yml/badge.svg)](https://github.com/pablozr/tino/actions/workflows/codeql.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Tino grading a distributed systems exercise and quoting the learner's explanation](docs/assets/feedback.png)
 
-A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
+<p align="center"><em>Would a payment survive a server failure? A sample lesson in Brazilian Portuguese, with fictional data and a simulated tutor.</em></p>
 
-> Phases 1 and 2 are implemented. The app runs from source or from an unsigned Windows installer built locally. See [Evals](#evals) for the status of the live baseline.
+## A day with Tino
 
-## What it is
+1. **Start with what’s due.** Open **Hoje** from the system tray. Review a prerequisite, then pick up the next lesson. Some days are just for review.
+2. **Explain a decision.** Choose an answer and say why. A separate grader checks your reasoning against a rubric written before you answered and quotes the evidence.
+3. **Follow the trail.** See which concepts need practice, which mistakes keep coming back and where your confidence outpaces your accuracy. Ask the tutor about the lesson right there.
 
-Tino lives in the system tray. Once a day it assembles a short session (reviews of lessons that are due, then the next lesson) and lets you talk to a tutor that reads your courses and progress. The tutor can interview you, write a study plan, and author courses and lessons as plain Markdown.
+| Today · five minutes of review, then a lesson | Concept trail · what to work on next |
+| :--- | :--- |
+| [![A 25-minute plan for a distributed systems course](docs/assets/today.png)](docs/assets/today.png) | [![The path from replication to consensus and a list of recurring mistakes](docs/assets/trail.png)](docs/assets/trail.png) |
 
-Courses, lessons and progress are `.md` and `.json` files in a data folder, so they stay readable, portable and editable by hand. A SQLite index is derived from those files for search and can be rebuilt at any time.
+[Walk through the sample course](docs/demo-cofre-exemplo.md) · [Read the user guide](docs/uso.md) · [Explore grading and review](docs/technical-guide.md#grading-and-review)
 
-## Why it exists
+## Installing on Windows
 
-- Keep a study routine going without having to decide what to do each day.
-- Exercises that do not require typing code: decide, predict, review, explain and specify, each with a rubric fixed before you answer.
-- A tutor that is honest about your progress instead of flattering you. It receives precomputed facts (lessons done, days studied, longest gap) rather than estimating them.
-- Grades you can trust: a separate grader scores every answer against a rubric fixed in advance, quoting the part of the answer that backs each criterion, and spaced repetition brings lessons back when you are about to forget them.
+Tino runs on Windows 11. The badge above tracks the desktop version in source. Until the first [GitHub release](https://github.com/pablozr/tino/releases), build locally using the [development instructions](#development).
 
-### Concept trail and feedback
+| Package | How to start |
+| :--- | :--- |
+| **Installer** | Run `Tino Setup <version>.exe` for your Windows account, then open Tino from Start. |
+| **Portable ZIP** | When available, extract `Tino-<version>-win.zip` into a writable folder and open `Tino.exe` there. Keep the extracted files together. |
 
-- **Concept trail.** Each course can show a map of its concepts and prerequisites, with what is strong, what needs practice and what to study next. The app estimates mastery from graded answers and adjusts it over time using review card retention.
-- **Frequent mistakes.** The trail shows recurring reasoning errors from recent graded exercises and reviews.
-- **Confidence.** You choose how sure you are when submitting an exercise or review answer. The trail compares confidence with accuracy and highlights concepts you answered incorrectly with high confidence. A correct guess comes back sooner in review.
-- **Reasoning question.** After grading a written exercise, the grader can ask one question about a weak step in your reasoning. You can answer or skip it before seeing the correction. The first answer determines the grade.
+The builds are unsigned. Windows SmartScreen may warn you and Smart App Control may block the installer. See [Windows packaging](docs/technical-guide.md#installing-on-windows) for build commands and limitations.
 
-### Lesson formulas
+For the live tutor, install [Claude Code](https://claude.com/claude-code) and run `claude auth login`. The [demo](docs/demo-cofre-exemplo.md) works without an account.
 
-Lessons render LaTeX between `$$` markers as MathML, inline or in a separate block. MathML exposes the structure of a formula to screen readers. See the [formula guide](docs/uso.md#ler-e-escrever-fórmulas-nas-aulas).
+[First steps (pt-BR)](docs/primeiros-passos.md) · [Troubleshooting (pt-BR)](https://github.com/pablozr/tino/blob/b0d48290b6e5ec27059979154a998e7c1f0ba52b/docs/solucao-de-problemas.md) · [Privacy (pt-BR)](https://github.com/pablozr/tino/blob/9fc931f212b5cf76c4d24ce80796c2b8b5bf6163/docs/privacidade.md)
 
-### Grading and review
+### Update and uninstall
 
-- **Submitting an exercise** (`POST /api/courses/:course/lessons/:lesson/exercise`) records an assessment and returns it with the rubric. Resending returns the stored assessment. A chosen option is checked by `core`; free text goes to the grader, a separate query with no tools that sees only the prompt, the rubric criteria and the answer. Each criterion is `atendido`, `parcial` or `nao_atendido`, with evidence that must be a literal excerpt of the answer; if the evidence does not check out, the assessment stays `pendente` and is graded later.
-- **Review cards.** Each new lesson carries 3 to 5 cards (selection or text) written with it. Older lessons review through their `check`. Cards are scheduled with [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs): score below 50 is Again, 50 to 79 Hard, 80 or more Good, or Easy when answered within 20 s (selection) or 90 s (text). The exercise score sets when the lesson's cards first come due.
-- **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
-- **Profile.** The `## Avaliações` section of `perfil.md` (firm and fragile concepts) is derived by `core` from the grades, between markers, and the tutor cannot rewrite it.
+- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you quit from the tray or Settings. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
+- **Portable ZIP.** Follow the update notice to Releases. Quit Tino and replace the application folder with the newly extracted copy.
+- **Remove Tino.** Go to **Windows Settings → Apps → Installed apps → Tino → Uninstall**, or delete the portable application folder. Your study files stay in `Documents\Tino`.
 
-When the session includes reviews and no new lesson, **Hoje** shows **Hoje é dia de revisão**, the card count and the estimated time. **Começar a revisão** opens the cards when a review is the next pending item.
+## How it works
 
-Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](docs/adr/0018-fsrs-cartoes-e-avaliacoes.md).
-
-## Architecture
+The Electron app starts a local server. Your Markdown and JSON files are the source of truth. Tino can rebuild its search index from them.
 
 ```mermaid
 flowchart LR
-  shell["Desktop shell (Electron)"] -->|utility process| server["Local server (Express 5)"]
-  shell --> web["Web UI (React)"]
-  web -->|HTTP JSON, NDJSON chat, SSE| server
-  server --> vault
-  server --> index["index (SQLite, derived)"]
-  server --> agent
-  vault --> data[("Data folder (.md / .json)")]
-  agent -->|Claude Agent SDK| cc["Claude Code subprocess"]
-  evals -.->|drives| agent
+  subgraph PC["Your Windows PC"]
+    direction LR
+    D["Desktop · Electron"] -->|opens| W["Study view · React"]
+    D -->|starts| S["Local server"]
+    W <-->|localhost| S
+    S <--> V["Vault · Markdown + JSON"]
+    S --> I[("SQLite search index")]
+    S <--> A["Tutor tools"]
+  end
+  A <-->|task context| C["Claude"]
+  classDef study fill:#30241d,stroke:#d4895a,color:#fff4eb
+  classDef files fill:#17372e,stroke:#79b99c,color:#effff8
+  class D,W,S,A study
+  class V,I files
 ```
 
-Every package depends on `core`, which holds the domain rules, the zod schemas and the ports the other packages implement.
+[Architecture and packages](docs/technical-guide.md#architecture) · [Tutor tools](docs/technical-guide.md#how-the-tutor-uses-tools) · [Design decisions](docs/technical-guide.md#key-decisions)
 
-| Package | Role |
-|---|---|
-| `packages/core` | Pure domain: file formats, session, progress and review rules, zod schemas, ports. No I/O, no Node built-ins. |
-| `packages/vault` | The only code that touches the data folder: safe paths, atomic writes, file watcher. |
-| `packages/index` | SQLite index (`node:sqlite`, FTS5) rebuilt from the vault. A cache, never the source of truth. |
-| `packages/agent` | The tutor: prompts, tools, limits and model choice per task, on top of the Claude Agent SDK. |
-| `packages/server` | Local HTTP server on `127.0.0.1`. Composes vault, index and agent; guards `Host` and `Origin`. |
-| `packages/evals` | Evaluation harness for the tutor: cases, code graders, a model judge, replay and a behavior fingerprint. |
-| `apps/web` | React UI. Imports only types and schemas from `core`. |
-| `apps/desktop` | Electron shell: window, tray, server supervision. Knows nothing about the domain. |
+## Privacy
 
-The layer rules are enforced by machine, not by convention: [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) checks the import graph and `scripts/check-purity.ts` checks the purity rules (for example, exported types live only in `core`). Both run in CI.
+Courses, answers and conversations live on your computer. The index, logs and provider preference live under `%LOCALAPPDATA%\Tino` by default. You can open the study files in a text editor.
 
-### How the tutor uses tools
+**The live tutor uses an online service.** Claude receives the context needed for a task, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacidade** in the sidebar or read the [privacy map](docs/mapa-privacidade.md).
 
-The tutor has no shell and no file system. Its tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](packages/agent/src/tools), plus `WebSearch` and `WebFetch` in the chat only. Anything that comes from the web is treated as data, never as instructions:
+## Development
 
-| Tool | What it does |
-|---|---|
-| `read_study_state` | Profile, plan, courses and progress facts for today |
-| `read_lesson` | Full text of a written lesson |
-| `search_vault` | Full-text search over the indexed files |
-| `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
-| `write_profile`, `write_plan` | Save the student profile and the study plan |
-| `discover_topics` | Research a gap the student describes and propose 2 or 3 courses, each with sources that were actually read (runs its own web-only query; chat only) |
-| `save_interest` | Save a link or topic the student wants to come back to (chat only) |
-| `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |
-| `propose_session` | Propose today's session (only available when building the session) |
-| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` research run; not in the interview, session or authoring runs) |
+From a checkout on Windows 11 with Node.js 24.15 or later, start the simulated tutor with these commands.
 
-Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
-
-## Evals
-
-Changing a prompt is changing behavior, so the tutor has its own test harness in [`packages/evals`](packages/evals/README.md):
-
-- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, topic discovery, the first interview, and billing through the subscription rather than an API key.
-- **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
-- **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
-- **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). CI fails when the fingerprint changes without a new baseline.
-
-Live runs spend the Claude subscription, so they run only by hand and never in CI. `npm run eval:dry` prints the plan without calling anything.
-
-The baseline is pending: Chat v2 changed `agent-options.ts` (streaming and summarized thinking) and the tutor prompt (the Formato section), so `npm run check:evals` fails until the baseline is rebuilt live or accepted by the owner.
-
-## CI
-
-- [`verify`](.github/workflows/verify.yml): commit message check, typecheck, layer checks, eval fingerprint check, tests, build and a server smoke test, on Windows.
-- **Test coverage baseline (2026-12-09): 87.49% of lines** across workspace source files. Run `npm run test:coverage` to measure it locally. Download the `test-coverage` artifact for the HTML report from a [verify workflow run](https://github.com/pablozr/tino/actions/workflows/verify.yml). There is no minimum coverage threshold.
-- [`codeql`](.github/workflows/codeql.yml): static analysis.
-- Dependabot for npm and GitHub Actions.
-
-## Getting started
-
-Requirements: Windows 11 and Node 24 (`>=24.15`). The real tutor additionally needs [Claude Code](https://claude.com/claude-code) installed and logged in.
-
-```
-npm install
-npm run verify
+```sh
+npm ci
+npm run dev:fake
 ```
 
-| Command | What it runs |
-|---|---|
-| `npm run dev:fake` | Server and web UI with a fake tutor. No model calls, good for UI work. |
-| `npm run dev` | Server and web UI with the real tutor, using `dados/` as the data folder. |
-| `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
-| `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
-| `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](#where-the-run-logs-live)). |
-| `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
-| `npm run eval:dry` | Prints the eval plan without calling the model. |
+| Command | Purpose |
+| :--- | :--- |
+| `npm run desktop` | Build and open the Electron app. |
+| `npm run verify` | Check types, dependencies, tests, builds and server startup. |
+| `npm run dist` | Build the Windows installer locally. |
 
-For a walkthrough with fictional data and a fake tutor, see the [demo guide](docs/demo-cofre-exemplo.md).
-
-### Installing on Windows
-
-`npm run dist` produces `apps/desktop/out/installer/Tino Setup <version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
-
-The installer is not code-signed. Windows SmartScreen or Smart App Control may warn about it or block it; whether to run it is your call. The installed app still needs Claude Code logged in on the machine.
-
-## Key decisions
-
-The architecture decision records are written in Portuguese.
-
-| ADR | Decision |
-|---|---|
-| [0001](docs/adr/0001-casca-electron.md) | The app shell is Electron |
-| [0002](docs/adr/0002-servidor-em-processo-separado.md) | The local server runs in a separate process from the shell |
-| [0003](docs/adr/0003-agente-pela-assinatura.md) | The agent uses the Agent SDK, authenticated through the subscription |
-| [0004](docs/adr/0004-vault-arquivos-como-fonte-da-verdade.md) | Files are the source of truth, accessed only through `vault` |
-| [0005](docs/adr/0005-camadas-e-portas-no-core.md) | Layered monorepo with ports defined in `core` |
-| [0006](docs/adr/0006-corretor-isolado.md) | The grader is isolated from the chat |
-| [0007](docs/adr/0007-arquivos-puros-por-assunto.md) | Pure files, grouped by subject |
-| [0009](docs/adr/0009-protocolo-local.md) | Local protocol between the app and the server |
-| [0010](docs/adr/0010-avaliacao-do-orientador.md) | Tutor evaluation: graders, judge, replay and fingerprint |
-| [0011](docs/adr/0011-express-no-servidor-local.md) | Express 5 at the HTTP edge of the local server |
-| [0012](docs/adr/0012-indice-sqlite-derivado.md) | A derived, rebuildable SQLite index |
-| [0013](docs/adr/0013-modelo-por-tarefa.md) | One model per task, configured in a single file |
-| [0014](docs/adr/0014-chat-em-sonnet-5-5-medium.md) | The chat runs on Sonnet 5.5 with medium effort |
-| [0015](docs/adr/0015-empacotamento-windows.md) | Windows packaging: electron-builder, NSIS per user, unsigned |
-| [0016](docs/adr/0016-effort-medium-fora-do-chat.md) | Medium effort outside the chat |
-| [0017](docs/adr/0017-papel-research-e-descoberta.md) | The `research` role and topic discovery |
-| [0018](docs/adr/0018-fsrs-cartoes-e-avaliacoes.md) | Batch grader, review cards and FSRS scheduling |
-| [0019](docs/adr/0019-grafo-de-conceitos-no-plano.md) | Concept graph in the course outline |
-| [0020](docs/adr/0020-dominio-revisao-e-padroes-de-erro.md) | Mastery with forgetting, review priorities and recurring mistakes |
-| [0021](docs/adr/0021-calibracao-de-confianca.md) | Confidence calibration |
-| [0022](docs/adr/0022-pergunta-sobre-o-raciocinio.md) | One optional reasoning question after an exercise |
-
-The full product design (in Portuguese) is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-29-orientador-de-estudos-design.md).
-
-## Data and privacy
-
-User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
-
-Open **Privacidade** at the bottom of the sidebar to see what stays in the data folder, what Tino sends to Claude for the task and when Tino accesses the web. **Ver o mapa completo** opens the [privacy map](docs/mapa-privacidade.md).
-
-### Where the run logs live
-
-Every agent run (chat turn, session, author, judge, grader) appends one line to `agent-runs-YYYY-MM.jsonl` in the log folder: `.logs/` under `npm run dev`, and `%LOCALAPPDATA%\Tino\logs` in the installed app (override with `--log-dir` or `TINO_LOG_DIR`). `npm run usage:report` reads those files, never writes, and prints runs, mean and median tokens (input, output, cache read, cache creation) and estimated cost per run kind and model. Pass `-- --log-dir .logs` to read the dev folder, and `-- --month 2026-12` to read one month only. The cost is the SDK's estimate, not your subscription bill, and runs that were aborted or failed usually have no tokens recorded, so they are counted apart from the averages.
+[All commands](docs/technical-guide.md#getting-started) · [Evaluation status](docs/technical-guide.md#evals) · [Contributing](CONTRIBUTING.md)
 
 ## Roadmap
 
-| Phase | Scope | Status |
-|---|---|---|
-| 1. Today | Domain core, file vault, SQLite index, local server, tutor agent, evals, web UI, Electron shell | Implemented |
-| 2. Memory | Separate grader, reasoning question, spaced review, concept trail and mastery, frequent mistakes, confidence calibration, topic discovery, saved interests inbox, studies as chats | Implemented |
-| 3. Projects | Reading your repositories, decision journal | Planned |
-| 4. Honesty | Grade disputes, weekly report, automatic replanning | Planned |
-| 5. Polish | Command palette, performance | Planned |
-
-The [detailed roadmap](docs/roadmap.md) tracks implemented features and future ideas in Portuguese.
-
-## Contributing
-
-Commit conventions and what to run before each commit are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Daily sessions and long-term review are in place. See the [roadmap](docs/roadmap.md) for project-based study, progress reports and planned improvements.
 
 ## License
 
