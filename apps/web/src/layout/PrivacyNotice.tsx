@@ -15,7 +15,7 @@ export function PrivacyNotice() {
         <li>Seus estudos ficam neste computador, na pasta do cofre.</li>
         <li>
           O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do
-          curso e do progresso e suas respostas.
+          estudo e do progresso e suas respostas.
         </li>
         <li>A pesquisa e o título dos links guardados acessam a web.</li>
       </ul>

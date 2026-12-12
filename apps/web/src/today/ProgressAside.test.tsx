@@ -5,7 +5,7 @@ import { ProgressAside } from "./ProgressAside.tsx";
 const last14 = [true, true, false, true, false, false, false, true, true, true, false, true, true, false];
 
 describe("ProgressAside", () => {
-  it("mostra plano, curso, aulas e o histórico", () => {
+  it("mostra plano, estudo, aulas e o histórico", () => {
     const html = renderToStaticMarkup(
       <ProgressAside
         andamento={{
@@ -19,6 +19,7 @@ describe("ProgressAside", () => {
       />,
     );
     expect(html).toContain("Semana 3 de 8");
+    expect(html).toContain("Estudo");
     expect(html).toContain("Sistemas distribuídos");
     expect(html).toContain("2 de 9");
     expect(html).toContain("8 sessões");
@@ -28,12 +29,12 @@ describe("ProgressAside", () => {
     expect(html).not.toContain("Acerto");
   });
 
-  it("omite plano e curso quando não existem", () => {
+  it("omite plano e estudo quando não existem", () => {
     const html = renderToStaticMarkup(
       <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null }} />,
     );
     expect(html).not.toContain("Plano");
-    expect(html).not.toContain("Curso");
+    expect(html).not.toContain("Estudo");
     expect(html).toContain("0 sessões");
   });
 

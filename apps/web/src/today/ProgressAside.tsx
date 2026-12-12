@@ -20,7 +20,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
         ) : null}
         {course ? (
           <>
-            <dt>Curso</dt>
+            <dt>Estudo</dt>
             <dd>{course.title}</dd>
             <dt>Aulas</dt>
             <dd className={styles.number}>

@@ -81,9 +81,9 @@ export function TrailScreen({ courseId }: { courseId: string }) {
       <TopBar title={data.title}>{back}</TopBar>
       <div className={styles.scroll}>
         {data.mapped === "none" ? (
-          <section aria-label="Mapa do curso" className={styles.empty}>
+          <section aria-label="Mapa do estudo" className={styles.empty}>
             <p className={styles.secondary}>
-              Este curso ainda não tem mapa de conceitos. O orientador pode montar um a partir do plano e das aulas.
+              Este estudo ainda não tem mapa de conceitos. O orientador pode montar um a partir do plano e das aulas.
             </p>
             {build.isPending ? (
               <p className={styles.secondary}>Montando o mapa. Isso leva de 30 segundos a 2 minutos.</p>
