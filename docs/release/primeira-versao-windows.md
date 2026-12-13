@@ -1,5 +1,7 @@
 # Primeira versão Windows do Tino (rascunho)
 
+![tino](tino-topo.svg)
+
 > **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão só sai com a atualização automática pronta.
 
 ## O que é o Tino
