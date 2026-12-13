@@ -63,6 +63,8 @@ export const enginesResponseSchema = z.object({
       name: z.literal("Codex"),
       status: z.enum(["installed", "not_installed"]),
       loginStatus: engineLoginStatusSchema,
+      /** Piloto do Codex no chat ativo neste servidor (card 250). Sem `true`, o seletor mostra o Codex desativado. */
+      pilot: z.boolean().optional(),
       models: z.array(selectorModelSchema).min(1),
     }),
   ])),

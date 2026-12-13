@@ -95,7 +95,7 @@ describe("TrailScreen com a trilha carregada", () => {
 
   it("sem mapa, explica e oferece montar", () => {
     const html = render({ ...trail, mapped: "none", next: null, units: [] });
-    expect(html).toContain("Este curso ainda não tem mapa de conceitos.");
+    expect(html).toContain("Este estudo ainda não tem mapa de conceitos.");
     expect(html).toContain("Montar o mapa");
   });
 

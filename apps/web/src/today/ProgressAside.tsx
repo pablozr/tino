@@ -5,7 +5,8 @@ import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
 import styles from "./ProgressAside.module.css";
 
-export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
+export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+  if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (
@@ -21,7 +22,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
         ) : null}
         {course ? (
           <>
-            <dt>Curso</dt>
+            <dt>Estudo</dt>
             <dd>{course.title}</dd>
             <dt>Aulas</dt>
             <dd className={styles.number}>

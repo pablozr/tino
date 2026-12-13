@@ -3,12 +3,12 @@ import { turnText, type startTurn } from "./chat-stream.ts";
 type Turn = ReturnType<typeof startTurn>;
 
 const errorReasons = {
-  limit: "o limite da assinatura foi atingido",
-  auth: "não foi possível entrar com a assinatura",
-  network: "sem conexão com o serviço",
-  invalid: "a resposta veio em formato inválido",
+  limit: "um limite ou um problema de cobrança",
+  auth: "falta entrar na sua conta",
+  network: "sem conexão com o provedor",
+  invalid: "a resposta não pôde ser usada",
   timeout: "a resposta demorou demais",
-  unknown: "erro inesperado",
+  unknown: "algo deu errado",
 };
 
 export const announcements = {
@@ -49,9 +49,7 @@ export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: bo
 export function nextAnnouncement(previous: string, turn: Turn | null): string {
   if (!turn) return previous === announcements.responding ? announcements.stopped : previous;
   if (turn.interrupted) return announcements.stopped;
-  if (turn.error) {
-    const message = replyErrorMessage(turn.error, turnText(turn) !== "");
-    return turn.error.kind === "auth" ? `${message} ${loginHint}` : message;
-  }
+  if (turn.error?.kind === "auth") return loginHint;
+  if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "");
   return turn.running ? announcements.responding : announcements.ready;
 }

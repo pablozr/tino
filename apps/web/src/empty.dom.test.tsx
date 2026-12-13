@@ -10,6 +10,7 @@ import { ReviewScreen } from "./review/ReviewScreen.tsx";
 import { TodayScreen } from "./today/TodayScreen.tsx";
 import { StudyScreen } from "./study/StudyScreen.tsx";
 import { ModelPicker } from "./tutor/ModelPicker.tsx";
+import * as chatTurns from "./tutor/chat-turns.ts";
 import { TutorScreen } from "./tutor/TutorScreen.tsx";
 import { TrailScreen } from "./trail/TrailScreen.tsx";
 
@@ -33,6 +34,7 @@ afterEach(() => {
   act(() => root.unmount());
   client.clear();
   document.body.replaceChildren();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -103,11 +105,37 @@ it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (
   expect(document.querySelector("textarea")?.value).toBe("Meu rascunho");
 });
 
-it("guardado ausente oferece o quadro", () => {
+it("guardado ausente oferece o quadro sem enviar a pergunta", () => {
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
   client.setQueryData(queryKeys.conversation, { entries: [{ role: "user", text: "Olá", at: "2026-12-11T10:00:00.000Z" }] });
-  render(<TutorScreen ask={undefined} draft={undefined} saved="2026-11-16-ownership-em-rust" />);
+  render(<TutorScreen ask="guardado" draft={undefined} saved="2026-11-16-ownership-em-rust" />);
+  expect(send).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain("não está mais entre os guardados");
   checkLink("Ver quadro", "#/quadro");
+});
+
+it("espera a consulta do quadro e pergunta só uma vez pelo guardado confirmado", async () => {
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  vi.spyOn(history, "replaceState").mockImplementation(() => {});
+  const id = "2026-11-16-ownership-em-rust";
+  const card = { id: "saved:" + id, title: "Rust", saved: { id, kind: "note", savedAt: "2026-11-16T12:00:00Z" } };
+  const board = { inbox: [card], lanes: [], pending: 1 };
+  client.setQueryData(queryKeys.conversation, { entries: [] });
+  client.setQueryData(queryKeys.board, board);
+  const pending = Promise.withResolvers<typeof board>();
+  const refresh = client.fetchQuery({ queryKey: queryKeys.board, staleTime: 0, queryFn: () => pending.promise });
+  const open = () => render(<TutorScreen ask="guardado" draft={undefined} saved={id} />);
+  open();
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => {
+    pending.resolve(board);
+    await refresh;
+  });
+  open();
+  expect(send).toHaveBeenCalledOnce();
+  expect(send.mock.calls[0]?.slice(2, 5)).toEqual(["Quero decidir o que fazer com este guardado.", { savedId: id }, 0]);
+  open();
+  expect(send).toHaveBeenCalledOnce();
 });
 
 it("estudo sem aulas e sem mensagens oferece escrever no próprio estudo", () => {
