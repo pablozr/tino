@@ -13,6 +13,20 @@ O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a se
 - A **Trilha** mostra o mapa dos conceitos, e o **Quadro** guarda links e ideias para depois.
 - Seus estudos ficam em arquivos no seu computador, na pasta Documentos. O caminho padrão é `%USERPROFILE%\Documents\Tino`. O Tino não tem conta própria nem cobra assinatura: o orientador usa a sua assinatura do Claude.
 
+## Capturas
+
+![Primeira abertura em Conversa, com o convite para contar o assunto e o aviso de login](capturas-primeira-versao/01-tela-inicial.png)
+
+*Primeira abertura em Conversa: conte o que quer estudar e o tempo por dia.*
+
+![Conversa sobre replicação, com o estudo e a primeira aula criados](capturas-primeira-versao/02-conversa.png)
+
+*Conversa sobre replicação, com a criação do estudo e da primeira aula.*
+
+![Configurações com os provedores e a versão 0.1.0](capturas-primeira-versao/03-configuracoes.png)
+
+*Configurações com os provedores e a versão instalada.*
+
 ## Como instalar
 
 1. Baixe `Tino Setup 0.1.0.exe` na página da versão, quando ela for publicada.
