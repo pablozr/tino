@@ -1,10 +1,11 @@
 import type { SelectorEngineId } from "@tino/core";
 import { TopBar } from "../layout/TopBar.tsx";
+import { AboutSection } from "./AboutSection.tsx";
 import { ProvidersSection } from "./ProvidersSection.tsx";
 import styles from "./SettingsScreen.module.css";
 
 /**
- * Tela Configurações, aberta pela lateral. Por enquanto só com a seção Provedores.
+ * Tela Configurações, aberta pela lateral.
  * Com `provider` (vindo do aviso da conversa, card 235), o foco chega no cartão daquele provedor.
  */
 export function SettingsScreen({ provider }: { provider?: SelectorEngineId } = {}) {
@@ -13,6 +14,7 @@ export function SettingsScreen({ provider }: { provider?: SelectorEngineId } = {
       <TopBar title="Configurações" />
       <div className={styles.body}>
         <ProvidersSection focus={provider} />
+        <AboutSection />
       </div>
     </>
   );

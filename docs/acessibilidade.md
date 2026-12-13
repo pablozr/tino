@@ -1,0 +1,49 @@
+# Acessibilidade
+
+O Tino funciona com teclado, com o Narrador do Windows e com o alto contraste. Esta página reúne o que foi conferido nas auditorias de 11/12/2026 e o que ainda tem limite.
+
+## Teclado
+
+Todo o caminho do dia funciona sem mouse: Hoje, aula, exercício, revisão, trilha e conversa.
+
+- O primeiro Tab da página é **Pular para o conteúdo**. Ao trocar de tela, o foco vai para o título, ou para a caixa de mensagem na Conversa e no Estudo.
+- Na tela **Hoje**, a lista é uma parada só de Tab. Use j/k ou as setas para escolher a linha e Enter para abrir.
+- Na **aula**, Enter em [1] leva o foco à nota de rodapé, e "Voltar à referência" devolve à marca. O índice "Nesta aula" pula para a seção e leva o foco com ele.
+- No **diagrama ampliado**, o Tab fica no botão Fechar, e Esc devolve o foco a Ampliar.
+- Em **Copiar**, um aviso anuncia "Código copiado".
+- No **exercício**, as opções são uma parada só de Tab: 1, 2 e 3 marcam a opção e levam o foco. Alt+1, Alt+2 e Alt+3 marcam a certeza e **enviam a resposta na hora**, sem pedir outro Enter. Ao enviar, o foco vai para a seção Nota.
+- Na **revisão**, 1 a 3 marcam a opção, e Alt+1 a Alt+3 marcam a certeza e enviam o cartão de seleção na hora. Depois da conferência, o foco vai para **Próximo cartão**, e Enter avança. Esc sai para o Hoje.
+- No **cartão de texto** da revisão, Alt+1 a Alt+3 enviam a resposta e o próximo cartão abre sozinho, sem Enter. Ctrl+. responde **Não sei**.
+- No fim da revisão, o foco vai para **Revisão concluída**.
+- Os atalhos têm nome acessível nos pontos medidos, então o leitor de tela anuncia a tecla.
+
+A auditoria de 11/12 contou 143 teclas e 3 perdas de foco no começo. Depois dos ajustes, o mesmo roteiro não perdeu foco e o caminho ficou mais curto: 121 teclas, sem contar um cartão novo. [Auditoria de teclado](superpowers/specs/2026-12-11-auditoria-teclado.md)
+
+## Narrador do Windows
+
+- Cada fórmula chega ao leitor de tela como matemática (MathML), com a estrutura. O Narrador lê fração, potência, soma e combinação, e não soletra o LaTeX.
+- Exemplo: `W + R > N` é lido como "Equação cap w plus cap r is greater than cap n".
+- A palavra "Equação" sai em português. O conteúdo da fórmula sai em inglês porque o idioma de leitura de matemática do Narrador está no padrão do Windows. É uma configuração do Windows, não do Tino.
+- Texto dentro da fórmula, como `\text{perda}`, é lido como está.
+- Valores como "R$ 5" continuam texto.
+- Se a fórmula tiver erro, o Tino mostra o LaTeX original como código.
+
+A conferência foi feita no app empacotado: as fórmulas aparecem iguais às do navegador. [Fórmulas no Narrador e no app](superpowers/specs/2026-12-11-formulas-narrador-e-app.md)
+
+## Alto contraste do Windows
+
+- O Tino segue as cores do sistema no alto contraste: texto, fundo, borda e contorno de foco vêm do tema do Windows.
+- Nas telas conferidas (Hoje, Quadro, Conversa, Estudo, Trilha, Aula e Revisão), o contorno de foco aparece nos dois temas.
+- Na revisão, a opção escolhida troca o ícone, não só a cor. No mapa da trilha, cada nó tem ícone e texto.
+- Blocos de código e tabelas da aula têm borda e continuam legíveis.
+- Diagramas do Mermaid seguem a paleta do Windows e continuam como imagem. As ilustrações em SVG livre conservam as cores próprias.
+- Limite: a auditoria usou a emulação do Chrome nos temas escuro e claro, não os temas reais do Windows (Aquático, Deserto, Crepúsculo, Céu noturno) nem o app desktop. Falta a conferência manual. [Auditoria de alto contraste](superpowers/specs/2026-12-11-auditoria-alto-contraste.md)
+
+## Fórmulas e diagramas nas aulas
+
+- No Markdown da aula, uma fórmula vai entre dois pares de cifrões: `$$W + R > N$$` na linha, ou cada par em uma linha própria para destacar.
+- O Tino desenha a fórmula em MathML. Quem usa o Narrador ouve a estrutura.
+- Diagramas são imagens. O alto contraste não troca as cores de dentro de um desenho; no Mermaid, o Tino redesenha com a paleta do Windows.
+- O desenho tem um nome para o leitor de tela.
+
+Para o passo a passo, veja [Ler e escrever fórmulas nas aulas](uso.md#ler-e-escrever-fórmulas-nas-aulas).
