@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -52,6 +53,8 @@ export function BoardScreen() {
 
   const savedTotal = data.lanes.reduce((sum, lane) => sum + lane.columns.saved.length, data.inbox.length);
 
+  const empty = savedTotal === 0 && data.lanes.every((lane) => columnKeys.every((key) => lane.columns[key].length === 0));
+
   return (
     <>
       <TopBar title="Quadro">
@@ -81,12 +84,16 @@ export function BoardScreen() {
             </span>
           ))}
         </div>
-        {savedTotal === 0 ? (
+        {empty ? (
+          <EmptyState href={routeHref({ screen: "tutor" })} action="Planejar um estudo">
+            O quadro reúne aulas e assuntos guardados. Ainda não há cartões. Crie um estudo ou use Guardar link para salvar uma ideia.
+          </EmptyState>
+        ) : savedTotal === 0 ? (
           <div className={styles.emptySaved}>
             <p className={styles.emptySavedText}>Nada guardado. Use Guardar link (G) para guardar um link ou assunto.</p>
           </div>
         ) : null}
-        {grouped ? (
+        {empty ? null : grouped ? (
           <>
             <InboxLane cards={data.inbox} />
             {data.lanes.map((lane) => (

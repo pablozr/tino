@@ -13,7 +13,7 @@ export interface TutorPort {
     context: TutorContext;
     signal: AbortSignalLike;
     modelChoice?: { model: ModelName; effort: NonNullable<RunRecord["effort"]> };
-    onEngine?: (engine: string) => void;
+    onEngine?: (engine: "codex", model: string) => void;
     onModel?: (model: string) => void;
   }): AsyncIterable<TutorEvent>;
   generateSession(input: {

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { Composer } from "./Composer.tsx";
 import { adoptSaved, choose, chosenInSession, modelName, resetModelChoice, resolveChoice, useModelChoice } from "./modelChoice.ts";
-import { ModelPicker, providerOptions, shouldSave } from "./ModelPicker.tsx";
+import { ModelPicker, pilotOffText, providerOptions, shouldSave } from "./ModelPicker.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: false }));
 vi.mock("../flags.ts", () => ({ flags: flagState }));
@@ -29,8 +29,8 @@ function wrap(node: React.ReactNode, engines?: Engines, saved: Saved | "pendente
 
 const all = ["default", "low", "medium", "high"] as const;
 const composer = () => <Composer initialDraft="" running={false} onSend={() => {}} onStop={() => {}} />;
-/** Catálogo fictício no formato de GET /api/engines (card 219). */
-const catalog = (codex: "installed" | "not_installed" = "installed"): Engines => [
+/** Catálogo fictício no formato de GET /api/engines (card 219), com o piloto do Codex ativo salvo pedido (card 250). */
+const catalog = (codex: "installed" | "not_installed" = "installed", pilot: boolean | "ausente" = true): Engines => [
   {
     id: "claude",
     name: "Claude",
@@ -46,6 +46,7 @@ const catalog = (codex: "installed" | "not_installed" = "installed"): Engines =>
     name: "Codex",
     status: codex,
     loginStatus: "logged_in",
+    ...(pilot === "ausente" ? {} : { pilot }),
     models: [
       { id: "gpt-6.2-sol", efforts: [...all] },
       { id: "gpt-6.2-astra", efforts: [...all] },
@@ -205,6 +206,11 @@ describe("resolveChoice", () => {
     expect(resolveChoice(wish("codex", null, null), catalog("not_installed")).provider).toBe("claude");
   });
 
+  it("Codex sem o piloto ativo volta ao Claude (card 250)", () => {
+    expect(resolveChoice(wish("codex", null, null), catalog("installed", false)).provider).toBe("claude");
+    expect(resolveChoice(wish("codex", null, null), catalog("installed", "ausente")).provider).toBe("claude");
+  });
+
   it("sem catálogo, nada de modelo nem esforço", () => {
     expect(resolveChoice(wish("codex", null, null), undefined)).toMatchObject({ provider: "codex", model: null, effort: null });
   });
@@ -217,6 +223,37 @@ describe("modelName", () => {
     expect(modelName("haiku")).toBe("Haiku");
     expect(modelName("default")).toBe("Padrão do Claude");
     expect(modelName("claude-3-7-sonnet-latest")).toBe("claude-3-7-sonnet-latest");
+  });
+});
+
+describe("Codex sem o piloto ativo (card 250)", () => {
+  it("instalado, mas sem piloto: desativado, com selo e explicação", () => {
+    flagState.enginePicker = true;
+    const html = wrap(<ModelPicker initialOpen />, catalog("installed", false));
+    expect(html).toMatch(/disabled="" name="[^"]+" value="codex"/);
+    expect(html).toContain(">Em teste</span>");
+    expect(html).toContain(pilotOffText);
+  });
+
+  it("servidor sem o campo pilot conta como piloto desligado", () => {
+    expect(providerOptions(catalog("installed", "ausente")).map((item) => [item.disabled, item.note])).toEqual([
+      [false, null],
+      [true, "Em teste"],
+    ]);
+  });
+
+  it("com o piloto ativo, o Codex é escolhível e a explicação some", () => {
+    flagState.enginePicker = true;
+    const html = wrap(<ModelPicker initialOpen />, catalog());
+    expect(html).not.toMatch(/disabled="" name="[^"]+" value="codex"/);
+    expect(html).not.toContain(pilotOffText);
+  });
+
+  it("não instalado continua com o motivo de instalação, sem a explicação do piloto", () => {
+    flagState.enginePicker = true;
+    const html = wrap(<ModelPicker initialOpen />, catalog("not_installed", false));
+    expect(html).toContain("Não instalado");
+    expect(html).not.toContain(pilotOffText);
   });
 });
 

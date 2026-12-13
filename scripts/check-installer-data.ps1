@@ -21,6 +21,22 @@ function Assert-InstalledVersion($expected) {
   if (@($entry).Count -ne 1 -or $entry.DisplayVersion -ne $expected) {
     throw "Expected Tino $expected at $installDir. Registered version: $($entry.DisplayVersion)."
   }
+  # NSIS uses the same app GUID for the install and uninstall keys.
+  return @(
+    (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "Tino.lnk")
+    (Join-Path ([Environment]::GetFolderPath("Programs")) "Tino.lnk")
+    $entry.PSPath
+    "HKCU:\Software\$($entry.PSChildName)"
+    $installDir
+  )
+}
+
+function Assert-Uninstalled($paths) {
+  foreach ($path in $paths) {
+    if (Test-Path -LiteralPath $path) {
+      throw "Uninstall left behind: $path"
+    }
+  }
 }
 
 function Assert-StudyData($phase) {
@@ -35,7 +51,7 @@ function Assert-StudyData($phase) {
 $version = (Get-Content -Raw -LiteralPath "apps/desktop/package.json" | ConvertFrom-Json).version
 $current = [version]$version
 $upgradeVersion = "$($current.Major).$($current.Minor).$($current.Build + 1)"
-$installer = (Resolve-Path -LiteralPath "apps/desktop/out/installer/Tino-Setup-$version.exe").Path
+$installer = (Resolve-Path -LiteralPath "apps/desktop/out/installer/Tino Setup $version.exe").Path
 
 $root = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "tino-installer-$([guid]::NewGuid())")).FullName
 $installDir = Join-Path $root "Tino App"
@@ -54,10 +70,16 @@ npm exec --offline --workspace @tino/desktop -- electron-builder --win --config 
 if ($LASTEXITCODE -ne 0) {
   throw "Could not build the upgrade installer ($upgradeVersion)."
 }
+$upgradeInstaller = (Resolve-Path -LiteralPath (Join-Path $upgradeOutput "Tino Setup $upgradeVersion.exe")).Path
 
 # NSIS expects /D last with the absolute path unquoted, even when it contains spaces.
 Invoke-SilentInstaller $installer "/S /D=$installDir"
-Assert-InstalledVersion $version
+$installedPaths = Assert-InstalledVersion $version
+foreach ($path in $installedPaths) {
+  if (-not (Test-Path -LiteralPath $path)) {
+    throw "Expected installation entry missing before uninstall test: $path"
+  }
+}
 
 New-Item -ItemType Directory -Path $dataDir | Out-Null
 Set-Content -LiteralPath (Join-Path $dataDir "perfil.md") -Value "---`nupdatedAt: 2026-12-12`n---`n`n# CI student" -Encoding utf8
@@ -68,30 +90,28 @@ foreach ($file in @("perfil.md", "progresso.json")) {
 }
 Write-Host "PASS: installed Tino $version and seeded study data in $dataDir."
 
-node scripts/smoke-installer-update.ts "$installedExe" "$upgradeOutput" "$upgradeVersion" "$dataDir" "$root"
-if ($LASTEXITCODE -ne 0) {
-  throw "The installed app did not finish the automatic-update check."
-}
-$deadline = [DateTime]::UtcNow.AddMinutes(2)
-while ($true) {
-  try {
-    Assert-InstalledVersion $upgradeVersion
-    break
-  } catch {
-    if ([DateTime]::UtcNow -ge $deadline) { throw }
-    Start-Sleep -Seconds 1
-  }
-}
+Invoke-SilentInstaller $upgradeInstaller "/S /D=$installDir"
+$upgradedPaths = Assert-InstalledVersion $upgradeVersion
 Assert-StudyData "upgrade"
 node scripts/smoke-packaged.ts "$installedExe"
 if ($LASTEXITCODE -ne 0) {
   throw "The upgraded Tino installation did not start successfully."
 }
-Write-Host "PASS: automatically upgraded to Tino $upgradeVersion, preserved study data and started the installed app."
+Write-Host "PASS: upgraded to Tino $upgradeVersion, preserved study data and started the installed app."
 
 Invoke-SilentInstaller $uninstaller "/currentuser /S"
-if (Test-Path -LiteralPath $installedExe) {
-  throw "The uninstaller left Tino.exe in the installation directory."
-}
+Assert-Uninstalled ($installedPaths + $upgradedPaths)
 Assert-StudyData "uninstall"
-Write-Host "PASS: uninstalled Tino and preserved study data."
+Write-Host "PASS: uninstalled Tino and preserved study data. Desktop, Start menu, registry and program folder clean."
+
+# Negative control on the disposable runner, after checking the real uninstall.
+New-Item -ItemType Directory -Path $installDir | Out-Null
+try {
+  Assert-Uninstalled $installedPaths
+  throw "Missed a leftover program folder."
+} catch {
+  if ($_.Exception.Message -ne "Uninstall left behind: $installDir") { throw }
+  Write-Host "PASS: detected simulated leftover program folder."
+} finally {
+  [IO.Directory]::Delete($installDir, $false)
+}

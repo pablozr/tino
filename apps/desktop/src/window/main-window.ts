@@ -10,9 +10,9 @@ export function createMainWindow(deps: {
   url: string;
   firstUrl?: string;
   icon?: string;
-  preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
+  handleNavigation?: (url: string) => boolean;
 }): BrowserWindow {
   const win = new BrowserWindow({
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
@@ -23,7 +23,7 @@ export function createMainWindow(deps: {
     minHeight: 600,
     backgroundColor: "#0A0908",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
   });
   win.removeMenu();
   // Sem menu não há atalhos de zoom; eles voltam aqui, sem a barra.
@@ -38,6 +38,7 @@ export function createMainWindow(deps: {
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
+    if (deps.handleNavigation?.(url)) return event.preventDefault();
     if (isInsideApp(url, deps.url)) return;
     event.preventDefault();
     if (isOpenableExternally(url)) void shell.openExternal(url);

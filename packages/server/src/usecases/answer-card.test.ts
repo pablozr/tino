@@ -1,7 +1,8 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { dueCards } from "@tino/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createMemoryVault } from "../../../agent/src/testing/memory-vault.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { answerCard } from "./answer-card.ts";
@@ -9,7 +10,6 @@ import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "./ensure-today.ts";
 
 const vaults = createTempVaults();
-afterEach(() => vaults.cleanup());
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
 const ref = { courseId: "exemplo", lessonId: "01-primeira" };
 
@@ -38,14 +38,33 @@ const cards = `cards:
         - Cita B
 `;
 
-/** A aula 01 com três cartões (um de seleção, dois de texto) e a sessão de reserva do dia, que traz a revisão. */
-async function setup() {
+async function readSeed() {
   const { vault, root } = await vaults.make();
   const file = join(root, "cursos", "exemplo", "01-primeira.md");
   await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `${cards}check:`));
+  const [first, second, course, profile, plan, progress] = await Promise.all([
+    vault.readLesson(ref), vault.readLesson({ ...ref, lessonId: "02-segunda" }), vault.readCourse(ref.courseId),
+    vault.readProfile(), vault.readPlan(), vault.readProgress(),
+  ]);
+  if (!first.ok || !second.ok || !course.ok || !profile || !plan) throw new Error("Cofre de teste incompleto.");
+  return {
+    lessons: [first.value, second.value].map((lesson) => ({ courseId: ref.courseId, lesson })),
+    courses: [course.value], profile, plan, progress,
+  };
+}
+
+let seed: Awaited<ReturnType<typeof readSeed>>;
+beforeAll(async () => { seed = await readSeed(); });
+afterAll(() => vaults.cleanup());
+
+/** Cada caso começa com a mesma aula e sessão, sem copiar nem gravar o cofre em disco. */
+async function setup() {
+  const { progress, ...initial } = structuredClone(seed);
+  const { vault } = createMemoryVault(initial);
+  await vault.writeProgress(progress);
   await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
   const gradePending = vi.fn(async () => {});
-  return { vault, root, deps: { vault, now, gradePending, log: () => {} }, gradePending };
+  return { vault, deps: { vault, now, gradePending, log: () => {} }, gradePending };
 }
 
 describe("answerCard", () => {
@@ -73,10 +92,15 @@ describe("answerCard", () => {
   });
 
   it("seleção errada com padrão declarado grava o erro vindo da opção", async () => {
-    const { vault, root, deps } = await setup();
-    const file = join(root, "cursos", "exemplo", "01-primeira.md");
-    const marked = "      expectedOption: 2\n      misconceptions:\n        - option: 1\n          id: x-y\n          label: L\n      criteria:\n        - Escolhe Duas";
-    await writeFile(file, (await readFile(file, "utf-8")).replace("      expectedOption: 2\n      criteria:\n        - Escolhe Duas", marked));
+    const { vault, deps } = await setup();
+    const lesson = await vault.readLesson(ref);
+    if (!lesson.ok) throw new Error(lesson.error.message);
+    await vault.writeLesson(ref.courseId, {
+      ...lesson.value,
+      cards: (lesson.value.cards ?? []).map((card) => card.id === "sel" ? {
+        ...card, rubric: { ...card.rubric, misconceptions: [{ option: 1, id: "x-y", label: "L" }] },
+      } : card),
+    });
     const { assessment } = await answerCard(deps, { ...ref, cardId: "sel", option: 1, text: "", elapsedMs: 1000, confidence: "acho" });
     expect(assessment).toMatchObject({ status: "corrigida", mistake: { id: "x-y", label: "L", source: "opcao" } });
     expect(await vault.listAssessments()).toEqual([assessment]);
@@ -117,10 +141,10 @@ describe("answerCard", () => {
 
   it("falha do lote em segundo plano só vai para o log", async () => {
     const { deps, gradePending } = await setup();
-    const log = vi.fn();
+    const logged = Promise.withResolvers<string>();
     gradePending.mockRejectedValue(new Error("boom"));
-    for (const cardId of ["sel", "txt-a", "txt-b"]) await answerCard({ ...deps, log }, { ...ref, cardId, option: cardId === "sel" ? 2 : undefined, text: "x", elapsedMs: 1, confidence: "acho" });
-    await vi.waitFor(() => expect(log).toHaveBeenCalledWith("gradePending falhou: boom"));
+    for (const cardId of ["sel", "txt-a", "txt-b"]) await answerCard({ ...deps, log: logged.resolve }, { ...ref, cardId, option: cardId === "sel" ? 2 : undefined, text: "x", elapsedMs: 1, confidence: "acho" });
+    await expect(logged.promise).resolves.toBe("gradePending falhou: boom");
   });
 
   it("reenviar devolve a avaliação gravada sem mexer no agendamento", async () => {

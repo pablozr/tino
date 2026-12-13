@@ -5,7 +5,6 @@
 ## O que entra
 
 - Instalador Windows x64 por usuário, com o app na bandeja e servidor local.
-- Atualização do app instalado pelas releases do GitHub. O zip portátil avisa quando há versão nova.
 - Sessão diária em **Hoje**, cursos e aulas, exercícios com rubrica, cartões de revisão e trilha de conceitos.
 - Tutor com a conta do Claude Code para conversar, planejar o estudo e criar cursos e aulas. O cofre guarda os dados em arquivos locais e o índice de busca pode ser reconstruído.
 - O seletor de provedor, modelo e esforço e o piloto Codex continuam experimentais, atrás da flag `enginePicker`, desligada por padrão.
@@ -13,6 +12,7 @@
 ## O que fica fora
 
 - Assinatura de código. O Windows pode avisar ou bloquear a execução do instalador sem assinatura.
+- Atualização automática. Para atualizar, baixe e instale a versão nova manualmente.
 - Evidência dos projetos.
 
 ## Preparar a versão
@@ -27,13 +27,14 @@
    ```
 
 3. Abra o PR de release `chore(release): v0.1.0`, conforme o [fluxo de contribuição](../CONTRIBUTING.md#releases). Gere o `CHANGELOG.md` com `npx --yes git-cliff@2.14.2 --bump -o CHANGELOG.md` e confira que `apps/desktop/package.json` está em `0.1.0`. Rode `npm run verify` e aguarde a revisão e o merge.
-4. Em **Actions → release → Run workflow**, selecione a main. Na execução, confira o resumo de versão e notas do job `preview` e baixe o artefato `tino-windows-installer` do job `windows-installer`. Use esse instalador para a checagem abaixo antes de publicar.
+4. Em **Actions → release → Run workflow**, selecione a main. Na execução, confira o resumo de versão e notas do job `preview` e baixe os artefatos `tino-windows-installer` e `tino-windows-zip` do job `windows-installer`. Use o instalador para a checagem abaixo antes de publicar.
 
 ## Conferir o instalador
 
-- Em um Windows 11 x64 limpo, de preferência uma máquina virtual ou o Windows Sandbox, instale `Tino-Setup-0.1.0.exe`. Use uma área de teste com dados fictícios, sem apontar para o cofre ou para as preferências do perfil real.
+- Em um Windows 11 x64 limpo, de preferência uma máquina virtual ou o Windows Sandbox, instale `Tino Setup 0.1.0.exe`. Use uma área de teste com dados fictícios, sem apontar para o cofre ou para as preferências do perfil real.
 - Abra o Tino e confira se a janela carrega, se o ícone aparece na bandeja e se a tela **Hoje** abre. Encerre pela bandeja e abra de novo. Essas checagens não exigem enviar mensagens ao tutor.
 - Se o Windows bloquear a execução, registre o aviso e deixe a publicação pendente até a conferência do instalador. Veja o [ADR de empacotamento](adr/0015-empacotamento-windows.md).
+- Com o Smart App Control ligado, o instalador é bloqueado. Nesse caso, confira o zip portátil: extraia para uma pasta gravável, abra `Tino.exe` e repita as checagens acima.
 
 ## Publicar depois da aprovação
 
@@ -44,5 +45,5 @@
    git push origin v0.1.0
    ```
 
-2. Em **Actions → release**, confira a execução da tag `v0.1.0`. O job `windows-installer` roda `npm run dist` e guarda o instalador e seus arquivos de atualização. O job `publish` confere a versão e anexa esses arquivos à release com as notas da tag.
-3. Na página da release `v0.1.0`, confira as notas, `latest.yml` e o `.blockmap`. Baixe o `Tino-Setup-0.1.0.exe` da seção **Assets** e confira a instalação e a abertura no ambiente de teste descrito acima.
+2. Em **Actions → release**, confira a execução da tag `v0.1.0`. O job `windows-installer` roda `npm run dist` e `npm run dist:zip` e envia o `.exe` e o zip como artefatos. O job `publish` confere a versão, gera as notas da tag e cria a release com o instalador e o zip portátil.
+3. Na página da release `v0.1.0`, confira as notas e baixe o `Tino Setup 0.1.0.exe` e o `Tino-0.1.0-win.zip` da seção **Assets**. Confira a instalação e a abertura no ambiente de teste descrito acima.
