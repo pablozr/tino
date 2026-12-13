@@ -1,6 +1,8 @@
 import type { ReviewItem, TrailNode, TrailUnit } from "@tino/core";
 import { useState } from "react";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -15,6 +17,7 @@ import { useBuildTrail, useTrail } from "./useTrail.ts";
 
 export function TrailScreen({ courseId }: { courseId: string }) {
   const trail = useTrail(courseId);
+  const overview = useOverview().data;
   const build = useBuildTrail(courseId);
   const mistakes = useMistakes(courseId);
   const calibration = useCalibration(courseId);
@@ -31,7 +34,13 @@ export function TrailScreen({ courseId }: { courseId: string }) {
     return (
       <>
         <TopBar title="Trilha" />
-        {trail.isError ? (
+        {trail.isError && overview && !overview.courses.some((course) => course.id === courseId) ? (
+          <div className={styles.empty}>
+            <EmptyState href={routeHref({ screen: "today" })} action="Voltar ao Hoje">
+              A trilha mostra os conceitos de um estudo. Este estudo não foi encontrado.
+            </EmptyState>
+          </div>
+        ) : trail.isError ? (
           <ErrorState
             className={styles.message}
             message="Não foi possível abrir a trilha."
@@ -39,7 +48,11 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <p className={styles.message}>Abrindo a trilha…</p>
+          <div className={styles.scroll}>
+            <div className={styles.content}>
+              <p role="status" className={styles.secondary}>Abrindo a trilha…</p>
+            </div>
+          </div>
         )}
       </>
     );
@@ -81,9 +94,9 @@ export function TrailScreen({ courseId }: { courseId: string }) {
       <TopBar title={data.title}>{back}</TopBar>
       <div className={styles.scroll}>
         {data.mapped === "none" ? (
-          <section aria-label="Mapa do curso" className={styles.empty}>
+          <section aria-label="Mapa do estudo" className={styles.empty}>
             <p className={styles.secondary}>
-              Este curso ainda não tem mapa de conceitos. O orientador pode montar um a partir do plano e das aulas.
+              Este estudo ainda não tem mapa de conceitos. O orientador pode montar um a partir do plano e das aulas.
             </p>
             {build.isPending ? (
               <p className={styles.secondary}>Montando o mapa. Isso leva de 30 segundos a 2 minutos.</p>

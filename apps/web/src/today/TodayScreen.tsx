@@ -76,8 +76,8 @@ export function TodayScreen() {
       <div className={styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
-            {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
-            {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
+            {today.isPending ? <p role="status" className={styles.secondary}>Abrindo o dia…</p> : null}
+            {today.isError ? <ErrorState message="Não foi possível abrir o Hoje." onRetry={() => void today.refetch()} /> : null}
             {data && (data.needsInterview || items.length === 0) ? (
               <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
             ) : null}
@@ -125,7 +125,7 @@ export function TodayScreen() {
               </section>
             ) : null}
           </div>
-          {data ? <ProgressAside andamento={data.andamento} /> : null}
+          {today.isPending || data ? <ProgressAside andamento={data?.andamento} /> : null}
         </div>
       </div>
     </>

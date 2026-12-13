@@ -41,3 +41,5 @@ A revisão traz cartões do que você já aprendeu. Escolha uma resposta e diga 
 ![A revisão do dia com um cartão de seleção e as opções de certeza](design/prints/primeiros-passos/05-revisao-do-dia.png)
 
 Pronto. No dia seguinte, a tela Hoje mostra a próxima sessão.
+
+Para usar o Tino só com teclado, com o Narrador do Windows ou com o alto contraste, veja [Acessibilidade](acessibilidade.md).
