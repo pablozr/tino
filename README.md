@@ -66,7 +66,9 @@ Open **Configurações → Provedores** to check your connection. If you need to
 | Claude | [Claude Code](https://claude.com/claude-code) | `claude auth login` | Your Claude account |
 | Codex (pilot) | Codex CLI | `codex login` | Your ChatGPT account |
 
-Back in **Provedores**, select **Conferir login**. In **Conversa**, open the picker next to the message box to choose a provider, model and effort level for your next messages. The options depend on the provider and model. During the session, look next to a reply’s timestamp to see which provider and model answered.
+Back in **Provedores**, select **Conferir login**. In **Conversa**, the picker next to the message box saves your preferred provider, model and effort level. The options depend on the provider and model.
+
+By default, chat uses the configured Claude model. To apply your saved preference, start the server with `VITE_TINO_ENGINE_PICKER=1`. The Codex pilot must also be enabled to use Codex. Check the timestamp next to a reply to see which provider and model answered.
 
 | Check your account in Settings | Choose a model in chat |
 | :--- | :--- |
