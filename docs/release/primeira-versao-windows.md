@@ -1,6 +1,6 @@
 # Primeira versão Windows do Tino (rascunho)
 
-> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação.
+> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão só sai com a atualização automática pronta.
 
 ## O que é o Tino
 
@@ -41,6 +41,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Leitura das aulas**: diagramas Mermaid e ilustrações, fórmulas em MathML para o Narrador, índice "Nesta aula" e código colorido.
 - **Acessibilidade**: caminho do dia só com teclado, Narrador do Windows e alto contraste, com [guia próprio](../acessibilidade.md).
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
+- **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
 - **Documentação em pt-BR**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md).
@@ -49,7 +50,6 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 - **Sem assinatura digital.** O SmartScreen pode avisar; com o Smart App Control ligado, o instalador é bloqueado e o caminho é o zip portátil.
 - **O orientador usa a internet** e o login do Claude Code. Sem conexão, o app abre e lê os estudos, mas o orientador não responde; o ensaio do app instalado sem internet ainda está em andamento.
-- **A atualização automática ainda não entrou.** Nesta versão, para atualizar, baixe o instalador novo e instale por cima; seus estudos ficam. O log rotativo de diagnóstico também está em revisão.
 - **O seletor salva a escolha, mas o chat ainda usa o modelo configurado no servidor.** O Codex aparece como provedor, com o piloto desligado.
 - **O alto contraste foi conferido por emulação** do Chrome nos temas claro e escuro, não com os temas reais do Windows nem no app desktop; falta a conferência manual.
 - **Esta versão não lê os seus repositórios nem permite contestar notas.** A leitura de repositórios, para evidência de projetos, depende de decisões e de testes que ainda não foram feitos; a contestação de nota também não está disponível.
@@ -57,7 +57,6 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- Baixar e instalar a atualização ao sair.
 - Log rotativo de diagnóstico.
 - Barra de título integrada.
 - Abrir as pastas de estudos e de logs pelas Configurações.
@@ -66,7 +65,6 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 ## Decisões para o Pablo antes de publicar
 
 - Confirmar a versão `0.1.0` e os nomes dos arquivos.
-- Decidir se a atualização automática entra nesta versão ou na seguinte.
 - Dizer se o aviso do SmartScreen precisa de um texto próprio na página da versão.
 
 ## Fontes
