@@ -49,9 +49,9 @@ describe("rascunho guardado ao sair da conversa (card 234)", () => {
     expect(box(render("", null))).toBe("");
   });
 
-  it("flag desligada: nada muda, a caixa começa vazia", () => {
+  it("flag desligada: a caixa também volta com o rascunho guardado", () => {
     flagState.enginePicker = false;
     keepDraft("conversa", "explica filas");
-    expect(box(render())).toBe("");
+    expect(box(render())).toBe("explica filas");
   });
 });

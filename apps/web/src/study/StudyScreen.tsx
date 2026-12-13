@@ -11,7 +11,7 @@ import { ErrorState } from "../ui/ErrorState.tsx";
 import { StudyAside } from "./StudyAside.tsx";
 import styles from "./StudyScreen.module.css";
 
-const opening = "Este é o chat do estudo. Pergunte sobre as aulas ou peça a próxima.";
+const opening = "Esta é a conversa do estudo. Pergunte sobre as aulas ou peça a próxima.";
 
 export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: string | undefined }) {
   const overview = useOverview();
