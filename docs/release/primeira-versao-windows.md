@@ -8,10 +8,10 @@ O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a se
 
 - Você diz o assunto e o tempo por dia. O orientador faz a entrevista inicial, monta o plano e escreve os estudos e as aulas em Markdown.
 - A aula tem explicação, exemplos, exercício com rubrica, cartões de revisão, diagramas e fórmulas.
-- O exercício é corrigido por um corretor separado, com a rubrica definida antes da resposta; a nota vem com o trecho que a sustenta.
+- O exercício é corrigido por um corretor separado, com a rubrica definida antes da resposta (os critérios de correção); a nota vem com o trecho que a sustenta.
 - A revisão volta aos cartões em intervalos que aumentam quando você acerta.
 - A **Trilha** mostra o mapa dos conceitos, e o **Quadro** guarda links e ideias para depois.
-- Seus estudos ficam em arquivos no seu computador, em `Documentos\Tino`. O Tino não tem conta própria nem cobra assinatura: o orientador usa a sua assinatura do Claude.
+- Seus estudos ficam em arquivos no seu computador, na pasta Documentos. O caminho padrão é `%USERPROFILE%\Documents\Tino`. O Tino não tem conta própria nem cobra assinatura: o orientador usa a sua assinatura do Claude.
 
 ## Como instalar
 
@@ -34,9 +34,9 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
 - **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
-- **Correção separada** com rubrica e evidência, pergunta sobre o raciocínio e calibração de confiança.
+- **Correção separada** com rubrica (os critérios de correção, definidos antes da resposta) e evidência, pergunta sobre o raciocínio e calibração de confiança (a comparação entre a certeza que você marca e os acertos).
 - **Revisão espaçada** com cartões de seleção e de texto.
-- **Trilha** com mapa de conceitos, erros frequentes e calibração.
+- **Trilha** com mapa de conceitos, erros frequentes e calibração, que compara a certeza que você marca com os acertos.
 - **Quadro** com Guardado, A fazer, Esta semana e Feito; links guardados com o título da página.
 - **Leitura das aulas**: diagramas Mermaid e ilustrações, fórmulas em MathML para o Narrador, índice "Nesta aula" e código colorido.
 - **Acessibilidade**: caminho do dia só com teclado, Narrador do Windows e alto contraste, com [guia próprio](../acessibilidade.md).
@@ -61,7 +61,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - Log rotativo de diagnóstico.
 - Barra de título integrada.
 - Abrir as pastas de estudos e de logs pelas Configurações.
-- SHA-256 dos downloads e notas em pt-BR no job de release.
+- Conferência da integridade dos arquivos baixados e publicação automática das notas em português.
 
 ## Decisões para o Pablo antes de publicar
 
