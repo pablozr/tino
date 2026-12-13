@@ -63,10 +63,10 @@ describe("UpdateNotice", () => {
     expect(button()).toBeNull();
   });
 
-  it("pronta: avisa que instala ao fechar e reinicia pelo teclado", async () => {
+  it("pronta: avisa que instala ao sair e reinicia pelo teclado", async () => {
     const bridge = fakeBridge({ state: "ready", canRestart: true });
     await render(bridge);
-    expect(region()?.textContent).toContain("Atualização pronta: instala quando você fechar o Tino.");
+    expect(region()?.textContent).toContain("Atualização pronta. Para instalar, escolha Sair no ícone perto do relógio, com o Quadro ou as Configurações abertos.");
     const b = button();
     expect(b?.textContent).toBe("Reiniciar agora");
     expect(b?.getAttribute("aria-disabled")).toBe("false");
@@ -102,10 +102,11 @@ describe("UpdateNotice", () => {
     expect(await check("pronta em sessão")).toEqual([]);
   });
 
-  it("pronta, mas o desktop recusa reiniciar: explica que instala ao fechar", async () => {
+  it("pronta, mas o desktop recusa reiniciar: explica a saída segura pelo Quadro ou por Configurações", async () => {
     await render(fakeBridge({ state: "ready", canRestart: true }, async () => false));
     await act(async () => button()?.click());
     expect(region()?.textContent).toContain("Não deu para reiniciar agora.");
+    expect(region()?.textContent).toContain("quando você escolhe Sair com o Quadro ou as Configurações abertos.");
   });
 
   it("zip: mostra a versão e o link https da release", async () => {
