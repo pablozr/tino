@@ -6,7 +6,7 @@
 
 O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a sessão do dia (as revisões que venceram e a próxima aula) e conversa com você sobre o que está estudando.
 
-- Você diz o assunto e o tempo por dia. O orientador faz a entrevista inicial, monta o plano e escreve os cursos e as aulas em Markdown.
+- Você diz o assunto e o tempo por dia. O orientador faz a entrevista inicial, monta o plano e escreve os estudos e as aulas em Markdown.
 - A aula tem explicação, exemplos, exercício com rubrica, cartões de revisão, diagramas e fórmulas.
 - O exercício é corrigido por um corretor separado, com a rubrica definida antes da resposta; a nota vem com o trecho que a sustenta.
 - A revisão volta aos cartões em intervalos que aumentam quando você acerta.
@@ -33,7 +33,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
-- **Orientador** com a conta do Claude Code: entrevista, plano, cursos e aulas.
+- **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
 - **Correção separada** com rubrica e evidência, pergunta sobre o raciocínio e calibração de confiança.
 - **Revisão espaçada** com cartões de seleção e de texto.
 - **Trilha** com mapa de conceitos, erros frequentes e calibração.
