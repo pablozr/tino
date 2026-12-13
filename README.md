@@ -68,6 +68,10 @@ Open **Configurações → Provedores** to check your connection. If you need to
 
 Back in **Provedores**, select **Conferir login**. In **Conversa**, open the picker next to the message box to choose a provider, model and effort level for your next messages. The options depend on the provider and model. During the session, look next to a reply’s timestamp to see which provider and model answered.
 
+| Check your account in Settings | Choose a model in chat |
+| :--- | :--- |
+| ![Providers shows the sign-in steps for Claude and Codex](docs/design/prints/providers/providers.png) | ![Chat picker with Claude selected, Codex marked Em teste and effort set to Padrão](docs/design/prints/providers/model-picker.png) |
+
 ## How it works
 
 The Electron app starts a local server. Your Markdown and JSON files are the source of truth. Tino can rebuild its search index from them.
