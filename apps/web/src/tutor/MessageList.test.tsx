@@ -26,7 +26,7 @@ describe("MessageList", () => {
   it("explica o erro do orientador em pt-BR", () => {
     const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "limit" as const, message: "429" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
-    expect(html).toContain("O orientador não respondeu: o limite da sua assinatura foi atingido.");
+    expect(html).toContain("O orientador não respondeu: um limite ou um problema de cobrança.");
   });
 
   it.each(["turno", "histórico"])("erro de primeiro login no %s mostra só a orientação", (source) => {

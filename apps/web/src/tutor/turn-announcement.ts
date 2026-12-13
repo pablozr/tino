@@ -3,10 +3,10 @@ import { turnText, type startTurn } from "./chat-stream.ts";
 type Turn = ReturnType<typeof startTurn>;
 
 const errorReasons = {
-  limit: "o limite da sua assinatura foi atingido",
+  limit: "um limite ou um problema de cobrança",
   auth: "falta entrar na sua conta",
   network: "sem conexão com o provedor",
-  invalid: "a resposta veio incompleta",
+  invalid: "a resposta não pôde ser usada",
   timeout: "a resposta demorou demais",
   unknown: "algo deu errado",
 };

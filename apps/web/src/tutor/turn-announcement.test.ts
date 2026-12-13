@@ -32,7 +32,10 @@ describe("nextAnnouncement", () => {
 
   it("erro diz o motivo, mesmo sem tipo", () => {
     expect(nextAnnouncement("", { ...running, running: false, error: { kind: "limit", message: "429" } })).toBe(
-      "O orientador não respondeu: o limite da sua assinatura foi atingido.",
+      "O orientador não respondeu: um limite ou um problema de cobrança.",
+    );
+    expect(nextAnnouncement("", { ...running, running: false, error: { kind: "invalid", message: "x" } })).toBe(
+      "O orientador não respondeu: a resposta não pôde ser usada.",
     );
     const noKind = { ...running, running: false, error: { message: "caiu" } } as typeof running;
     expect(nextAnnouncement("", noKind)).toBe("O orientador não respondeu: algo deu errado.");
