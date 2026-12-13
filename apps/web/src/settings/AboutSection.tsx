@@ -21,7 +21,7 @@ const messages = {
   checking: "Procurando atualização…",
   idle: "O Tino está em dia.",
   downloading: "Baixando atualização…",
-  ready: "Atualização pronta. O Tino vai instalá-la quando você fechar o aplicativo.",
+  ready: "Atualização pronta. Para instalar, mantenha a tela de Configurações aberta, clique com o botão direito no ícone do Tino perto do relógio e escolha Sair.",
   error: "Não foi possível procurar uma atualização. Tente de novo.",
 };
 
