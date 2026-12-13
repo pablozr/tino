@@ -17,9 +17,11 @@ export function readWindowState(file: string, areas: Rectangle[], primary: Recta
   } catch {
     // Primeiro uso ou arquivo ilegível: abrir no monitor principal.
   }
-  const area = saved && areas.find(({ x, y, width, height }) =>
-    saved.x < x + width && saved.x + saved.width > x &&
-    saved.y < y + height && saved.y + saved.height > y);
+  const area = saved && areas.find(({ x, y, width, height }) => {
+    const centerX = saved.x + saved.width / 2;
+    const centerY = saved.y + saved.height / 2;
+    return centerX >= x && centerX < x + width && centerY >= y && centerY < y + height;
+  });
   const target = area ?? primary;
   const minWidth = 1024;
   const minHeight = 700;

@@ -26,11 +26,26 @@ it("centraliza na área útil principal se o monitor sumiu", () => {
   });
 });
 
+it("usa a tela do centro da janela mesmo com um pixel na tela vizinha", () => {
+  const file = join(dir, "edge.json");
+  const left = { x: 0, y: 0, width: 1920, height: 1080 };
+  const right = { ...left, x: 1920 };
+  saveWindowState(file, { ...normal, x: 1919 }, false);
+  for (const areas of [[left, right], [right, left]]) {
+    expect(readWindowState(file, areas, left).bounds).toMatchObject({ ...normal, x: 1920 });
+  }
+  expect(readWindowState(file, [left], left).bounds).toMatchObject({ ...normal, x: 360, y: 140 });
+});
+
 it("respeita o mínimo e traz a janela de volta para dentro da tela", () => {
   const file = join(dir, "small.json");
-  saveWindowState(file, { x: 1800, y: 900, width: 800, height: 600 }, false);
+  saveWindowState(file, { x: 1500, y: 750, width: 800, height: 600 }, false);
   expect(readWindowState(file, [primary], primary).bounds).toMatchObject({
     x: 896, y: 380, width: 1024, height: 700,
+  });
+  saveWindowState(file, { x: 1800, y: 900, width: 800, height: 600 }, false);
+  expect(readWindowState(file, [primary], primary).bounds).toMatchObject({
+    x: 448, y: 210, width: 1024, height: 700,
   });
 });
 
