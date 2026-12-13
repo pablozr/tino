@@ -27,7 +27,8 @@ afterEach(() => {
 it.each([false, true])("mantém a barra ao abrir o app após a partida (nova tentativa: %s)", (retry) => {
   vi.stubGlobal("process", { ...process, platform: "win32" });
   const restart = vi.fn();
-  const startup = serverStartup(47821, url, restart);
+  const destination = retry ? url + "#/configuracoes" : url;
+  const startup = serverStartup(47821, destination, restart);
   const firstUrl = startup.page("starting")!;
   expect(firstUrl).toMatch(/^data:/);
   const win = createMainWindow({ url, firstUrl, webMissing: false, isQuitting: () => true, handleNavigation: startup.handleNavigation });
@@ -40,7 +41,7 @@ it.each([false, true])("mantém a barra ao abrir o app após a partida (nova ten
     void win.loadURL(startup.page("starting")!);
   }
   void win.loadURL(startup.page("ready")!);
-  expect(win.loadURL).toHaveBeenLastCalledWith(url);
+  expect(win.loadURL).toHaveBeenLastCalledWith(destination);
   expect(BrowserWindow).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     titleBarStyle: "hidden", titleBarOverlay: expect.objectContaining({ height: 32 }),
   }));

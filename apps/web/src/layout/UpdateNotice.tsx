@@ -93,7 +93,7 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
     <div role="status" className={styles.region}>
       {status.state === "ready" ? (
         <div className={styles.notice}>
-          <p className={styles.text}>Atualização pronta: instala quando você fechar o Tino.</p>
+          <p className={styles.text}>Atualização pronta. Para instalar, escolha Sair no ícone perto do relógio, com o Quadro ou as Configurações abertos.</p>
           <Button
             variant="outline"
             className={styles.action}
@@ -103,13 +103,16 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
           >
             Reiniciar agora
           </Button>
+          <a className={styles.link} href="https://github.com/pablozr/tino/releases/latest" target="_blank" rel="noreferrer">
+            Ver notas da versão
+          </a>
           {!status.canRestart ? (
             <p id={hintId} className={styles.hint}>
               Termine a sessão de estudo para reiniciar.
             </p>
           ) : null}
           {failed && status.canRestart ? (
-            <p className={styles.hint}>Não deu para reiniciar agora. A atualização instala quando você fechar o Tino.</p>
+            <p className={styles.hint}>Não deu para reiniciar agora. A atualização instala quando você escolhe Sair com o Quadro ou as Configurações abertos.</p>
           ) : null}
         </div>
       ) : null}

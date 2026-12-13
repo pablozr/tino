@@ -23,7 +23,7 @@ const catalog = (
   claude: Login = "logged_in",
 ): EnginesResponse["engines"] => [
   { id: "claude", name: "Claude", status: "available", loginStatus: claude, models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
-  { id: "codex", name: "Codex", status: codex, loginStatus, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
+  { id: "codex", name: "Codex", status: codex, loginStatus, pilot: true, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
 ];
 
 function render({ running = false, engines = catalog() }: { running?: boolean; engines?: EnginesResponse["engines"] | null } = {}) {
@@ -125,10 +125,10 @@ describe("aviso de provedor desconectado (card 216)", () => {
     expect(sendButton(html)).toContain('disabled=""');
   });
 
-  it("flag desligada: nada muda", () => {
+  it("flag desligada: usa Claude e ignora a escolha de Codex", () => {
     flagState.enginePicker = false;
     choose({ provider: "codex" });
-    const html = renderToStaticMarkup(<Composer initialDraft="oi" running={false} onSend={() => {}} onStop={() => {}} />);
+    const html = render();
     expect(html).not.toContain("não está conectado");
     expect(html).not.toContain("aria-haspopup");
   });
@@ -173,7 +173,7 @@ describe("aviso com o login real do Claude (card 230)", () => {
     expect(html).not.toContain("confirmar o login");
   });
 
-  it("flag desligada: o Claude sem login não muda nada", () => {
+  it("flag desligada: avisa quando o Claude está desconectado e pausa o envio", () => {
     flagState.enginePicker = false;
     const client = new QueryClient();
     client.setQueryData(queryKeys.engines, { engines: catalog("logged_in", "installed", "not_logged_in") });
@@ -182,7 +182,18 @@ describe("aviso com o login real do Claude (card 230)", () => {
         <Composer initialDraft="oi" running={false} onSend={() => {}} onStop={() => {}} />
       </QueryClientProvider>,
     );
-    expect(html).not.toContain("não está conectado");
-    expect(sendButton(html)).not.toContain("disabled=\"\"");
+    expect(html).toContain("O Claude ainda não está conectado. Conecte para enviar.");
+    expect(html).toContain('href="#/configuracoes?provedor=claude"');
+    expect(html).not.toContain("Usar o Codex");
+    expect(sendButton(html)).toContain('disabled=""');
+  });
+
+  it("flag desligada: login não confirmado deixa o envio livre", () => {
+    flagState.enginePicker = false;
+    for (const engines of [null, catalog("logged_in", "installed", "unknown")]) {
+      const html = render({ engines });
+      expect(html).not.toContain("não está conectado");
+      expect(sendButton(html)).not.toContain('disabled=""');
+    }
   });
 });
