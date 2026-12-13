@@ -24,7 +24,9 @@ const desktopConfigSchema = z.object({
 export function loadDesktopConfig(argv: string[], env: Record<string, string | undefined>, packaged: boolean) {
   const appIndex = packaged ? 0 : argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
   const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
-  const serverArgs = withoutShellOptions(appArgs).filter((arg) => arg !== "--hidden");
+  const stripped = withoutShellOptions(appArgs);
+  if (!stripped.ok) return { ok: false as const, message: stripped.message };
+  const serverArgs = stripped.args.filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" }, "packaged-smoke": { type: "string" } }, strict: false });
   const parsed = desktopConfigSchema
     .refine(({ smokeDir }) => packaged || smokeDir === undefined, { path: ["smokeDir"], message: smokeDirError })
@@ -58,16 +60,30 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
 /** Opções que o Electron consome para isolar o perfil de teste; o servidor recusa argumento desconhecido. */
 const shellOptionsWithValue = new Set(["--user-data-dir"]);
 
-function withoutShellOptions(args: string[]): string[] {
+const missingUserDataDir = "Falta o caminho de --user-data-dir.";
+const emptyUserDataDir = "O caminho de --user-data-dir não pode ser vazio.";
+
+type StrippedArgs = { ok: true; args: string[] } | { ok: false; message: string };
+
+function withoutShellOptions(args: string[]): StrippedArgs {
   const kept: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]!;
-    if (!shellOptionsWithValue.has(arg.split("=")[0]!)) {
+    const [name, ...value] = arg.split("=");
+    if (!shellOptionsWithValue.has(name!)) {
       kept.push(arg);
-    } else if (!arg.includes("=")) {
-      // `--user-data-dir valor`: o caminho é o próximo argumento e também fica na casca.
-      index += 1;
+      continue;
     }
+    // `--user-data-dir=` (vazio) e `--user-data-dir` sem o caminho são recusados: consumir a próxima
+    // opção esconderia um argumento do servidor.
+    if (value.length > 0) {
+      if (value.join("=") === "") return { ok: false, message: emptyUserDataDir };
+      continue;
+    }
+    const path = args[index + 1];
+    if (path === undefined || path.startsWith("-")) return { ok: false, message: missingUserDataDir };
+    if (path === "") return { ok: false, message: emptyUserDataDir };
+    index += 1;
   }
-  return kept;
+  return { ok: true, args: kept };
 }
