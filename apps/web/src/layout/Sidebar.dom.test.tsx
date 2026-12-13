@@ -70,6 +70,32 @@ function render(courses: Course[]) {
 
 const link = (id: string) => host.querySelector<HTMLAnchorElement>(`nav a[href="#/estudo/${id}"]`);
 
+it("Esc fecha primeiro as opções e depois a lateral, sem chegar à conversa", () => {
+  render([redes]);
+  const toggle = host.querySelector("button")!;
+  const more = host.querySelector<HTMLButtonElement>("button[aria-label^='Opções']")!;
+  const outside = vi.fn();
+  window.addEventListener("keydown", outside);
+  try {
+    act(() => toggle.click());
+    act(() => more.focus());
+    act(() => more.click());
+    const item = document.getElementById(more.getAttribute("aria-controls")!)!.querySelector("button")!;
+    act(() => item.focus());
+    const escape = () => act(() => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    escape();
+    expect(document.activeElement).toBe(more);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    escape();
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(outside).not.toHaveBeenCalled();
+  } finally {
+    window.removeEventListener("keydown", outside);
+  }
+});
+
 /** Teclado: foco no botão Opções do estudo, Enter abre o menu, Tab vai ao item e Enter escolhe. */
 function chooseFromKeyboard(title: string) {
   const more = host.querySelector<HTMLButtonElement>(`button[aria-label="Opções de ${title}"]`) as HTMLButtonElement;

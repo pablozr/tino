@@ -2,7 +2,6 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { Icon } from "../ui/Icon.tsx";
-import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Sidebar.module.css";
 import { relativeTime, spokenRelativeTime } from "./studies.ts";
 
@@ -36,7 +35,7 @@ function Ring({ done, total }: { done: number; total: number }) {
 }
 
 /**
- * Menu de opções do estudo. `onClose` fecha sem mexer no foco (clique fora); `onEscape` fecha e devolve o foco ao botão
+ * Menu de opções do estudo. `onClose` fecha sem mexer no foco (clique fora). O Esc da linha devolve o foco ao botão
  * que abriu. Quando o Tab leva o foco para fora do menu e do botão, o menu também fecha com `onClose` (card 262, WCAG 2.4.3).
  * É um painel de botões comuns na ordem do Tab, sem `role="menu"` (card 265): um menu ARIA promete foco no primeiro
  * item e setas, e aqui o teclado anda só com Tab (WCAG 4.1.2).
@@ -45,19 +44,16 @@ export function ArchiveMenu({
   archived,
   onChoose,
   onClose,
-  onEscape = onClose,
   trigger,
   id,
 }: {
   archived: boolean;
   onChoose: () => void;
   onClose: () => void;
-  onEscape?: () => void;
   trigger?: RefObject<HTMLButtonElement | null>;
   id?: string;
 }) {
   const ref = useRef<HTMLUListElement>(null);
-  useHotkey(["Escape"], onEscape, true);
   // Só o Tab dispara: sem `relatedTarget` (janela perdeu o foco, clique em área sem foco) o clique fora já cuida.
   useEffect(() => {
     function onFocusOut(event: FocusEvent) {
@@ -121,7 +117,14 @@ export function SidebarCourse({
 
   return (
     <>
-      <div className={styles.study}>
+      <div
+        className={styles.study}
+        onKeyDown={(event) => {
+          if (!menuOpen || event.key !== "Escape") return;
+          event.stopPropagation();
+          escapeMenu();
+        }}
+      >
         <a
           href={routeHref({ screen: "study", courseId: course.id })}
           aria-current={current ? "page" : undefined}
@@ -153,7 +156,6 @@ export function SidebarCourse({
           <ArchiveMenu
             archived={course.archived}
             onClose={closeMenu}
-            onEscape={escapeMenu}
             trigger={moreRef}
             id={menuId}
             onChoose={() => {

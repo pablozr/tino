@@ -66,6 +66,33 @@ const click = async (element: HTMLElement | null) => {
 };
 
 describe("seletor com DOM de verdade (card 253)", () => {
+  it.each(["painel", "botão"])("Esc no %s fecha e devolve o foco sem acionar o atalho da conversa", async (from) => {
+    await click(trigger());
+    const button = trigger()!;
+    expect(document.activeElement).toBe(option("claude"));
+    if (from === "botão") act(() => button.focus());
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => { document.activeElement?.dispatchEvent(escape); });
+    expect(escape.defaultPrevented).toBe(true);
+    expect(host.querySelector("[role=dialog]")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("Tab atravessa os grupos na ordem visual e sair fecha sem puxar o foco", async () => {
+    const next = host.appendChild(document.createElement("button"));
+    await click(trigger());
+    const stops = [...host.querySelectorAll<HTMLInputElement>("input:checked")];
+    expect(stops.map((input) => input.value)).toEqual(["claude", "claude-sonnet-5-5", "default"]);
+    for (const input of stops) {
+      act(() => input.focus());
+      expect(document.activeElement).toBe(input);
+      expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+    }
+    act(() => next.focus());
+    expect(document.activeElement).toBe(next);
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("abrir, escolher provedor e modelo e fechar grava a preferência uma vez só", async () => {
     await click(trigger());
     expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
