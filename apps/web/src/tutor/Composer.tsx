@@ -1,5 +1,5 @@
 import type { SelectorEngineId } from "@tino/core";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
 import { useProviderLogin } from "../settings/providerLogin.ts";
@@ -49,6 +49,15 @@ function alternative(other: SelectorEngineId | null) {
   return other === "codex" ? ", ou use o Codex" : "";
 }
 
+function subscribeConnection(update: () => void) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}
+
 function ComposerView({
   initialDraft,
   draftKey,
@@ -59,6 +68,7 @@ function ComposerView({
   picker,
   notice,
 }: ComposerProps & { picker: boolean; notice: ReturnType<typeof useSendBlock> }) {
+  const offline = useSyncExternalStore(subscribeConnection, () => navigator.onLine === false, () => false);
   const blocked = notice?.kind === "blocked" ? notice.provider : null;
   // Um rascunho vindo da rota (initialDraft) vale mais que o guardado.
   const [draft, setDraftState] = useState(() => initialDraft || (draftKey ? readDraft(draftKey) : ""));
@@ -82,14 +92,19 @@ function ComposerView({
   function submit() {
     if (running) return onStop();
     const message = draft.trim();
-    if (!message || blocked) return;
+    if (!message || blocked || offline) return;
     setDraft("");
     onSend(message);
   }
 
   return (
     <div className={styles.wrap}>
-      {notice ? (
+      {offline ? (
+        <div className={styles.blocked}>
+          <Icon name="info" className={styles.blockedIcon} />
+          <p id={noticeId} role="status">Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar.</p>
+        </div>
+      ) : notice ? (
         <div className={notice.kind === "blocked" ? styles.blocked : `${styles.blocked} ${styles.unsure}`}>
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId}>
@@ -115,7 +130,7 @@ function ComposerView({
         </div>
       ) : null}
       <p role="status" className="sr-only">
-        {blocked ? `Envio pausado: o ${blocked} não está conectado.` : wasBlocked ? "Envio liberado." : null}
+        {offline ? null : blocked ? `Envio pausado: o ${blocked} não está conectado.` : wasBlocked ? "Envio liberado." : null}
       </p>
       <form
         className={styles.composer}
@@ -128,7 +143,7 @@ function ComposerView({
           ref={inputRef}
           rows={1}
           aria-label="Mensagem"
-          aria-describedby={notice ? noticeId : undefined}
+          aria-describedby={offline || notice ? noticeId : undefined}
           placeholder={placeholder}
           className={styles.input}
           autoFocus
@@ -146,8 +161,8 @@ function ComposerView({
             type="submit"
             aria-label={running ? "Parar" : "Enviar"}
             className={running ? `${styles.send} ${styles.stop}` : styles.send}
-            aria-describedby={blocked && !running ? noticeId : undefined}
-            disabled={!running && (!draft.trim() || !!blocked)}
+            aria-describedby={(offline || blocked) && !running ? noticeId : undefined}
+            disabled={!running && (!draft.trim() || !!blocked || offline)}
           >
             <Icon name={running ? "stop" : "send"} />
           </button>
