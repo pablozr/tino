@@ -1,0 +1,74 @@
+# Primeira versão Windows do Tino (rascunho)
+
+> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação.
+
+## O que é o Tino
+
+O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a sessão do dia (as revisões que venceram e a próxima aula) e conversa com você sobre o que está estudando.
+
+- Você diz o assunto e o tempo por dia. O orientador faz a entrevista inicial, monta o plano e escreve os cursos e as aulas em Markdown.
+- A aula tem explicação, exemplos, exercício com rubrica, cartões de revisão, diagramas e fórmulas.
+- O exercício é corrigido por um corretor separado, com a rubrica definida antes da resposta; a nota vem com o trecho que a sustenta.
+- A revisão volta aos cartões em intervalos que aumentam quando você acerta.
+- A **Trilha** mostra o mapa dos conceitos, e o **Quadro** guarda links e ideias para depois.
+- Seus estudos ficam em arquivos no seu computador, em `Documentos\Tino`. O Tino não tem conta própria nem cobra assinatura: o orientador usa a sua assinatura do Claude.
+
+## Como instalar
+
+1. Baixe `Tino Setup 0.1.0.exe` na página da versão, quando ela for publicada.
+2. O Windows vai avisar que o programa não tem assinatura digital. Se você baixou do repositório oficial do Tino, escolha continuar.
+3. A instalação é para o seu usuário do Windows. Abra o Tino pelo menu Iniciar.
+4. Com o Smart App Control ligado, o instalador é bloqueado: baixe `Tino-0.1.0-win.zip`, extraia para uma pasta em que você possa gravar e abra `Tino.exe`.
+5. Para o orientador de verdade, instale o Claude Code e entre com a conta da sua assinatura:
+
+   ```bash
+   claude auth login
+   ```
+
+O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). Se algo falhar, veja [Solução de problemas](../solucao-de-problemas.md).
+
+## O que vem nesta versão
+
+- **Instalador em português, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
+- **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
+- **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
+- **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
+- **Orientador** com a conta do Claude Code: entrevista, plano, cursos e aulas.
+- **Correção separada** com rubrica e evidência, pergunta sobre o raciocínio e calibração de confiança.
+- **Revisão espaçada** com cartões de seleção e de texto.
+- **Trilha** com mapa de conceitos, erros frequentes e calibração.
+- **Quadro** com Guardado, A fazer, Esta semana e Feito; links guardados com o título da página.
+- **Leitura das aulas**: diagramas Mermaid e ilustrações, fórmulas em MathML para o Narrador, índice "Nesta aula" e código colorido.
+- **Acessibilidade**: caminho do dia só com teclado, Narrador do Windows e alto contraste, com [guia próprio](../acessibilidade.md).
+- **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
+- **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva.
+- **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
+- **Documentação em pt-BR**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md).
+
+## Limites conhecidos
+
+- **Sem assinatura digital.** O SmartScreen pode avisar; com o Smart App Control ligado, o instalador é bloqueado e o caminho é o zip portátil.
+- **O orientador usa a internet** e o login do Claude Code. Sem conexão, o app abre e lê os estudos, mas o orientador não responde; o ensaio do app instalado sem internet ainda está em andamento.
+- **A atualização automática ainda não entrou.** Nesta versão, para atualizar, baixe o instalador novo e instale por cima; seus estudos ficam. O log rotativo de diagnóstico também está em revisão.
+- **O seletor salva a escolha, mas o chat ainda usa o modelo configurado no servidor.** O Codex aparece como provedor, com o piloto desligado.
+- **O alto contraste foi conferido por emulação** do Chrome nos temas claro e escuro, não com os temas reais do Windows nem no app desktop; falta a conferência manual.
+- **A leitura dos seus repositórios** (evidência de projetos) e a contestação de nota ficam para as próximas versões.
+- **Não há release publicada.** Este texto é um rascunho.
+
+## O que ainda não entrou (em revisão)
+
+- Baixar e instalar a atualização ao sair.
+- Log rotativo de diagnóstico.
+- Barra de título integrada.
+- Abrir as pastas de estudos e de logs pelas Configurações.
+- SHA-256 dos downloads e notas em pt-BR no job de release.
+
+## Decisões para o Pablo antes de publicar
+
+- Confirmar a versão `0.1.0` e os nomes dos arquivos.
+- Decidir se a atualização automática entra nesta versão ou na seguinte.
+- Dizer se o aviso do SmartScreen precisa de um texto próprio na página da versão.
+
+## Fontes
+
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #219, #220, #221, #225, #226, #227, #228, #230, #232, #233, #237, #239, #241 e #242.
