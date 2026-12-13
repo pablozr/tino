@@ -72,7 +72,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
       {header}
       <div className={styles.body}>
         <div className={styles.scroll} ref={scrollRef}>
-          <div className={styles.thread} ref={contentRef}>
+          <div className={styles.thread} ref={empty ? null : contentRef}>
             {saved ? (
               <SavedFocus id={saved} onReady={ask === "guardado" ? () => askOnce(savedQuestion) : undefined} fallback={
                 <EmptyState compact href={routeHref({ screen: "board" })} action="Ver quadro">

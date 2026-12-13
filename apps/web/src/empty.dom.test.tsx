@@ -10,6 +10,7 @@ import { ReviewScreen } from "./review/ReviewScreen.tsx";
 import { TodayScreen } from "./today/TodayScreen.tsx";
 import { StudyScreen } from "./study/StudyScreen.tsx";
 import { ModelPicker } from "./tutor/ModelPicker.tsx";
+import * as scroll from "./tutor/follow-scroll.ts";
 import * as chatTurns from "./tutor/chat-turns.ts";
 import { TutorScreen } from "./tutor/TutorScreen.tsx";
 import { TrailScreen } from "./trail/TrailScreen.tsx";
@@ -105,11 +106,23 @@ it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (
   expect(document.querySelector("textarea")?.value).toBe("Meu rascunho");
 });
 
+it.each(["guardado", undefined])("conversa vazia mantém o aviso de guardado no topo (ask=%s)", (ask) => {
+  const follow = vi.spyOn(scroll, "createFollower");
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  client.setQueryData(queryKeys.conversation, { entries: [] });
+  render(<TutorScreen ask={ask} draft={undefined} saved="2026-12-12-exemplo" />);
+  expect(follow).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+  checkLink("Ver quadro", "#/quadro");
+});
+
 it("guardado ausente oferece o quadro sem enviar a pergunta", () => {
   const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  const follow = vi.spyOn(scroll, "createFollower");
   client.setQueryData(queryKeys.conversation, { entries: [{ role: "user", text: "Olá", at: "2026-12-11T10:00:00.000Z" }] });
   render(<TutorScreen ask="guardado" draft={undefined} saved="2026-11-16-ownership-em-rust" />);
   expect(send).not.toHaveBeenCalled();
+  expect(follow).toHaveBeenCalled();
   expect(document.body.textContent).toContain("não está mais entre os guardados");
   checkLink("Ver quadro", "#/quadro");
 });
