@@ -52,7 +52,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **A atualização automática ainda não entrou.** Nesta versão, para atualizar, baixe o instalador novo e instale por cima; seus estudos ficam. O log rotativo de diagnóstico também está em revisão.
 - **O seletor salva a escolha, mas o chat ainda usa o modelo configurado no servidor.** O Codex aparece como provedor, com o piloto desligado.
 - **O alto contraste foi conferido por emulação** do Chrome nos temas claro e escuro, não com os temas reais do Windows nem no app desktop; falta a conferência manual.
-- **A leitura dos seus repositórios** (evidência de projetos) e a contestação de nota ficam para as próximas versões.
+- **Esta versão não lê os seus repositórios nem permite contestar notas.** A leitura de repositórios, para evidência de projetos, depende de decisões e de testes que ainda não foram feitos; a contestação de nota também não está disponível.
 - **Não há release publicada.** Este texto é um rascunho.
 
 ## O que ainda não entrou (em revisão)
