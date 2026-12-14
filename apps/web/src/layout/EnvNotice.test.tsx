@@ -13,11 +13,13 @@ describe("EnvNotice", () => {
 
   it("avisa que a chave do ambiente é ignorada", () => {
     const html = renderToStaticMarkup(<EnvNotice tutor={{ ...clean, apiKeyWasSet: true }} />);
-    expect(html).toContain("Havia uma chave da API no ambiente");
+    expect(html).toContain("Uma chave da API estava definida no ambiente");
+    expect(html).toContain("usa a sua assinatura");
   });
 
-  it("avisa quando a origem da credencial é inesperada, sem mostrar valores", () => {
+  it("avisa quando a origem do acesso é inesperada, sem mostrar valores", () => {
     const html = renderToStaticMarkup(<EnvNotice tutor={{ ...clean, lastApiKeySource: "project" }} />);
-    expect(html).toContain("origem da credencial: project");
+    expect(html).toContain("não está usando a sua assinatura");
+    expect(html).toContain("O acesso veio de: project.");
   });
 });

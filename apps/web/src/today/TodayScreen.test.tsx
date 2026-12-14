@@ -30,7 +30,7 @@ describe("TodayScreen", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     await client.prefetchQuery({ queryKey: queryKeys.today, queryFn: () => Promise.reject(new Error("rede")), retry: false });
     const html = render(client);
-    expect(html).toContain("Não foi possível carregar a sessão de hoje.");
+    expect(html).toContain("Não foi possível abrir o Hoje.");
     expect(html).not.toContain("Abrindo o dia…");
   });
 
@@ -38,7 +38,7 @@ describe("TodayScreen", () => {
     const client = new QueryClient();
     client.setQueryData(queryKeys.today, today);
     const html = render(client);
-    expect(html).toContain("Começar a conversa");
+    expect(html).toContain("Criar meu primeiro estudo");
     expect(html).toContain("Últimos 14 dias");
     expect(html).not.toContain("Abrindo o dia…");
   });

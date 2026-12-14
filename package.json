@@ -21,6 +21,7 @@
     "agent:probe": "npm run eval -- --case auth-env-key-ignored",
     "smoke": "npm run smoke -w @tino/server",
     "dist": "npm run dist -w @tino/desktop",
+    "dist:zip": "npm run dist:zip -w @tino/desktop",
     "desktop": "npm run build -w @tino/web && npm run build -w @tino/desktop && node scripts/ensure-electron.ts && electron apps/desktop",
     "index:rebuild": "node packages/server/scripts/rebuild-index.ts",
     "usage:report": "node packages/server/scripts/usage-report.ts",
