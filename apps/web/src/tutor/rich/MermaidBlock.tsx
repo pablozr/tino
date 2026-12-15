@@ -1,5 +1,7 @@
 import { mermaidSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useMessages } from "../../language/language.ts";
+import { tutorMessages } from "../messages.ts";
 import { diagramAlt, mermaidText } from "./diagram-label.ts";
 import { baseThemeVariables, forcedThemeVariables, rgbToHex } from "./mermaid-theme.ts";
 import { RichCard } from "./RichCard.tsx";
@@ -66,6 +68,7 @@ function themeFor(mode: ColorMode): typeof baseThemeVariables {
 type Drawing = { status: "loading" } | { status: "ready"; svg: string } | { status: "error" };
 
 export function MermaidBlock({ source }: { source: string }) {
+  const t = useMessages(tutorMessages).rich;
   const id = `mermaid-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const parsed = mermaidSourceSchema.safeParse(source);
   const mode = useSyncExternalStore(subscribeColorMode, colorMode, () => "normal" as const);
@@ -96,14 +99,14 @@ export function MermaidBlock({ source }: { source: string }) {
   }, [id, parsed.success, parsed.data, mode]);
 
   return (
-    <RichCard title="Diagrama" icon="board" copyText={source}>
+    <RichCard title={t.diagram} icon="board" copyText={source}>
       {drawing.status === "ready" ? (
-        <SvgImage svg={drawing.svg} alt={diagramAlt("Diagrama", parsed.success ? mermaidText(parsed.data) : undefined)} />
+        <SvgImage svg={drawing.svg} alt={diagramAlt(t.diagram, parsed.success ? mermaidText(parsed.data) : undefined)} />
       ) : drawing.status === "loading" ? (
-        <p className={styles.waiting}>Desenhando diagrama…</p>
+        <p className={styles.waiting}>{t.drawingDiagram}</p>
       ) : (
         <>
-          <p className={styles.warning}>Não foi possível desenhar o diagrama</p>
+          <p className={styles.warning}>{t.diagramError}</p>
           <pre className={styles.code}>{source}</pre>
         </>
       )}

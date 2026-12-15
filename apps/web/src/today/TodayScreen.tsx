@@ -1,6 +1,7 @@
 import type { SessionItem } from "@tino/core";
 import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -19,6 +20,7 @@ function goToTutor() {
 }
 
 export function TodayScreen() {
+  const language = useLanguage();
   const { today, setStatus } = useToday();
   const [selectedId, setSelectedId] = useState<string>();
   const [recallId, setRecallId] = useState<string>();
@@ -37,7 +39,7 @@ export function TodayScreen() {
   const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
   const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
   // Sem nada pendente hoje, a tela diz quando os cartões voltam.
-  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date()) : undefined;
+  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : undefined;
 
   function open(item: SessionItem) {
     if (item.kind === "lesson") {
@@ -72,7 +74,7 @@ export function TodayScreen() {
 
   return (
     <>
-      <TopBar title="Hoje">{formatLongDate(new Date())}</TopBar>
+      <TopBar title="Hoje">{formatLongDate(new Date(), language)}</TopBar>
       <div className={styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
@@ -84,8 +86,8 @@ export function TodayScreen() {
             {session && !data?.needsInterview && items.length > 0 ? (
               <section aria-label="Sessão de hoje" className={styles.session}>
                 <div className={styles.heading}>
-                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes)}</h2>
-                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes)}</p> : null}
+                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes, language)}</h2>
+                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
                   <p className={styles.rationale}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (

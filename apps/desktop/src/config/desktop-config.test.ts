@@ -1,5 +1,5 @@
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadDesktopConfig } from "./desktop-config";
 
@@ -8,7 +8,7 @@ const argv = (...rest: string[]) => ["electron.exe", "apps/desktop", ...rest];
 describe("loadDesktopConfig", () => {
   it("usa a porta padrão e repassa os argumentos ao servidor sem --hidden", () => {
     const result = loadDesktopConfig(argv("--tutor", "fake", "--hidden"), {}, false);
-    expect(result).toEqual({ ok: true, value: { port: 47821, webUrl: null, hidden: true, serverArgs: ["--tutor", "fake"] } });
+    expect(result).toEqual({ ok: true, value: { dataDir: join(homedir(), "Documents", "Tino"), port: 47821, webUrl: null, hidden: true, serverArgs: ["--tutor", "fake"] } });
   });
 
   it("a flag --port vale mais que TINO_PORT", () => {
@@ -40,13 +40,36 @@ describe("loadDesktopConfig", () => {
 
   it("no app instalado, lê as opções logo depois do executável e ignora TINO_WEB_URL", () => {
     const result = loadDesktopConfig(["Tino.exe", "--hidden", "--data-dir", "D:/dados"], { TINO_WEB_URL: "http://localhost:5173" }, true);
-    expect(result).toEqual({ ok: true, value: { port: 47821, webUrl: null, hidden: true, serverArgs: ["--data-dir", "D:/dados"] } });
+    expect(result).toEqual({ ok: true, value: { dataDir: resolve("D:/dados"), port: 47821, webUrl: null, hidden: true, serverArgs: ["--data-dir", "D:/dados"] } });
   });
-  it("isola o servidor e usa o orientador fict\u00edcio no smoke empacotado", () => {
+  it("abre o mesmo cofre do servidor, com precedência da flag sobre o ambiente", () => {
+    const env = { TINO_DATA_DIR: "estudos" };
+    const fromEnv = loadDesktopConfig(argv(), env, false);
+    expect(fromEnv.ok && fromEnv.value.dataDir).toBe(resolve("estudos"));
+    const fromFlag = loadDesktopConfig(argv("--data-dir=outro"), env, false);
+    expect(fromFlag.ok && fromFlag.value.dataDir).toBe(resolve("outro"));
+  });
+  it("não repassa ao servidor o --user-data-dir do perfil isolado", () => {
+    const separated = loadDesktopConfig(["Tino.exe", "--user-data-dir", "C:/tmp/perfil", "--data-dir", "C:/tmp/dados"], {}, true);
+    expect(separated.ok && separated.value.serverArgs).toEqual(["--data-dir", "C:/tmp/dados"]);
+    const joined = loadDesktopConfig(argv("--user-data-dir=C:/tmp/perfil", "--tutor", "fake"), {}, false);
+    expect(joined.ok && joined.value.serverArgs).toEqual(["--tutor", "fake"]);
+  });
+
+  it("recusa --user-data-dir sem caminho ou vazio, sem consumir a próxima opção", () => {
+    const missing = loadDesktopConfig(["Tino.exe", "--user-data-dir", "--data-dir", "C:/tmp/dados"], {}, true);
+    expect(missing).toEqual({ ok: false, message: "Falta o caminho de --user-data-dir." });
+    expect(loadDesktopConfig(["Tino.exe", "--user-data-dir"], {}, true)).toEqual({ ok: false, message: "Falta o caminho de --user-data-dir." });
+    expect(loadDesktopConfig(["Tino.exe", "--user-data-dir="], {}, true)).toEqual({ ok: false, message: "O caminho de --user-data-dir não pode ser vazio." });
+    const empty = loadDesktopConfig(["Tino.exe", "--user-data-dir", "", "--data-dir", "C:/tmp/dados"], {}, true);
+    expect(empty).toEqual({ ok: false, message: "O caminho de --user-data-dir não pode ser vazio." });
+  });
+
+  it("isola o servidor e usa o orientador fictício no smoke empacotado", () => {
     const smokeDir = join(tmpdir(), "tino-smoke");
     const result = loadDesktopConfig(["Tino.exe", "--packaged-smoke=" + smokeDir, "--port", "50123", "--tutor", "claude"], {}, true);
     expect(result).toEqual({ ok: true, value: {
-      port: 50123, webUrl: null, hidden: true, smokeDir,
+      port: 50123, webUrl: null, hidden: true, smokeDir, dataDir: join(smokeDir, "vault"),
       serverArgs: [
         "--port", "50123", "--tutor", "fake",
         "--data-dir", join(smokeDir, "vault"),
@@ -59,5 +82,4 @@ describe("loadDesktopConfig", () => {
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke=relative"], {}, true).ok).toBe(false);
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke"], {}, true).ok).toBe(false);
   });
-
 });

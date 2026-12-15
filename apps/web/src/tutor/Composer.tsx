@@ -1,7 +1,8 @@
 import type { SelectorEngineId } from "@tino/core";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
+import { useMessages } from "../language/language.ts";
 import { useProviderLogin } from "../settings/providerLogin.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -9,6 +10,7 @@ import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import styles from "./Composer.module.css";
 import { keepDraft, readDraft } from "./draftStore.ts";
+import { tutorMessages } from "./messages.ts";
 import { ModelPicker } from "./ModelPicker.tsx";
 import { choose, providerName } from "./modelChoice.ts";
 import { useSendBlock } from "./useSendBlock.ts";
@@ -43,22 +45,33 @@ function PickerComposer(props: ComposerProps) {
   return <ComposerView {...props} picker notice={notice} />;
 }
 
-/** Fim da frase do bloqueio: o atalho para o outro provedor, quando ele não está sabidamente desconectado. */
-function alternative(other: SelectorEngineId | null) {
-  if (other === "claude") return ", ou volte para o Claude";
-  return other === "codex" ? ", ou use o Codex" : "";
+/** O bloqueio oferece o outro provedor só quando ele não está sabidamente desconectado. */
+function blockedText(t: typeof tutorMessages.pt.composer, provider: string, other: SelectorEngineId | null) {
+  if (other === "claude") return t.notConnectedBackToClaude(provider);
+  return other === "codex" ? t.notConnectedUseCodex(provider) : t.notConnected(provider);
+}
+
+function subscribeConnection(update: () => void) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
 }
 
 function ComposerView({
   initialDraft,
   draftKey,
-  placeholder = "Diga o que quer estudar ou cole um link",
+  placeholder,
   running,
   onSend,
   onStop,
   picker,
   notice,
 }: ComposerProps & { picker: boolean; notice: ReturnType<typeof useSendBlock> }) {
+  const t = useMessages(tutorMessages).composer;
+  const offline = useSyncExternalStore(subscribeConnection, () => navigator.onLine === false, () => false);
   const blocked = notice?.kind === "blocked" ? notice.provider : null;
   // Um rascunho vindo da rota (initialDraft) vale mais que o guardado.
   const [draft, setDraftState] = useState(() => initialDraft || (draftKey ? readDraft(draftKey) : ""));
@@ -82,24 +95,29 @@ function ComposerView({
   function submit() {
     if (running) return onStop();
     const message = draft.trim();
-    if (!message || blocked) return;
+    if (!message || blocked || offline) return;
     setDraft("");
     onSend(message);
   }
 
   return (
     <div className={styles.wrap}>
-      {notice ? (
+      {offline ? (
+        <div className={styles.blocked}>
+          <Icon name="info" className={styles.blockedIcon} />
+          <p id={noticeId} role="status">{t.offline}</p>
+        </div>
+      ) : notice ? (
         <div className={notice.kind === "blocked" ? styles.blocked : `${styles.blocked} ${styles.unsure}`}>
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId}>
             {notice.kind === "blocked"
-              ? `O ${notice.provider} ainda não está conectado. Conecte para enviar${alternative(notice.other)}.`
-              : `Não deu para confirmar o login do ${notice.provider}. Você pode enviar; se a resposta falhar, confira o login.`}
+              ? blockedText(t, notice.provider, notice.other)
+              : t.loginUnknown(notice.provider)}
           </p>
           <span className={styles.blockedActions}>
             <a href={routeHref({ screen: "settings", provider: notice.provider === "Claude" ? "claude" : "codex" })} className={styles.blockedAction}>
-              {notice.kind === "blocked" ? "Ver como conectar" : "Conferir o login"}
+              {notice.kind === "blocked" ? t.howToConnect : t.checkLogin}
             </a>
             {notice.other ? (
               /* Link leva a outra tela; botão faz uma ação aqui (card 235): cada um com a aparência do seu papel. */
@@ -108,14 +126,14 @@ function ComposerView({
                   choose({ provider: notice.other ?? undefined });
                   inputRef.current?.focus();
                 }}>
-                {`Usar o ${providerName(notice.other)}`}
+                {t.use(providerName(notice.other))}
               </Button>
             ) : null}
           </span>
         </div>
       ) : null}
       <p role="status" className="sr-only">
-        {blocked ? `Envio pausado: o ${blocked} não está conectado.` : wasBlocked ? "Envio liberado." : null}
+        {offline ? null : blocked ? t.paused(blocked) : wasBlocked ? t.resumed : null}
       </p>
       <form
         className={styles.composer}
@@ -125,11 +143,12 @@ function ComposerView({
         }}
       >
         <textarea
+          id="message-input"
           ref={inputRef}
           rows={1}
-          aria-label="Mensagem"
-          aria-describedby={notice ? noticeId : undefined}
-          placeholder={placeholder}
+          aria-label={t.message}
+          aria-describedby={offline || notice ? noticeId : undefined}
+          placeholder={placeholder ?? t.placeholder}
           className={styles.input}
           autoFocus
           value={draft}
@@ -144,19 +163,19 @@ function ComposerView({
           {picker ? <ModelPicker /> : null}
           <button
             type="submit"
-            aria-label={running ? "Parar" : "Enviar"}
+            aria-label={running ? t.stop : t.send}
             className={running ? `${styles.send} ${styles.stop}` : styles.send}
-            aria-describedby={blocked && !running ? noticeId : undefined}
-            disabled={!running && (!draft.trim() || !!blocked)}
+            aria-describedby={(offline || blocked) && !running ? noticeId : undefined}
+            disabled={!running && (!draft.trim() || !!blocked || offline)}
           >
             <Icon name={running ? "stop" : "send"} />
           </button>
         </div>
       </form>
       <p className={styles.hint}>
-        <span><Kbd>Enter</Kbd> enviar</span>
-        <span><Kbd>Shift Enter</Kbd> nova linha</span>
-        <span><Kbd>Esc</Kbd> parar</span>
+        <span><Kbd>Enter</Kbd> {t.hintSend}</span>
+        <span><Kbd>Shift Enter</Kbd> {t.hintNewLine}</span>
+        <span><Kbd>Esc</Kbd> {t.hintStop}</span>
       </p>
     </div>
   );

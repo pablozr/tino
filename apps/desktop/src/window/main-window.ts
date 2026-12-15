@@ -1,6 +1,17 @@
-import { BrowserWindow, shell } from "electron";
+import { join } from "node:path";
+import { app, BrowserWindow, nativeTheme, screen, shell, systemPreferences } from "electron";
 import { isInsideApp, isOpenableExternally } from "./navigation-policy";
+import { readWindowState, saveWindowState } from "./window-state";
 import { attachZoomKeys } from "./zoom-keys";
+
+function overlayColors() {
+  if (nativeTheme.shouldUseHighContrastColors) {
+    return { color: systemPreferences.getColor("window"), symbolColor: systemPreferences.getColor("window-text") };
+  }
+  return nativeTheme.shouldUseDarkColors
+    ? { color: "#0A0908", symbolColor: "#EDE7DF" }
+    : { color: "#EDE7DF", symbolColor: "#1C1916" };
+}
 
 /**
  * Fechar só esconde; `quit()` do app é que encerra. `url` é a página do app (base da navegação permitida);
@@ -8,22 +19,40 @@ import { attachZoomKeys } from "./zoom-keys";
  */
 export function createMainWindow(deps: {
   url: string;
+  webMissing: boolean;
   firstUrl?: string;
   icon?: string;
+  preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
   handleNavigation?: (url: string) => boolean;
 }): BrowserWindow {
+  // O aviso de web ausente não tem região de arraste. Nele mantemos a moldura normal.
+  const integrated = process.platform === "win32" && !deps.webMissing;
+  const file = join(app.getPath("userData"), "window-state.json");
+  const state = readWindowState(file, screen.getAllDisplays().map((d) => d.workArea), screen.getPrimaryDisplay().workArea);
   const win = new BrowserWindow({
+    ...(integrated ? { titleBarStyle: "hidden", titleBarOverlay: { height: 32, ...overlayColors() } } : {}),
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
     ...(deps.icon ? { icon: deps.icon } : {}),
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 600,
+    ...state.bounds,
     backgroundColor: "#0A0908",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
+  });
+  if (integrated) {
+    const syncColors = () => win.setTitleBarOverlay(overlayColors());
+    nativeTheme.on("updated", syncColors);
+    win.once("closed", () => nativeTheme.off("updated", syncColors));
+  }
+  // Maximizar na criação também mostraria a janela iniciada na bandeja.
+  if (state.maximized) win.once("show", () => win.maximize());
+  let maximized = state.maximized;
+  win.on("maximize", () => { maximized = true; });
+  win.on("unmaximize", () => { maximized = false; });
+  // A saída pela bandeja usa app.exit e pode não emitir close.
+  app.once("before-quit", () => {
+    if (!win.isDestroyed()) saveWindowState(file, win.getNormalBounds(), maximized);
   });
   win.removeMenu();
   // Sem menu não há atalhos de zoom; eles voltam aqui, sem a barra.

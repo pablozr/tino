@@ -48,6 +48,12 @@ describe("loadConfig", () => {
     expect(load(args, env).enginePreferenceFile).toBe(resolve(cwd, ".cache/preference-env/engine-preference.json"));
     expect(load([...args, "--engine-preference-dir", ".cache/preference-flag"], env).enginePreferenceFile)
       .toBe(resolve(cwd, ".cache/preference-flag/engine-preference.json"));
+    expect(load(args, env).languageFile).toBe(resolve(cwd, ".cache/preference-env/language.json"));
+  });
+
+  it("a escolha de idioma só liga com a variável própria", () => {
+    expect(load([])).toMatchObject({ languageChoice: false, languageFile: join(resolve("/local"), "Tino", "language.json") });
+    expect(load([], { TINO_LANGUAGE_CHOICE: "1" }).languageChoice).toBe(true);
   });
 
   it("habilita a escolha no chat com a mesma variavel da interface", () => {

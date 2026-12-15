@@ -1,4 +1,6 @@
 import { svgSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
+import { useMessages } from "../../language/language.ts";
+import { tutorMessages } from "../messages.ts";
 import { diagramAlt, svgText } from "./diagram-label.ts";
 import { RichCard } from "./RichCard.tsx";
 import styles from "./rich.module.css";
@@ -8,11 +10,12 @@ export function SvgImage({ svg, alt }: { svg: string; alt: string }) {
 }
 
 export function SvgBlock({ source }: { source: string }) {
+  const t = useMessages(tutorMessages).rich;
   const parsed = svgSourceSchema.safeParse(source);
   if (!parsed.success) {
     return (
-      <RichCard title="Ilustração" icon="note" copyText={source}>
-        <p className={styles.warning}>SVG inválido</p>
+      <RichCard title={t.illustration} icon="note" copyText={source}>
+        <p className={styles.warning}>{t.invalidSvg}</p>
         <pre className={styles.code}>{source}</pre>
       </RichCard>
     );
@@ -22,8 +25,8 @@ export function SvgBlock({ source }: { source: string }) {
     .replace(/^<svg(?![^>]*\bxmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"')
     .replace(/^<svg(?![^>]*\bfont-family=)/, `<svg font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"`);
   return (
-    <RichCard title="Ilustração" icon="note" copyText={source}>
-      <SvgImage svg={svg} alt={diagramAlt("Ilustração", svgText(svg))} />
+    <RichCard title={t.illustration} icon="note" copyText={source}>
+      <SvgImage svg={svg} alt={diagramAlt(t.illustration, svgText(svg))} />
     </RichCard>
   );
 }

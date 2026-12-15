@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { Composer } from "./Composer.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: true }));
@@ -10,11 +11,13 @@ afterEach(() => {
   flagState.enginePicker = true;
 });
 
-function render(running: boolean) {
+function render(running: boolean, language: "pt" | "en" = "pt") {
   return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <Composer initialDraft="" running={running} onSend={() => {}} onStop={() => {}} />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Composer initialDraft="" running={running} onSend={() => {}} onStop={() => {}} />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 }
 
@@ -32,5 +35,21 @@ describe.each([true, false])("Composer (enginePicker %s)", (picker) => {
     flagState.enginePicker = picker;
     expect(render(false)).toContain('aria-label="Enviar"');
     expect(render(true)).toContain('aria-label="Parar"');
+  });
+});
+
+describe("Composer em inglês", () => {
+  it("mostra o campo, as dicas de teclado e os botões em inglês", () => {
+    flagState.enginePicker = false;
+    const html = render(false, "en");
+    expect(html).toContain('placeholder="Say what you want to study or paste a link"');
+    expect(html).toContain('aria-label="Message"');
+    expect(html).toContain('aria-label="Send"');
+    expect(html).toContain("send</span>");
+    expect(html).toContain("new line</span>");
+    expect(html).toContain("stop</span>");
+    expect(render(true, "en")).toContain('aria-label="Stop"');
+    expect(html).not.toContain('aria-label="Mensagem"');
+    expect(html).not.toContain("nova linha");
   });
 });

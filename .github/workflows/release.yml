@@ -59,9 +59,20 @@ jobs:
         run: npm run dist
       - name: Smoke test packaged Tino
         run: node scripts/smoke-packaged.ts
-      - name: Check upgrade and uninstall preserve study data
+      - name: Check study, automatic update and uninstall under an accented Windows profile
         shell: pwsh
-        run: ./scripts/check-installer-data.ps1
+        run: ./scripts/check-installer-profile.ps1
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tino-windows-installer
+          path: |
+            apps/desktop/out/installer/*.exe
+            apps/desktop/out/installer/*.exe.blockmap
+            apps/desktop/out/installer/latest.yml
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
       - name: Package portable zip
         run: npm run dist:zip
       - name: The zip keeps the stock Electron executable
@@ -74,16 +85,8 @@ jobs:
           "electron.exe: $stock"
           "Tino.exe:     $packed"
           if ($stock -ne $packed) { throw "O Tino.exe do zip difere do electron.exe; o Smart App Control bloquearia." }
-      - name: Upload Windows installer
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: tino-windows-installer
-          path: apps/desktop/out/installer/*.exe
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
       - name: Upload portable zip
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tino-windows-zip
           path: apps/desktop/out/installer/*.zip
@@ -133,4 +136,5 @@ jobs:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" installer/*.exe portable/*.zip --title "$TAG" --notes-file notes.md --verify-tag
+          shopt -s failglob
+          gh release create "$TAG" installer/*.exe installer/*.exe.blockmap installer/latest.yml portable/*.zip --title "$TAG" --notes-file notes.md --verify-tag
