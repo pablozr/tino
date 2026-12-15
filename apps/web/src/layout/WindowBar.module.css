@@ -77,12 +77,17 @@
   }
 
   .date {
-    color: GrayText;
+    color: CanvasText;
   }
 
+  /* Opção B do card 307: a fita vira um separador fino. A margem mantém o título no mesmo lugar. */
   .title::before {
-    background: Highlight;
-    forced-color-adjust: none;
+    width: 1px;
+    height: 18px;
+    margin-right: 9px;
+    align-self: center;
+    background: GrayText;
+    clip-path: none;
   }
 
   .brand path {
