@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 
 if (process.platform !== "win32" || process.env.GITHUB_ACTIONS !== "true" || process.env.RUNNER_ENVIRONMENT !== "github-hosted") {
@@ -21,8 +23,41 @@ for (const [name, type] of [["latest.yml", "text/yaml"], [installer, "applicatio
   files.set(`/${name}`, { path, size: (await stat(path)).size, type });
 }
 
+async function createStudy() {
+  const base = "http://127.0.0.1:47821";
+  const signal = AbortSignal.timeout(45_000);
+  const health = z.object({
+    app: z.literal("tino"),
+    vaultHash: z.literal(createHash("sha256").update(dataDir).digest("hex").slice(0, 12)),
+    index: z.object({ state: z.string() }),
+  });
+  while (true) {
+    signal.throwIfAborted();
+    const response = await fetch(base + "/health", { signal }).catch(() => null);
+    if (response?.ok && health.parse(await response.json()).index.state === "ready") break;
+    await delay(250);
+  }
+  const post = async (path: string, body: object) => {
+    const response = await fetch(base + path, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal,
+    });
+    if (!response.ok) throw new Error(`${path} returned ${response.status}`);
+    return response.text();
+  };
+  await post("/api/courses/exemplo/trail/build", {});
+  const chat = await post("/api/chat", { message: "Explique funções puras.", context: { courseId: "exemplo" } });
+  const event = z.object({ type: z.string(), text: z.string().optional() });
+  const events = chat.trim().split("\n").map((line) => event.parse(JSON.parse(line)));
+  if (events.at(-1)?.type !== "done" || !events.some((e) => e.type === "text" && e.text?.includes("Modo de teste"))) {
+    throw new Error("Expected a completed study conversation with the fake tutor.");
+  }
+  await copyFile(join(dataDir, "conversas", "cursos", "exemplo.jsonl"), join(testDir, "conversation.snapshot"));
+  console.log("PASS: opened installed Tino, built a study trail and saved a fake tutor conversation.");
+}
+
 let installerDownloaded = false;
-const feed = createServer((request, response) => {
+const study = Promise.withResolvers<void>();
+const feed = createServer(async (request, response) => {
   // electron-updater adds a noCache query parameter to the manifest request.
   const pathname = request.url?.split("?", 1)[0];
   const file = pathname ? files.get(pathname) : undefined;
@@ -30,6 +65,9 @@ const feed = createServer((request, response) => {
     response.writeHead(404).end();
     return;
   }
+  // Tino exits to install as soon as the download completes. Finish the study first.
+  await study.promise;
+  if (response.destroyed) return;
   const stream = createReadStream(file.path);
   stream.once("error", () => response.destroy());
   response.once("close", () => stream.destroy());
@@ -51,6 +89,7 @@ try {
   await mkdir(profile);
   const app = spawn(exe, [
     "--hidden",
+    "--port", "47821",
     "--tutor", "fake",
     "--data-dir", dataDir,
     "--log-dir", join(testDir, "logs"),
@@ -63,7 +102,10 @@ try {
     windowsHide: true,
   });
   try {
-    const [code] = await once(app, "exit", { signal: AbortSignal.timeout(180_000) });
+    const exited = once(app, "exit", { signal: AbortSignal.timeout(180_000) });
+    await Promise.race([createStudy(), exited.then(() => { throw new Error("Tino exited before saving the study."); })]);
+    study.resolve();
+    const [code] = await exited;
     if (code !== 0 || !installerDownloaded) {
       throw new Error(`Tino exited with code ${code}. Update download completed: ${installerDownloaded}.`);
     }
