@@ -3,6 +3,7 @@ import type { TodayResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { ReviewScreen } from "./ReviewScreen.tsx";
 
 const andamento = { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null };
@@ -31,11 +32,13 @@ const withReview: TodayResponse = {
   },
 };
 
-const render = (client: QueryClient) =>
+const render = (client: QueryClient, language: "pt" | "en" = "pt") =>
   renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <ReviewScreen courseId="sd" lessonId="02-consistencia" />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={client}>
+        <ReviewScreen courseId="sd" lessonId="02-consistencia" />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 
 describe("ReviewScreen", () => {
@@ -75,5 +78,22 @@ describe("ReviewScreen", () => {
     expect(html).toContain("Revisão de Consistência");
     expect(html).toContain("O que é leitura monotônica?");
     expect(html).not.toContain("Abrindo a revisão…");
+  });
+
+  it("em inglês mostra a barra, a contagem e o cartão em inglês", () => {
+    const loading = render(new QueryClient(), "en");
+    expect(loading).toContain("Opening the review…");
+    expect(loading).toMatch(/<h1 tabindex="-1"[^>]*>Review<\/h1>/);
+    expect(loading).not.toContain("Abrindo a revisão…");
+
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.today, withReview);
+    const html = render(client, "en");
+    expect(html).toContain("Card 1 of 1");
+    expect(html).toContain("Exit");
+    expect(html).toContain("Written · graded at the end");
+    expect(html).toContain('placeholder="Write in your own words"');
+    expect(html).toContain("Today");
+    expect(html).not.toContain("Sair");
   });
 });
