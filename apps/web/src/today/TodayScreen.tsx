@@ -1,6 +1,7 @@
 import type { SessionItem } from "@tino/core";
 import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -19,6 +20,7 @@ function goToTutor() {
 }
 
 export function TodayScreen() {
+  const language = useLanguage();
   const { today, setStatus } = useToday();
   const [selectedId, setSelectedId] = useState<string>();
   const [recallId, setRecallId] = useState<string>();
@@ -37,7 +39,7 @@ export function TodayScreen() {
   const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
   const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
   // Sem nada pendente hoje, a tela diz quando os cartões voltam.
-  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date()) : undefined;
+  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : undefined;
 
   function open(item: SessionItem) {
     if (item.kind === "lesson") {
@@ -72,20 +74,20 @@ export function TodayScreen() {
 
   return (
     <>
-      <TopBar title="Hoje">{formatLongDate(new Date())}</TopBar>
+      <TopBar title="Hoje">{formatLongDate(new Date(), language)}</TopBar>
       <div className={styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
-            {today.isPending ? <p className={styles.secondary}>Abrindo o dia…</p> : null}
-            {today.isError ? <ErrorState message="Não foi possível carregar a sessão de hoje." onRetry={() => void today.refetch()} /> : null}
+            {today.isPending ? <p role="status" className={styles.secondary}>Abrindo o dia…</p> : null}
+            {today.isError ? <ErrorState message="Não foi possível abrir o Hoje." onRetry={() => void today.refetch()} /> : null}
             {data && (data.needsInterview || items.length === 0) ? (
               <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
             ) : null}
             {session && !data?.needsInterview && items.length > 0 ? (
               <section aria-label="Sessão de hoje" className={styles.session}>
                 <div className={styles.heading}>
-                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes)}</h2>
-                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes)}</p> : null}
+                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes, language)}</h2>
+                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
                   <p className={styles.rationale}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (
@@ -125,7 +127,7 @@ export function TodayScreen() {
               </section>
             ) : null}
           </div>
-          {data ? <ProgressAside andamento={data.andamento} /> : null}
+          {today.isPending || data ? <ProgressAside andamento={data?.andamento} /> : null}
         </div>
       </div>
     </>

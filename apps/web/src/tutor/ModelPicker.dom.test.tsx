@@ -10,7 +10,7 @@ import { resetModelChoice } from "./modelChoice.ts";
 import { ModelPicker } from "./ModelPicker.tsx";
 
 const all = ["default", "low", "medium", "high"] as const;
-/** Catálogo fictício no formato de GET /api/engines: os dois provedores instalados e conectados. */
+/** Catálogo fictício no formato de GET /api/engines: os dois provedores instalados e conectados, com o piloto do Codex ativo (card 250). */
 const engines: EnginesResponse["engines"] = [
   { id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
   {
@@ -18,6 +18,7 @@ const engines: EnginesResponse["engines"] = [
     name: "Codex",
     status: "installed",
     loginStatus: "logged_in",
+    pilot: true,
     models: [
       { id: "gpt-6.2-sol", efforts: [...all] },
       { id: "gpt-6.2-astra", efforts: [...all] },
@@ -65,6 +66,33 @@ const click = async (element: HTMLElement | null) => {
 };
 
 describe("seletor com DOM de verdade (card 253)", () => {
+  it.each(["painel", "botão"])("Esc no %s fecha e devolve o foco sem acionar o atalho da conversa", async (from) => {
+    await click(trigger());
+    const button = trigger()!;
+    expect(document.activeElement).toBe(option("claude"));
+    if (from === "botão") act(() => button.focus());
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => { document.activeElement?.dispatchEvent(escape); });
+    expect(escape.defaultPrevented).toBe(true);
+    expect(host.querySelector("[role=dialog]")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("Tab atravessa os grupos na ordem visual e sair fecha sem puxar o foco", async () => {
+    const next = host.appendChild(document.createElement("button"));
+    await click(trigger());
+    const stops = [...host.querySelectorAll<HTMLInputElement>("input:checked")];
+    expect(stops.map((input) => input.value)).toEqual(["claude", "claude-sonnet-5-5", "default"]);
+    for (const input of stops) {
+      act(() => input.focus());
+      expect(document.activeElement).toBe(input);
+      expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+    }
+    act(() => next.focus());
+    expect(document.activeElement).toBe(next);
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("abrir, escolher provedor e modelo e fechar grava a preferência uma vez só", async () => {
     await click(trigger());
     expect(trigger()?.getAttribute("aria-expanded")).toBe("true");

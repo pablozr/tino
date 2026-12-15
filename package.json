@@ -21,6 +21,7 @@
     "agent:probe": "npm run eval -- --case auth-env-key-ignored",
     "smoke": "npm run smoke -w @tino/server",
     "dist": "npm run dist -w @tino/desktop",
+    "dist:zip": "npm run dist:zip -w @tino/desktop",
     "desktop": "npm run build -w @tino/web && npm run build -w @tino/desktop && node scripts/ensure-electron.ts && electron apps/desktop",
     "index:rebuild": "node packages/server/scripts/rebuild-index.ts",
     "usage:report": "node packages/server/scripts/usage-report.ts",
@@ -35,14 +36,14 @@
   },
   "devDependencies": {
     "@types/hast": "^3.0.5",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "concurrently": "^10.1.0",
-    "dependency-cruiser": "^18.9.0",
+    "dependency-cruiser": "^18.9.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "typescript": "~6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }

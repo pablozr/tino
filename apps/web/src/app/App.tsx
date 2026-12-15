@@ -1,3 +1,4 @@
+import { WindowBar, useWindowBar } from "../layout/WindowBar.tsx";
 import { useEffect } from "react";
 import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
@@ -20,6 +21,7 @@ import { useRoute } from "./useRoute.ts";
 
 export function App() {
   const route = useRoute();
+  const integrated = useWindowBar();
   const { connected, stalled } = useServerEvents();
   const overview = useOverview().data;
 
@@ -33,8 +35,9 @@ export function App() {
   }, []);
 
   return (
-    <div className={styles.app}>
+    <div className={styles.app} data-window-bar={integrated ? route.screen : undefined}>
       <SkipLink />
+      {integrated ? <WindowBar screen={route.screen} /> : null}
       <Sidebar connected={connected} />
       <main id={contentId} tabIndex={-1} className={styles.main}>
         {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}

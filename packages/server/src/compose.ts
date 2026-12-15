@@ -7,6 +7,7 @@ import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
 import { enginePreferenceStore } from "./config/engine-preference.ts";
+import { createLanguagePreference } from "./config/language-preference.ts";
 import { vaultHash } from "./config/load-config.ts";
 import { findOnPath } from "./config/provider-login-status.ts";
 import { createApp } from "./http/create-app.ts";
@@ -22,6 +23,7 @@ import { conversationRoutes } from "./routes/conversation.routes.ts";
 import { engineRoutes } from "./routes/engine.routes.ts";
 import { eventsRoutes } from "./routes/events.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
+import { languageRoutes } from "./routes/language.routes.ts";
 import { lessonRoutes } from "./routes/lesson.routes.ts";
 import { calibrationRoutes } from "./routes/calibration.routes.ts";
 import { mistakesRoutes } from "./routes/mistakes.routes.ts";
@@ -52,6 +54,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     : undefined;
   const engineStorage = { file: config.enginePreferenceFile, vaultDir: config.dataDir };
   const preferences = enginePreferenceStore(engineStorage);
+  const language = createLanguagePreference({ file: config.languageFile, vaultDir: config.dataDir, enabled: config.languageChoice ?? false });
   const catalog = createEngineCatalog(config.models);
   const chatPreference = config.enginePicker && config.tutor === "claude"
     ? { store: preferences, catalog }
@@ -106,6 +109,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
       engineRoutes(config.models, engineStorage, undefined, mcp && config.tutor !== "fake" ? resolvePilotHome : undefined),
+      languageRoutes(language),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize }),
       lessonRoutes({ vault, grader, now, serialize }),
@@ -130,6 +134,8 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   return {
     withMcpRound: mcp?.withRound,
     async start() {
+      // Antes de tudo: o vigia do cofre cria a pasta, e é a falta dela que indica instalação nova.
+      if (!config.mcpDesktop) await language.chooseInitial().catch(logError);
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
       if (!config.mcpDesktop) openDay().catch(logError);

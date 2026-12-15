@@ -1,0 +1,95 @@
+.bar {
+  position: fixed;
+  inset: env(titlebar-area-y, 0px) auto auto env(titlebar-area-x, 0px);
+  width: env(titlebar-area-width, calc(100% - 150px));
+  height: var(--bar-height);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--canvas);
+  color: var(--text);
+  font-weight: 600;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 20px;
+  flex: none;
+  width: 236px;
+}
+
+.title {
+  display: flex;
+  gap: 12px;
+  height: 100%;
+  align-items: center;
+}
+
+.title::before {
+  content: "";
+  width: 10px;
+  height: 21px;
+  align-self: flex-start;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+}
+
+.date {
+  padding-left: 10px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .brand {
+    width: 96px;
+  }
+
+  .date {
+    display: none;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  .bar {
+    background: var(--text);
+    color: var(--active);
+  }
+
+  .date {
+    color: var(--node-lock);
+  }
+
+  .title::before {
+    background: var(--node-accent-shadow);
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .date {
+    color: GrayText;
+  }
+
+  .title::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .brand path {
+    fill: CanvasText;
+  }
+
+  .brand path:nth-last-child(odd) {
+    fill: Canvas;
+  }
+}

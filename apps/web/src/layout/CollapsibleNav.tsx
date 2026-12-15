@@ -30,8 +30,6 @@ export function CollapsibleNav({ label, className, children }: { label: string; 
       className={styles.shell}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !open) return;
-        // Um menu aberto dentro da lista (arquivar estudo) fecha primeiro, com o próprio Esc.
-        if (event.currentTarget.querySelector(`nav [aria-expanded="true"]`)) return;
         event.stopPropagation();
         setOpen(false);
         toggleRef.current?.focus();

@@ -34,6 +34,10 @@ describe("SessionList", () => {
     expect(html.match(/<li/g)).toHaveLength(3);
   });
 
+  it("inclui um visto recortado na cor do texto só no item feito", () => {
+    expect(render(undefined).match(/fill="currentColor" stroke="none" fill-rule="evenodd"/g)).toHaveLength(1);
+  });
+
   it("o leitor de tela ouve o estado de cada linha: feito, próximo ou nada", () => {
     const html = render(undefined);
     expect(html.match(/, item feito/g)).toHaveLength(1);
@@ -54,17 +58,11 @@ describe("SessionList", () => {
     expect(html.match(/<button type="button"[^>]*data-session-row="[abc]"/g)).toHaveLength(3);
   });
 
-  it("só a linha escolhida fica no Tab; as outras ficam para j/k e setas", () => {
-    const html = render("b");
-    expect(html.match(/tabindex="0"[^>]*data-session-row="b"/g)).toHaveLength(1);
-    expect(html.match(/tabindex="-1"[^>]*data-session-row="[ac]"/g)).toHaveLength(2);
+  it.each(["b", undefined])("mantém as três paradas na ordem visual e os atalhos (seleção: %s)", (selected) => {
+    const html = render(selected);
+    expect(html).not.toContain("tabindex");
+    expect(html.match(/data-session-row="."/g)).toEqual(['data-session-row="a"', 'data-session-row="b"', 'data-session-row="c"']);
     expect(html.match(/aria-keyshortcuts="ArrowUp ArrowDown"/g)).toHaveLength(3);
-  });
-
-  it("sem linha escolhida, a primeira fica no Tab", () => {
-    const html = render(undefined);
-    expect(html.match(/tabindex="0"[^>]*data-session-row="a"/g)).toHaveLength(1);
-    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
   });
 
   it("subtítulo longo vai para baixo e vira descrição: o nome lido é só título, estado e minutos", () => {

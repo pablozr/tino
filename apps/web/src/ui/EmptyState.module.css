@@ -1,0 +1,30 @@
+.empty,
+.compact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 720px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.compact {
+  gap: 4px;
+  font-size: 13px;
+}
+
+.empty p,
+.compact p {
+  margin: 0;
+}
+
+.action {
+  text-decoration: none;
+}
+
+.link {
+  min-height: 24px;
+  color: var(--accent-text);
+  text-decoration: underline;
+}

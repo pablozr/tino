@@ -137,13 +137,15 @@ afterEach(() => {
   location.hash = "";
 });
 
-function renderApp(hash: string) {
+function renderApp(hash: string, cold = false) {
   location.hash = hash;
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
-  client.setQueryData(queryKeys.overview, overview);
-  client.setQueryData(queryKeys.today, today);
+  if (!cold) {
+    client.setQueryData(queryKeys.overview, overview);
+    client.setQueryData(queryKeys.today, today);
+    client.setQueryData(queryKeys.conversation, conversation);
+  }
   client.setQueryData(queryKeys.board, board);
-  client.setQueryData(queryKeys.conversation, conversation);
   client.setQueryData([...queryKeys.conversation, "sd"], conversation);
   client.setQueryData(queryKeys.engines, { engines });
   client.setQueryData(queryKeys.enginePreference, { preference: null });
@@ -161,5 +163,43 @@ describe("acessibilidade automática das telas principais (card 257)", () => {
     // Confere que a tela certa abriu com os dados fictícios, e não um "carregando" ou um erro.
     expect(document.querySelector("main")?.textContent).toContain(expected);
     expect(await axeSerious(scene)).toEqual([]);
+  });
+});
+
+describe("abertura com o servidor lento", () => {
+  it.each([
+    ["#/hoje", "Abrindo o dia…", "Filas e idempotência"],
+    ["#/trilha/sd", "Abrindo a trilha…", "Montar o mapa"],
+    ["#/orientador", "Abrindo a conversa…", "Pergunte o que estudar hoje"],
+  ])("%s mantém o aviso até chegar o conteúdo", async (hash, message, expected) => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slow = Promise.withResolvers<void>();
+    vi.stubGlobal("fetch", async (path: string) => {
+      // Histórico vazio chega antes do perfil que define a saudação.
+      if (path === "/api/conversation") return Response.json({ entries: [] });
+      await slow.promise;
+      if (path === "/api/overview") return Response.json(overview);
+      if (path === "/api/today") return Response.json(today);
+      if (path === "/api/courses/sd/trail") return Response.json({ courseId: "sd", title: course.title, mapped: "none", units: [], next: null });
+      return new Response(null, { status: 500 });
+    });
+    renderApp(hash, true);
+    const main = host.querySelector("main")!;
+    const heading = main.querySelector("h1");
+    const notices = () => Array.from(main.querySelectorAll('[role="status"]'), (node) => node.textContent);
+    expect(notices()).toContain(message);
+    if (hash === "#/orientador") {
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(main.querySelector("textarea")).not.toBeNull();
+      expect(notices()).toContain(message);
+    }
+    await act(async () => {
+      slow.resolve();
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(main.textContent).toContain(expected);
+    expect(notices()).not.toContain(message);
+    expect(main.querySelector("h1")).toBe(heading);
   });
 });

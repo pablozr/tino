@@ -52,7 +52,7 @@
 
   .sidebar[data-open="true"] {
     position: fixed;
-    top: 8px;
+    top: calc(var(--bar-height, 0px) + 8px);
     bottom: 8px;
     left: 48px;
     z-index: 30;
@@ -66,6 +66,10 @@
     background: var(--sidebar);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   }
+}
+
+:global([data-window-bar]) .brand {
+  display: none;
 }
 
 .brand {
@@ -113,16 +117,15 @@
 }
 
 .courseTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* O tempo desde o último estudo fica ao lado do link, não dentro dele (card 258). */
 .study {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Reserva o espaço das opções mesmo quando não há data de estudo. */
+  grid-template-columns: minmax(0, 1fr) minmax(26px, max-content);
   align-items: center;
   border-radius: var(--radius);
 }
@@ -142,7 +145,7 @@
   align-items: center;
   gap: 8px;
   min-height: var(--h-nav);
-  padding: 0 8px;
+  padding: 4px 8px;
   border-radius: var(--radius);
   color: var(--text-body);
   text-decoration: none;
@@ -157,7 +160,12 @@
   height: 14px;
 }
 
-.ring circle {
+.dots,
+.ringCount {
+  display: none;
+}
+
+.ring > circle {
   fill: none;
   stroke-width: 2;
 }
@@ -171,9 +179,13 @@
 
 .more {
   position: absolute;
-  top: 5px;
+  top: 50%;
+  transform: translateY(-50%);
   right: 6px;
-  display: none;
+  /* Shift+Tab precisa alcançar Opções antes de o estudo receber foco. */
+  display: inline-flex;
+  opacity: 0;
+  pointer-events: none;
   align-items: center;
   justify-content: center;
   width: 20px;
@@ -194,7 +206,8 @@
 .study:hover .more,
 .study:focus-within .more,
 .more[aria-expanded="true"] {
-  display: inline-flex;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .study:hover .when,
@@ -204,7 +217,7 @@
 
 .menu {
   position: absolute;
-  top: 30px;
+  top: 100%;
   right: 6px;
   z-index: 20;
   width: 190px;
@@ -344,19 +357,37 @@
     color: HighlightText;
   }
 
+  .item[aria-current="page"]:focus-visible {
+    outline: 2px solid HighlightText;
+    outline-offset: -3px;
+  }
+
   .item[aria-current="page"] *,
   .studyLink[aria-current="page"] * {
     color: inherit;
   }
-  /* O anel do curso pinta com tokens que viram Highlight, a cor do fundo: na tela atual ele usa HighlightText. */
-  .studyLink[aria-current="page"] .ring {
-    --accent-text: HighlightText;
-    --ok: HighlightText;
-    --border-strong: HighlightText;
+
+  .ring {
+    color: CanvasText;
   }
 
-  .studyLink[aria-current="page"] .ring circle:first-child {
-    opacity: 0.4;
+  .track {
+    display: none;
+  }
+
+  .ring > circle {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: butt;
+  }
+
+  .complete {
+    stroke-dasharray: none;
+  }
+
+  .dots,
+  .ringCount {
+    display: inline;
   }
 
   /* O tempo fica fora do link (card 258): o Highlight cobre a linha inteira do estudo atual (card 260). */
@@ -385,4 +416,8 @@
   .study .menu {
     forced-color-adjust: auto;
   }
+}
+
+.noStudies {
+  padding: 4px 8px;
 }

@@ -40,8 +40,30 @@ Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O 
 A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora do cofre. O servidor lê e grava `engine-preference.json` nessa pasta.
 Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
 
+### Idioma
+
+O Tino ainda abre só em português. A base do inglês já existe, mas a opção não aparece nas telas.
+
+Para ver o que já foi traduzido durante o desenvolvimento, ligue o servidor com `TINO_LANGUAGE_CHOICE=1`. Nesse modo, a primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Sem a variável, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
+
+A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. Os termos em inglês estão no [glossário em inglês](glossary.md).
+
+## Atualizar e desinstalar
+
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.
+
+**Zip portátil.** O zip não se atualiza sozinho: ele só avisa que há versão nova e mostra o link da release para baixar e trocar a pasta à mão.
+
+**Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
+
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos.
+
 ## Consultar a privacidade
 
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
 
 Os arquivos de estudo ficam na pasta do cofre. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
+
+## Perguntas frequentes
+
+As dúvidas mais comuns estão nas [perguntas frequentes](perguntas-frequentes.md).

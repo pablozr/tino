@@ -1,10 +1,14 @@
 import type { TodayAndamento } from "@tino/core";
+import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
 import styles from "./ProgressAside.module.css";
 
-export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
+export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+  const language = useLanguage();
+  if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (
@@ -20,7 +24,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
         ) : null}
         {course ? (
           <>
-            <dt>Curso</dt>
+            <dt>Estudo</dt>
             <dd>{course.title}</dd>
             <dt>Aulas</dt>
             <dd className={styles.number}>
@@ -40,7 +44,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
       <div className={styles.history}>
         <div className={styles.historyHeader}>
           <span className={styles.label}>Últimos 14 dias</span>
-          <span className={styles.number}>{sessionCount(sessions14)}</span>
+          <span className={styles.number}>{sessionCount(sessions14, language)}</span>
         </div>
         <div
           role="img"
@@ -51,6 +55,11 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
             <span key={index} className={hadSession ? styles.cellOn : styles.cell} />
           ))}
         </div>
+        {sessions14 === 0 ? (
+          <EmptyState compact href={routeHref({ screen: "tutor" })} action="Planejar uma sessão">
+            Nenhuma sessão registrada nos últimos 14 dias. Seus dias de estudo aparecem aqui.
+          </EmptyState>
+        ) : null}
         {streakNote ? <span className={styles.note}>{streakNote}</span> : null}
       </div>
     </aside>
