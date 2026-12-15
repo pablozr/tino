@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tutorErrorMessage } from "./errors/classify-error.ts";
-import { agentMessages, localizeAgentError, localizeToolStepLabel } from "./messages.ts";
+import { agentMessages, localizeAgentAction, localizeAgentError, localizeToolStepLabel } from "./messages.ts";
 import { TOOL_PREFIX } from "./runtime/claude/agent-options.ts";
 import { normalizeClaudeEvent } from "./runtime/claude/normalize-event.ts";
 import { assistantToolUse } from "./runtime/claude/sdk-messages.test-data.ts";
@@ -44,5 +44,16 @@ describe("mensagens visíveis da IA em inglês", () => {
     const event = normalizeClaudeEvent(assistantToolUse("read_lesson", lesson, "toolu_1"))!;
     const map = createTutorEventMapper(() => new Date("2026-12-01T12:00:00Z"));
     expect(map(event)).toEqual([{ type: "step_start", id: "toolu_1", kind: "read", label: "Leu a aula", detail: "cursos/algoritmos/03-filas.md" }]);
+  });
+
+  it("traduz só os detalhes e rótulos fixos das ações, preservando o conteúdo da IA", () => {
+    const base = { verb: "saved", target: "saved", label: "Filas" } as const;
+    expect(localizeAgentAction({ ...base, detail: "sem assunto" }, "pt")).toEqual({ ...base, detail: "sem assunto" });
+    expect(localizeAgentAction({ ...base, detail: "sem assunto" }, "en")).toEqual({ ...base, detail: "no subject" });
+    expect(localizeAgentAction({ ...base, verb: "resolved", detail: "virou aula" }, "en")).toMatchObject({ label: "Filas", detail: "became a lesson" });
+    expect(localizeAgentAction({ ...base, verb: "resolved", detail: "virou curso" }, "en")).toMatchObject({ label: "Filas", detail: "became a course" });
+    expect(localizeAgentAction({ ...base, verb: "changed", target: "plan", label: "Plano de estudo" }, "en").label).toBe("Study plan");
+    expect(localizeAgentAction({ ...base, verb: "changed", target: "profile", label: "Perfil" }, "en").label).toBe("Profile");
+    expect(localizeAgentAction({ ...base, label: "Meu perfil de estudos", detail: "assunto livre" }, "en")).toEqual({ ...base, label: "Meu perfil de estudos", detail: "assunto livre" });
   });
 });

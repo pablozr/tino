@@ -1,4 +1,4 @@
-import type { Language, TutorErrorKind } from "@tino/core";
+import type { AgentAction, Language, TutorErrorKind } from "@tino/core";
 
 const pt = {
   errors: {
@@ -25,6 +25,13 @@ const pt = {
     webSearch: "Pesquisou na web",
     webFetch: "Abriu uma página",
     other: "Usou uma ferramenta",
+  },
+  actions: {
+    noSubject: "sem assunto",
+    becameLesson: "virou aula",
+    becameCourse: "virou curso",
+    studyPlan: "Plano de estudo",
+    profile: "Perfil",
   },
 };
 
@@ -54,6 +61,13 @@ const en: typeof pt = {
     webFetch: "Opened a page",
     other: "Used a tool",
   },
+  actions: {
+    noSubject: "no subject",
+    becameLesson: "became a lesson",
+    becameCourse: "became a course",
+    studyPlan: "Study plan",
+    profile: "Profile",
+  },
 };
 
 export const agentMessages = { pt, en } satisfies Record<Language, typeof pt>;
@@ -75,4 +89,23 @@ export function localizeToolStepLabel(label: string, language: Language): string
     if (agentMessages.pt.steps[key] === label) return agentMessages[language].steps[key];
   }
   return label;
+}
+
+/** Traduz só a ação enviada à tela; o título de curso/aula ou guardado continua como veio do conteúdo. */
+export function localizeAgentAction(action: AgentAction, language: Language): AgentAction {
+  if (language === "pt") return action;
+  const labels: Record<string, string> = {
+    [agentMessages.pt.actions.studyPlan]: agentMessages[language].actions.studyPlan,
+    [agentMessages.pt.actions.profile]: agentMessages[language].actions.profile,
+  };
+  const details: Record<string, string> = {
+    [agentMessages.pt.actions.noSubject]: agentMessages[language].actions.noSubject,
+    [agentMessages.pt.actions.becameLesson]: agentMessages[language].actions.becameLesson,
+    [agentMessages.pt.actions.becameCourse]: agentMessages[language].actions.becameCourse,
+  };
+  return {
+    ...action,
+    label: labels[action.label] ?? action.label,
+    ...(action.detail !== undefined ? { detail: details[action.detail] ?? action.detail } : {}),
+  };
 }
