@@ -56,7 +56,7 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 **Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
 
-**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos.
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos.
 
 ## Consultar a privacidade
 

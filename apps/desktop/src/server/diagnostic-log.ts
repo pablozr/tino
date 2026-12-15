@@ -5,11 +5,9 @@ import { z } from "zod";
 export const SERVER_STATES = ["starting", "ready", "reused", "port-busy", "crashed", "stopped"] as const;
 const stateSchema = z.enum(SERVER_STATES);
 
-/** Poucas transições por execução. Grava antes de app.exit, sem copiar mensagens, argumentos ou caminhos. */
-export function logServerState(file: string, state: (typeof SERVER_STATES)[number]): void {
-  const parsed = stateSchema.safeParse(state);
-  if (!parsed.success) return;
-  const line = `${new Date().toISOString()} ${parsed.data}\n`;
+/** Grava uma linha com hora no log de diagnóstico, girando em cinco arquivos de até 1 MB. */
+export function appendDiagnosticLine(file: string, message: string): boolean {
+  const line = `${new Date().toISOString()} ${message}\n`;
   try {
     mkdirSync(dirname(file), { recursive: true });
     const size = statSync(file, { throwIfNoEntry: false })?.size ?? 0;
@@ -21,8 +19,16 @@ export function logServerState(file: string, state: (typeof SERVER_STATES)[numbe
       }
     }
     appendFileSync(file, line, { mode: 0o600 });
+    return true;
   } catch {
-    // Um problema no diagnóstico não pode impedir o estudo nem expor o caminho do usuário.
-    console.warn("Não foi possível gravar o diagnóstico do Tino.");
+    return false;
   }
+}
+
+/** Poucas transições por execução. Grava antes de app.exit, sem copiar mensagens, argumentos ou caminhos. */
+export function logServerState(file: string, state: (typeof SERVER_STATES)[number]): void {
+  const parsed = stateSchema.safeParse(state);
+  if (!parsed.success) return;
+  // Um problema no diagnóstico não pode impedir o estudo nem expor o caminho do usuário.
+  if (!appendDiagnosticLine(file, parsed.data)) console.warn("Não foi possível gravar o diagnóstico do Tino.");
 }

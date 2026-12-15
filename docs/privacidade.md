@@ -7,6 +7,7 @@ Seus estudos ficam no seu computador. Só o que a tarefa precisa vai para o mode
 - **Estudos.** Por padrão, ficam em `C:\Users\<seu usuário>\Documents\Tino`: cursos, aulas, perfil, plano, progresso, revisões e conversas. A pasta fica fora da pasta do programa, então atualizar ou desinstalar o Tino não apaga o que você estudou.
 - **Índice.** Fica em `%LOCALAPPDATA%\Tino\index`. É uma cópia em SQLite, usada para busca e histórico, e pode ser reconstruída a partir dos estudos.
 - **Logs.** Ficam em `%LOCALAPPDATA%\Tino\logs` e guardam só dados técnicos de uso, sem o texto dos seus estudos.
+- **Preferências.** O provedor escolhido e o idioma ficam em dois arquivos pequenos em `%LOCALAPPDATA%\Tino`.
 - **Tela e servidor local.** A tela fala com um servidor no próprio computador, em `127.0.0.1`. O Tino não sincroniza a pasta inteira com um serviço.
 
 Se você colocar a pasta dos estudos em um serviço de sincronização ou de backup, esse serviço pode copiar os arquivos por conta própria.

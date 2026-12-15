@@ -18,7 +18,7 @@ The tutor, grading and research use the model over the internet. Multiple-choice
 
 ## Where are my courses stored?
 
-In `C:\Users\<your user name>\Documents\Tino`, outside the program folder. The index, the logs and the provider choice are in `%LOCALAPPDATA%\Tino`. [Privacy (in Portuguese)](privacidade.md#o-que-fica-só-no-computador)
+In `C:\Users\<your user name>\Documents\Tino`, outside the program folder. The index, the logs, the provider choice and the language are in `%LOCALAPPDATA%\Tino`. [Privacy (in Portuguese)](privacidade.md#o-que-fica-só-no-computador)
 
 ## How do I change the language?
 

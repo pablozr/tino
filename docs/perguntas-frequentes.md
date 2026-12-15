@@ -18,7 +18,7 @@ O orientador, a correção e a pesquisa usam o modelo pela internet. A conferên
 
 ## Onde ficam meus estudos?
 
-Em `C:\Users\<seu usuário>\Documents\Tino`, fora da pasta do programa. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. [Privacidade](privacidade.md#o-que-fica-só-no-computador)
+Em `C:\Users\<seu usuário>\Documents\Tino`, fora da pasta do programa. O índice, os logs, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. [Privacidade](privacidade.md#o-que-fica-só-no-computador)
 
 ## Como desinstalo o Tino?
 
