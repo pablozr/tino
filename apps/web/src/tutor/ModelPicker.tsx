@@ -1,5 +1,5 @@
 import type { Language } from "@tino/core";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
@@ -35,6 +35,18 @@ export function providerOptions(
 /** Grava só com o painel fechado e só quando a escolha difere da salva: uma escolha completa, uma gravação. */
 export function shouldSave(open: boolean, saveKey: string | null, savedKey: string | null): boolean {
   return !open && saveKey !== null && saveKey !== savedKey;
+}
+
+/** Vão entre o botão e o painel (o `bottom` do CSS) mais a folga até a borda da área visível. */
+const PANEL_MARGIN = 16;
+
+/** Espaço livre acima do botão, até a borda mais baixa das áreas que cortam o painel (ex.: o cartão, abaixo da barra de título). */
+function roomAbove(element: HTMLElement) {
+  let top = 0;
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    if (/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflowY)) top = Math.max(top, box.getBoundingClientRect().top);
+  }
+  return element.getBoundingClientRect().top - top - PANEL_MARGIN;
 }
 
 /**
@@ -86,6 +98,23 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
     // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha e de o painel fechar
   }, [saveKey, open]);
 
+  // Card 354: com zoom de 200% o painel é mais alto que o espaço acima do botão. Ele fica do tamanho que cabe e rola por dentro.
+  // Roda antes do efeito que põe o foco no painel, para o navegador já rolar até o item certo.
+  useLayoutEffect(() => {
+    if (!open) return;
+    function fit() {
+      const wrap = wrapRef.current;
+      const panel = panelRef.current;
+      if (!wrap || !panel) return;
+      // No Estudo com zoom a página rola: traz o botão para o fim da área visível e ganha o espaço todo acima dele.
+      if (roomAbove(wrap) < panel.scrollHeight) wrap.scrollIntoView({ block: "end" });
+      panel.style.maxHeight = `${Math.max(0, roomAbove(wrap))}px`;
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     panelRef.current?.querySelector<HTMLElement>("input:checked, a")?.focus();
@@ -117,7 +146,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
           if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
         } else if (open && byTab) {
           // Card 349: com Enviar desligado não há próximo controle e o foco sumiria. Ele fica no botão, e o próximo Tab
-          // segue dali. Sem Tab (troca de janela, clique num texto do painel), o painel continua aberto.
+          // segue dali. Sem Tab (troca de janela), o painel continua aberto.
           setOpen(false);
           setTimeout(() => {
             if (document.activeElement === document.body) triggerRef.current?.focus();
@@ -164,6 +193,8 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
           id={`${id}-panel`}
           role="dialog"
           aria-label={t.panel}
+          // Card 354: clicar num texto ou na barra de rolagem deixa o foco no painel, não no <main>, que o fecharia.
+          tabIndex={-1}
           className={styles.panel}
         >
           {noProviders ? (
