@@ -4,7 +4,6 @@ import { once } from "node:events";
 import { createReadStream, existsSync, readdirSync } from "node:fs";
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { createServer as createNetServer } from "node:net";
 import { dirname, join } from "node:path";
 import { Transform } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
@@ -139,21 +138,8 @@ const feed = createServer(async (request, response) => {
   stream.pipe(response);
 });
 
-async function freePort(): Promise<number> {
-  const server = createNetServer();
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const address = server.address();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  if (!address || typeof address === "string") throw new Error("Could not reserve an inspector port.");
-  return address.port;
-}
-
-function startApp(inspectPort?: number) {
-  const args = [
-    ...(inspectPort === undefined ? [] : [`--inspect=127.0.0.1:${inspectPort}`]),
+function startApp() {
+  const app = spawn(exe, [
     "--hidden",
     "--port", "47821",
     "--tutor", "fake",
@@ -161,8 +147,7 @@ function startApp(inspectPort?: number) {
     "--log-dir", join(testDir, "logs"),
     "--index-file", join(testDir, "index.sqlite"),
     "--engine-preference-dir", join(testDir, "preference"),
-  ];
-  const app = spawn(exe, args, {
+  ], {
     cwd: testDir,
     env: { ...process.env, APPDATA: profile, LOCALAPPDATA: profile, TINO_UPDATE_SMOKE: "1" },
     stdio: ["ignore", "pipe", "pipe"],
@@ -185,92 +170,18 @@ function startApp(inspectPort?: number) {
   };
 }
 
-async function connectInspector(port: number, app: ReturnType<typeof startApp>) {
-  let socket: WebSocket | undefined;
-  for (let attempt = 0; attempt < 80 && !socket; attempt += 1) {
-    if (app.exitCode() !== null) throw new Error("Tino exited before the inspector was ready.\n" + app.output().slice(-2000));
-    const targets = await fetch(`http://127.0.0.1:${port}/json`).then((response) => response.json() as Promise<Array<{ webSocketDebuggerUrl?: string }>>).catch(() => null);
-    const target = targets?.find((item) => item.webSocketDebuggerUrl);
-    if (target?.webSocketDebuggerUrl) {
-      socket = new WebSocket(target.webSocketDebuggerUrl);
-      await new Promise<void>((resolve, reject) => {
-        socket!.addEventListener("open", () => resolve(), { once: true });
-        socket!.addEventListener("error", () => reject(new Error("Could not open the inspector WebSocket.")), { once: true });
-      });
-      break;
-    }
-    await delay(250);
+async function waitOutput(app: ReturnType<typeof startApp>, ready: () => boolean, label: string, timeoutMs = 90_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (ready()) return;
+    if (app.exitCode() !== null) throw new Error(`${label}: Tino exited with code ${app.exitCode()}.\n` + app.output().slice(-3000));
+    await delay(200);
   }
-  if (!socket) throw new Error("Tino inspector did not start in time.\n" + app.output().slice(-2000));
-  const open = socket;
-  let nextId = 0;
-  const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
-  open.addEventListener("message", (event) => {
-    const reply = JSON.parse(String(event.data)) as { id?: number; result?: { result?: { value?: unknown }; exceptionDetails?: unknown }; error?: unknown };
-    if (reply.id === undefined) return;
-    const waiter = pending.get(reply.id);
-    if (!waiter) return;
-    pending.delete(reply.id);
-    clearTimeout(waiter.timer);
-    if (reply.error !== undefined || reply.result?.exceptionDetails !== undefined) waiter.reject(new Error("Inspector: " + JSON.stringify(reply).slice(0, 600)));
-    else waiter.resolve(reply.result?.result?.value);
-  });
-  function evaluate(expression: string): Promise<unknown> {
-    const id = ++nextId;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error("Inspector timed out: " + expression.slice(0, 180)));
-      }, 90_000);
-      pending.set(id, { resolve, reject, timer });
-      open.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
-    });
-  }
-  await evaluate('globalThis.E = process.mainModule.require("electron"); true');
-  const page = (script: string) => evaluate(`E.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(${JSON.stringify(script)}, true)`);
-  let loaded = false;
-  for (let attempt = 0; attempt < 120 && !loaded; attempt += 1) {
-    if (app.exitCode() !== null) throw new Error("Tino exited before opening the update page.\n" + app.output().slice(-2000));
-    loaded = await page('location.protocol === "app:" && !!window.tinoUpdate').then((value) => value === true).catch(() => false);
-    if (!loaded) await delay(250);
-  }
-  if (!loaded) throw new Error("The window did not load the update page in time.\n" + app.output().slice(-2000));
-  async function waitSettled(): Promise<string> {
-    const deadline = Date.now() + 90_000;
-    let last: unknown;
-    while (Date.now() < deadline) {
-      if (app.exitCode() !== null) throw new Error("Tino closed during an update check.\n" + app.output().slice(-2000));
-      last = await page("window.tinoUpdate.getStatus()").catch(() => null);
-      const state = (last as { state?: string } | null)?.state;
-      if (state && state !== "idle" && state !== "downloading") return state;
-      await delay(250);
-    }
-    throw new Error("Timed out waiting for the update check: " + JSON.stringify(last));
-  }
-  async function waitOutput(pattern: RegExp): Promise<void> {
-    const deadline = Date.now() + 15_000;
-    while (Date.now() < deadline) {
-      if (pattern.test(app.output())) return;
-      await delay(200);
-    }
-    throw new Error("Expected update error matching " + pattern + ". Output:\n" + app.output().slice(-3000));
-  }
-  return {
-    checkForUpdates: () => page("window.tinoUpdate.checkForUpdates()") as Promise<{ state?: string } | undefined>,
-    waitSettled,
-    waitOutput,
-    quit: async () => {
-      await page('location.hash = "#/configuracoes"; true').catch(() => {});
-      await delay(500);
-      await evaluate("setTimeout(() => E.app.quit(), 500); true").catch(() => {});
-      open.close();
-      return await Promise.race([
-        app.exited,
-        delay(45_000, "timeout", { ref: false }).then(() => { throw new Error("Tino did not close after quit."); }),
-      ]);
-    },
-    close: () => { if (open.readyState === WebSocket.OPEN) open.close(); },
-  };
+  throw new Error(`${label}: timed out. Output:\n` + app.output().slice(-3000));
+}
+
+async function sendCommand(command: "check" | "quit") {
+  await writeFile(join(testDir, "update-smoke-command"), command);
 }
 
 const execFileAsync = promisify(execFile);
@@ -299,34 +210,30 @@ try {
     `provider: generic\nurl: http://127.0.0.1:${address.port}/\nupdaterCacheDirName: tino-installer-update-smoke\n`,
   );
 
-  const inspectPort = await freePort();
   feedMode = "cut";
-  const first = startApp(inspectPort);
-  const inspector = await connectInspector(inspectPort, first);
+  const first = startApp();
   try {
     await Promise.race([createStudy(), first.exited.then(() => { throw new Error("Tino exited before saving the study."); })]);
     study.resolve();
 
-    const cutState = await inspector.waitSettled();
-    if (cutState !== "error") throw new Error(`Cut download should end in error, got ${cutState}.`);
-    if (!feedEvidence.cut.requested || feedEvidence.cut.sent <= 0 || feedEvidence.cut.sent >= installerSize) {
-      throw new Error(`Cut download did not hit the installer midway: ${JSON.stringify(feedEvidence.cut)}.`);
-    }
+    await waitOutput(first, () => feedEvidence.cut.requested && feedEvidence.cut.sent > 0 && feedEvidence.cut.sent < installerSize && /Falha na atualização:/.test(first.output()), "cut download");
+    await delay(500);
     if (first.exitCode() !== null) throw new Error("Tino closed after the cut download.");
+    if (feedEvidence.cut.sent <= 0 || feedEvidence.cut.sent >= installerSize) throw new Error(`Cut download did not stop midway: ${JSON.stringify(feedEvidence.cut)}.`);
     console.log(`PASS: cut download requested ${installer}, stopped after ${feedEvidence.cut.sent} of ${installerSize} bytes and kept Tino ${beforeVersion} open.`);
 
     feedMode = "corrupt";
-    const corruptResult = await inspector.checkForUpdates();
-    if (corruptResult?.state !== "error") throw new Error("Corrupt installer should return error, got " + JSON.stringify(corruptResult));
-    if ((await inspector.waitSettled()) !== "error") throw new Error("Corrupt installer should stay in error.");
-    await inspector.waitOutput(/ERR_CHECKSUM_MISMATCH|sha512 checksum mismatch|sha512.*mismatch/i);
-    if (!feedEvidence.corrupt.requested || feedEvidence.corrupt.sent !== installerSize) {
-      throw new Error(`Corrupt installer was not downloaded to the end with the same size: ${JSON.stringify(feedEvidence.corrupt)}.`);
-    }
+    await sendCommand("check");
+    await waitOutput(first, () => feedEvidence.corrupt.requested && feedEvidence.corrupt.sent === installerSize && /ERR_CHECKSUM_MISMATCH|sha512 checksum mismatch|sha512.*mismatch/i.test(first.output()), "corrupt download");
+    await delay(500);
     if (first.exitCode() !== null) throw new Error("Tino closed after the corrupt download.");
     console.log(`PASS: corrupt installer with ${installerSize} bytes was rejected by sha512 and kept Tino ${beforeVersion} open.`);
 
-    const quitCode = await inspector.quit();
+    await sendCommand("quit");
+    const quitCode = await Promise.race([
+      first.exited,
+      delay(45_000, "timeout", { ref: false }).then(() => { throw new Error("Tino did not close after quit."); }),
+    ]);
     const traceBeforeGood = await readFile(join(testDir, "update-events.log"), "utf8").catch(() => "");
     if (quitCode !== 0) throw new Error(`Tino exited with code ${quitCode} after failed downloads.`);
     if (traceBeforeGood.includes(`downloaded ${version}`) || traceBeforeGood.includes("installing")) {
@@ -340,7 +247,6 @@ try {
     if (!snapshot.equals(conversation)) throw new Error("Study conversation changed during failed downloads.");
     console.log(`PASS: closing after failed downloads installed nothing and kept Tino ${beforeVersion} and the study data (negative control).`);
   } finally {
-    inspector.close();
     first.kill();
   }
 
@@ -354,7 +260,7 @@ try {
     if (code !== 0 || !goodDownloaded) {
       throw new Error(`Recovery download failed: exit ${String(code)}, installer downloaded: ${goodDownloaded}.\n` + second.output().slice(-3000));
     }
-    await installerDownloaded.promise;
+    await Promise.race([installerDownloaded.promise, delay(5_000).then(() => { throw new Error("Installer response did not finish."); })]);
     const trace = await readFile(join(testDir, "update-events.log"), "utf8");
     console.log("Updater events:\n" + trace);
     const lines = trace.trimEnd().split("\n");
