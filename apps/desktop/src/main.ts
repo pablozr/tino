@@ -1,6 +1,6 @@
 import { app, autoUpdater as nativeUpdater, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
@@ -59,6 +59,8 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       onRetry: () => supervisor.start(),
       onQuit: () => app.quit(),
     });
+    const refreshTray = () => tray.refresh();
+    watchFile(languageFile, { persistent: false, interval: 1000 }, refreshTray);
     const logDir = settings.smokeDir ?? (app.isPackaged
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
@@ -221,6 +223,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     app.on("before-quit", (event) => {
       if (quitting) return;
       quitting = true;
+      unwatchFile(languageFile, refreshTray);
       event.preventDefault();
       const page = win.isDestroyed() || writing.size > 0 ? "" : win.webContents.getURL();
       if (updates && !win.isDestroyed()) win.setEnabled(false);

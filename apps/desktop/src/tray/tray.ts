@@ -13,12 +13,17 @@ export function createTray(deps: {
 }) {
   const tray = new Tray(deps.icon);
   tray.on("click", deps.onOpen);
+  let serverState: (typeof SERVER_STATES)[number] = "starting";
 
   function setServerState(state: (typeof SERVER_STATES)[number]): void {
+    serverState = state;
     const language = deps.language?.() ?? "pt";
     const view = trayView(state, language);
     tray.setToolTip(view.tooltip);
     tray.setContextMenu(Menu.buildFromTemplate(trayMenu(language, view, deps)));
+  }
+  function refresh(): void {
+    setServerState(serverState);
   }
   setServerState("starting");
 
@@ -27,5 +32,5 @@ export function createTray(deps: {
     tray.displayBalloon({ title: notice.title, content: notice.content, iconType: "info" });
   }
 
-  return { setServerState, notify };
+  return { setServerState, refresh, notify };
 }
