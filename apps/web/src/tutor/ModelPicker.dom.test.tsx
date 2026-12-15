@@ -110,7 +110,52 @@ describe("seletor com DOM de verdade (card 253)", () => {
     expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("trocar de janela ou clicar num texto do painel não fecha, mesmo depois de andar com Tab", async () => {
+  /** No Chromium, clicar num texto passa o foco para o ancestral focável mais próximo; no app, fora do painel, é o <main>. */
+  function clickText(text: HTMLElement) {
+    const target = text.closest<HTMLElement>("[tabindex], button, a, input");
+    act(() => {
+      text.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      target?.focus();
+    });
+  }
+
+  it("clicar num texto do painel mantém aberto; clicar no main fecha (card 354)", async () => {
+    const main = document.createElement("main");
+    main.tabIndex = -1;
+    host.replaceWith(main);
+    main.append(host);
+    try {
+      await click(trigger());
+      const destinations: (EventTarget | null)[] = [];
+      host.addEventListener("focusout", (event) => destinations.push(event.relatedTarget));
+
+      clickText(host.querySelector<HTMLElement>("[role=dialog] > p")!);
+      expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+      expect(document.activeElement).toBe(host.querySelector("[role=dialog]"));
+
+      act(() => main.focus());
+      expect(destinations.at(-1)).toBe(main);
+      expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      main.replaceWith(host);
+    }
+  });
+
+  it("o painel ocupa só o espaço entre a área visível e o botão (card 354)", async () => {
+    let top = 285;
+    host.style.overflowY = "auto";
+    const tops = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, this === host ? 40 : top, 100, 30);
+    });
+    await click(trigger());
+    expect(host.querySelector<HTMLElement>("[role=dialog]")?.style.maxHeight).toBe("229px");
+    top = 185;
+    act(() => { window.dispatchEvent(new Event("resize")); });
+    expect(host.querySelector<HTMLElement>("[role=dialog]")?.style.maxHeight).toBe("129px");
+    tops.mockRestore();
+  });
+
+  it("trocar de janela não fecha, mesmo depois de andar com Tab", async () => {
     await click(trigger());
     const model = option("claude-sonnet-5-5")!;
     act(() => {
