@@ -41,7 +41,7 @@ const pt = {
 const en: typeof pt = {
   title: "Board",
   loading: "Opening the board…",
-  loadError: "Could not open the board.",
+  loadError: "Couldn't open the board.",
   pending: (count) => `${count} pending · kept by the tutor`,
   groupLabel: "Group",
   bySubject: "Subject",
@@ -60,7 +60,7 @@ const en: typeof pt = {
   saveLink: "Save link",
   saveInput: "Link or subject",
   saveHint: "A link or whatever caught your interest. The tutor brings it up in the chat.",
-  saveError: "Could not save it. Try again.",
+  saveError: "Couldn't save it. Try again.",
   cancel: "Cancel",
   saving: "Saving…",
   save: "Save",

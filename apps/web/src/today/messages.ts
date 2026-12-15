@@ -45,7 +45,7 @@ const pt = {
 const en: typeof pt = {
   title: "Today",
   loading: "Opening today…",
-  loadError: "Could not open Today.",
+  loadError: "Couldn't open Today.",
   sessionLabel: "Today's session",
   reviewDayTitle: "Today is a review day",
   adjusting: "The tutor is adjusting this session",

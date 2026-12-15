@@ -19,7 +19,7 @@ const en: typeof pt = {
   opening: "This is the course conversation. There are no messages here yet. Ask about the lessons or request the next one.",
   notFoundAction: "Back to Today",
   notFoundText: "Course not found. This link does not match a course in your vault.",
-  loadError: "Could not open the course.",
+  loadError: "Couldn't open the course.",
   loading: "Opening the course…",
   placeholder: "Ask about the lessons or request the next one",
   lessons: "Lessons",
