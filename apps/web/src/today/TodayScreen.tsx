@@ -8,6 +8,7 @@ import { ErrorState } from "../ui/ErrorState.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { formatLongDate, nextReviewText, reviewOnlySummary, sessionTitle } from "./format.ts";
+import { todayMessages } from "./messages.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 import { RecallPanel } from "./RecallPanel.tsx";
 import { SessionList, sessionRowSelector } from "./SessionList.tsx";
@@ -21,6 +22,7 @@ function goToTutor() {
 
 export function TodayScreen() {
   const language = useLanguage();
+  const text = todayMessages[language];
   const { today, setStatus } = useToday();
   const [selectedId, setSelectedId] = useState<string>();
   const [recallId, setRecallId] = useState<string>();
@@ -74,24 +76,24 @@ export function TodayScreen() {
 
   return (
     <>
-      <TopBar title="Hoje">{formatLongDate(new Date(), language)}</TopBar>
+      <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
       <div className={styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
-            {today.isPending ? <p role="status" className={styles.secondary}>Abrindo o dia…</p> : null}
-            {today.isError ? <ErrorState message="Não foi possível abrir o Hoje." onRetry={() => void today.refetch()} /> : null}
+            {today.isPending ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
+            {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
             {data && (data.needsInterview || items.length === 0) ? (
               <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
             ) : null}
             {session && !data?.needsInterview && items.length > 0 ? (
-              <section aria-label="Sessão de hoje" className={styles.session}>
+              <section aria-label={text.sessionLabel} className={styles.session}>
                 <div className={styles.heading}>
-                  <h2 className={styles.title}>{reviewOnly ? "Hoje é dia de revisão" : sessionTitle(minutes, language)}</h2>
+                  <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : sessionTitle(minutes, language)}</h2>
                   {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
                   <p className={styles.rationale}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (
-                    <p className={styles.notice}>O orientador está ajustando esta sessão</p>
+                    <p className={styles.notice}>{text.adjusting}</p>
                   ) : null}
                 </div>
                 <SessionList
@@ -117,11 +119,11 @@ export function TodayScreen() {
                 <div className={styles.actions}>
                   {current ? (
                     <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
-                      {reviewOnly && current.kind === "review" ? "Começar a revisão" : "Começar"} <Kbd hidden>Enter</Kbd>
+                      {reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
                     </Button>
                   ) : null}
                   <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
-                    Por que essa ordem?
+                    {text.whyOrder}
                   </a>
                 </div>
               </section>
