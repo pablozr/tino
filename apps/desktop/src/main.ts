@@ -1,6 +1,6 @@
 import { app, autoUpdater as nativeUpdater, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
@@ -200,12 +200,31 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
         console.error("Atualização:", error.message);
         if (quitting) app.exit(1);
       });
-      return createUpdateService({
+      const service = createUpdateService({
         feed: autoUpdater,
         installed,
         onState: finishUpdateSmoke,
         onError: (error) => console.error("Falha na atualização:", error),
       });
+      if (updateSmoke) {
+        // Só no ensaio do runner: o roteiro externo pede outra busca ou o fechamento normal sem esperar as 4 h.
+        const commandFile = join(process.cwd(), "update-smoke-command");
+        const timer = setInterval(() => {
+          if (!existsSync(commandFile)) return;
+          let command = "";
+          try {
+            command = readFileSync(commandFile, "utf8").trim();
+            unlinkSync(commandFile);
+          } catch {
+            return;
+          }
+          if (command === "check") void service.checkForUpdates();
+          if (command === "quit") app.quit();
+        }, 200);
+        timer.unref();
+        app.once("before-quit", () => clearInterval(timer));
+      }
+      return service;
     }
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
