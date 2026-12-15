@@ -1,4 +1,4 @@
-import type { IndexPort, Language, ModelConfig, RunRecord, TutorPort, VaultPort } from "@tino/core";
+import type { IndexPort, ModelConfig, RunRecord, TutorPort, VaultPort } from "@tino/core";
 import { DEFAULT_LIMITS } from "./config/limits.ts";
 import type { Limits } from "./config/limits.ts";
 import { authorConceptMap } from "./agents/author/run-authoring.ts";
@@ -21,7 +21,6 @@ export function createClaudeTutor(opts: {
   queryFn?: QueryFn;
   runtime?: ModelRuntime;
   selectChatRuntime?: AgentDeps["selectChatRuntime"];
-  language?: () => Promise<Language>;
   now?: () => Date;
   serialize?: <T>(task: () => Promise<T>) => Promise<T>;
   fetchTitle?: (url: string) => Promise<string | null>;
@@ -38,7 +37,6 @@ export function createClaudeTutor(opts: {
     limits: opts.limits ?? DEFAULT_LIMITS,
     runtime: opts.runtime ?? createClaudeRuntime(opts.queryFn),
     ...(opts.selectChatRuntime ? { selectChatRuntime: opts.selectChatRuntime } : {}),
-    ...(opts.language ? { language: opts.language } : {}),
     now: opts.now ?? (() => new Date()),
     serialize: opts.serialize ?? (<T>(task: () => Promise<T>) => task()),
     fetchTitle: opts.fetchTitle ?? (async () => null),

@@ -1,11 +1,15 @@
+import { agentMessages } from "@tino/agent";
+import type { ChatStreamEvent, TutorPort } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./http/create-app.ts";
 import { localizeNotice, serverMessages, serverMessagesFor } from "./messages.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
+import { conversationRoutes } from "./routes/conversation.routes.ts";
 import { createFakeIndex } from "./testing/fake-index.ts";
 import { createScriptedTutor } from "./testing/fake-tutor-port.ts";
 import { createTempVaults } from "./testing/temp-vault.ts";
 import { send, startTestServer } from "./testing/test-server.ts";
+import { runChatTurn } from "./usecases/chat-turn.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { buildTodayView } from "./usecases/today-view.ts";
 
@@ -61,6 +65,72 @@ describe("mensagens do servidor nos dois idiomas", () => {
       expect(view.session?.items.find((item) => item.kind === "review")?.title).toBe("Review: Primeira");
       expect(view.session?.items.find((item) => item.kind === "lesson")?.subtitle).toBe("Lesson 02 · resumo de Segunda");
       expect((await vault.readToday())?.notice).toBe(serverMessages.pt.notices.limit);
+    } finally {
+      await vaults.cleanup();
+    }
+  });
+
+  it("persiste passos e erros da IA em português canônico e localiza SSE, done e GET da conversa", async () => {
+    const vaults = createTempVaults();
+    try {
+      const now = () => new Date(2026, 10, 30, 12, 0, 0);
+      const { vault } = await vaults.make();
+      const tutor = createScriptedTutor({
+        chat: [
+          { type: "step_start", id: "a", kind: "read", label: "Leu a aula", detail: "cursos/exemplo/01-primeira.md" },
+          { type: "step_end", id: "a", ok: true, ms: 100 },
+          { type: "error", kind: "network", message: agentMessages.pt.errors.network },
+        ],
+      });
+      const sent: ChatStreamEvent[] = [];
+      await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (event) => sent.push(event), now, language: english });
+      const stored = await vault.readConversation("2026-11-30");
+      expect(stored[1]).toMatchObject({
+        activity: { steps: [{ label: "Leu a aula", ok: true, ms: 100 }] },
+        error: { kind: "network", message: agentMessages.pt.errors.network },
+      });
+      const step = sent.find((event) => event.type === "step_start");
+      expect(step).toMatchObject({ label: "Read the lesson" });
+      expect(sent.find((event) => event.type === "error")).toMatchObject({ message: agentMessages.en.errors.network });
+      const done = sent.find((event) => event.type === "done");
+      expect(done).toMatchObject({
+        entry: { activity: { steps: [{ label: "Read the lesson" }] }, error: { kind: "network", message: agentMessages.en.errors.network } },
+      });
+
+      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
+      try {
+        const response = await send(running.port, { path: "/api/conversation" });
+        expect(response.status).toBe(200);
+        const body = response.json as { entries: unknown[] };
+        expect(body.entries[1]).toMatchObject({
+          activity: { steps: [{ label: "Read the lesson", ok: true, ms: 100 }] },
+          error: { kind: "network", message: agentMessages.en.errors.network },
+        });
+      } finally {
+        await running.close();
+      }
+    } finally {
+      await vaults.cleanup();
+    }
+  });
+
+  it("guarda exceção do orientador em português e envia error e done localizados em inglês", async () => {
+    const vaults = createTempVaults();
+    try {
+      const now = () => new Date(2026, 10, 30, 12, 0, 0);
+      const { vault } = await vaults.make();
+      const tutor: TutorPort = {
+        ...createScriptedTutor({}),
+        async *chat() {
+          throw new Error("quebrou");
+        },
+      };
+      const sent: ChatStreamEvent[] = [];
+      await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (event) => sent.push(event), now, language: english });
+      const stored = await vault.readConversation("2026-11-30");
+      expect(stored[1]?.error).toEqual({ kind: "unknown", message: serverMessages.pt.tutorFailedMidResponse });
+      expect(sent.find((event) => event.type === "error")).toMatchObject({ message: serverMessages.en.tutorFailedMidResponse });
+      expect(sent.find((event) => event.type === "done")).toMatchObject({ entry: { error: { kind: "unknown", message: serverMessages.en.tutorFailedMidResponse } } });
     } finally {
       await vaults.cleanup();
     }

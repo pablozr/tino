@@ -83,11 +83,10 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const runtime = createClaudeRuntime();
   const tutor =
     config.tutor === "fake"
-      ? createFakeTutor({ vault, delayMs: 120, language })
+      ? createFakeTutor({ vault, delayMs: 120 })
       : createClaudeTutor({
         vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle,
         ...(mcp ? { selectChatRuntime } : {}),
-        language: () => language.current(),
         onRun: (record) => void runLog.write(record),
       });
   const grader =

@@ -38,23 +38,6 @@ const pt = {
     unknown: "O orientador não respondeu. Sessão montada pelo app.",
   } satisfies Record<TutorErrorKind, string>,
   reviewTitle: (lessonTitle: string) => `Revisão: ${lessonTitle}`,
-  fake: {
-    status: "Modo de teste: escrevendo.",
-    thinking: ["Vou olhar a aula. ", "Depois busco nas suas notas. ", "Então respondo."],
-    readLesson: "Leu a aula",
-    searchNotes: "Buscou nas suas notas",
-    searchDetail: "funções puras",
-    action: "Ação de exemplo (modo de teste)",
-    demoReply: [
-      "Modo de teste. Esta resposta mostra os blocos ricos do chat.",
-      "| Termo | Significado |\n| --- | --- |\n| Função pura | Mesma entrada, mesma saída |\n| Efeito | Algo além do valor devolvido |",
-      "> Ideia-chave: separe o que calcula do que age no mundo.",
-      "```mermaid\ngraph LR; A-->B\n```",
-      '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="240"><rect width="120" height="40" rx="6" fill="#131417"/><circle cx="20" cy="20" r="8" fill="#5e6ad2"/><text x="38" y="25" font-size="12" fill="#e6e6e6">Exemplo</text></svg>\n```',
-    ].join("\n\n"),
-    noPendingLesson: "Nenhuma aula pendente.",
-    rationale: "Sessão de teste: próxima aula.",
-  },
 };
 
 const en: typeof pt = {
@@ -95,23 +78,6 @@ const en: typeof pt = {
     unknown: "The tutor did not respond. Session put together by the app.",
   },
   reviewTitle: (lessonTitle) => `Review: ${lessonTitle}`,
-  fake: {
-    status: "Test mode: writing.",
-    thinking: ["Let me look at the lesson. ", "Then I'll search your notes. ", "Now I'll answer."],
-    readLesson: "Read the lesson",
-    searchNotes: "Searched your notes",
-    searchDetail: "pure functions",
-    action: "Example action (test mode)",
-    demoReply: [
-      "Test mode. This reply shows the chat's rich blocks.",
-      "| Term | Meaning |\n| --- | --- |\n| Pure function | Same input, same output |\n| Effect | Something beyond the returned value |",
-      "> Key idea: separate what computes from what acts on the world.",
-      "```mermaid\ngraph LR; A-->B\n```",
-      '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="240"><rect width="120" height="40" rx="6" fill="#131417"/><circle cx="20" cy="20" r="8" fill="#5e6ad2"/><text x="38" y="25" font-size="12" fill="#e6e6e6">Example</text></svg>\n```',
-    ].join("\n\n"),
-    noPendingLesson: "No lesson pending.",
-    rationale: "Test session: next lesson.",
-  },
 };
 
 type ServerMessages = typeof pt;

@@ -1,4 +1,4 @@
-import type { AbortSignalLike, Discovery, IndexPort, Language, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
+import type { AbortSignalLike, Discovery, IndexPort, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
 import type { Limits } from "../config/limits.ts";
 import type { ModelRuntime } from "../runtime/model-runtime.ts";
 
@@ -33,6 +33,4 @@ export type ToolContext = {
 export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun"> & {
   onApiKeySource: (source: string) => void;
   selectChatRuntime?: () => Promise<{ model: string; open: (ctx: ToolContext) => ModelRuntime } | null>;
-  /** Idioma das mensagens de erro e dos passos da IA; sem ele, português. */
-  language?: () => Promise<Language>;
 };

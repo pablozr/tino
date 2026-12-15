@@ -57,3 +57,22 @@ const en: typeof pt = {
 };
 
 export const agentMessages = { pt, en } satisfies Record<Language, typeof pt>;
+
+/** Traduz a mensagem canônica em português vinda da IA para a resposta ao cliente, sem alterar o que foi gravado. */
+export function localizeAgentError(message: string, language: Language): string {
+  if (language === "pt") return message;
+  for (const kind of Object.keys(agentMessages.pt.errors) as TutorErrorKind[]) {
+    if (agentMessages.pt.errors[kind] === message) return agentMessages[language].errors[kind];
+  }
+  if (message === agentMessages.pt.codexStart) return agentMessages[language].codexStart;
+  if (message === agentMessages.pt.codexFailed) return agentMessages[language].codexFailed;
+  return message;
+}
+
+export function localizeToolStepLabel(label: string, language: Language): string {
+  if (language === "pt") return label;
+  for (const key of Object.keys(agentMessages.pt.steps) as Array<keyof typeof pt.steps>) {
+    if (agentMessages.pt.steps[key] === label) return agentMessages[language].steps[key];
+  }
+  return label;
+}
