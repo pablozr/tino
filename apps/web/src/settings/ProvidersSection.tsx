@@ -140,7 +140,7 @@ function LoginCard({
           </ol>
           {state === "desconhecido" ? (
             <p className={styles.note}>
-              {`Não deu para confirmar o login agora. Você ainda pode enviar com o ${name}; se a resposta falhar, confira de novo.`}
+              {`Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.`}
             </p>
           ) : null}
           {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}

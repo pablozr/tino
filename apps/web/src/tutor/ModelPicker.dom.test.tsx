@@ -10,7 +10,7 @@ import { resetModelChoice } from "./modelChoice.ts";
 import { ModelPicker } from "./ModelPicker.tsx";
 
 const all = ["default", "low", "medium", "high"] as const;
-/** Catálogo fictício no formato de GET /api/engines: os dois provedores instalados e conectados. */
+/** Catálogo fictício no formato de GET /api/engines: os dois provedores instalados e conectados, com o piloto do Codex ativo (card 250). */
 const engines: EnginesResponse["engines"] = [
   { id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
   {
@@ -18,6 +18,7 @@ const engines: EnginesResponse["engines"] = [
     name: "Codex",
     status: "installed",
     loginStatus: "logged_in",
+    pilot: true,
     models: [
       { id: "gpt-6.2-sol", efforts: [...all] },
       { id: "gpt-6.2-astra", efforts: [...all] },

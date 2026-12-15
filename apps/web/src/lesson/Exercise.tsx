@@ -105,7 +105,7 @@ export function Exercise({
               answerFollowUp.mutate({ skip: true });
             }}
           />
-          {answerFollowUp.isError ? <p className={styles.note}>Não foi possível enviar. Tente de novo.</p> : null}
+          {answerFollowUp.isError ? <p className={styles.note}>Não foi possível enviar a resposta. Tente de novo.</p> : null}
         </>
       ) : null}
       {reveal ? (

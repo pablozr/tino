@@ -51,13 +51,17 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       onRetry: () => supervisor.start(),
       onQuit: () => app.quit(),
     });
+    const logDir = settings.smokeDir ?? (app.isPackaged
+      ? join(app.getPath("userData"), "diagnostics")
+      : app.getPath("logs"));
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
       entry: paths.serverEntry,
       args: settings.serverArgs,
       port: settings.port,
-      logFile: join(settings.smokeDir ?? app.getPath("logs"), "server.log"),
+      logFile: join(logDir, "server.log"),
+      captureDevOutput: !app.isPackaged,
       onState: (state) => {
         tray.setServerState(state);
         followServerState(state);
