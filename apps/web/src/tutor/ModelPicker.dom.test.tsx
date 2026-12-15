@@ -155,6 +155,46 @@ describe("seletor com DOM de verdade (card 253)", () => {
     tops.mockRestore();
   });
 
+  it("um aviso novo no topo encolhe o painel aberto, sem tirar o foco nem a opção da vista (card 359)", async () => {
+    const observers: { run: () => void; boxes: Element[]; on: boolean }[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      entry = { run: () => {}, boxes: [] as Element[], on: true };
+      constructor(run: () => void) { this.entry.run = run; observers.push(this.entry); }
+      observe(box: Element) { this.entry.boxes.push(box); }
+      disconnect() { this.entry.on = false; }
+    });
+    let areaTop = 24;
+    host.style.overflowY = "auto";
+    const tops = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, this === host ? areaTop : 285, 100, 30);
+    });
+    const heights = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return Number.parseFloat(this.style.maxHeight) || 0;
+    });
+    const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+    try {
+      await click(trigger());
+      const panel = host.querySelector<HTMLElement>("[role=dialog]")!;
+      expect(panel.style.maxHeight).toBe("245px");
+      const focused = document.activeElement;
+      expect(panel.contains(focused)).toBe(true);
+      const area = observers.find((observer) => observer.boxes.includes(host))!;
+      scrolled.mockClear();
+
+      areaTop = 113;
+      act(() => area.run());
+      expect(panel.style.maxHeight).toBe("156px");
+      expect(document.activeElement).toBe(focused);
+      expect(scrolled.mock.contexts).toEqual([focused?.closest("label")]);
+
+      await click(trigger());
+      expect(area.on).toBe(false);
+    } finally {
+      for (const spy of [tops, heights, scrolled]) spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("trocar de janela não fecha, mesmo depois de andar com Tab", async () => {
     await click(trigger());
     const model = option("claude-sonnet-5-5")!;

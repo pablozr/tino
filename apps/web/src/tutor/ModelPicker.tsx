@@ -40,12 +40,18 @@ export function shouldSave(open: boolean, saveKey: string | null, savedKey: stri
 /** Vão entre o botão e o painel (o `bottom` do CSS) mais a folga até a borda da área visível. */
 const PANEL_MARGIN = 16;
 
-/** Espaço livre acima do botão, até a borda mais baixa das áreas que cortam o painel (ex.: o cartão, abaixo da barra de título). */
-function roomAbove(element: HTMLElement) {
-  let top = 0;
+/** Áreas em volta do botão que cortam o painel (ex.: o cartão, abaixo da barra de título). */
+function clippingBoxes(element: HTMLElement) {
+  const boxes: HTMLElement[] = [];
   for (let box = element.parentElement; box; box = box.parentElement) {
-    if (/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflowY)) top = Math.max(top, box.getBoundingClientRect().top);
+    if (/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflowY)) boxes.push(box);
   }
+  return boxes;
+}
+
+/** Espaço livre acima do botão, até a borda mais baixa das áreas que cortam o painel. */
+function roomAbove(element: HTMLElement) {
+  const top = Math.max(0, ...clippingBoxes(element).map((box) => box.getBoundingClientRect().top));
   return element.getBoundingClientRect().top - top - PANEL_MARGIN;
 }
 
@@ -108,11 +114,23 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       if (!wrap || !panel) return;
       // No Estudo com zoom a página rola: traz o botão para o fim da área visível e ganha o espaço todo acima dele.
       if (roomAbove(wrap) < panel.scrollHeight) wrap.scrollIntoView({ block: "end" });
+      const before = panel.clientHeight;
       panel.style.maxHeight = `${Math.max(0, roomAbove(wrap))}px`;
+      // O painel mudou de altura já aberto: a opção com foco continua à vista.
+      const focused = document.activeElement;
+      if (panel.clientHeight !== before && focused !== panel && panel.contains(focused)) {
+        (focused?.closest("label") ?? focused)?.scrollIntoView({ block: "nearest" });
+      }
     }
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    // Card 359: um aviso novo no topo encolhe essas áreas sem mudar o tamanho da janela.
+    const areas = new ResizeObserver(fit);
+    if (wrapRef.current) for (const box of clippingBoxes(wrapRef.current)) areas.observe(box);
+    return () => {
+      window.removeEventListener("resize", fit);
+      areas.disconnect();
+    };
   }, [open]);
 
   useEffect(() => {
