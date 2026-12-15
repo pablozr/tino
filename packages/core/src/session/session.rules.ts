@@ -1,6 +1,8 @@
+import type { Language } from "../api/api.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { LessonMeta, LessonRef } from "../lesson/lesson.types.ts";
+import { coreText } from "../messages.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { ItemStatus, NextLesson, ReviewItem, SessionDraft, SessionItem, TodaySession } from "./session.types.ts";
@@ -44,12 +46,12 @@ function lessonNumber(lessonId: string): string {
   return lessonId.split("-")[0] ?? lessonId;
 }
 
-function lessonItem(n: number, ref: LessonRef, meta: LessonMeta): SessionItem {
+function lessonItem(n: number, ref: LessonRef, meta: LessonMeta, language: Language): SessionItem {
   return {
     id: `lesson-${n}`,
     kind: "lesson",
     title: meta.title,
-    subtitle: `Aula ${lessonNumber(meta.id)} · ${meta.summary}`,
+    subtitle: coreText(language).session.subtitle(lessonNumber(meta.id), meta.summary),
     minutes: meta.minutes,
     status: "pending",
     lessonRef: ref,
@@ -61,15 +63,18 @@ export function buildFallbackSession(input: {
   nextLesson: NextLesson | null;
   reviews: ReviewItem[];
   reason: string | null;
+  language?: Language;
 }): TodaySession {
   const { date, nextLesson, reviews, reason } = input;
+  const language = input.language ?? "pt";
+  const t = coreText(language);
   const items: SessionItem[] = [...reviews];
-  if (nextLesson) items.push(lessonItem(1, nextLesson.ref, nextLesson.meta));
+  if (nextLesson) items.push(lessonItem(1, nextLesson.ref, nextLesson.meta, language));
 
-  let rationale = "Sessão montada pelo app: ainda não há aulas escritas.";
-  if (reviews.length > 0 && nextLesson) rationale = `Sessão montada pelo app: revisão do dia e a próxima aula de ${nextLesson.courseTitle}.`;
-  else if (reviews.length > 0) rationale = "Sessão montada pelo app: revisão do dia.";
-  else if (nextLesson) rationale = `Sessão montada pelo app: próxima aula de ${nextLesson.courseTitle}.`;
+  let rationale = t.session.rationaleNoLessons;
+  if (reviews.length > 0 && nextLesson) rationale = t.session.rationaleReviewAndLesson(nextLesson.courseTitle);
+  else if (reviews.length > 0) rationale = t.session.rationaleReviewOnly;
+  else if (nextLesson) rationale = t.session.rationaleLessonOnly(nextLesson.courseTitle);
 
   return {
     version: 1,
@@ -83,7 +88,7 @@ export function buildFallbackSession(input: {
 }
 
 /** As revisões entram primeiro e não contam no limite de minutos: o tempo delas já é decidido pelos cartões vencidos. */
-export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], date: string, dailyMinutes: number, reviews: ReviewItem[]): Result<TodaySession> {
+export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], date: string, dailyMinutes: number, reviews: ReviewItem[], language: Language = "pt"): Result<TodaySession> {
   const lessons: SessionItem[] = [];
   for (const entry of draft.items) {
     const { courseId, lessonId } = entry.lessonRef;
@@ -91,7 +96,7 @@ export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], 
     if (!meta) {
       return { ok: false, error: { path: "items", message: `A aula ${lessonRefKey(entry.lessonRef)} não existe ou ainda não foi escrita.` } };
     }
-    lessons.push(lessonItem(lessons.length + 1, entry.lessonRef, meta));
+    lessons.push(lessonItem(lessons.length + 1, entry.lessonRef, meta, language));
   }
   const items = [...reviews, ...lessons];
   const total = lessons.reduce((sum, i) => sum + i.minutes, 0);

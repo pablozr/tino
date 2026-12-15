@@ -1,5 +1,6 @@
 import { addDays, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
-import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
+import type { Language, ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
+import { currentLanguage, serverMessages, type LanguagePreference, type ServerMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
 
@@ -8,15 +9,6 @@ const DEFAULT_DAILY_MINUTES = 25;
 const MAX_REVIEW_CARDS = 10;
 const ACTIVE_COURSE_DAYS = 14;
 const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
-
-const NOTICES: Record<TutorErrorKind, string> = {
-  limit: "O orientador não respondeu (limite do plano). Sessão montada pelo app.",
-  auth: "Para usar o orientador, abra o terminal, execute claude auth login e entre com sua conta do Claude no navegador. Você pode continuar a sessão montada pelo app.",
-  network: "Sem conexão com o orientador. Sessão montada pelo app.",
-  invalid: "O orientador devolveu uma sessão inválida. Sessão montada pelo app.",
-  timeout: "O orientador demorou demais. Sessão montada pelo app.",
-  unknown: "O orientador não respondeu. Sessão montada pelo app.",
-};
 
 /**
  * Garante a sessão do dia; chamadas simultâneas esperam a mesma execução. As gravações passam pela fila, o orientador roda fora dela
@@ -28,14 +20,15 @@ export function createEnsureToday(deps: {
   now: () => Date;
   log: (message: string) => void;
   serialize: <T>(task: () => Promise<T>) => Promise<T>;
+  language?: LanguagePreference;
 }): { ensure(): Promise<void> } {
   const { vault, tutor, now, log, serialize } = deps;
   let inflight: Promise<void> | null = null;
 
-  function failed(session: TodaySession, errorKind: TutorErrorKind | null): TodaySession {
+  function failed(session: TodaySession, errorKind: TutorErrorKind | null, t: ServerMessages): TodaySession {
     return {
       ...session,
-      notice: errorKind === null ? session.notice : NOTICES[errorKind],
+      notice: errorKind === null ? session.notice : t.notices[errorKind],
       generation: { ...session.generation, state: "failed", finishedAt: now().toISOString(), errorKind },
     };
   }
@@ -64,7 +57,7 @@ export function createEnsureToday(deps: {
   }
 
   /** Um item por aula com cartões vencidos; aulas concluídas antes dos cartões entram pelo cartão derivado do check. */
-  async function buildReviews(): Promise<ReviewItem[]> {
+  async function buildReviews(t: ServerMessages): Promise<ReviewItem[]> {
     const at = now();
     const progress = await vault.readProgress();
     let state = await vault.readReviewState();
@@ -95,7 +88,7 @@ export function createEnsureToday(deps: {
       reviews.push({
         id: `review-${courseId}-${lessonId}`,
         kind: "review",
-        title: `Revisão: ${lesson.value.title}`,
+        title: t.reviewTitle(lesson.value.title),
         minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0),
         status: "pending",
         lessonRef: { courseId, lessonId },
@@ -105,13 +98,15 @@ export function createEnsureToday(deps: {
     return reviews;
   }
 
-  async function buildFallback(date: string): Promise<TodaySession> {
-    const [{ courses }, progress, plan, reviews] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readPlan(), buildReviews()]);
-    return buildFallbackSession({ date, nextLesson: pickNextLesson(courses, progress, plan?.currentCourse), reviews, reason: null });
+  async function buildFallback(date: string, language: Language, t: ServerMessages): Promise<TodaySession> {
+    const [{ courses }, progress, plan, reviews] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readPlan(), buildReviews(t)]);
+    return buildFallbackSession({ date, nextLesson: pickNextLesson(courses, progress, plan?.currentCourse), reviews, reason: null, language });
   }
 
   /** Dentro da fila: arquiva o dia anterior, monta a reserva e, se couber gerar, grava `running`. */
   async function prepare(today: string): Promise<{ running: TodaySession; dailyMinutes: number } | null> {
+    const language = await currentLanguage(deps.language);
+    const t = serverMessages[language];
     let session = await vault.readToday();
     if (session && session.date !== today) {
       await vault.archiveToday();
@@ -120,15 +115,15 @@ export function createEnsureToday(deps: {
     const profile = await vault.readProfile();
 
     if (session === null) {
-      session = await buildFallback(today);
+      session = await buildFallback(today, language, t);
       await vault.writeToday(session);
-      await refreshProfileAssessments(vault, now());
+      await refreshProfileAssessments(vault, now(), language);
       if (profile === null) return null;
     } else {
       const { state, attemptedAt } = session.generation;
       if (state === "running") {
         if (attemptedAt !== null && now().getTime() - new Date(attemptedAt).getTime() > STALE_RUNNING_MS) {
-          await vault.writeToday(failed(session, "timeout"));
+          await vault.writeToday(failed(session, "timeout", t));
         }
         return null;
       }
@@ -143,21 +138,23 @@ export function createEnsureToday(deps: {
 
   /** Dentro da fila: aplica o resultado do orientador sobre a sessão relida, sem desfazer o que mudou durante a chamada. */
   async function finish(running: TodaySession, dailyMinutes: number, date: string, result: Awaited<ReturnType<TutorPort["generateSession"]>>): Promise<void> {
+    const language = await currentLanguage(deps.language);
+    const t = serverMessages[language];
     const current = (await vault.readToday()) ?? running;
     if (!result.ok) {
-      await vault.writeToday(failed(current, result.error.kind));
+      await vault.writeToday(failed(current, result.error.kind, t));
       return;
     }
 
     const { courses } = await vault.listCourses();
-    const draft = materializeDraft(result.value, courses, date, dailyMinutes, current.items.filter((item) => item.kind === "review"));
+    const draft = materializeDraft(result.value, courses, date, dailyMinutes, current.items.filter((item) => item.kind === "review"), language);
     if (!draft.ok) {
       log(`rascunho da sessão inválido: ${draft.error.message}`);
-      await vault.writeToday(failed(current, "invalid"));
+      await vault.writeToday(failed(current, "invalid", t));
       return;
     }
     if (!canReplaceSession(current)) {
-      await vault.writeToday(failed(current, null));
+      await vault.writeToday(failed(current, null, t));
       return;
     }
     const finishedAt = now().toISOString();

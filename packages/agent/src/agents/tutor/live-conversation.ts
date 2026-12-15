@@ -2,6 +2,7 @@ import { RECURRING_MISTAKES, addDays, toLocalDate } from "@tino/core";
 import type { ModelName, RunRecord, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
+import { agentMessages } from "../../messages.ts";
 import { consumeTurn } from "../../run/consume-query.ts";
 import { createRunRecorder, newCumulative } from "../../run/run-recorder.ts";
 import { startDeadline } from "../../run/with-deadline.ts";
@@ -86,11 +87,13 @@ export function createLiveConversation(deps: AgentDeps) {
   }
 
   async function runTurn(input: ChatInput, push: (event: TutorEvent) => void) {
+    const language = deps.language ? await deps.language() : "pt";
+    const t = agentMessages[language];
     let pilot: ChatRuntime = null;
     try {
       if (input.context.mode !== "interview" && deps.selectChatRuntime) pilot = await deps.selectChatRuntime();
     } catch {
-      push({ type: "error", kind: "unknown", message: "Não foi possível iniciar o motor escolhido. Confira a preferência do chat e a instalação do piloto Codex." });
+      push({ type: "error", kind: "unknown", message: t.codexStart });
       return;
     }
     if (input.signal.aborted) return;
@@ -126,7 +129,7 @@ export function createLiveConversation(deps: AgentDeps) {
     const prefix = renderTutorContext(input.context, { withRecent: isNew, today, mistakes });
     current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
-    const toEvents = createTutorEventMapper(deps.now);
+    const toEvents = createTutorEventMapper(deps.now, language);
     if (pilot) input.onEngine?.("codex", pilot.model);
     const deadline = startDeadline({ ms: deps.limits.chat.turnTimeoutMs, signal: input.signal, stop: () => void current.query.interrupt() });
     let record: RunRecord;
@@ -145,8 +148,8 @@ export function createLiveConversation(deps: AgentDeps) {
         onLimit: () => void current.query.interrupt(),
       });
       const failure = (kind: TutorErrorKind, message = pilot && kind === "unknown"
-        ? "O Codex não respondeu. Confira o login da assinatura e a instalação do piloto."
-        : tutorErrorMessage(kind)) => {
+        ? t.codexFailed
+        : tutorErrorMessage(kind, language)) => {
         push({ type: "error", kind, message });
         closeLive();
         return recorder.finish({ outcome: "error", errorKind: kind });
@@ -161,7 +164,7 @@ export function createLiveConversation(deps: AgentDeps) {
         record = failure(classifyError({ assistantError, subtype: result.subtype, message: result.message }));
       } else record = recorder.finish({ outcome: "ok", errorKind: null });
     } catch {
-      push({ type: "error", kind: "unknown", message: tutorErrorMessage("unknown") });
+      push({ type: "error", kind: "unknown", message: tutorErrorMessage("unknown", language) });
       closeLive();
       record = recorder.finish({ outcome: "error", errorKind: "unknown" });
     } finally {

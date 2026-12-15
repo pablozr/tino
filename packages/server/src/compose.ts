@@ -83,17 +83,18 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const runtime = createClaudeRuntime();
   const tutor =
     config.tutor === "fake"
-      ? createFakeTutor({ vault, delayMs: 120 })
+      ? createFakeTutor({ vault, delayMs: 120, language })
       : createClaudeTutor({
         vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle,
         ...(mcp ? { selectChatRuntime } : {}),
+        language: () => language.current(),
         onRun: (record) => void runLog.write(record),
       });
   const grader =
     config.tutor === "fake"
       ? createFakeGrader()
       : createClaudeGrader({ cwd: config.dataDir, models: config.models, runtime, onRun: (record) => void runLog.write(record) });
-  const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
+  const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize, language });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
   // Com o orientador real, abrir o dia também tenta corrigir o que ficou pendente (texto sem agente, falhas antigas).
@@ -106,23 +107,24 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     webDist: config.webDist,
     mcpRouter: mcp?.router,
     log,
+    language,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models, engineStorage, undefined, mcp && config.tutor !== "fake" ? resolvePilotHome : undefined),
+      engineRoutes(config.models, engineStorage, undefined, mcp && config.tutor !== "fake" ? resolvePilotHome : undefined, language),
       languageRoutes(language),
-      overviewRoutes({ vault, tutor, now }),
-      todayRoutes({ vault, index, ensureToday, now, serialize }),
-      lessonRoutes({ vault, grader, now, serialize }),
-      progressRoutes({ vault, now, serialize }),
-      studyRoutes({ vault, serialize }),
-      trailRoutes({ vault, tutor, serialize, now }),
-      mistakesRoutes({ vault, index, now }),
-      calibrationRoutes({ vault, now }),
-      reviewRoutes({ vault, now, serialize, gradePending, log: logError }),
-      boardRoutes({ vault, now }),
-      savedRoutes({ vault, now, serialize, fetchTitle, log }),
-      conversationRoutes({ vault, now }),
-      chatRoutes({ vault, tutor, now, log, chatPreference }),
+      overviewRoutes({ vault, tutor, now, language }),
+      todayRoutes({ vault, index, ensureToday, now, serialize, language }),
+      lessonRoutes({ vault, grader, now, serialize, language }),
+      progressRoutes({ vault, now, serialize, language }),
+      studyRoutes({ vault, serialize, language }),
+      trailRoutes({ vault, tutor, serialize, now, language }),
+      mistakesRoutes({ vault, index, now, language }),
+      calibrationRoutes({ vault, now, language }),
+      reviewRoutes({ vault, now, serialize, gradePending, log: logError, language }),
+      boardRoutes({ vault, now, language }),
+      savedRoutes({ vault, now, serialize, fetchTitle, log, language }),
+      conversationRoutes({ vault, now, language }),
+      chatRoutes({ vault, tutor, now, log, chatPreference, language }),
       eventsRoutes({ sse }),
     ],
   });

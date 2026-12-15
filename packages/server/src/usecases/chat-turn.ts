@@ -1,7 +1,8 @@
-import { buildTutorContext, interruptedReply, toLocalDate } from "@tino/core";
+import { buildTutorContext, interruptedReplyFor, toLocalDate } from "@tino/core";
 import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
 
 import { claudeCatalogId } from "../config/engine-catalog.ts";
+import { currentLanguage, serverMessages, type LanguagePreference } from "../messages.ts";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
@@ -17,8 +18,11 @@ export async function runChatTurn(deps: {
   now: () => Date;
   modelChoice?: Parameters<TutorPort["chat"]>[0]["modelChoice"];
   reportModel?: boolean;
+  language?: LanguagePreference;
 }): Promise<void> {
   const { vault, tutor, req, signal, send, now } = deps;
+  const language = await currentLanguage(deps.language);
+  const t = serverMessages[language];
   const date = toLocalDate(now());
 
   const courseId = req.context?.courseId;
@@ -80,7 +84,7 @@ export async function runChatTurn(deps: {
     }
   } catch {
     if (!signal.aborted) {
-      error ??= { kind: "unknown", message: "O orientador falhou no meio da resposta." };
+      error ??= { kind: "unknown", message: t.tutorFailedMidResponse };
       send({ type: "error", ...error });
     }
   }
@@ -90,7 +94,7 @@ export async function runChatTurn(deps: {
   const text = texts.join("\n\n");
   if (interrupted) {
     if (text.trim() === "") return;
-    error = interruptedReply;
+    error = interruptedReplyFor(language);
   }
   const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));
   const entry: ConversationEntry = {

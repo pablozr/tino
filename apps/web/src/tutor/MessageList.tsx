@@ -1,4 +1,4 @@
-import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
+import { isInterruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { useLanguage } from "../language/language.ts";
@@ -163,7 +163,7 @@ const SavedAssistant = memo(function SavedAssistant({
   onRetry: (() => void) | undefined;
   answer: Answer | undefined;
 }) {
-  const interrupted = entry.error?.kind === interruptedReply.kind && entry.error.message === interruptedReply.message;
+  const interrupted = isInterruptedReply(entry.error);
   return (
     <Assistant
       text={entry.text}

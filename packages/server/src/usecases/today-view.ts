@@ -1,9 +1,11 @@
 import { addDays, courseProgress, nextReviewDay, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
 import type { IndexPort, TodayResponse, VaultPort } from "@tino/core";
+import { currentLanguage, type LanguagePreference } from "../messages.ts";
 import { buildTrailView } from "./trail-view.ts";
 
-export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date }): Promise<TodayResponse> {
+export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }): Promise<TodayResponse> {
   const { vault, index } = deps;
+  const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
   const [session, profile, plan, progress, courses, history, reviewState] = await Promise.all([
@@ -33,7 +35,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       course: current ? { id: current.id, title: current.title, ...courseProgress(current, progress) } : null,
       last14,
       sessions14: last14.filter(Boolean).length,
-      streakNote: streakNote(last14),
+      streakNote: streakNote(last14, language),
       trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
     nextReview: nextReviewDay(reviewState, today, session?.date === today),

@@ -7,6 +7,7 @@ import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
+import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
 
 // ?fresh=1: o botão "Conferir login" lê o status de novo em vez de usar o cache de 5 s (card 249).
 const enginesQuerySchema = z.object({ fresh: z.literal("1").optional() });
@@ -16,6 +17,7 @@ export function engineRoutes(
   storage: { file: string; vaultDir: string },
   getPath = () => process.env.PATH,
   resolveCodexPilotHome?: () => Promise<string | null>,
+  language?: LanguagePreference,
 ): Router {
   const { claudeModels, codexModels, catalogPreference } = createEngineCatalog(models);
   const readCodexStatus = createProviderStatusReader("codex", getPath);
@@ -30,16 +32,18 @@ export function engineRoutes(
     res.set("Cache-Control", "no-store").json(body);
   });
   router.post("/api/engines/preference", async (req, res) => {
-    const preference = catalogPreference(parseInput(enginePreferenceSchema, req.body));
+    const t = await serverMessagesFor(language);
+    const preference = catalogPreference(parseInput(enginePreferenceSchema, req.body, t.invalidInput));
     if (!preference) {
-      throw new HttpError(400, "invalid_input", "Modelo ou esforço indisponível no catálogo do motor.");
+      throw new HttpError(400, "invalid_input", t.modelUnavailable);
     }
     await store.write(preference);
     const body: EnginePreferenceResponse = { preference };
     res.set("Cache-Control", "no-store").json(body);
   });
   router.get("/api/engines", async (req, res) => {
-    const fresh = parseInput(enginesQuerySchema, { fresh: req.query.fresh }).fresh === "1";
+    const t = await serverMessagesFor(language);
+    const fresh = parseInput(enginesQuerySchema, { fresh: req.query.fresh }, t.invalidInput).fresh === "1";
     const saved = readCodexPilotStatus ? await store.read() : null;
     const status = saved?.engineId === "codex" && catalogPreference(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
     const [codex, claude] = await Promise.all([status(fresh), readClaudeStatus(fresh)]);

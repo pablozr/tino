@@ -1,4 +1,5 @@
-import type { TutorErrorKind } from "@tino/core";
+import type { Language, TutorErrorKind } from "@tino/core";
+import { agentMessages } from "../messages.ts";
 
 const BY_ASSISTANT_ERROR: Record<string, TutorErrorKind> = {
   authentication_failed: "auth",
@@ -38,15 +39,6 @@ export function classifyError(input: { timedOut?: boolean; assistantError?: stri
   return MESSAGE_PATTERNS.find(([pattern]) => pattern.test(message))?.[1] ?? "unknown";
 }
 
-const MESSAGES: Record<TutorErrorKind, string> = {
-  limit: "O pedido parou por um limite ou por um problema de cobrança. Se o pedido for longo, divida-o em partes. Se atingiu o limite de uso, tente mais tarde. Se houver problema de cobrança, confira sua assinatura do Claude.",
-  auth: "Abra o terminal e execute `claude auth login`. Entre no navegador com a conta da sua assinatura do Claude, volte ao Tino e tente de novo.",
-  network: "O Tino não conseguiu se comunicar com o Claude. Confira se a internet está funcionando e tente de novo.",
-  invalid: "O Tino não conseguiu usar a resposta do orientador. Tente de novo. Se continuar, reformule seu pedido.",
-  timeout: "A resposta do orientador demorou mais do que o Tino podia esperar. Tente de novo. Se continuar, divida o pedido em partes menores.",
-  unknown: "Ocorreu um erro inesperado ao pedir a resposta do orientador. Tente de novo. Se continuar, feche e reabra o Tino.",
-};
-
-export function tutorErrorMessage(kind: TutorErrorKind): string {
-  return MESSAGES[kind];
+export function tutorErrorMessage(kind: TutorErrorKind, language: Language = "pt"): string {
+  return agentMessages[language].errors[kind];
 }

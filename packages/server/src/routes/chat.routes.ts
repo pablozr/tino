@@ -6,6 +6,7 @@ import type { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { openNdjson } from "../http/ndjson.ts";
 import { parseInput } from "../http/parse-input.ts";
+import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
 import { runChatTurn } from "../usecases/chat-turn.ts";
 
 export function chatRoutes(deps: {
@@ -14,11 +15,13 @@ export function chatRoutes(deps: {
   now: () => Date;
   log: (message: string) => void;
   chatPreference?: { store: ReturnType<typeof enginePreferenceStore>; catalog: ReturnType<typeof createEngineCatalog> };
+  language?: LanguagePreference;
 }): Router {
   const { vault, tutor, now, log, chatPreference } = deps;
   const router = Router();
   router.post("/api/chat", async (req, res) => {
-    const request = parseInput(chatRequestSchema, req.body);
+    const t = await serverMessagesFor(deps.language);
+    const request = parseInput(chatRequestSchema, req.body, t.invalidInput);
     const courseId = request.context?.courseId;
     if (courseId) {
       // Depois de openNdjson não dá mais para responder 404.
@@ -36,12 +39,12 @@ export function chatRoutes(deps: {
       const modelChoice = choice && model.success ? { model: model.data, effort: choice.effort } : undefined;
       await runChatTurn({
         vault, tutor, req: request, signal: stream.signal, send: stream.send, now,
-        modelChoice, reportModel: chatPreference !== undefined,
+        modelChoice, reportModel: chatPreference !== undefined, language: deps.language,
       });
     } catch (err) {
       // Depois dos cabeçalhos não dá mais para mudar o status: o erro vira uma linha do stream.
       log(err instanceof Error ? (err.stack ?? err.message) : String(err));
-      stream.send({ type: "error", kind: "unknown", message: "erro interno" });
+      stream.send({ type: "error", kind: "unknown", message: t.internalError });
     } finally {
       stream.end();
     }

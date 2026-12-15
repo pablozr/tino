@@ -1,6 +1,7 @@
 import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseAssessment, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
+import { currentLanguage, serverMessages, type LanguagePreference } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 
@@ -11,11 +12,13 @@ import { readOutlineLessons } from "./read-outline-lessons.ts";
  * Não chamar de dentro da fila: trava.
  */
 export async function submitExercise(
-  deps: { vault: VaultPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T> },
+  deps: { vault: VaultPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference },
   ref: LessonRef,
   body: SubmitExerciseRequest,
 ): Promise<SubmitExerciseResponse> {
   const { vault, grader, now, serialize } = deps;
+  const language = await currentLanguage(deps.language);
+  const t = serverMessages[language];
   const found = await vault.readLesson(ref);
   if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
   const lesson = found.value;
@@ -28,7 +31,7 @@ export async function submitExercise(
 
     const options = lesson.exercise.options;
     if (body.option !== undefined && (options === undefined || body.option > options.length)) {
-      throw new HttpError(400, "invalid_input", "Opção fora do intervalo do exercício.");
+      throw new HttpError(400, "invalid_input", t.exerciseOptionOutOfRange);
     }
 
     const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim(), confidence: body.confidence };
@@ -61,7 +64,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, now(), body.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
-    await refreshProfileAssessments(vault, now());
+    await refreshProfileAssessments(vault, now(), language);
     return { assessment: corrected, created: true };
   });
   if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
@@ -94,7 +97,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, at, current.answer.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
-    await refreshProfileAssessments(vault, at);
+    await refreshProfileAssessments(vault, at, language);
     return corrected;
   });
   return { assessment, rubric };

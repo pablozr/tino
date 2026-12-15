@@ -1,6 +1,8 @@
+import type { Language } from "../api/api.types.ts";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import { coreText } from "../messages.ts";
 import { cardRetention, parseReviewCardKey } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { ConceptStat } from "./profile.types.ts";
@@ -63,19 +65,20 @@ export function conceptStats(
   });
 }
 
-function lines(stats: ConceptStat[]): string {
-  return stats.map((s) => `- ${s.concept} — domínio ${s.mastery} (média ${s.average}, ${s.count} ${s.count === 1 ? "avaliação" : "avaliações"})`).join("\n");
+function lines(stats: ConceptStat[], language: Language): string {
+  return stats.map((s) => coreText(language).assessments.line(s.concept, s.mastery, s.average, s.count)).join("\n");
 }
 
 /** Bloco entre marcadores com os conceitos firmes e frágeis; vazio quando não há nenhum dos dois. */
-export function renderAssessmentsSection(stats: ConceptStat[]): string {
+export function renderAssessmentsSection(stats: ConceptStat[], language: Language = "pt"): string {
+  const t = coreText(language);
   const byName = (a: ConceptStat, b: ConceptStat) => a.concept.localeCompare(b.concept);
   const firm = stats.filter((s) => conceptLevel(s) === "firme").sort((a, b) => b.mastery - a.mastery || byName(a, b));
   const fragile = stats.filter((s) => conceptLevel(s) === "fragil").sort((a, b) => a.mastery - b.mastery || byName(a, b));
   if (firm.length === 0 && fragile.length === 0) return "";
-  const parts = ["## Avaliações", "Gerada pelo Tino a partir das notas das avaliações; não edite esta seção."];
-  if (firm.length > 0) parts.push(`### Firmes\n${lines(firm)}`);
-  if (fragile.length > 0) parts.push(`### Frágeis\n${lines(fragile)}`);
+  const parts = [t.assessments.heading, t.assessments.note];
+  if (firm.length > 0) parts.push(`### ${t.assessments.firm}\n${lines(firm, language)}`);
+  if (fragile.length > 0) parts.push(`### ${t.assessments.fragile}\n${lines(fragile, language)}`);
   return `${START}\n${parts.join("\n\n")}\n${END}`;
 }
 

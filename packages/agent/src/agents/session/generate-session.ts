@@ -15,6 +15,7 @@ export async function generateSession(
 ): Promise<Result<SessionDraft, { kind: TutorErrorKind; message: string }>> {
   const system = loadPrompt("session.system");
   const user = loadPrompt("session.user");
+  const language = deps.language ? await deps.language() : "pt";
   const { limits } = deps;
   const recorder = createRunRecorder({ kind: "session", model: deps.models.session, promptVersions: { [system.name]: system.version, [user.name]: user.version }, now: deps.now });
   const ctx: ToolContext = {
@@ -52,7 +53,7 @@ export async function generateSession(
   const deadline = startDeadline({ ms: limits.session.timeoutMs, signal: input.signal, stop: () => void query.interrupt() });
   const fail = (kind: TutorErrorKind, outcome: RunRecord["outcome"] = "error") => {
     deps.onRun(recorder.finish({ outcome, errorKind: outcome === "aborted" ? null : kind }));
-    return { ok: false as const, error: { kind, message: tutorErrorMessage(kind) } };
+    return { ok: false as const, error: { kind, message: tutorErrorMessage(kind, language) } };
   };
   try {
     const { result, assistantError } = await consumeTurn(query[Symbol.asyncIterator](), {
