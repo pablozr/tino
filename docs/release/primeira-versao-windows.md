@@ -2,7 +2,7 @@
 
 ![tino](tino-topo.svg)
 
-> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática.
+> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática e só sai com a tradução para o inglês pronta.
 
 ## O que é o Tino
 
@@ -45,7 +45,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que vem nesta versão
 
-- **Instalador em português, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
+- **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
 - **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
@@ -61,7 +61,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
-- **Documentação em pt-BR**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md).
+- **Documentação em português e inglês**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md).
 
 ## Limites conhecidos
 
@@ -74,6 +74,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
+- Tradução para o inglês.
 - Barra de título integrada.
 - Abrir as pastas de estudos e de logs pelas Configurações.
 - Conferência da integridade dos arquivos baixados e publicação automática das notas em português.
