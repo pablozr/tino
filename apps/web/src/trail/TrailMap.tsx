@@ -1,5 +1,7 @@
-import type { Trail, TrailNode, TrailNodeState, TrailUnit } from "@tino/core";
+import type { Language, Trail, TrailNode, TrailNodeState, TrailUnit } from "@tino/core";
 import { type ReactNode, useEffect, useRef } from "react";
+import { useLanguage } from "../language/language.ts";
+import { trailMessages } from "./messages.ts";
 import { layoutTrail } from "./trail-layout.ts";
 import styles from "./TrailMap.module.css";
 
@@ -76,13 +78,13 @@ function focusRingRadius(state: TrailNodeState, next: boolean): number {
   return 33;
 }
 
-function Balloon() {
+function Balloon({ label }: { label: string }) {
   return (
     <g transform="translate(0 -72)">
       <rect x={-40} y={-14} width={80} height={26} rx={8} style={{ fill: "var(--text)" }} />
       <path d="M-6 11L0 18 6 11z" style={{ fill: "var(--text)" }} />
       <text y={4} className={styles.balloon} style={{ fill: "var(--on-accent)" }}>
-        Começar
+        {label}
       </text>
     </g>
   );
@@ -105,6 +107,8 @@ export function TrailMap({
   hrefFor: (node: TrailNode, unit: TrailUnit) => string | null;
   onLocked: (node: TrailNode) => void;
 }) {
+  const language = useLanguage();
+  const text = trailMessages[language];
   const layout = layoutTrail(trail);
   const nextRef = useRef<SVGGElement>(null);
   useEffect(() => {
@@ -112,7 +116,7 @@ export function TrailMap({
   }, [trail.courseId]);
   return (
     <div className={styles.column}>
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className={styles.svg} role="group" aria-label={`Trilha de ${trail.title}`}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className={styles.svg} role="group" aria-label={text.trailLabel(trail.title)}>
         <g style={{ ...none, strokeWidth: 4, strokeLinecap: "round" }}>
           {layout.edges.map((edge) => (
             <path key={edge.key} d={edge.d} style={edgeStyle[edge.kind]} />
@@ -123,18 +127,18 @@ export function TrailMap({
           const muted = band.tone === "neutral";
           // Cada unidade é um grupo com nome completo; a faixa desenhada (título encurtado) fica fora da leitura.
           return (
-            <g key={band.lessonId} role="group" aria-label={`Unidade ${band.index + 1}: ${band.title}, ${band.firmCount} de ${band.total} firmes`}>
+            <g key={band.lessonId} role="group" aria-label={text.unitLabel(band.index + 1, band.title, band.firmCount, band.total)}>
               <g aria-hidden="true">
                 <title>{band.title}</title>
                 <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
                 <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--text-secondary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
-                  UNIDADE {band.index + 1}
+                  {text.unitEyebrow} {band.index + 1}
                 </text>
                 <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
                   {band.shortTitle}
                 </text>
                 <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--text-secondary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
-                  {band.firmCount} de {band.total}
+                  {text.firmOf(band.firmCount, band.total)}
                 </text>
               </g>
               {layout.nodes.filter((item) => item.unit.lessonId === band.lessonId).map(renderNode)}
@@ -150,7 +154,7 @@ export function TrailMap({
       <g ref={isNext ? nextRef : undefined}>
         <title>{label}</title>
         <Disc state={node.state} next={isNext} />
-        {isNext ? <Balloon /> : null}
+        {isNext ? <Balloon label={text.balloon} /> : null}
         <text y={isNext ? 55 : 50} className={styles.label} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
           {lines.map((line, i) => (
             <tspan key={i} x={0} dy={i === 0 ? 0 : 14}>
@@ -167,7 +171,7 @@ export function TrailMap({
           transform={`translate(${x} ${y})`}
           role="button"
           tabIndex={0}
-          aria-label={`${node.label}, trancado`}
+          aria-label={text.locked(node.label)}
           className={styles.locked}
           onClick={() => onLocked(node)}
           onKeyDown={(event) => {
@@ -184,7 +188,7 @@ export function TrailMap({
     const href = hrefFor(node, unit);
     if (href === null) return <g key={node.id} transform={`translate(${x} ${y})`}>{body}</g>;
     return (
-      <a key={node.id} href={href} className={styles.link} aria-label={spokenLabel(node.label, node.state, isNext)}>
+      <a key={node.id} href={href} className={styles.link} aria-label={spokenLabel(node.label, node.state, isNext, language)}>
         <g transform={`translate(${x} ${y})`}>{body}</g>
       </a>
     );
@@ -192,10 +196,6 @@ export function TrailMap({
 }
 
 // O nome lido diz o estado que a cor e o ícone mostram, sempre depois de vírgula: o "·" do rótulo visível vira pausa estranha no Narrador.
-export function spokenLabel(label: string, state: TrailNodeState, next: boolean): string {
-  if (next) return state === "fragil" ? `${label}, revisar, próximo passo` : `${label}, próximo passo`;
-  if (state === "firme") return `${label}, firme`;
-  if (state === "fragil") return `${label}, revisar`;
-  if (state === "andamento") return `${label}, em andamento`;
-  return label;
+export function spokenLabel(label: string, state: TrailNodeState, next: boolean, language: Language = "pt"): string {
+  return trailMessages[language].spoken(label, state, next);
 }

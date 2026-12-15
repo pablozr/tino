@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { ProgressAside } from "./ProgressAside.tsx";
 
 const last14 = [true, true, false, true, false, false, false, true, true, true, false, true, true, false];
@@ -68,5 +69,33 @@ describe("ProgressAside", () => {
       <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null }} />,
     );
     expect(html).not.toContain("Próximo na trilha");
+  });
+
+  it("em inglês, traduz plano, estudo, aulas, histórico e próximo passo da trilha", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext.Provider value="en">
+        <ProgressAside
+          andamento={{
+            plan: { week: 3, total: 8 },
+            course: { id: "sd", title: "Sistemas distribuídos", done: 2, total: 9 },
+            last14,
+            sessions14: 8,
+            streakNote: null,
+            trail: { courseId: "sd", courseTitle: "Sistemas distribuídos", label: "Quórum" },
+          }}
+        />
+      </LanguageContext.Provider>,
+    );
+    expect(html).toContain('aria-label="Progress"');
+    expect(html).toContain("Plan");
+    expect(html).toContain("Week 3 of 8");
+    expect(html).toContain("Study");
+    expect(html).toContain("Lessons");
+    expect(html).toContain("2 of 9");
+    expect(html).toContain("8 sessions");
+    expect(html).toContain("Sessions in the last 14 days: 8 days with a session, 6 without");
+    expect(html).toContain("Next on the trail: Quórum · Sistemas distribuídos");
+    expect(html).toContain("Last 14 days");
+    expect(html).not.toContain("Últimos 14 dias");
   });
 });

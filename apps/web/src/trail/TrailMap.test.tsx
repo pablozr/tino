@@ -1,6 +1,7 @@
 import type { Trail } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { spokenLabel, TrailMap } from "./TrailMap.tsx";
 
 const trail: Trail = {
@@ -79,5 +80,25 @@ describe("TrailMap", () => {
   it("desenha um anel de foco por no, fora do halo do proximo passo", () => {
     expect(html.match(/r="33"/g)).toHaveLength(3);
     expect(html.match(/r="47"/g)).toHaveLength(1);
+  });
+
+  it("em inglês, traduz o mapa, as unidades, o balão e o nome lido", () => {
+    const english = renderToStaticMarkup(
+      <LanguageContext.Provider value="en">
+        <TrailMap trail={trail} hrefFor={(node, unit) => `#/aula/sd/${unit.lessonId}?n=${node.id}`} onLocked={() => {}} />
+      </LanguageContext.Provider>,
+    );
+    expect(english).toContain('aria-label="Trail for Sistemas distribuídos"');
+    expect(english).toContain("UNIT 1");
+    expect(english).toContain("1 of 2");
+    expect(english).toContain("Start");
+    expect(english).toContain('aria-label="Unit 1: Introdução, 1 of 2 solid"');
+    expect(english).toContain('aria-label="backpressure, locked"');
+    expect(english).toContain('aria-label="rede, solid"');
+    expect(english).toContain('aria-label="latência, review"');
+    expect(english).toContain('aria-label="fila, next step"');
+    expect(spokenLabel("latência", "fragil", true, "en")).toBe("latência, review, next step");
+    expect(english).not.toContain("UNIDADE");
+    expect(english).not.toContain("Começar");
   });
 });
