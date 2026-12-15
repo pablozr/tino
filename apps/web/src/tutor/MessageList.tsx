@@ -1,6 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -54,12 +55,13 @@ function Meta({
   engine?: string | undefined;
   answer?: Answer | undefined;
 }) {
+  const language = useLanguage();
   const { copied, copy } = useCopy(text ?? "");
   const answered = answer && (answer.engine || answer.model) ? answerText(answer) : null;
 
   return (
     <div className={styles.meta}>
-      <span>{formatMessageTime(at, new Date())}</span>
+      <span>{formatMessageTime(at, new Date(), language)}</span>
       {/* Card 247: com a flag, quem respondeu vem do fim da resposta; sem ele, o motor gravado (card 207). */}
       {answered ? (
         <span>

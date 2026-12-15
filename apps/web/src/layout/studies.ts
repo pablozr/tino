@@ -1,4 +1,5 @@
-import type { OverviewCourse } from "@tino/core";
+import type { Language, OverviewCourse } from "@tino/core";
+import { layoutMessages } from "./messages.ts";
 
 const activityTime = (course: OverviewCourse) => (course.lastActivityAt === null ? -Infinity : Date.parse(course.lastActivityAt));
 
@@ -41,43 +42,21 @@ function elapsed(iso: string, now: Date): Elapsed {
 
 /**
  * Forma curta, para a barra lateral. O "há" diz que é o tempo desde o último estudo (card 240): sozinho, "4 d"
- * podia ser prazo ou sequência. As unidades seguem abreviadas para não cortar o nome do curso.
+ * podia ser prazo ou sequência.
  */
-export function relativeTime(iso: string, now: Date): string {
+export function relativeTime(iso: string, now: Date, language: Language): string {
+  const text = layoutMessages[language];
   const time = elapsed(iso, now);
-  switch (time.unit) {
-    case "now":
-      return "agora";
-    case "yesterday":
-      return "ontem";
-    case "minutes":
-      return `há ${time.count} min`;
-    case "hours":
-      return `há ${time.count} h`;
-    case "days":
-      return `há ${time.count} d`;
-    case "weeks":
-      return `há ${time.count} sem`;
-    case "months":
-      return time.count < 2 ? "há 1 mês" : `há ${time.count} meses`;
-  }
+  if (time.unit === "now" || time.unit === "yesterday") return text[time.unit];
+  return text.ago[time.unit](time.count);
 }
 
-const spokenUnits = {
-  minutes: ["minuto", "minutos"],
-  hours: ["hora", "horas"],
-  days: ["dia", "dias"],
-  weeks: ["semana", "semanas"],
-  months: ["mês", "meses"],
-} as const;
-
-/** Forma por extenso, para o leitor de tela ("há 3 dias" em vez de "3 d"). */
-export function spokenRelativeTime(iso: string, now: Date): string {
+/** Forma por extenso, para o leitor de tela ("há 3 dias" em vez de "há 3 d"). */
+export function spokenRelativeTime(iso: string, now: Date, language: Language): string {
+  const text = layoutMessages[language];
   const time = elapsed(iso, now);
-  if (time.unit === "now") return "agora";
-  if (time.unit === "yesterday") return "ontem";
-  const [one, many] = spokenUnits[time.unit];
-  return `há ${time.count} ${time.count === 1 ? one : many}`;
+  if (time.unit === "now" || time.unit === "yesterday") return text[time.unit];
+  return text.spokenAgo[time.unit](time.count);
 }
 
 /** "1 pendente", "2 pendentes". */

@@ -2,9 +2,11 @@ import { useEffect } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { savedAge } from "../board/format.ts";
 import { useBoard } from "../board/useBoard.ts";
+import { useLanguage } from "../language/language.ts";
 import styles from "./SavedFocus.module.css";
 
 export function SavedFocus({ id, fallback, onReady }: { id: string; fallback?: React.ReactNode; onReady?: () => void }) {
+  const language = useLanguage();
   const { data: board, isSuccess, fetchStatus } = useBoard();
   const card = [...(board?.inbox ?? []), ...(board?.lanes.flatMap((lane) => lane.columns.saved) ?? [])].find((item) => item.id === `saved:${id}`);
   useEffect(() => {
@@ -16,7 +18,7 @@ export function SavedFocus({ id, fallback, onReady }: { id: string; fallback?: R
       <Icon name={card.saved.kind === "link" ? "link" : "note"} />
       <span className={styles.label}>Guardado em foco</span>
       <span>{card.title}</span>
-      <span className={styles.age}>{savedAge(card.saved.savedAt, new Date()).replace(/^guardado /, "")}</span>
+      <span className={styles.age}>{savedAge(card.saved.savedAt, new Date(), language).replace(/^(guardado|saved) /, "")}</span>
     </div>
   );
 }

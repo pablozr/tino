@@ -1,14 +1,15 @@
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
-import type { OverviewCourse } from "@tino/core";
+import type { Language, OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./Sidebar.module.css";
 import { relativeTime, spokenRelativeTime } from "./studies.ts";
 
 /** O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". */
-function courseLabel(course: OverviewCourse, now: Date): string {
+function courseLabel(course: OverviewCourse, now: Date, language: Language): string {
   const parts = [course.title, `${course.done} de ${course.total} ${course.total === 1 ? "aula" : "aulas"}`];
-  if (course.lastActivityAt) parts.push(spokenRelativeTime(course.lastActivityAt, now));
+  if (course.lastActivityAt) parts.push(spokenRelativeTime(course.lastActivityAt, now, language));
   return parts.join(", ");
 }
 
@@ -115,6 +116,7 @@ export function SidebarCourse({
   now: Date;
   onArchive: (archived: boolean) => void;
 }) {
+  const language = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -145,7 +147,7 @@ export function SidebarCourse({
         <a
           href={routeHref({ screen: "study", courseId: course.id })}
           aria-current={current ? "page" : undefined}
-          aria-label={courseLabel(course, now)}
+          aria-label={courseLabel(course, now, language)}
           className={styles.studyLink}
         >
           <Ring done={course.done} total={course.total} />
@@ -160,7 +162,7 @@ export function SidebarCourse({
             deixaria o texto visível fora do nome (WCAG 2.5.3). Aqui ela é só visual; o leitor de tela já ouviu "há 3 dias". */}
         {course.lastActivityAt ? (
           <span className={styles.when} aria-hidden="true">
-            {relativeTime(course.lastActivityAt, now)}
+            {relativeTime(course.lastActivityAt, now, language)}
           </span>
         ) : null}
         <button

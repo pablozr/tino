@@ -1,11 +1,13 @@
 import type { TodayAndamento } from "@tino/core";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
 import styles from "./ProgressAside.module.css";
 
 export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+  const language = useLanguage();
   if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
@@ -42,7 +44,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
       <div className={styles.history}>
         <div className={styles.historyHeader}>
           <span className={styles.label}>Últimos 14 dias</span>
-          <span className={styles.number}>{sessionCount(sessions14)}</span>
+          <span className={styles.number}>{sessionCount(sessions14, language)}</span>
         </div>
         <div
           role="img"
