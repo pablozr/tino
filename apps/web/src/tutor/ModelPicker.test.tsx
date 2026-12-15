@@ -3,9 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { Composer } from "./Composer.tsx";
 import { adoptSaved, choose, chosenInSession, modelName, resetModelChoice, resolveChoice, useModelChoice } from "./modelChoice.ts";
-import { ModelPicker, pilotOffText, providerOptions, shouldSave } from "./ModelPicker.tsx";
+import { tutorMessages } from "./messages.ts";
+import { ModelPicker, providerOptions, shouldSave } from "./ModelPicker.tsx";
 
 const flagState = vi.hoisted(() => ({ enginePicker: false }));
 vi.mock("../flags.ts", () => ({ flags: flagState }));
@@ -20,11 +22,15 @@ type Engines = EnginesResponse["engines"];
 type Saved = EnginePreferenceResponse["preference"];
 
 /** `saved` é a resposta de GET /api/engines/preference; "pendente" simula a leitura ainda em curso. */
-function wrap(node: React.ReactNode, engines?: Engines, saved: Saved | "pendente" = null) {
+function wrap(node: React.ReactNode, engines?: Engines, saved: Saved | "pendente" = null, language: "pt" | "en" = "pt") {
   const client = new QueryClient();
   if (engines) client.setQueryData(queryKeys.engines, { engines });
   if (saved !== "pendente") client.setQueryData(queryKeys.enginePreference, { preference: saved });
-  return renderToStaticMarkup(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
+  return renderToStaticMarkup(
+    <LanguageContext value={language}>
+      <QueryClientProvider client={client}>{node}</QueryClientProvider>
+    </LanguageContext>,
+  );
 }
 
 const all = ["default", "low", "medium", "high"] as const;
@@ -129,15 +135,15 @@ describe("seletor na caixa de mensagem", () => {
   });
 
   it("providerOptions: sem resposta do servidor, só o Claude", () => {
-    expect(providerOptions(undefined).map((item) => item.id)).toEqual(["claude"]);
-    expect(providerOptions(catalog()).map((item) => item.disabled)).toEqual([false, false]);
+    expect(providerOptions(undefined, "pt").map((item) => item.id)).toEqual(["claude"]);
+    expect(providerOptions(catalog(), "pt").map((item) => item.disabled)).toEqual([false, false]);
   });
 
   it("Claude sem a CLI mostra Não instalado, mas segue escolhível como padrão (card 248)", () => {
     const options = providerOptions([
       { id: "claude", name: "Claude", status: "not_installed" },
       { id: "codex", name: "Codex", status: "not_installed" },
-    ]);
+    ], "pt");
     expect(options.map((item) => item.note)).toEqual(["Não instalado", "Não instalado"]);
     expect(options.map((item) => item.disabled)).toEqual([false, true]);
   });
@@ -218,11 +224,11 @@ describe("resolveChoice", () => {
 
 describe("modelName", () => {
   it("encurta os ids do catálogo", () => {
-    expect(modelName("claude-sonnet-5-5")).toBe("Sonnet 5.5");
-    expect(modelName("gpt-6.2-astra")).toBe("GPT-6.2 Astra");
-    expect(modelName("haiku")).toBe("Haiku");
-    expect(modelName("default")).toBe("Padrão do Claude");
-    expect(modelName("claude-3-7-sonnet-latest")).toBe("claude-3-7-sonnet-latest");
+    expect(modelName("claude-sonnet-5-5", "pt")).toBe("Sonnet 5.5");
+    expect(modelName("gpt-6.2-astra", "pt")).toBe("GPT-6.2 Astra");
+    expect(modelName("haiku", "pt")).toBe("Haiku");
+    expect(modelName("default", "pt")).toBe("Padrão do Claude");
+    expect(modelName("claude-3-7-sonnet-latest", "pt")).toBe("claude-3-7-sonnet-latest");
   });
 });
 
@@ -232,11 +238,11 @@ describe("Codex sem o piloto ativo (card 250)", () => {
     const html = wrap(<ModelPicker initialOpen />, catalog("installed", false));
     expect(html).toMatch(/disabled="" name="[^"]+" value="codex"/);
     expect(html).toContain(">Em teste</span>");
-    expect(html).toContain(pilotOffText);
+    expect(html).toContain(tutorMessages.pt.picker.pilotOff);
   });
 
   it("servidor sem o campo pilot conta como piloto desligado", () => {
-    expect(providerOptions(catalog("installed", "ausente")).map((item) => [item.disabled, item.note])).toEqual([
+    expect(providerOptions(catalog("installed", "ausente"), "pt").map((item) => [item.disabled, item.note])).toEqual([
       [false, null],
       [true, "Em teste"],
     ]);
@@ -246,14 +252,14 @@ describe("Codex sem o piloto ativo (card 250)", () => {
     flagState.enginePicker = true;
     const html = wrap(<ModelPicker initialOpen />, catalog());
     expect(html).not.toMatch(/disabled="" name="[^"]+" value="codex"/);
-    expect(html).not.toContain(pilotOffText);
+    expect(html).not.toContain(tutorMessages.pt.picker.pilotOff);
   });
 
   it("não instalado continua com o motivo de instalação, sem a explicação do piloto", () => {
     flagState.enginePicker = true;
     const html = wrap(<ModelPicker initialOpen />, catalog("not_installed", false));
     expect(html).toContain("Não instalado");
-    expect(html).not.toContain(pilotOffText);
+    expect(html).not.toContain(tutorMessages.pt.picker.pilotOff);
   });
 });
 
@@ -271,5 +277,50 @@ describe("gravação da preferência (card 249)", () => {
   it("fechar sem mudar nada, ou sem escolha na sessão, não grava", () => {
     expect(shouldSave(false, "claude|claude-sonnet-5-5|default", "claude|claude-sonnet-5-5|default")).toBe(false);
     expect(shouldSave(false, null, null)).toBe(false);
+  });
+});
+
+describe("seletor em inglês", () => {
+  it("o botão compacto e o painel mostram provedor, modelos e esforços em inglês", () => {
+    flagState.enginePicker = true;
+    expect(wrap(composer(), catalog(), null, "en")).toContain('aria-label="Claude Sonnet 5.5 · Default, provider and model"');
+    const html = wrap(<ModelPicker initialOpen />, catalog(), null, "en");
+    expect(html).toContain('aria-label="Provider, model and effort"');
+    for (const legend of ["Provider", "Model", "Effort"]) expect(html).toContain(`>${legend}</legend>`);
+    for (const name of ["Sonnet 5.5", "Opus", "Default", "Low", "Medium", "High"]) expect(html).toContain(`>${name}</span>`);
+    expect(html).toContain("configured Claude");
+    expect(html).not.toContain("Provedor");
+    expect(html).not.toContain("Esforço");
+  });
+
+  it("antes do catálogo e sem provedores, os avisos ficam em inglês", () => {
+    const loading = wrap(<ModelPicker initialOpen />, undefined, null, "en").replaceAll("&#x27;", "'");
+    expect(loading).toContain('aria-label="Claude, loading models, provider and model"');
+    expect(loading).toContain("Loading models…");
+    const none = wrap(<ModelPicker initialOpen />, [], null, "en").replaceAll("&#x27;", "'");
+    expect(none).toContain("No provider available to choose a model. Check the installation and your sign-in.");
+    expect(none).toContain(">Set up providers</a>");
+    expect(none).toContain('aria-label="Claude, no providers available, provider and model"');
+  });
+
+  it("motivos de indisponibilidade, explicação do piloto e nome padrão em inglês", () => {
+    expect(providerOptions([{ id: "claude", name: "Claude", status: "not_installed" }], "en").map((item) => item.note)).toEqual(["Not installed"]);
+    expect(modelName("default", "en")).toBe("Claude default");
+    const notInstalled = wrap(<ModelPicker initialOpen />, catalog("not_installed"), null, "en");
+    expect(notInstalled).toContain("Not installed");
+    expect(notInstalled).not.toContain("Não instalado");
+    flagState.enginePicker = true;
+    const pilot = wrap(<ModelPicker initialOpen />, catalog("installed", false), null, "en").replaceAll("&#x27;", "'");
+    expect(pilot).toContain(">In testing</span>");
+    expect(pilot).toContain(tutorMessages.en.picker.pilotOff);
+    expect(pilot).not.toContain("Em teste");
+    expect(pilot).not.toContain(tutorMessages.pt.picker.pilotOff);
+  });
+
+  it("modelo só com o esforço padrão avisa em inglês", () => {
+    choose({ model: "opus" });
+    const html = wrap(<ModelPicker initialOpen />, catalog(), null, "en");
+    expect(html).toContain("This model only has the default effort.");
+    expect(html).not.toContain("Este modelo só tem");
   });
 });

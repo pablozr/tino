@@ -18,7 +18,7 @@ const render = (answer?: ReturnType<typeof makeAnswer>) =>
 
 describe("quem respondeu (card 247)", () => {
   it("o escolhido respondeu: provedor e modelo discretos ao lado da hora, sem aviso", () => {
-    const text = answerText(makeAnswer("claude", "claude-sonnet-5-5", sonnet));
+    const text = answerText(makeAnswer("claude", "claude-sonnet-5-5", sonnet), "pt");
     expect(text).toEqual({ via: "via Claude · Sonnet 5.5", spoken: "Respondido por Claude · Sonnet 5.5", note: null });
     const html = render(makeAnswer("claude", "claude-sonnet-5-5", sonnet));
     expect(html).toContain('<span aria-hidden="true">via Claude · Sonnet 5.5</span>');
@@ -32,9 +32,18 @@ describe("quem respondeu (card 247)", () => {
   });
 
   it("mesmo provedor com outro modelo também avisa", () => {
-    expect(answerText(makeAnswer("claude", "claude-haiku-5-5", sonnet)).note).toBe(
+    expect(answerText(makeAnswer("claude", "claude-haiku-5-5", sonnet), "pt").note).toBe(
       "Você escolheu Claude · Sonnet 5.5, mas respondeu Claude · Haiku 5.5.",
     );
+  });
+
+  it("em inglês mostra quem respondeu e o aviso de escolha em inglês", () => {
+    const same = answerText(makeAnswer("claude", "claude-sonnet-5-5", sonnet), "en");
+    expect(same).toEqual({ via: "via Claude · Sonnet 5.5", spoken: "Answered by Claude · Sonnet 5.5", note: null });
+    expect(answerText(makeAnswer("claude", "claude-haiku-5-5", sonnet), "en").note).toBe(
+      "You chose Claude · Sonnet 5.5, but Claude · Haiku 5.5 answered.",
+    );
+    expect(answerText(makeAnswer("claude", "claude-haiku-5-5", sonnet), "en").spoken).toBe("Answered by Claude · Haiku 5.5");
   });
 
   it("sem engine nem model, nada muda na mensagem", () => {

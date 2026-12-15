@@ -1,4 +1,5 @@
-import type { EnginesResponse, SelectorEngineId } from "@tino/core";
+import type { EnginesResponse, Language, SelectorEngineId } from "@tino/core";
+import { tutorMessages } from "./messages.ts";
 import { type currentWish, modelName, providerName, resolveChoice } from "./modelChoice.ts";
 
 /**
@@ -20,17 +21,18 @@ export function makeAnswer(engine: SelectorEngineId | undefined, model: string |
 
 type Answer = ReturnType<typeof makeAnswer>;
 
-const label = (engine: SelectorEngineId | undefined, model: string | null | undefined) =>
-  [engine ? providerName(engine) : null, model ? modelName(model) : null].filter(Boolean).join(" · ");
+const label = (engine: SelectorEngineId | undefined, model: string | null | undefined, language: Language) =>
+  [engine ? providerName(engine) : null, model ? modelName(model, language) : null].filter(Boolean).join(" · ");
 
 /** Texto discreto ao lado da hora e, se não foi o escolhido, um aviso curto. */
-export function answerText(answer: Answer): { via: string; spoken: string; note: string | null } {
-  const via = label(answer.engine, answer.model);
+export function answerText(answer: Answer, language: Language): { via: string; spoken: string; note: string | null } {
+  const t = tutorMessages[language].reply;
+  const who = label(answer.engine, answer.model, language);
   const otherEngine = answer.engine !== undefined && answer.engine !== answer.wanted.engine;
   const otherModel = answer.model !== undefined && answer.wanted.model !== null && answer.model !== answer.wanted.model;
   return {
-    via: `via ${via}`,
-    spoken: `Respondido por ${via}`,
-    note: otherEngine || otherModel ? `Você escolheu ${label(answer.wanted.engine, answer.wanted.model)}, mas respondeu ${via}.` : null,
+    via: t.via(who),
+    spoken: t.answeredBy(who),
+    note: otherEngine || otherModel ? t.otherAnswered(label(answer.wanted.engine, answer.wanted.model, language), who) : null,
   };
 }

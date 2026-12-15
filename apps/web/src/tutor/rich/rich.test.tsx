@@ -1,11 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../../language/language.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
 import { chatComponents } from "./chat-components.tsx";
 import { codeLanguage } from "./CodeBlock.tsx";
 
-function render(source: string, live = false) {
-  return renderToStaticMarkup(<Markdown components={chatComponents(source, live)}>{source}</Markdown>);
+function render(source: string, live = false, language: "pt" | "en" = "pt") {
+  return renderToStaticMarkup(
+    <LanguageContext value={language}>
+      <Markdown components={chatComponents(source, live)}>{source}</Markdown>
+    </LanguageContext>,
+  );
 }
 
 describe("chatComponents", () => {
@@ -101,6 +106,44 @@ describe("chatComponents", () => {
     const html = render("```\nls -la\n```");
     expect(html).toMatch(/<pre[^>]*aria-label="Código"/);
     expect(html).toContain("ls -la");
+  });
+
+  it("em inglês traduz cartões, avisos e ações dos blocos ricos", () => {
+    const table = render("| a | b |\n| - | - |\n| 1 | 2 |", false, "en");
+    expect(table).toContain("Table");
+    expect(table).toContain("Copy");
+    expect(table).toContain("Expand");
+    expect(table).toContain('aria-label="Table"');
+    expect(table).not.toContain("Tabela");
+
+    const svg = render("```svg\n<div>oi</div>\n```", false, "en");
+    expect(svg).toContain("Illustration");
+    expect(svg).toContain("Invalid SVG");
+    expect(svg).toContain("Copy");
+    expect(svg).not.toContain("Ilustração");
+
+    const named = render('```svg\n<svg viewBox="0 0 4 4"><title>Leader and replicas</title><rect/></svg>\n```', false, "en");
+    expect(named).toContain('alt="Illustration: Leader and replicas"');
+
+    const drawing = render("```mermaid\ngraph LR; A-->B\n```", false, "en");
+    expect(drawing).toContain("Diagram");
+    expect(drawing).toContain("Drawing the diagram…");
+
+    const live = render('```svg\n<svg viewBox="0 0 4 4"><rect/></svg>\n```', true, "en");
+    expect(live).toContain("Drawing…");
+    expect(live).not.toContain("Desenhando");
+  });
+
+  it("em inglês o bloco de código fala inglês", () => {
+    const html = render("```ts\nconst a = 1;\n```", false, "en");
+    expect(html).toMatch(/<pre[^>]*aria-label="Code in ts"/);
+    expect(html).toContain('aria-label="Copy code in ts"');
+    expect(html).toContain("Copy");
+    expect(html).not.toContain("Código");
+    const plain = render("```\nls -la\n```", false, "en");
+    expect(plain).toMatch(/<pre[^>]*aria-label="Code"/);
+    expect(plain).toContain('aria-label="Copy code"');
+    expect(plain).toContain(">code</span>");
   });
 });
 

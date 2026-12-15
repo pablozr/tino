@@ -1,7 +1,13 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { MessageList } from "./MessageList.tsx";
 import { startTurn } from "./chat-stream.ts";
+
+function renderEn(node: ReactNode) {
+  return renderToStaticMarkup(<LanguageContext value="en">{node}</LanguageContext>).replaceAll("&#x27;", "'");
+}
 
 const entries = [
   { at: "2026-05-01T10:00:00.000Z", role: "user" as const, text: "Oi" },
@@ -157,5 +163,43 @@ describe("MessageList", () => {
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
     expect(html).toContain("streaming");
     expect(html).toContain("Ol");
+  });
+
+  it("em inglês mostra a abertura, quem respondeu, Copiar e Refazer em inglês", () => {
+    const withEngine = [entries[0]!, { ...entries[1]!, engine: "codex" }];
+    const html = renderEn(<MessageList entries={withEngine} turn={null} opening="Tell me what you want to study." onRetry={() => {}} />);
+    expect(html).toContain("Write a message");
+    expect(html).toContain('<span aria-hidden="true">via Codex</span><span class="sr-only">Answered by Codex</span>');
+    expect(html).toContain("Copy");
+    expect(html).toContain("Redo");
+    expect(html).not.toContain("Respondido por");
+    expect(html).not.toContain("Refazer");
+    expect(html).not.toContain("Escrever mensagem");
+  });
+
+  it("em inglês explica o erro e os passos de login no idioma escolhido", () => {
+    const failed = { ...startTurn("x", 0, 0), running: false, draft: "Partial reply", error: { kind: "network" as const, message: "conexão caiu" } };
+    const html = renderEn(<MessageList entries={[]} turn={failed} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("The reply stopped halfway: no connection to the provider.");
+    expect(html).toContain("Today's session is still available.");
+    expect(html).toContain("Try again");
+    expect(html).not.toContain("A resposta parou no meio");
+
+    const auth = { ...startTurn("x", 0, 0), running: false, error: { kind: "auth" as const, message: "401" } };
+    const login = renderEn(<MessageList entries={[]} turn={auth} opening={null} onRetry={() => {}} />);
+    expect(login).toContain("Sign in to your Claude Code account to continue.");
+    expect(login).toContain("Open Terminal.");
+    expect(login).toContain("Run <code>claude auth login</code>.");
+    expect(login).toContain("click <strong>Try again</strong>.");
+    expect(login).toContain("Copy the command</button>");
+    expect(login).not.toContain("Entre na sua conta");
+  });
+
+  it("em inglês a região viva e o parcial interrompido falam inglês", () => {
+    const live = renderEn(<MessageList entries={entries} turn={startTurn("x", 2, 0)} opening={null} />);
+    expect(live).toMatch(/role="status" class="sr-only">The tutor is replying\.</);
+    const stopped = renderEn(<MessageList entries={[]} turn={{ ...startTurn("x", 0, 0), running: false, interrupted: true, draft: "Partial" }} opening={null} onRetry={() => {}} />);
+    expect(stopped).toContain("Interrupted");
+    expect(stopped).toContain("Try again");
   });
 });
