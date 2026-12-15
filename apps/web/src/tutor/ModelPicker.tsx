@@ -11,7 +11,7 @@ import { useEngines } from "./useEngines.ts";
 type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
 
 /** Explicação abaixo dos provedores quando o Codex está instalado, mas o piloto não está ativo (card 250). */
-export const pilotOffText = "O Codex ainda está em teste e não responde neste app. Por enquanto, quem responde é o Claude.";
+export const pilotOffText = "O Codex ainda está em teste e não responde no Tino. Por enquanto, quem responde é o Claude.";
 
 /**
  * Provedores do /api/engines. Sem resposta ainda, só o Claude, o provedor padrão. Sem a CLI, os dois mostram
@@ -76,7 +76,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const { mutate: persist } = save;
   useEffect(() => {
     if (!shouldSave(open, saveKey, savedKey) || !toSave) return;
-    persist(toSave, { onError: () => setAnnounce("Não deu para guardar a escolha. Ela vale até fechar o app.") });
+    persist(toSave, { onError: () => setAnnounce("Não deu para guardar a escolha. A escolha vale até você fechar o Tino.") });
     // A chave resume a escolha; o objeto muda a cada renderização.
     // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha e de o painel fechar
   }, [saveKey, open]);
@@ -218,7 +218,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
             {choice.efforts.length === 1 ? <p className={styles.hint}>Este modelo só tem o esforço padrão.</p> : null}
           </fieldset>
           ) : null}
-          {!noProviders && <p className={styles.note}>A escolha vale para as próximas mensagens. Por enquanto o tino ainda responde com o Claude da configuração.</p>}
+          {!noProviders && <p className={styles.note}>A escolha vale para as próximas mensagens. Por enquanto, o Tino ainda responde com o Claude da configuração.</p>}
         </div>
       ) : null}
       <p role="status" className="sr-only">
