@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Language } from "../api/api.types.ts";
+import type { LanguageValue as Language } from "../api/language.schema.ts";
 import { coreMessages, coreText } from "../messages.ts";
 import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";

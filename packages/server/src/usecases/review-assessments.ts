@@ -1,7 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { lastCardAssessment } from "@tino/core";
 import type { LessonRef, ReviewAssessmentsResponse, ReviewItem, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 
 /** A última avaliação de hoje de cada cartão de uma revisão da sessão de hoje; cartões ainda não respondidos ficam de fora. */
 export async function reviewAssessments(deps: { vault: VaultPort; language?: LanguagePreference }, ref: LessonRef): Promise<ReviewAssessmentsResponse> {

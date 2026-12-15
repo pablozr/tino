@@ -1,5 +1,6 @@
+import type { LanguagePreference } from "@tino/core";
 import express from "express";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { createErrorHandler } from "./error-handler.ts";
 import { createRequestGuard } from "./guard.ts";
 import { HttpError } from "./http-error.ts";

@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { completeLessonRequestSchema } from "@tino/core";
 import type { VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { completeLesson } from "../usecases/complete-lesson.ts";
 
 export function progressRoutes(deps: { vault: VaultPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {

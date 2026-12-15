@@ -1,5 +1,5 @@
 import { enginePreferenceSchema } from "@tino/core";
-import type { EnginePreferenceResponse, EnginesResponse, ModelConfig } from "@tino/core";
+import type { EnginePreferenceResponse, EnginesResponse, LanguagePreference, ModelConfig } from "@tino/core";
 import { Router } from "express";
 import { z } from "zod";
 import { createProviderStatusReader } from "../config/provider-login-status.ts";
@@ -7,7 +7,7 @@ import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 
 // ?fresh=1: o botão "Conferir login" lê o status de novo em vez de usar o cache de 5 s (card 249).
 const enginesQuerySchema = z.object({ fresh: z.literal("1").optional() });

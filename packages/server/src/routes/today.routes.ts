@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { itemStatusRequestSchema, setItemStatus } from "@tino/core";
 import type { IndexPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { buildTodayView } from "../usecases/today-view.ts";
 
 export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureToday: { ensure(): Promise<void> }; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {

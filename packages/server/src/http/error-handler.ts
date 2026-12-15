@@ -1,8 +1,10 @@
-import type { ApiErrorBody } from "@tino/core";
+import type { ApiErrorBody, LanguagePreference } from "@tino/core";
 import type { ErrorRequestHandler } from "express";
 import { z } from "zod";
-import { serverMessages, serverMessagesFor, type LanguagePreference, type ServerMessages } from "../messages.ts";
+import { serverMessages, serverMessagesFor } from "../messages.ts";
 import { HttpError } from "./http-error.ts";
+
+type ServerMessages = typeof serverMessages.pt;
 
 // Os erros do body-parser trazem um `type` textual.
 const bodyParserErrorSchema = z.object({ type: z.string() });

@@ -1,6 +1,8 @@
 import { addDays, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
-import type { Language, ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
-import { currentLanguage, serverMessages, type LanguagePreference, type ServerMessages } from "../messages.ts";
+import type { Language, LanguagePreference, ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
+import { currentLanguage, serverMessages } from "../messages.ts";
+
+type ServerMessages = typeof serverMessages.pt;
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
 

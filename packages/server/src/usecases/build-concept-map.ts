@@ -1,6 +1,7 @@
+import type { LanguagePreference } from "@tino/core";
 import type { TutorPort, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 /**

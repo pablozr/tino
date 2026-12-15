@@ -1,7 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { buildBoard, toLocalDate } from "@tino/core";
 import type { BoardResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
-import { currentLanguage, type LanguagePreference } from "../messages.ts";
+import { currentLanguage } from "../messages.ts";
 
 export function boardRoutes(deps: { vault: VaultPort; now: () => Date; language?: LanguagePreference }): Router {
   const { vault, now } = deps;

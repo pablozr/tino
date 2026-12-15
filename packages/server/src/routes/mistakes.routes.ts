@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { RECURRING_MISTAKES, addDays, courseIdSchema, toLocalDate } from "@tino/core";
 import type { IndexPort, MistakesResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 
 export function mistakesRoutes(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }): Router {
   const router = Router();

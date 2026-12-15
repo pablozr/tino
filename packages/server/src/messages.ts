@@ -1,6 +1,4 @@
-import type { Language, TutorErrorKind } from "@tino/core";
-
-export type LanguagePreference = { current(): Promise<Language> };
+import type { Language, LanguagePreference, TutorErrorKind } from "@tino/core";
 
 const pt = {
   forbiddenHost: "Host não permitido.",
@@ -112,7 +110,7 @@ const en: typeof pt = {
   },
 };
 
-export type ServerMessages = typeof pt;
+type ServerMessages = typeof pt;
 
 export const serverMessages = { pt, en } satisfies Record<Language, ServerMessages>;
 

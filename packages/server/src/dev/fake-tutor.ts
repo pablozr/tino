@@ -1,6 +1,7 @@
+import type { LanguagePreference } from "@tino/core";
 import { applyConceptMap, conceptMapTargets, pickNextLesson } from "@tino/core";
 import type { TutorPort, VaultPort } from "@tino/core";
-import { currentLanguage, serverMessages, type LanguagePreference } from "../messages.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 
 /** Orientador de mentira para desenvolver e testar sem gastar a assinatura. `delayMs` espaça os eventos para ver o stream. */
 export function createFakeTutor(deps: { vault: VaultPort; delayMs: number; language?: LanguagePreference }): TutorPort {

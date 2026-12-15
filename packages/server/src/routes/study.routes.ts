@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { archiveCourseRequestSchema, courseIdSchema } from "@tino/core";
 import type { VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 
 export function studyRoutes(deps: { vault: VaultPort; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
   const { vault, serialize } = deps;

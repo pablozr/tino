@@ -1,7 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { exerciseAssessment, exerciseGradeItem, revealRubric, toLocalDate } from "@tino/core";
 import type { Assessment, FollowUpItem, FollowUpRequest, FollowUpResponse, GraderPort, LessonRef, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 
 /**
  * Grava a segunda resposta (ou o pulo) da pergunta sobre o raciocínio e devolve a avaliação com a régua. Idempotente: sem pergunta em aberto

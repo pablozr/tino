@@ -1,8 +1,9 @@
+import type { LanguagePreference } from "@tino/core";
 import { answerCardRequestSchema, lessonRefSchema } from "@tino/core";
 import type { VaultPort } from "@tino/core";
 import { Router } from "express";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { answerCard } from "../usecases/answer-card.ts";
 import { reviewAssessments } from "../usecases/review-assessments.ts";
 

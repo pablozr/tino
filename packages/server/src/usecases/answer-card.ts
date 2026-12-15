@@ -1,7 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { applyRating, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
-import { currentLanguage, serverMessages, type LanguagePreference } from "../messages.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 /**

@@ -1,5 +1,9 @@
-import type { Language } from "./api/api.types.ts";
-import type { Confidence } from "./calibration/calibration.types.ts";
+import type { LanguageValue as Language } from "./api/language.schema.ts";
+
+type CoreConfidence = "chute" | "acho" | "certeza";
+
+/** Qualquer fonte do idioma atual; no servidor, o retorno de createLanguagePreference. */
+export type LanguagePreference = { current(): Promise<Language> };
 
 const pt = {
   streak: {
@@ -62,6 +66,6 @@ export function coreText(language: Language = "pt") {
   return coreMessages[language];
 }
 
-export function confidenceLabel(confidence: Confidence, language: Language = "pt"): string {
+export function confidenceLabel(confidence: CoreConfidence, language: Language = "pt"): string {
   return coreMessages[language].confidence[confidence];
 }

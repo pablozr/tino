@@ -1,7 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseAssessment, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
-import { currentLanguage, serverMessages, type LanguagePreference } from "../messages.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 

@@ -1,8 +1,9 @@
+import type { LanguagePreference } from "@tino/core";
 import { buildTutorContext, interruptedReplyFor, toLocalDate } from "@tino/core";
 import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
 
 import { claudeCatalogId } from "../config/engine-catalog.ts";
-import { currentLanguage, serverMessages, type LanguagePreference } from "../messages.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco

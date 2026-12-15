@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { applySavedUpdate, newSavedItem, saveRequestSchema, savedIdSchema, savedLinkUrl } from "@tino/core";
 import type { SavedItem, SavedResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 
 export function savedRoutes(deps: {
   vault: VaultPort;

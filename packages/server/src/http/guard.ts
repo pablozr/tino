@@ -1,5 +1,6 @@
+import type { LanguagePreference } from "@tino/core";
 import type { RequestHandler } from "express";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { HttpError } from "./http-error.ts";
 
 /** Barra DNS rebinding (Host) e outros sites (Origin); só responde CORS a quem está na lista. */

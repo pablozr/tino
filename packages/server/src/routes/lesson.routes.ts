@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, revealRubric, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { answerFollowUp } from "../usecases/answer-follow-up.ts";
 import { submitExercise } from "../usecases/submit-exercise.ts";
 

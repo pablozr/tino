@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { courseIdSchema } from "@tino/core";
 import type { TrailResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { buildConceptMap } from "../usecases/build-concept-map.ts";
 import { buildTrailView } from "../usecases/trail-view.ts";
 

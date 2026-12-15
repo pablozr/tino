@@ -1,3 +1,4 @@
+import type { LanguagePreference } from "@tino/core";
 import { chatRequestSchema, modelNameSchema } from "@tino/core";
 import type { TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
@@ -6,7 +7,7 @@ import type { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { openNdjson } from "../http/ndjson.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { runChatTurn } from "../usecases/chat-turn.ts";
 
 export function chatRoutes(deps: {

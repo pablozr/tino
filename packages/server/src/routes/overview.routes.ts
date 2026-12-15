@@ -1,7 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { buildBoard, completedLessonIds, lastCourseActivity, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
-import { currentLanguage, type LanguagePreference } from "../messages.ts";
+import { currentLanguage } from "../messages.ts";
 
 export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; language?: LanguagePreference }): Router {
   const { vault, tutor, now } = deps;

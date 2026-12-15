@@ -1,6 +1,7 @@
+import type { LanguagePreference } from "@tino/core";
 import { addDays, courseProgress, nextReviewDay, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
 import type { IndexPort, TodayResponse, VaultPort } from "@tino/core";
-import { currentLanguage, type LanguagePreference } from "../messages.ts";
+import { currentLanguage } from "../messages.ts";
 import { buildTrailView } from "./trail-view.ts";
 
 export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }): Promise<TodayResponse> {

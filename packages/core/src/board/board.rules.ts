@@ -1,4 +1,4 @@
-import type { Language } from "../api/api.types.ts";
+import type { LanguageValue as Language } from "../api/language.schema.ts";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";

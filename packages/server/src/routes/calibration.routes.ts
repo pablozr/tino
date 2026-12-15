@@ -1,9 +1,10 @@
+import type { LanguagePreference } from "@tino/core";
 import { CALIBRATION, addDays, confidenceCalibration, courseIdSchema, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { CalibrationResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor, type LanguagePreference } from "../messages.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { readOutlineLessons } from "../usecases/read-outline-lessons.ts";
 
 export function calibrationRoutes(deps: { vault: VaultPort; now: () => Date; language?: LanguagePreference }): Router {
