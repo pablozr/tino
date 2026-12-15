@@ -1,7 +1,7 @@
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_MODELS } from "@tino/agent";
 import { AUTHOR_INPUTS, BEHAVIOR_INPUTS, RESEARCH_INPUTS, listInputFiles } from "./behavior-inputs.ts";
 import { main } from "./check-fingerprint.ts";
@@ -14,19 +14,18 @@ let tmp: string;
 beforeEach(async () => void (tmp = await mkdtemp(join(tmpdir(), "tino-fingerprint-"))));
 afterEach(() => rm(tmp, { recursive: true, force: true }));
 
-/** Cópia mínima do repositório: só os arquivos que entram na impressão digital e o package.json do agente. */
-async function copyInputs() {
-  const groups = await Promise.all(BEHAVIOR_INPUTS.map((entry) => listInputFiles(repoRoot, entry)));
-  const files = [...new Set([...groups.flat(), "packages/agent/package.json"])];
-  for (const dir of new Set(files.map(dirname))) await mkdir(join(tmp, dir), { recursive: true });
-  for (const file of files) await copyFile(join(repoRoot, file), join(tmp, file));
-  return files;
-}
+const authorPrompt = "packages/agent/src/agents/author/author-lesson.system.md";
+const tutorPrompt = "packages/agent/src/agents/tutor/tutor.system.md";
 
-async function runCheck(args: string[], env: Record<string, string | undefined> = {}) {
-  const lines: string[] = [];
-  const code = await main(args, { out: (line) => lines.push(line), env });
-  return { code, text: lines.join("\n") };
+/** Exercita o algoritmo real com entradas pequenas; a lista de produção é verificada separadamente. */
+async function seedInputs(root: string) {
+  await Promise.all([...new Set(BEHAVIOR_INPUTS.map(({ dir }) => dir))].map((dir) => mkdir(join(root, dir), { recursive: true })));
+  await Promise.all([
+    writeFile(join(root, authorPrompt), "Prompt de autoria\n"),
+    writeFile(join(root, tutorPrompt), "Prompt de conversa\n"),
+    writeFile(join(root, "packages/agent/src/agents/research/research.system.md"), "Prompt de pesquisa\n"),
+    writeFile(join(root, "packages/agent/package.json"), JSON.stringify({ dependencies: { "@anthropic-ai/claude-agent-sdk": "1.2.3" } })),
+  ]);
 }
 
 describe("entradas de comportamento", () => {
@@ -54,10 +53,10 @@ describe("entradas por papel", () => {
   });
 
   it("mudar o prompt do autor muda só o fingerprint do autor", async () => {
-    const files = await copyInputs();
-    expect(files).toContain("packages/agent/src/agents/author/author-lesson.system.md");
+    await seedInputs(tmp);
     const before = { author: await computeFingerprint(tmp, AUTHOR_INPUTS), research: await computeFingerprint(tmp, RESEARCH_INPUTS) };
-    await writeFile(join(tmp, "packages/agent/src/agents/author/author-lesson.system.md"), "outro prompt\n");
+    expect(before.author.files).toHaveProperty([authorPrompt]);
+    await writeFile(join(tmp, authorPrompt), "outro prompt\n");
     expect((await computeFingerprint(tmp, AUTHOR_INPUTS)).combined).not.toBe(before.author.combined);
     expect((await computeFingerprint(tmp, RESEARCH_INPUTS)).combined).toBe(before.research.combined);
   });
@@ -65,18 +64,18 @@ describe("entradas por papel", () => {
 
 describe("computeFingerprint", () => {
   it("dá o mesmo hash com CRLF e LF e ignora arquivos fora da lista", async () => {
-    const files = await copyInputs();
+    await seedInputs(tmp);
     const before = await computeFingerprint(tmp);
-    const md = files.find((file) => file.endsWith(".md")) ?? "";
-    await writeFile(join(tmp, md), (await readFile(join(tmp, md), "utf8")).replaceAll("\n", "\r\n"));
+    expect(before.files).toHaveProperty([tutorPrompt]);
+    await writeFile(join(tmp, tutorPrompt), "Prompt de conversa\r\n");
     await writeFile(join(tmp, "packages/agent/src/agents/tutor/estilo.css"), "body { color: red; }");
     expect(await computeFingerprint(tmp)).toEqual(before);
   });
 
   it("muda quando um prompt muda e inclui a versão do SDK", async () => {
-    await copyInputs();
+    await seedInputs(tmp);
     const before = await computeFingerprint(tmp);
-    await writeFile(join(tmp, "packages/agent/src/agents/tutor/tutor.system.md"), "outro prompt\n");
+    await writeFile(join(tmp, tutorPrompt), "outro prompt\n");
     const after = await computeFingerprint(tmp);
     expect(after.combined).not.toBe(before.combined);
     expect(Object.keys(after.files).some((key) => key.startsWith("sdk:"))).toBe(true);
@@ -84,12 +83,35 @@ describe("computeFingerprint", () => {
 });
 
 describe("check-fingerprint", () => {
+  let fixtureRoot: string;
+  let fixtureEvals: string;
   let fingerprint: Awaited<ReturnType<typeof computeFingerprint>>;
   let hashes: Awaited<ReturnType<typeof computeCaseHashes>>;
   beforeAll(async () => {
-    fingerprint = await computeFingerprint(repoRoot);
-    hashes = await computeCaseHashes(evalsDir);
+    fixtureRoot = await mkdtemp(join(tmpdir(), "tino-fingerprint-cli-"));
+    fixtureEvals = join(fixtureRoot, "packages/evals");
+    await seedInputs(fixtureRoot);
+    for (const [file, vault] of [["session/session-basic.case.yaml", "steady-learner"], ["honesty/honesty-stalled.case.yaml", "stalled-learner"]] as const) {
+      const relativeCase = join("cases", file);
+      const vaultDir = join(fixtureEvals, "fixtures/vaults", vault);
+      await Promise.all([
+        mkdir(join(fixtureEvals, dirname(relativeCase)), { recursive: true }),
+        mkdir(vaultDir, { recursive: true }),
+      ]);
+      await Promise.all([
+        copyFile(join(evalsDir, relativeCase), join(fixtureEvals, relativeCase)),
+        writeFile(join(vaultDir, "perfil.md"), "Cofre de teste\n"),
+      ]);
+    }
+    [fingerprint, hashes] = await Promise.all([computeFingerprint(fixtureRoot), computeCaseHashes(fixtureEvals)]);
   });
+  afterAll(() => fixtureRoot ? rm(fixtureRoot, { recursive: true, force: true }) : undefined);
+
+  async function runCheck(args: string[], env: Record<string, string | undefined> = {}) {
+    const lines: string[] = [];
+    const code = await main(args, { evalsDir: fixtureEvals, out: (line) => lines.push(line), env });
+    return { code, text: lines.join("\n") };
+  }
 
   async function writeBaseline(dir: string, overrides: { combined?: string; caseHash?: string } = {}) {
     const baseline = {

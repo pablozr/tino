@@ -41,7 +41,7 @@ export function sessionCount(count: number): string {
 
 // Sem nada pendente, o texto depende de o aluno já ter um curso: "nenhuma aula escrita" só vale sem curso.
 export function emptyMessage(needsInterview: boolean, hasCourse: boolean): string {
-  if (needsInterview) return "O orientador ainda não te conhece.";
+  if (needsInterview) return "O orientador ainda não te conhece. Seu primeiro estudo nasce na conversa: conte o assunto e quanto tempo por dia você tem para estudar.";
   if (hasCourse) return "Nada pendente hoje. Peça a próxima aula ao orientador.";
   return "Nenhuma aula escrita ainda. Diga ao orientador o que quer estudar.";
 }
