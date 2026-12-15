@@ -1,4 +1,5 @@
-import { isAbsolute, join } from "node:path";
+import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ const desktopConfigSchema = z.object({
     .refine((value) => ["localhost", "127.0.0.1"].includes(new URL(value).hostname) && new URL(value).protocol === "http:")
     .nullable(),
   hidden: z.boolean(),
+  dataDir: z.string().min(1).transform((path) => resolve(path)),
   smokeDir: z.string({ error: smokeDirError }).refine(isAbsolute, smokeDirError).optional(),
 });
 
@@ -27,13 +29,17 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   const stripped = withoutShellOptions(appArgs);
   if (!stripped.ok) return { ok: false as const, message: stripped.message };
   const serverArgs = stripped.args.filter((arg) => arg !== "--hidden");
-  const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" }, "packaged-smoke": { type: "string" } }, strict: false });
+  const { values } = parseArgs({ args: serverArgs, options: {
+    port: { type: "string" }, "packaged-smoke": { type: "string" }, "data-dir": { type: "string" },
+    "engine-preference-dir": { type: "string" },
+  }, strict: false });
   const parsed = desktopConfigSchema
     .refine(({ smokeDir }) => packaged || smokeDir === undefined, { path: ["smokeDir"], message: smokeDirError })
     .safeParse({
       port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
       webUrl: packaged ? null : (env.TINO_WEB_URL ?? null),
       hidden: appArgs.includes("--hidden"),
+      dataDir: values["data-dir"] ?? env.TINO_DATA_DIR ?? join(homedir(), "Documents", "Tino"),
       smokeDir: values["packaged-smoke"],
     });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
@@ -41,8 +47,10 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   if (smokeDir !== undefined) {
     return { ok: true as const, value: {
       ...config,
+      dataDir: join(smokeDir, "vault"),
       hidden: true,
       smokeDir,
+      languageFile: join(smokeDir, "preferences", "language.json"),
       serverArgs: [
         "--port", String(config.port), "--tutor", "fake",
         "--data-dir", join(smokeDir, "vault"),
@@ -54,7 +62,11 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   }
   // Com a página do Vite, o servidor precisa liberar a origem dele.
   if (config.webUrl !== null) serverArgs.push("--dev-origins");
-  return { ok: true as const, value: { ...config, serverArgs } };
+  // O servidor e a janela leem a mesma preferência local de idioma (card 340).
+  const localData = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Tino");
+  const flagPreferenceDir = values["engine-preference-dir"];
+  const preferenceDir = typeof flagPreferenceDir === "string" ? flagPreferenceDir : env.TINO_ENGINE_PREFERENCE_DIR ?? localData;
+  return { ok: true as const, value: { ...config, serverArgs, languageFile: join(resolve(process.cwd(), preferenceDir), "language.json") } };
 }
 
 /** Opções que o Electron consome para isolar o perfil de teste; o servidor recusa argumento desconhecido. */

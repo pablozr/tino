@@ -1,5 +1,7 @@
+import type { LanguagePreference } from "@tino/core";
 import type { TutorPort, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 /**
@@ -7,23 +9,24 @@ import { readOutlineLessons } from "./read-outline-lessons.ts";
  * que só cobre reler, conferir que o plano não mudou e gravar. Não chamar de dentro da fila: trava.
  */
 export async function buildConceptMap(
-  deps: { vault: VaultPort; tutor: TutorPort; serialize: <T>(task: () => Promise<T>) => Promise<T> },
+  deps: { vault: VaultPort; tutor: TutorPort; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference },
   courseId: string,
   signal: AbortSignal,
 ): Promise<void> {
   const { vault, tutor, serialize } = deps;
+  const t = await serverMessagesFor(deps.language);
   const found = await vault.readCourse(courseId);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
   const course = found.value;
-  if (course.outline.every((item) => item.concepts !== undefined)) throw new HttpError(409, "conflict", "O mapa deste curso já está montado.");
+  if (course.outline.every((item) => item.concepts !== undefined)) throw new HttpError(409, "conflict", t.conceptMapAlreadyBuilt);
   const lessons = await readOutlineLessons(vault, course);
   const built = await tutor.buildConceptMap({ course, lessons, signal });
   if (!built.ok) throw new HttpError(502, "upstream_failed", built.error.message);
   await serialize(async () => {
     const latest = await vault.readCourse(courseId);
-    if (!latest.ok) throw new HttpError(404, "not_found", latest.error.message);
+    if (!latest.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     if (JSON.stringify(latest.value.outline) !== JSON.stringify(course.outline)) {
-      throw new HttpError(409, "conflict", "O plano mudou enquanto o mapa era montado. Tente de novo.");
+      throw new HttpError(409, "conflict", t.conceptMapPlanChanged);
     }
     await vault.writeCourse({ ...latest.value, outline: built.value.outline });
   });

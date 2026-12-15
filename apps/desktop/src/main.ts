@@ -1,6 +1,6 @@
-import { app, autoUpdater as nativeUpdater, ipcMain, utilityProcess, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
+import { app, autoUpdater as nativeUpdater, dialog, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
@@ -9,9 +9,11 @@ import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { canInstallFrom, createUpdateService } from "./update/update-service";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
+import { folderHandler, isAppSender } from "./window/folders";
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
+import { rendererFailure } from "./window/renderer-failure";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 import { serverStartup } from "./window/server-startup";
@@ -31,7 +33,7 @@ if (!config.ok) {
   run(config.value);
 }
 
-function run(settings: { port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; smokeDir?: string }): void {
+function run(settings: { dataDir: string; port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; languageFile: string; smokeDir?: string }): void {
   const paths = resolveShellPaths(__dirname, app.isPackaged ? process.resourcesPath : null);
   let quitting = false;
   let exitCode = 0;
@@ -57,13 +59,14 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const logDir = settings.smokeDir ?? (app.isPackaged
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
+    const logFile = join(logDir, "server.log");
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
       entry: paths.serverEntry,
       args: settings.serverArgs,
       port: settings.port,
-      logFile: join(logDir, "server.log"),
+      logFile,
       captureDevOutput: !app.isPackaged,
       onState: (state) => {
         tray.setServerState(state);
@@ -107,30 +110,42 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       onHidden: hideNotice.onHidden,
     });
     shown = win;
+    const onFailure = rendererFailure({
+      logFile,
+      languageFile: settings.languageFile,
+      stopped: () => quitting || win.isDestroyed(),
+      ask: (options) => dialog.showMessageBox(win, options),
+      reload: () => win.reload(),
+      quit: () => app.quit(),
+    });
+    win.webContents.on("render-process-gone", (_, details) => void onFailure(details.reason));
+    win.on("unresponsive", () => void onFailure("unresponsive"));
     if (!settings.hidden) win.once("ready-to-show", showWindow);
 
     const writing = new Set<number>();
     const installed = existsSync(join(dirname(process.execPath), "Uninstall Tino.exe"));
     const updates = updatesEnabled ? startUpdates() : undefined;
     if (updates) {
+      ipcMain.handle("folders:studies", folderHandler(win, settings.dataDir, shell.openPath));
+      ipcMain.handle("folders:logs", folderHandler(win, logDir, shell.openPath));
       ipcMain.handle("update:get-info", (event) => {
-        if (!isUpdateSender(event)) throw new Error("Origem inválida.");
+        if (!isAppSender(win, event)) throw new Error("Origem inválida.");
         return { version: app.getVersion(), portable: !installed };
       });
       ipcMain.handle("update:check", async (event) => {
-        if (!isUpdateSender(event)) return { state: "error" };
+        if (!isAppSender(win, event)) return { state: "error" };
         const result = await updates.checkForUpdates();
         return result.state === "ready" ? { state: "ready", canRestart: canRestartForUpdate() } : result;
       });
       ipcMain.handle("update:get-status", (event) => {
-        if (!isUpdateSender(event)) return { state: "idle" };
+        if (!isAppSender(win, event)) return { state: "idle" };
         const updateStatus = updates.getStatus();
         return updateStatus.state === "ready"
           ? { state: "ready", canRestart: canRestartForUpdate() }
           : updateStatus;
       });
       ipcMain.handle("update:restart", (event) => {
-        if (!isUpdateSender(event) || !canRestartForUpdate()) return false;
+        if (!isAppSender(win, event) || !canRestartForUpdate()) return false;
         restartRequested = true;
         app.quit();
         return true;
@@ -144,13 +159,6 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       requests.onCompleted(filter, ({ id }) => finishRequest(id));
       requests.onErrorOccurred(filter, ({ id }) => finishRequest(id));
       if (updateSmoke) win.webContents.on("did-finish-load", finishUpdateSmoke);
-    }
-
-    function isUpdateSender(event: IpcMainInvokeEvent): boolean {
-      const frame = event.senderFrame;
-      if (win.isDestroyed() || event.sender !== win.webContents || !frame || frame !== event.sender.mainFrame) return false;
-      const url = URL.parse(frame.url);
-      return url?.protocol === "app:" && url.host === "tino" && url.pathname === "/index.html";
     }
 
     function canRestartForUpdate(): boolean {
@@ -189,12 +197,31 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
         console.error("Atualização:", error.message);
         if (quitting) app.exit(1);
       });
-      return createUpdateService({
+      const service = createUpdateService({
         feed: autoUpdater,
         installed,
         onState: finishUpdateSmoke,
         onError: (error) => console.error("Falha na atualização:", error),
       });
+      if (updateSmoke) {
+        // Só no ensaio do runner: o roteiro externo pede outra busca ou o fechamento normal sem esperar as 4 h.
+        const commandFile = join(process.cwd(), "update-smoke-command");
+        const timer = setInterval(() => {
+          if (!existsSync(commandFile)) return;
+          let command = "";
+          try {
+            command = readFileSync(commandFile, "utf8").trim();
+            unlinkSync(commandFile);
+          } catch {
+            return;
+          }
+          if (command === "check") void service.checkForUpdates();
+          if (command === "quit") app.quit();
+        }, 200);
+        timer.unref();
+        app.once("before-quit", () => clearInterval(timer));
+      }
+      return service;
     }
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */

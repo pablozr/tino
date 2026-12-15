@@ -2,6 +2,7 @@ import type { ReviewItem, TrailNode, TrailUnit } from "@tino/core";
 import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -9,6 +10,7 @@ import { ErrorState } from "../ui/ErrorState.tsx";
 import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
 import { MistakesBlock } from "./MistakesBlock.tsx";
+import { trailMessages } from "./messages.ts";
 import { TrailMap } from "./TrailMap.tsx";
 import styles from "./TrailScreen.module.css";
 import { useCalibration } from "./useCalibration.ts";
@@ -16,6 +18,7 @@ import { useMistakes } from "./useMistakes.ts";
 import { useBuildTrail, useTrail } from "./useTrail.ts";
 
 export function TrailScreen({ courseId }: { courseId: string }) {
+  const text = trailMessages[useLanguage()];
   const trail = useTrail(courseId);
   const overview = useOverview().data;
   const build = useBuildTrail(courseId);
@@ -26,31 +29,31 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   const data = trail.data;
   const back = (
     <a href={routeHref({ screen: "study", courseId })} className={styles.back}>
-      Voltar ao estudo
+      {text.backToStudy}
     </a>
   );
 
   if (!data) {
     return (
       <>
-        <TopBar title="Trilha" />
+        <TopBar title={text.title} />
         {trail.isError && overview && !overview.courses.some((course) => course.id === courseId) ? (
           <div className={styles.empty}>
-            <EmptyState href={routeHref({ screen: "today" })} action="Voltar ao Hoje">
-              A trilha mostra os conceitos de um estudo. Este estudo não foi encontrado.
+            <EmptyState href={routeHref({ screen: "today" })} action={text.notFoundAction}>
+              {text.notFoundText}
             </EmptyState>
           </div>
         ) : trail.isError ? (
           <ErrorState
             className={styles.message}
-            message="Não foi possível abrir a trilha."
+            message={text.loadError}
             onRetry={() => void trail.refetch()}
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
           <div className={styles.scroll}>
             <div className={styles.content}>
-              <p role="status" className={styles.secondary}>Abrindo a trilha…</p>
+              <p role="status" className={styles.secondary}>{text.loading}</p>
             </div>
           </div>
         )}
@@ -94,30 +97,30 @@ export function TrailScreen({ courseId }: { courseId: string }) {
       <TopBar title={data.title}>{back}</TopBar>
       <div className={styles.scroll}>
         {data.mapped === "none" ? (
-          <section aria-label="Mapa do estudo" className={styles.empty}>
+          <section aria-label={text.mapLabel} className={styles.empty}>
             <p className={styles.secondary}>
-              Este estudo ainda não tem mapa de conceitos. O orientador pode montar um a partir do plano e das aulas.
+              {text.noMap}
             </p>
             {build.isPending ? (
-              <p className={styles.secondary}>Montando o mapa. Isso leva de 30 segundos a 2 minutos.</p>
+              <p className={styles.secondary}>{text.building}</p>
             ) : (
               <div className={styles.actions}>
-                {build.isError ? <p className={styles.secondary}>Não foi possível montar o mapa.</p> : null}
-                {buildButton("primary", build.isError ? "Tentar de novo" : "Montar o mapa")}
+                {build.isError ? <p className={styles.secondary}>{text.buildError}</p> : null}
+                {buildButton("primary", build.isError ? text.retry : text.buildMap)}
               </div>
             )}
           </section>
         ) : (
           <div className={styles.content}>
             {data.mapped === "partial" ? (
-              <section aria-label="Mapa incompleto">
-                <p className={styles.secondary}>Algumas aulas ainda estão fora do mapa.</p>
+              <section aria-label={text.partialLabel}>
+                <p className={styles.secondary}>{text.partialText}</p>
                 {build.isPending ? (
-                  <p className={styles.secondary}>Montando o mapa. Isso leva de 30 segundos a 2 minutos.</p>
+                  <p className={styles.secondary}>{text.building}</p>
                 ) : (
                   <div className={styles.actions}>
-                    {build.isError ? <p className={styles.secondary}>Não foi possível montar o mapa.</p> : null}
-                    {buildButton("outline", build.isError ? "Tentar de novo" : "Montar o mapa")}
+                    {build.isError ? <p className={styles.secondary}>{text.buildError}</p> : null}
+                    {buildButton("outline", build.isError ? text.retry : text.buildMap)}
                   </div>
                 )}
               </section>
@@ -127,7 +130,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
             {/* Sempre montado, para o leitor de tela anunciar; no fim da coluna e preso à base da área visível, perto do nó clicado. */}
             <p role="status" className={locked ? styles.hint : "sr-only"}>
-              {locked ? `${locked.label} precisa de: ${missing.join(", ")}` : ""}
+              {locked ? text.lockedHint(locked.label, missing.join(", ")) : ""}
             </p>
           </div>
         )}

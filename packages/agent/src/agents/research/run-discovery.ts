@@ -1,5 +1,6 @@
 import { discoverySchema, toLocalDate } from "@tino/core";
 import type { Discovery } from "@tino/core";
+import { researchingStatus } from "../../messages.ts";
 import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
 import { normalizeUrl, runStructuredQuery } from "../../structured/structured-query.ts";
 import type { ToolContext } from "../../tools/tool-context.ts";
@@ -33,7 +34,7 @@ export async function discoverTopics(ctx: ToolContext, input: { brief: string })
   const system = localizedPrompt("discover-topics.system", language);
   const user = loadPrompt("discover-topics.user");
 
-  ctx.emit({ type: "status", text: "Pesquisando. Isso leva de 1 a 4 minutos." });
+  ctx.emit({ type: "status", text: researchingStatus() });
   const found = await runStructuredQuery({
     runtime: ctx.runtime,
     schema: discoverySchema,

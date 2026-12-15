@@ -1,7 +1,9 @@
 import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
+import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./ErrorBoundary.module.css";
+import { appMessages } from "./messages.ts";
 
 type FoldersBridge = { openLogs?: () => Promise<unknown> };
 
@@ -13,6 +15,7 @@ function logsOpener(): (() => void) | null {
 
 /** Tela inteira quando uma tela quebra: o título recebe o foco para o leitor de tela anunciar, e o Tab chega às ações. */
 export function ErrorScreen({ onReload = () => location.reload() }: { onReload?: () => void }) {
+  const text = useMessages(appMessages).error;
   const title = useRef<HTMLHeadingElement>(null);
   const openLogs = logsOpener();
   useEffect(() => {
@@ -23,18 +26,18 @@ export function ErrorScreen({ onReload = () => location.reload() }: { onReload?:
       <div className={styles.panel}>
         <BookArt />
         <h1 ref={title} tabIndex={-1} className={styles.title}>
-          Não foi possível mostrar esta tela
+          {text.title}
         </h1>
-        <p className={styles.text}>Recarregue para tentar de novo.</p>
+        <p className={styles.text}>{text.text}</p>
         <div className={styles.actions}>
           <Button variant="primary" onClick={onReload}>
             <Icon name="retry" />
-            Recarregar
+            {text.reload}
           </Button>
           {openLogs ? (
             <Button variant="outline" className={styles.secondary} onClick={openLogs}>
               <Icon name="folder" />
-              Abrir pasta de logs
+              {text.openLogs}
             </Button>
           ) : null}
         </div>

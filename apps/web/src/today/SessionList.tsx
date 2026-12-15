@@ -1,8 +1,10 @@
 import type { SessionItem } from "@tino/core";
 import { useId } from "react";
+import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { ListRow } from "../ui/ListRow.tsx";
 import { formatMinutes } from "./format.ts";
+import { todayMessages } from "./messages.ts";
 import styles from "./SessionList.module.css";
 
 /** Seletor do botão de uma linha, para o Hoje levar o foco junto quando j/k ou as setas trocam a linha. */
@@ -24,6 +26,7 @@ export function SessionList({
   onOpen: (item: SessionItem) => void;
 }) {
   const baseId = useId();
+  const text = todayMessages[useLanguage()];
   return (
     <ol className={styles.list}>
       {items.map((item, index) => {
@@ -46,7 +49,7 @@ export function SessionList({
               <Icon name={item.status === "done" ? "check" : item.id === currentId ? "circleProgress" : "circle"} />
               <span className={styles.title}>{item.title}</span>
               {/* O ícone de estado é só visual; o leitor de tela ouve se o item já foi feito ou é o próximo. */}
-              {item.status === "done" ? <span className="sr-only">, item feito</span> : item.id === currentId ? <span className="sr-only">, próximo item</span> : null}
+              {item.status === "done" ? <span className="sr-only">{text.itemDone}</span> : item.id === currentId ? <span className="sr-only">{text.nextItem}</span> : null}
               <Icon name={item.kind === "lesson" ? "book" : "recall"} className={styles.kind} />
               <span className={styles.minutes}>{formatMinutes(item.minutes)}</span>
               {/* O subtítulo fica na linha de baixo e entra como descrição: o nome lido é só título, estado e minutos (card 204). */}

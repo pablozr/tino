@@ -1,5 +1,5 @@
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadDesktopConfig } from "./desktop-config";
 
@@ -8,7 +8,7 @@ const argv = (...rest: string[]) => ["electron.exe", "apps/desktop", ...rest];
 describe("loadDesktopConfig", () => {
   it("usa a porta padrão e repassa os argumentos ao servidor sem --hidden", () => {
     const result = loadDesktopConfig(argv("--tutor", "fake", "--hidden"), {}, false);
-    expect(result).toEqual({ ok: true, value: { port: 47821, webUrl: null, hidden: true, serverArgs: ["--tutor", "fake"] } });
+    expect(result).toEqual({ ok: true, value: { dataDir: join(homedir(), "Documents", "Tino"), port: 47821, webUrl: null, hidden: true, serverArgs: ["--tutor", "fake"], languageFile: join(homedir(), "AppData", "Local", "Tino", "language.json") } });
   });
 
   it("a flag --port vale mais que TINO_PORT", () => {
@@ -40,7 +40,14 @@ describe("loadDesktopConfig", () => {
 
   it("no app instalado, lê as opções logo depois do executável e ignora TINO_WEB_URL", () => {
     const result = loadDesktopConfig(["Tino.exe", "--hidden", "--data-dir", "D:/dados"], { TINO_WEB_URL: "http://localhost:5173" }, true);
-    expect(result).toEqual({ ok: true, value: { port: 47821, webUrl: null, hidden: true, serverArgs: ["--data-dir", "D:/dados"] } });
+    expect(result).toEqual({ ok: true, value: { dataDir: resolve("D:/dados"), port: 47821, webUrl: null, hidden: true, serverArgs: ["--data-dir", "D:/dados"], languageFile: join(homedir(), "AppData", "Local", "Tino", "language.json") } });
+  });
+  it("abre o mesmo cofre do servidor, com precedência da flag sobre o ambiente", () => {
+    const env = { TINO_DATA_DIR: "estudos" };
+    const fromEnv = loadDesktopConfig(argv(), env, false);
+    expect(fromEnv.ok && fromEnv.value.dataDir).toBe(resolve("estudos"));
+    const fromFlag = loadDesktopConfig(argv("--data-dir=outro"), env, false);
+    expect(fromFlag.ok && fromFlag.value.dataDir).toBe(resolve("outro"));
   });
   it("não repassa ao servidor o --user-data-dir do perfil isolado", () => {
     const separated = loadDesktopConfig(["Tino.exe", "--user-data-dir", "C:/tmp/perfil", "--data-dir", "C:/tmp/dados"], {}, true);
@@ -58,11 +65,21 @@ describe("loadDesktopConfig", () => {
     expect(empty).toEqual({ ok: false, message: "O caminho de --user-data-dir não pode ser vazio." });
   });
 
+  it("lê o language.json do mesmo diretório de preferências do servidor", () => {
+    const fromLocal = loadDesktopConfig(argv(), { LOCALAPPDATA: "C:/Local" }, false);
+    expect(fromLocal.ok && fromLocal.value.languageFile).toBe(resolve("C:/Local", "Tino", "language.json"));
+    const fromEnv = loadDesktopConfig(argv(), { TINO_ENGINE_PREFERENCE_DIR: "prefs" }, false);
+    expect(fromEnv.ok && fromEnv.value.languageFile).toBe(resolve("prefs", "language.json"));
+    const fromFlag = loadDesktopConfig(argv("--engine-preference-dir", "flag-prefs"), {}, false);
+    expect(fromFlag.ok && fromFlag.value.languageFile).toBe(resolve("flag-prefs", "language.json"));
+  });
+
   it("isola o servidor e usa o orientador fictício no smoke empacotado", () => {
     const smokeDir = join(tmpdir(), "tino-smoke");
     const result = loadDesktopConfig(["Tino.exe", "--packaged-smoke=" + smokeDir, "--port", "50123", "--tutor", "claude"], {}, true);
     expect(result).toEqual({ ok: true, value: {
-      port: 50123, webUrl: null, hidden: true, smokeDir,
+      port: 50123, webUrl: null, hidden: true, smokeDir, dataDir: join(smokeDir, "vault"),
+      languageFile: join(smokeDir, "preferences", "language.json"),
       serverArgs: [
         "--port", "50123", "--tutor", "fake",
         "--data-dir", join(smokeDir, "vault"),

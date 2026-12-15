@@ -1,17 +1,20 @@
+import type { LanguagePreference } from "@tino/core";
 import { archiveCourseRequestSchema, courseIdSchema } from "@tino/core";
 import type { VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
+import { serverMessagesFor } from "../messages.ts";
 
-export function studyRoutes(deps: { vault: VaultPort; serialize: <T>(task: () => Promise<T>) => Promise<T> }): Router {
+export function studyRoutes(deps: { vault: VaultPort; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
   const { vault, serialize } = deps;
   const router = Router();
   router.post("/api/courses/:course/archive", async (req, res) => {
-    const courseId = parseInput(courseIdSchema, req.params.course);
-    const { archived } = parseInput(archiveCourseRequestSchema, req.body);
+    const t = await serverMessagesFor(deps.language);
+    const courseId = parseInput(courseIdSchema, req.params.course, t.invalidInput);
+    const { archived } = parseInput(archiveCourseRequestSchema, req.body, t.invalidInput);
     const course = await vault.readCourse(courseId);
-    if (!course.ok) throw new HttpError(404, "not_found", course.error.message);
+    if (!course.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     await serialize(async () => {
       const studies = await vault.readStudies();
       const others = studies.archived.filter((id) => id !== courseId);
