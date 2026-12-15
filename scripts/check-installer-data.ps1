@@ -133,6 +133,10 @@ node ./smoke-packaged.ts "$installedExe" --offline
 if ($LASTEXITCODE -ne 0) {
   throw "The upgraded Tino installation did not start successfully."
 }
+node ./smoke-packaged.ts "$installedExe" --renderer
+if ($LASTEXITCODE -ne 0) {
+  throw "The upgraded Tino installation did not pass the renderer-failure smoke."
+}
 Write-Host "PASS: automatically upgraded to Tino $upgradeVersion, preserved study data and started the installed app."
 
 Invoke-SilentInstaller $uninstaller "/currentuser /S"
