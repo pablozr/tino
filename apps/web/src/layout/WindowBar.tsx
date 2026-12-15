@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { parseRoute } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { formatLongDate } from "../today/format.ts";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import styles from "./WindowBar.module.css";
@@ -26,11 +27,12 @@ export function useWindowBar() {
 
 // O h1 original fica no painel para o foco e o leitor de tela. A faixa não contém controles.
 export function WindowBar({ screen }: { screen: Screen }) {
+  const language = useLanguage();
   return (
     <div className={styles.bar} aria-hidden="true">
       <span className={styles.brand}><BrandMark />Tino</span>
       <span className={styles.title}>{titles[screen]}</span>
-      {screen === "today" ? <span className={styles.date}>{formatLongDate(new Date())}</span> : null}
+      {screen === "today" ? <span className={styles.date}>{formatLongDate(new Date(), language)}</span> : null}
     </div>
   );
 }
