@@ -2,6 +2,7 @@ import { app, autoUpdater as nativeUpdater, dialog, ipcMain, shell, utilityProce
 import { autoUpdater } from "electron-updater";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
 import { resolveLanguage } from "./language/language";
@@ -14,6 +15,7 @@ import { folderHandler, isAppSender } from "./window/folders";
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
+import { checkOfflineWindow } from "./window/offline-smoke";
 import { rendererFailure } from "./window/renderer-failure";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
@@ -51,6 +53,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     let restartRequested = false;
     const hostedRunner = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted";
     const updateSmoke = hostedRunner && process.env.TINO_UPDATE_SMOKE === "1";
+    const offlineSmoke = settings.smokeDir && process.env.TINO_OFFLINE_SMOKE === "1";
     const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
     const tray = createTray({
       icon: paths.trayIcon,
@@ -77,6 +80,18 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
         tray.setServerState(state);
         followServerState(state);
         if (!settings.smokeDir || state === "starting" || state === "stopped") return;
+        if (state === "ready" && offlineSmoke && shown) {
+          const dir = settings.smokeDir;
+          writeFileSync(join(dir, "server-ready"), "ready");
+          void checkOfflineWindow(shown.webContents, pageUrl, settings.port, dir)
+            .then(() => writeFileSync(join(dir, "offline-ok"), "ok"))
+            .catch((error) => {
+              exitCode = 1;
+              writeFileSync(join(dir, "server-failed"), inspect(error));
+            })
+            .finally(() => app.quit());
+          return;
+        }
         if (state === "ready") {
           writeFileSync(join(settings.smokeDir, "server-ready"), "ready");
         } else {
@@ -103,7 +118,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     const startup = app.isPackaged && !settings.smokeDir && !webMissing
       ? serverStartup(settings.port, destination, () => supervisor.start(), currentLanguage)
       : null;
-    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged, currentLanguage()) : destination;
+    let firstUrl = webMissing
+      ? missingWebPage(paths.webDist, app.isPackaged, currentLanguage())
+      : offlineSmoke ? "about:blank" : destination;
     supervisor.start();
     const win = createMainWindow({
       url: pageUrl,

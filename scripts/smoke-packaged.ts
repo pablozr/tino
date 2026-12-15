@@ -1,19 +1,74 @@
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
-import { access, mkdir, mkdtempDisposable, readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { access, cp, mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
+import { z } from "zod";
 
 const executable = resolve(process.argv[2] ?? "apps/desktop/out/installer/win-unpacked/Tino.exe");
+
+async function seedOfflineVault(root: string) {
+  const vault = join(root, "vault");
+  const repoVault = join(import.meta.dirname, "..", "packages", "server", "scripts", "fixtures", "vault");
+  if (existsSync(join(repoVault, "cursos"))) {
+    await cp(repoVault, vault, { recursive: true });
+    return;
+  }
+  // No ensaio de perfil do instalador o script roda numa pasta preparada com apenas cursos/ e node_modules/zod.
+  const stagedCursos = join(import.meta.dirname, "cursos");
+  if (!existsSync(stagedCursos)) throw new Error("Fixture de estudos não encontrada para o smoke offline.");
+  await cp(stagedCursos, join(vault, "cursos"), { recursive: true });
+  await writeFile(join(vault, "perfil.md"), "---\nupdatedAt: 2026-11-01\n---\n\nPessoa de exemplo, estuda à noite.\n");
+  await writeFile(join(vault, "plano.md"), "---\ncurrentCourse: exemplo\ndailyMinutes: 25\n---\n\nPlano de exemplo.\n");
+  await writeFile(join(vault, "progresso.json"), JSON.stringify({
+    version: 1,
+    lessons: { "exemplo/01-primeira": { completedAt: "2026-11-02T20:00:00.000Z" } },
+  }, null, 2) + "\n");
+}
+
+async function prepareToday(dir: string, port: number, child: ReturnType<typeof spawn>) {
+  const healthSchema = z.object({ pid: z.number(), startedAt: z.string(), index: z.object({ state: z.string() }) });
+  const signal = AbortSignal.timeout(35_000);
+  while (!(await readFile(join(dir, "server-ready"), "utf8").catch(() => ""))) {
+    if (child.exitCode !== null) throw new Error("O app encerrou antes de preparar Hoje.");
+    signal.throwIfAborted();
+    await delay(100);
+  }
+  const base = "http://127.0.0.1:" + port;
+  const health = async () => healthSchema.parse(await (await fetch(base + "/health", { signal })).json());
+  const first = await health();
+  console.log("Servidor local pronto", base, first.pid);
+  let current = first;
+  while (current.index.state !== "ready") {
+    await delay(100);
+    current = await health();
+  }
+  const response = await fetch(base + "/api/today/ensure", {
+    signal, method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+  });
+  if (!response.ok) throw new Error("Falha ao preparar Hoje: " + response.status);
+  const after = await health();
+  if (first.pid !== after.pid || first.startedAt !== after.startedAt) throw new Error("Servidor reiniciado ao preparar Hoje.");
+  console.log("Sessão de hoje pronta no mesmo processo", after.pid);
+  await writeFile(join(dir, "today-ready"), "ok");
+}
 
 async function smoke() {
   await access(executable).catch(() => { throw new Error("Tino.exe não encontrado: " + executable); });
   await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-packaged-smoke-"));
   const appData = join(fixture.path, "appdata");
   await Promise.all([mkdir(appData), mkdir(join(fixture.path, "vault"))]);
+
+  const offline = process.argv[3] === "--offline";
+  if (offline) {
+    await seedOfflineVault(fixture.path);
+    await mkdir(join(fixture.path, "preferences"), { recursive: true });
+    await writeFile(join(fixture.path, "preferences", "language.json"), JSON.stringify({ language: "pt" }) + "\n");
+  }
 
   const listener = createServer();
   listener.listen(0, "127.0.0.1");
@@ -26,24 +81,33 @@ async function smoke() {
     "--hidden", "--port", String(address.port), "--packaged-smoke=" + fixture.path,
   ], {
     cwd: fixture.path,
-    env: { ...process.env, APPDATA: appData, LOCALAPPDATA: appData, ELECTRON_RUN_AS_NODE: undefined },
+    env: {
+      ...process.env,
+      APPDATA: appData,
+      LOCALAPPDATA: appData,
+      ELECTRON_RUN_AS_NODE: undefined,
+      TINO_OFFLINE_SMOKE: offline ? "1" : undefined,
+      ...(offline ? { TINO_LANGUAGE_CHOICE: "1" } : {}),
+    },
     stdio: "ignore",
     windowsHide: true,
   });
   const exited = once(child, "exit");
   const readOutput = (name: string) => readFile(join(fixture.path, name), "utf8").catch(() => "");
   try {
+    if (offline) await prepareToday(fixture.path, address.port, child);
     const code = await Promise.race([exited.then(([status]) => status), delay(45_000, "timeout", { ref: false })]);
     const [ready, failure, serverLog] = await Promise.all([
       readOutput("server-ready"), readOutput("server-failed"), readOutput("server.log"),
     ]);
-    if (code !== 0 || ready !== "ready") {
+    if (code !== 0 || ready !== "ready" || (offline && await readOutput("offline-ok") !== "ok")) {
       const reason = failure || "Servidor empacotado não confirmou /health (saída " + code + ").";
       throw new Error([reason, serverLog.trim()].filter(Boolean).join("\n"));
     }
     const running = await fetch("http://127.0.0.1:" + address.port + "/health", { signal: AbortSignal.timeout(1_000) })
       .then(() => true, () => false);
     if (running) throw new Error("O servidor empacotado continuou ativo depois que o app fechou.");
+    if (offline) console.log("PASS: Hoje, aula local e aviso de conexão na Conversa sem internet, em português e inglês.");
     console.log("Smoke empacotado ok: /health respondeu e o app encerrou o servidor.");
   } finally {
     if (child.pid && child.exitCode === null && child.signalCode === null) {

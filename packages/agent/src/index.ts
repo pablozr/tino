@@ -13,4 +13,4 @@ export { TOOL_SETS } from "./tools/tool-sets.ts";
 export { PROMPT_FILES } from "./agents/prompt-files.ts";
 export type { ToolContext } from "./tools/tool-context.ts";
 export { DEFAULT_LIMITS } from "./config/limits.ts";
-export { agentMessages, localizeAgentAction, localizeAgentError, localizeToolStepLabel } from "./messages.ts";
+export { agentMessages, localizeAgentAction, localizeAgentError, localizeChatStatus, localizeToolStepLabel } from "./messages.ts";
