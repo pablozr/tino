@@ -34,6 +34,7 @@
 }
 
 .app[data-window-bar] {
-  --bar-height: max(32px, env(titlebar-area-height, 32px));
+  /* Os botões do Windows não acompanham o zoom: a barra segue a altura deles. */
+  --bar-height: env(titlebar-area-height, 32px);
   padding-top: calc(var(--bar-height) + 8px);
 }
