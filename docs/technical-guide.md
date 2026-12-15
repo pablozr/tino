@@ -123,7 +123,7 @@ npm run verify
 |---|---|
 | `npm run dev:fake` | Server and web UI with a fake tutor. No model calls, good for UI work. |
 | `npm run dev` | Server and web UI with the real tutor, using `dados/` as the data folder. |
-| `npm run desktop` | Builds the UI and the shell, then opens the Electron app. |
+| `npm run desktop` | Builds the UI and the shell, then opens the Electron app. Uses the courses in `Documents\Tino`, with preferences in `.cache/`. |
 | `npm run index:rebuild` | Rebuilds the SQLite index from the files. |
 | `npm run usage:report` | Read-only token and cost summary from the server run logs ([details](#where-the-run-logs-live)). |
 | `npm run dist` | Builds the Windows installer into `apps/desktop/out/installer`. |
