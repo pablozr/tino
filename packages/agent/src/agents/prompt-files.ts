@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import type { Language } from "@tino/core";
 
 /** Caminhos relativos a src/agents, também usados pelos evals. */
 export const PROMPT_FILES = {
@@ -22,10 +23,56 @@ export const PROMPT_FILES = {
   "tutor.system": "tutor/tutor.system.md",
 } as const;
 
+type Prompt = { name: string; text: string; version: string };
+
+const versionOf = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
+
 /** Carrega o prompt pelo nome estável, com quebras de linha normalizadas. */
-export function loadPrompt(name: keyof typeof PROMPT_FILES): { name: string; text: string; version: string } {
+export function loadPrompt(name: keyof typeof PROMPT_FILES): Prompt {
   const text = readFileSync(new URL(PROMPT_FILES[name], import.meta.url), "utf8").replace(/\r\n/g, "\n").trimEnd();
-  return { name, text, version: createHash("sha256").update(text).digest("hex").slice(0, 12) };
+  return { name, text, version: versionOf(text) };
+}
+
+const PT_TEXT = {
+  idioma: "português do Brasil",
+  idiomaCurto: "português",
+  idiomaCurso: "em português do Brasil",
+  rotuloIdioma: "em português",
+  rotuloCurso: "em português com acentos",
+  rotuloCursoAula: "em português",
+  rotuloMapa: "em português com acentos",
+  exemploRotulo: '{ option: 2, id: "referencia-vs-copia", label: "confunde referência com cópia" }',
+  instrucaoAvaliador: "Escreva em português do Brasil.",
+};
+
+type LanguageKey = keyof typeof PT_TEXT;
+
+const LANGUAGES: Record<Language, Record<LanguageKey, string>> = {
+  pt: PT_TEXT,
+  en: {
+    idioma: "inglês",
+    idiomaCurto: "inglês",
+    idiomaCurso: "no idioma do curso existente (identificado pelo título, meta e aulas)",
+    rotuloIdioma: "em inglês",
+    rotuloCurso: "em inglês",
+    rotuloCursoAula: "no idioma do curso",
+    rotuloMapa: "no idioma do curso",
+    exemploRotulo: '{ option: 2, id: "reference-vs-copy", label: "confuses a reference with a copy" }',
+    instrucaoAvaliador: "Escreva em inglês. O aluno pode responder em português ou inglês; não desconte nota por causa do idioma.",
+  },
+};
+
+/** Troca os trechos que fixam o idioma; com português, o texto fica igual ao de antes dos parâmetros. Outras chaves de template ficam para o `renderTemplate`. */
+export function localizePromptText(text: string, language: Language): string {
+  const vars = LANGUAGES[language];
+  return text.replace(/\{\{(\w+)\}\}/g, (match, key: string) => (key in vars ? vars[key as LanguageKey] : match));
+}
+
+/** Prompt com o idioma escolhido já aplicado; a versão é a do texto enviado à IA. */
+export function localizedPrompt(name: keyof typeof PROMPT_FILES, language: Language): Prompt {
+  const prompt = loadPrompt(name);
+  const text = localizePromptText(prompt.text, language);
+  return { name: prompt.name, text, version: versionOf(text) };
 }
 
 /** Troca `{{chave}}`; lança se faltar ou sobrar chave, porque isso é erro de quem chama. */

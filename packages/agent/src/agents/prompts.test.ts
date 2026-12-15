@@ -1,9 +1,30 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./tutor/context.prompt.ts";
-import { loadPrompt, PROMPT_FILES, renderTemplate } from "./prompt-files.ts";
+import { loadPrompt, localizePromptText, localizedPrompt, PROMPT_FILES, renderTemplate } from "./prompt-files.ts";
 
 const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
+
+// Versões dos prompts na main anterior aos parâmetros de idioma. Com português, o texto final precisa ser o mesmo.
+const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
+  "author-course.system": "ebb188bd5c98",
+  "author-course.user": "9768c81d471e",
+  "author-lesson.system": "ac884ea57e3e",
+  "author-lesson.user": "257b1611a0bd",
+  "author-map.system": "e514272348dc",
+  "author-map.user": "b882bf3b53ee",
+  "discover-topics.system": "22150bbb3e3f",
+  "discover-topics.user": "f8d66bdd2b22",
+  "follow-up.system": "8152d3fb6c88",
+  "follow-up.user": "7a3eba82f8db",
+  "grade-answers.system": "6f715a762f67",
+  "grade-answers.user": "d1c933da4575",
+  "interview.system": "92ebfc2f0576",
+  "session.system": "b466564eb9f1",
+  "session.user": "b693312747ad",
+  "structured-repair.user": "a63b04ca370b",
+  "tutor.system": "2af8aa1eae0f",
+};
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
@@ -37,6 +58,42 @@ describe("prompt do autor de aulas", () => {
     const text = loadPrompt("author-lesson.system").text;
     for (const format of ["mermaid", "svg", "tabela", "`>`"]) expect(text).toContain(format);
     expect(text).toContain("enfeite");
+  });
+});
+
+describe("localizedPrompt", () => {
+  it("com português escolhido, o texto de todos os prompts fica igual ao de hoje", () => {
+    for (const name of NAMES) {
+      const prompt = localizedPrompt(name, "pt");
+      if (name.endsWith(".system")) expect(prompt.text, name).not.toContain("{{");
+      expect(prompt.version, name).toBe(ORIGINAL_PT_VERSIONS[name]);
+    }
+  });
+
+  it("em inglês troca só os trechos de idioma e não deixa português fixo nos prompts do sistema", () => {
+    const systemNames = ["tutor.system", "interview.system", "session.system", "discover-topics.system", "author-course.system", "author-lesson.system", "author-map.system", "grade-answers.system", "follow-up.system"] as const;
+    for (const name of systemNames) {
+      const prompt = localizedPrompt(name, "en");
+      expect(prompt.text, name).not.toContain("{{");
+      expect(prompt.text, name).not.toContain("português do Brasil");
+      if (name !== "grade-answers.system" && name !== "follow-up.system") expect(prompt.text, name).not.toMatch(/português/i);
+      expect(prompt.version, name).not.toBe(ORIGINAL_PT_VERSIONS[name]);
+    }
+    expect(localizedPrompt("tutor.system", "en").text).toContain("Responda em inglês, com tom direto e acolhedor.");
+    expect(localizedPrompt("interview.system", "en").text).toContain("em primeira pessoa do aluno, em inglês.");
+    expect(localizedPrompt("session.system", "en").text).toContain("Escreva em inglês.");
+    expect(localizedPrompt("discover-topics.system", "en").text).toContain("Escreva em inglês.");
+    expect(localizedPrompt("author-course.system", "en").text).toContain("Escreva em inglês.");
+    expect(localizedPrompt("author-course.system", "en").text).toContain("label em inglês (até 60 caracteres)");
+    expect(localizedPrompt("grade-answers.system", "en").text).toContain("Escreva em inglês. O aluno pode responder em português ou inglês; não desconte nota por causa do idioma.");
+    expect(localizedPrompt("follow-up.system", "en").text).toContain("não desconte nota por causa do idioma");
+    expect(localizedPrompt("author-lesson.system", "en").text).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas), com termos técnicos em inglês");
+    expect(localizedPrompt("author-lesson.system", "en").text).not.toContain("confunde referência");
+    expect(localizedPrompt("author-map.system", "en").text).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas).");
+  });
+
+  it("deixa outras chaves de template para o renderTemplate", () => {
+    expect(renderTemplate(localizePromptText("Responda em {{idioma}} para {{nome}}.", "en"), { nome: "Ana" })).toBe("Responda em inglês para Ana.");
   });
 });
 

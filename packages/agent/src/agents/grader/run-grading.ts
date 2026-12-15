@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { graderOutputSchema, validateGradedItem } from "@tino/core";
-import type { AbortSignalLike, GradeItem, GraderBatch, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
+import type { AbortSignalLike, GradeItem, GraderBatch, Language, MistakePattern, ModelConfig, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import type { Limits } from "../../config/limits.ts";
-import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
 import type { ModelRuntime } from "../../runtime/model-runtime.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
 
@@ -14,6 +14,7 @@ type GradingDeps = {
   runtime: ModelRuntime;
   now: () => Date;
   onRun: (record: RunRecord) => void;
+  language?: () => Promise<Language>;
 };
 
 const MAX_KNOWN_MISTAKES = 30;
@@ -51,7 +52,8 @@ const renderItem = (item: GradeItem) => {
  * Se o reparo não basta, os itens que passaram saem `graded` e os outros `invalid`; falha de infraestrutura é erro do lote.
  */
 export async function runGrading(deps: GradingDeps, input: { items: GradeItem[]; knownMistakes: MistakePattern[]; signal?: AbortSignalLike }): Promise<Result<GraderBatch, { kind: TutorErrorKind; message: string }>> {
-  const system = loadPrompt("grade-answers.system");
+  const language = deps.language ? await deps.language() : "pt";
+  const system = localizedPrompt("grade-answers.system", language);
   const user = loadPrompt("grade-answers.user");
   const verdicts = new Map<string, ReturnType<typeof validateGradedItem>>();
   let parsedOnce = false;

@@ -12,7 +12,7 @@ import { generateSession } from "./generate-session.ts";
 
 const draft = { rationale: "Começar pela aula de filas.", items: [{ kind: "lesson", lessonRef: { courseId: "backend", lessonId: "01-filas" } }] };
 
-function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typeof DEFAULT_LIMITS) => void = () => {}) {
+function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typeof DEFAULT_LIMITS) => void = () => {}, language?: () => Promise<"pt" | "en">) {
   const fake = createFakeQuery(turns);
   const limits = structuredClone(DEFAULT_LIMITS);
   tweak(limits);
@@ -32,6 +32,7 @@ function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typ
         fetchTitle: async () => null,
         onRun: (r) => void runs.push(r),
         onApiKeySource: () => {},
+        ...(language ? { language } : {}),
       },
       { date: "2026-11-30", dailyMinutes: 30, signal },
     );
@@ -49,6 +50,12 @@ describe("generateSession", () => {
     expect(fake.calls[0]?.options.maxBudgetUsd).toBe(0.25);
     expect(runs).toEqual([expect.objectContaining({ kind: "session", outcome: "ok", toolCalls: [expect.objectContaining({ name: "propose_session", ok: true })] })]);
     expect(fake.state.closed).toBe(1);
+  });
+
+  it("usa o idioma do app no prompt da sessão", async () => {
+    const { fake, run } = setup([[{ tool: "propose_session", input: draft }, resultMessage()]], () => {}, async () => "en");
+    expect(await run()).toEqual({ ok: true, value: draft });
+    expect(String(fake.calls[0]?.options.systemPrompt)).toContain("Escreva em inglês.");
   });
 
   it("falha como invalid quando o modelo termina sem propor", async () => {
