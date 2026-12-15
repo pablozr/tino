@@ -1,17 +1,17 @@
+import type { Language } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { ProviderLogo } from "../ui/ProviderLogo.tsx";
+import { tutorMessages } from "./messages.ts";
 import styles from "./ModelPicker.module.css";
-import { adoptSaved, choose, chosenInSession, effortName, providerName, resolveChoice, selectable, useModelChoice } from "./modelChoice.ts";
+import { adoptSaved, choose, chosenInSession, modelName, providerName, resolveChoice, selectable, useModelChoice } from "./modelChoice.ts";
 import { useEnginePreference, useSaveEnginePreference } from "./useEnginePreference.ts";
 import { useEngines } from "./useEngines.ts";
 
 type ProviderOption = { id: "claude" | "codex"; name: string; note: string | null; disabled: boolean };
-
-/** Explicação abaixo dos provedores quando o Codex está instalado, mas o piloto não está ativo (card 250). */
-export const pilotOffText = "O Codex ainda está em teste e não responde no Tino. Por enquanto, quem responde é o Claude.";
 
 /**
  * Provedores do /api/engines. Sem resposta ainda, só o Claude, o provedor padrão. Sem a CLI, os dois mostram
@@ -20,12 +20,14 @@ export const pilotOffText = "O Codex ainda está em teste e não responde no Tin
  */
 export function providerOptions(
   engines: readonly { id: "claude" | "codex"; name: string; status: string; pilot?: boolean }[] | undefined,
+  language: Language,
 ): ProviderOption[] {
+  const t = tutorMessages[language].picker;
   if (!engines) return [{ id: "claude", name: "Claude", note: null, disabled: false }];
   return engines.map((engine) => ({
     id: engine.id,
     name: engine.name,
-    note: engine.status === "not_installed" ? "Não instalado" : selectable(engine) ? null : "Em teste",
+    note: engine.status === "not_installed" ? t.notInstalled : selectable(engine) ? null : t.inTesting,
     disabled: !selectable(engine),
   }));
 }
@@ -41,6 +43,8 @@ export function shouldSave(open: boolean, saveKey: string | null, savedKey: stri
  */
 export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } = {}) {
   const id = useId();
+  const language = useLanguage();
+  const t = tutorMessages[language].picker;
   const [open, setOpen] = useState(initialOpen);
   const [announce, setAnnounce] = useState("");
   const wish = useModelChoice();
@@ -52,15 +56,16 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const providers = providerOptions(engines.data?.engines);
+  const tabPressed = useRef(false);
+  const providers = providerOptions(engines.data?.engines, language);
   const noProviders = engines.data?.engines.length === 0;
   const currentName = providerName(choice.provider);
   // Card 255 (WCAG 2.5.3): o nome acessível começa pelo texto que aparece no botão, para quem comanda por voz.
   const summary =
     choice.model && choice.effort
-      ? `${currentName} ${choice.model.name} · ${effortName(choice.effort)}, provedor e modelo`
-      : noProviders ? `${currentName}, sem provedores disponíveis, provedor e modelo`
-      : `${currentName}, carregando os modelos, provedor e modelo`;
+      ? t.summary(`${currentName} ${modelName(choice.model.id, language)} · ${t.efforts[choice.effort]}`)
+      : noProviders ? t.summaryNone(currentName)
+      : t.summaryLoading(currentName);
 
   const savedPreference = saved.data?.preference ?? null;
   useEffect(() => adoptSaved(savedPreference), [savedPreference]);
@@ -76,7 +81,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const { mutate: persist } = save;
   useEffect(() => {
     if (!shouldSave(open, saveKey, savedKey) || !toSave) return;
-    persist(toSave, { onError: () => setAnnounce("Não deu para guardar a escolha. A escolha vale até você fechar o Tino.") });
+    persist(toSave, { onError: () => setAnnounce(t.saveError) });
     // A chave resume a escolha; o objeto muda a cada renderização.
     // biome-ignore lint/correctness/useExhaustiveDependencies: depende só da chave da escolha e de o painel fechar
   }, [saveKey, open]);
@@ -106,9 +111,21 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       className={styles.picker}
       ref={wrapRef}
       onBlur={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        const byTab = tabPressed.current;
+        tabPressed.current = false;
+        if (event.relatedTarget) {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        } else if (open && byTab) {
+          // Card 349: com Enviar desligado não há próximo controle e o foco sumiria. Ele fica no botão, e o próximo Tab
+          // segue dali. Sem Tab (troca de janela, clique num texto do painel), o painel continua aberto.
+          setOpen(false);
+          setTimeout(() => {
+            if (document.activeElement === document.body) triggerRef.current?.focus();
+          });
+        }
       }}
       onKeyDown={(event) => {
+        if (event.key === "Tab") tabPressed.current = true;
         if (!open || event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
@@ -132,11 +149,11 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
           // que o leitor de tela e o comando por voz comparam com o nome acessível (card 255).
           <>
             {" "}
-            <span className={styles.model}>{choice.model.name}</span>{" "}
+            <span className={styles.model}>{modelName(choice.model.id, language)}</span>{" "}
             <span className={styles.dot} aria-hidden="true">
               ·
             </span>{" "}
-            <span className={styles.effort}>{effortName(choice.effort)}</span>
+            <span className={styles.effort}>{t.efforts[choice.effort]}</span>
           </>
         ) : null}
         <Icon name="chevron" className={styles.chevron} />
@@ -146,16 +163,16 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
           ref={panelRef}
           id={`${id}-panel`}
           role="dialog"
-          aria-label="Provedor, modelo e esforço"
+          aria-label={t.panel}
           className={styles.panel}
         >
           {noProviders ? (
-            <EmptyState compact href={routeHref({ screen: "settings" })} action="Configurar provedores">
-              Nenhum provedor disponível para escolher um modelo. Confira a instalação e o login.
+            <EmptyState compact href={routeHref({ screen: "settings" })} action={t.configure}>
+              {t.none}
             </EmptyState>
           ) : (
           <fieldset className={styles.group}>
-            <legend className={styles.legend}>Provedor</legend>
+            <legend className={styles.legend}>{t.provider}</legend>
             {providers.map((provider) => (
               <label key={provider.id} className={styles.option} data-disabled={provider.disabled || undefined}>
                 <input
@@ -165,7 +182,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                   value={provider.id}
                   checked={choice.provider === provider.id}
                   disabled={provider.disabled}
-                  onChange={() => update({ provider: provider.id }, `Provedor: ${provider.name}.`)}
+                  onChange={() => update({ provider: provider.id }, t.chose(t.provider, provider.name))}
                 />
                 <ProviderLogo provider={provider.id} className={styles.logo} />
                 <span className={styles.optionName}>{provider.name}</span>
@@ -173,13 +190,13 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                 <Mark on={choice.provider === provider.id} />
               </label>
             ))}
-            {providers.some((provider) => provider.note === "Em teste") ? <p className={styles.hint}>{pilotOffText}</p> : null}
+            {providers.some((provider) => provider.note === t.inTesting) ? <p className={styles.hint}>{t.pilotOff}</p> : null}
           </fieldset>
           )}
-          {!noProviders && choice.models.length === 0 ? <p className={styles.note}>{engines.isError ? "Não deu para ler os modelos agora." : "Carregando os modelos…"}</p> : null}
+          {!noProviders && choice.models.length === 0 ? <p className={styles.note}>{engines.isError ? t.loadError : t.loading}</p> : null}
           {choice.models.length > 0 ? (
           <fieldset className={styles.group}>
-            <legend className={styles.legend}>Modelo</legend>
+            <legend className={styles.legend}>{t.model}</legend>
             {choice.models.map((model) => (
               <label key={model.id} className={styles.option}>
                 <input
@@ -188,9 +205,9 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                   name={`${id}-model`}
                   value={model.id}
                   checked={choice.model?.id === model.id}
-                  onChange={() => update({ model: model.id }, `Modelo: ${model.name}.`)}
+                  onChange={() => update({ model: model.id }, t.chose(t.model, modelName(model.id, language)))}
                 />
-                <span className={styles.optionName}>{model.name}</span>
+                <span className={styles.optionName}>{modelName(model.id, language)}</span>
                 <Mark on={choice.model?.id === model.id} />
               </label>
             ))}
@@ -198,7 +215,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
           ) : null}
           {choice.efforts.length > 0 ? (
           <fieldset className={styles.group}>
-            <legend className={styles.legend}>Esforço</legend>
+            <legend className={styles.legend}>{t.effort}</legend>
             <div className={styles.segments}>
               {choice.efforts.map((effort) => (
                 <label key={effort} className={styles.segment}>
@@ -208,17 +225,17 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
                     name={`${id}-effort`}
                     value={effort}
                     checked={choice.effort === effort}
-                    onChange={() => update({ effort }, `Esforço: ${effortName(effort).toLowerCase()}.`)}
+                    onChange={() => update({ effort }, t.chose(t.effort, t.efforts[effort].toLowerCase()))}
                   />
                   {choice.effort === effort ? <Icon name="check" className={styles.segmentMark} /> : null}
-                  <span>{effortName(effort)}</span>
+                  <span>{t.efforts[effort]}</span>
                 </label>
               ))}
             </div>
-            {choice.efforts.length === 1 ? <p className={styles.hint}>Este modelo só tem o esforço padrão.</p> : null}
+            {choice.efforts.length === 1 ? <p className={styles.hint}>{t.onlyDefaultEffort}</p> : null}
           </fieldset>
           ) : null}
-          {!noProviders && <p className={styles.note}>A escolha vale para as próximas mensagens. Por enquanto, o Tino ainda responde com o Claude da configuração.</p>}
+          {!noProviders && <p className={styles.note}>{t.note}</p>}
         </div>
       ) : null}
       <p role="status" className="sr-only">

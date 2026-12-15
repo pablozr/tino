@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../../language/language.ts";
 import { Activity } from "./Activity.tsx";
 
 const steps = [
@@ -24,5 +25,23 @@ describe("Activity", () => {
     expect(html).toContain("Pensou por 4 s · leu 1 arquivo · 1 ação");
     expect(html).not.toContain("Pensando");
     expect(html).not.toMatch(/<details[^>]* open/);
+  });
+
+  it("em inglês mostra Pensando, o resumo, a duração e os rótulos em inglês", () => {
+    const live = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <Activity steps={steps} thinking="Let me check." ms={0} busy startedAt={0} />
+      </LanguageContext>,
+    );
+    expect(live).toContain("Thinking…");
+    expect(live).toContain("1.2 s");
+    expect(live).not.toContain("Pensando");
+    const done = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <Activity steps={steps} thinking="" ms={4000} busy={false} startedAt={0} />
+      </LanguageContext>,
+    );
+    expect(done).toContain("Thought for 4 s · read 1 file · 1 action");
+    expect(done).not.toContain("Pensou");
   });
 });

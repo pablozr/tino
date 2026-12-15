@@ -1,6 +1,6 @@
-import { app, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
+import { app, autoUpdater as nativeUpdater, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
@@ -173,6 +173,14 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       autoUpdater.disableWebInstaller = true;
       // O feed local do ensaio serve arquivos completos.
       autoUpdater.disableDifferentialDownload = updateSmoke;
+      if (updateSmoke) {
+        // O ensaio inicia o app em uma pasta temporária exclusiva e lê a sequência após a saída.
+        const record = (event: string) => appendFileSync("update-events.log", event + "\n");
+        autoUpdater.on("update-available", ({ version }) => record(`available ${version}`));
+        autoUpdater.on("update-downloaded", ({ version }) => record(`downloaded ${version}`));
+        app.once("before-quit", () => record("quitting"));
+        nativeUpdater.once("before-quit-for-update", () => record("installing"));
+      }
       autoUpdater.on("error", (error) => {
         console.error("Atualização:", error.message);
         if (quitting) app.exit(1);

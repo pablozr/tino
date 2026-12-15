@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { Composer } from "./Composer.tsx";
 import { choose, resetModelChoice } from "./modelChoice.ts";
 
@@ -26,13 +27,15 @@ const catalog = (
   { id: "codex", name: "Codex", status: codex, loginStatus, pilot: true, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
 ];
 
-function render({ running = false, engines = catalog() }: { running?: boolean; engines?: EnginesResponse["engines"] | null } = {}) {
+function render({ running = false, engines = catalog(), language = "pt" }: { running?: boolean; engines?: EnginesResponse["engines"] | null; language?: "pt" | "en" } = {}) {
   const client = new QueryClient();
   if (engines) client.setQueryData(queryKeys.engines, { engines });
   return renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <Composer initialDraft="explica filas" running={running} onSend={() => {}} onStop={() => {}} />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={client}>
+        <Composer initialDraft="explica filas" running={running} onSend={() => {}} onStop={() => {}} />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 }
 
@@ -201,5 +204,28 @@ describe("aviso com o login real do Claude (card 230)", () => {
       expect(html).not.toContain("não está conectado");
       expect(sendButton(html)).not.toContain('disabled=""');
     }
+  });
+});
+
+describe("aviso de provedor desconectado em inglês", () => {
+  it("explica o bloqueio, o caminho para conectar e o atalho em inglês", () => {
+    choose({ provider: "codex" });
+    const html = render({ language: "en" }).replaceAll("&#x27;", "'");
+    expect(html).toContain("Codex isn't connected yet. Sign in to your account to send, or switch back to Claude.");
+    expect(html).toContain(">See how to connect</a>");
+    expect(html).toContain(">Use Claude</button>");
+    expect(html).toContain("Sending paused: Codex isn't connected.");
+    expect(html).toContain('aria-label="Send"');
+    expect(html).not.toContain("não está conectado");
+    expect(html).not.toContain("Ver como conectar");
+  });
+
+  it("login não confirmado fica neutro e em inglês", () => {
+    choose({ provider: "codex" });
+    const html = render({ engines: catalog("unknown"), language: "en" }).replaceAll("&#x27;", "'");
+    expect(html).toContain("Couldn't confirm your Codex sign-in. You can send; if the reply fails, check your sign-in.");
+    expect(html).toContain(">Check sign-in</a>");
+    expect(sendButton(html)).not.toContain('disabled=""');
+    expect(html).not.toContain("Envio pausado");
   });
 });

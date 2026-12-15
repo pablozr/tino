@@ -3,6 +3,7 @@ import type { OverviewResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { openingText, TutorScreen } from "./TutorScreen.tsx";
 
 // O useChat lê os turnos com useSyncExternalStore sem snapshot de servidor, que o HTML estático exige.
@@ -24,14 +25,16 @@ const entries = [
   { at: "2026-12-11T10:00:01.000Z", role: "assistant" as const, text: "Vamos começar pela entrega pelo menos uma vez." },
 ];
 
-function render(data: { entries: typeof entries } | undefined, profileExists = true, draft?: string) {
+function render(data: { entries: typeof entries } | undefined, profileExists = true, draft?: string, language: "pt" | "en" = "pt") {
   const client = new QueryClient();
   if (data) client.setQueryData(queryKeys.conversation, data);
   client.setQueryData(queryKeys.overview, { ...overview, profileExists });
   return renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <TutorScreen ask={undefined} draft={draft} saved={undefined} />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={client}>
+        <TutorScreen ask={undefined} draft={draft} saved={undefined} />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 }
 
@@ -68,11 +71,36 @@ describe("TutorScreen", () => {
   it("a instrução de login só vale para a primeira conversa e some depois de um login visto", () => {
     expect(render({ entries: [] })).not.toContain("claude auth login");
     expect(render({ entries }, false)).not.toContain("claude auth login");
-    expect(openingText(false, "oauth")).not.toContain("claude auth login");
-    expect(openingText(false, null)).toContain("claude auth login");
+    expect(openingText(false, "oauth", "pt")).not.toContain("claude auth login");
+    expect(openingText(false, null, "pt")).toContain("claude auth login");
   });
 
   it("começa com o rascunho vindo da rota", () => {
     expect(render({ entries: [] }, true, "Resumo do artigo")).toContain("Resumo do artigo");
+  });
+
+  it("em inglês mostra o título, a abertura, o carregamento e a caixa de mensagem em inglês", () => {
+    const loading = render(undefined, true, undefined, "en");
+    expect(loading).toMatch(/<h1[^>]*>Chat<\/h1>/);
+    expect(loading).toContain("Opening the chat…");
+    const empty = render({ entries: [] }, true, undefined, "en");
+    expect(empty).toContain("Ask what to study today");
+    expect(empty).toContain('placeholder="Say what you want to study or paste a link"');
+    expect(empty).toContain('aria-label="Message"');
+    expect(empty).toContain("Reading");
+    expect(empty).toContain("profile");
+    expect(empty).not.toContain("Pergunte o que estudar hoje");
+    expect(empty).not.toContain("Abrindo a conversa");
+  });
+
+  it("em inglês a primeira conversa pede login no Claude Code em inglês e some depois de um login visto", () => {
+    const html = render({ entries: [] }, false, undefined, "en").replaceAll("&#x27;", "'");
+    expect(html).toContain("Before your first session, tell me what you want to study");
+    expect(html).toContain("The tutor uses your Claude Code sign-in.");
+    expect(html).toContain("<code>claude auth login</code>");
+    expect(html).toContain("come back here.");
+    expect(html).not.toContain("Antes da primeira sessão");
+    expect(openingText(true, null, "en")).toContain("Ask what to study today");
+    expect(openingText(false, "oauth", "en")).not.toContain("claude auth login");
   });
 });
