@@ -31,7 +31,7 @@ O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a se
 
 ## Como instalar
 
-1. Baixe `Tino Setup 0.1.0.exe` na página da versão, quando ela for publicada.
+1. Baixe `Tino-Setup-0.1.0.exe` na página da versão, quando ela for publicada.
 2. O Windows vai avisar que o programa não tem assinatura digital. Se você baixou do repositório oficial do Tino, escolha continuar.
 3. A instalação é para o seu usuário do Windows. Abra o Tino pelo menu Iniciar.
 4. Com o Smart App Control ligado, o instalador é bloqueado: baixe `Tino-0.1.0-win.zip`, extraia para uma pasta em que você possa gravar e abra `Tino.exe`.
@@ -45,8 +45,9 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que vem nesta versão
 
-- **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
+- **Instalador em português, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control. O inglês do instalador entra na primeira versão, quando a opção de idioma for ligada (veja o que ainda não entrou).
 - **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
+- **Barra de título integrada**: o título e a data da tela ficam na barra da janela, com os botões nativos do Windows.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
 - **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
@@ -57,11 +58,12 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Leitura das aulas**: diagramas Mermaid e ilustrações, fórmulas em MathML para o Narrador, índice "Nesta aula" e código colorido.
 - **Acessibilidade**: caminho do dia só com teclado, Narrador do Windows e alto contraste, com [guia próprio](../acessibilidade.md).
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
+- **Abrir pastas**: botões para abrir a pasta dos estudos e a pasta de logs pelas Configurações.
 - **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
-- **Documentação em português e inglês**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md).
+- **Documentação em português**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md). A versão em inglês entra na primeira versão, quando a opção de idioma for ligada (veja o que ainda não entrou).
 
 ## Limites conhecidos
 
@@ -74,9 +76,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- Tradução para o inglês.
-- Barra de título integrada.
-- Abrir as pastas de estudos e de logs pelas Configurações.
+- Tradução para o inglês das telas, do instalador e das respostas da IA, quando a opção de idioma for ligada. É requisito para publicar a primeira versão.
 - Conferência da integridade dos arquivos baixados e publicação automática das notas em português.
 
 ## Decisões para o Pablo antes de publicar
@@ -86,4 +86,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #225, #226, #227, #228, #230, #232, #233, #236, #237, #239, #241 e #242.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #239, #240, #241 e #242.
