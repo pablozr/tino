@@ -17,7 +17,7 @@ export async function answerFollowUp(
   const { vault, grader, now, serialize } = deps;
   const t = await serverMessagesFor(deps.language);
   const found = await vault.readLesson(ref);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
   const lesson = found.value;
   const rubric = revealRubric(lesson);
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./http/create-app.ts";
-import { serverMessages, serverMessagesFor } from "./messages.ts";
+import { localizeNotice, serverMessages, serverMessagesFor } from "./messages.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
+import { createFakeIndex } from "./testing/fake-index.ts";
 import { createScriptedTutor } from "./testing/fake-tutor-port.ts";
 import { createTempVaults } from "./testing/temp-vault.ts";
 import { send, startTestServer } from "./testing/test-server.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
+import { buildTodayView } from "./usecases/today-view.ts";
 
 const english = { current: async () => "en" as const };
 const portuguese = { current: async () => "pt" as const };
@@ -17,7 +19,9 @@ describe("mensagens do servidor nos dois idiomas", () => {
     expect(await serverMessagesFor(english)).toBe(serverMessages.en);
     expect(serverMessages.en.notices.limit).toBe("The tutor did not respond (plan limit). Session put together by the app.");
     expect(serverMessages.en.courseNotFound("exemplo")).toBe("Course not found: exemplo");
-    expect(serverMessages.en.reviewTitle("Segunda")).toBe("Review: Segunda");
+    expect(localizeNotice(serverMessages.pt.notices.limit, "en")).toBe(serverMessages.en.notices.limit);
+    expect(localizeNotice(serverMessages.pt.notices.limit, "pt")).toBe(serverMessages.pt.notices.limit);
+    expect(localizeNotice(null, "en")).toBeNull();
   });
 
   it("responde erros HTTP em inglês quando o idioma atual é en", async () => {
@@ -40,17 +44,23 @@ describe("mensagens do servidor nos dois idiomas", () => {
     }
   });
 
-  it("grava aviso, título da revisão, subtítulo e racional em inglês na sessão do dia", async () => {
+  it("grava a sessão em português canônico e localiza só a resposta da API em inglês", async () => {
     const vaults = createTempVaults();
     try {
       const now = () => new Date(2026, 10, 30, 12, 0, 0);
       const { vault } = await vaults.make();
-      await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue(), language: english }).ensure();
-      const fallback = await vault.readToday();
-      expect(fallback?.rationale).toBe("Session put together by the app: today's review and the next lesson from Curso de exemplo.");
-      expect(fallback?.notice).toBe("The tutor did not respond (plan limit). Session put together by the app.");
-      expect(fallback?.items.find((item) => item.kind === "review")?.title).toBe("Review: Primeira");
-      expect(fallback?.items.find((item) => item.kind === "lesson")?.subtitle).toBe("Lesson 02 · resumo de Segunda");
+      await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+      const stored = await vault.readToday();
+      expect(stored?.rationale).toBe("Sessão montada pelo app: revisão do dia e a próxima aula de Curso de exemplo.");
+      expect(stored?.notice).toBe(serverMessages.pt.notices.limit);
+      expect(stored?.items.find((item) => item.kind === "review")?.title).toBe("Revisão: Primeira");
+      expect(stored?.items.find((item) => item.kind === "lesson")?.subtitle).toBe("Aula 02 · resumo de Segunda");
+      const view = await buildTodayView({ vault, index: createFakeIndex(), now, language: english });
+      expect(view.session?.rationale).toBe("Session put together by the app: today's review and the next lesson from Curso de exemplo.");
+      expect(view.session?.notice).toBe(serverMessages.en.notices.limit);
+      expect(view.session?.items.find((item) => item.kind === "review")?.title).toBe("Review: Primeira");
+      expect(view.session?.items.find((item) => item.kind === "lesson")?.subtitle).toBe("Lesson 02 · resumo de Segunda");
+      expect((await vault.readToday())?.notice).toBe(serverMessages.pt.notices.limit);
     } finally {
       await vaults.cleanup();
     }

@@ -27,7 +27,7 @@ export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureTo
       const session = await vault.readToday();
       if (!session) throw new HttpError(404, "not_found", t.todaysSessionMissing);
       const next = setItemStatus(session, req.params.id, status);
-      if (!next.ok) throw new HttpError(404, "not_found", next.error.message);
+      if (!next.ok) throw new HttpError(404, "not_found", t.sessionItemNotFound(req.params.id));
       await vault.writeToday(next.value);
     });
     res.status(204).end();

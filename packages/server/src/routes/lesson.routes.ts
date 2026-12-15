@@ -16,7 +16,7 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
     const t = await serverMessagesFor(deps.language);
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson }, t.invalidInput);
     const [lesson, course, progress, assessments] = await Promise.all([vault.readLesson(ref), vault.readCourse(ref.courseId), vault.readProgress(), vault.listAssessments()]);
-    if (!lesson.ok) throw new HttpError(404, "not_found", lesson.error.message);
+    if (!lesson.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
     const answered = exerciseAssessment(assessments, ref);
     const body: LessonResponse = {
       courseId: ref.courseId,

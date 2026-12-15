@@ -19,7 +19,7 @@ export async function answerCard(
   const t = serverMessages[language];
   const ref = { courseId: body.courseId, lessonId: body.lessonId };
   const found = await vault.readLesson(ref);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
   const card = lessonCards(found.value).find((c) => c.id === body.cardId);
 
   const session = await vault.readToday();
@@ -73,7 +73,7 @@ export async function answerCard(
   }
   await vault.saveAssessment(assessment);
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
-  if (assessment.status === "corrigida") await refreshProfileAssessments(vault, at, language);
+  if (assessment.status === "corrigida") await refreshProfileAssessments(vault, at);
 
   const cards = item.cards.map((c) => (c.id === card.id ? { ...c, status: "answered" as const } : c));
   let updated: TodaySession = { ...session, items: session.items.map((i) => (i.id === item.id ? { ...item, cards } : i)) };

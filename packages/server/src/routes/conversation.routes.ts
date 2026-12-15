@@ -16,7 +16,7 @@ export function conversationRoutes(deps: { vault: VaultPort; now: () => Date; la
     const t = await serverMessagesFor(deps.language);
     const courseId = parseInput(courseIdSchema, req.params.course, t.invalidInput);
     const course = await deps.vault.readCourse(courseId);
-    if (!course.ok) throw new HttpError(404, "not_found", course.error.message);
+    if (!course.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     const body: ConversationResponse = { entries: await deps.vault.readCourseConversation(courseId) };
     res.json(body);
   });

@@ -11,6 +11,8 @@ const pt = {
   sendJson: "Envie application/json.",
   routeNotFound: (method: string, path: string) => `Rota não encontrada: ${method} ${path}`,
   courseNotFound: (courseId: string) => `Curso não encontrado: ${courseId}`,
+  lessonNotFound: (reference: string) => `Aula não encontrada: ${reference}`,
+  sessionItemNotFound: (id: string) => `Item não encontrado na sessão: ${id}`,
   conceptMapBuilding: "O mapa deste curso já está sendo montado.",
   conceptMapAlreadyBuilt: "O mapa deste curso já está montado.",
   conceptMapPlanChanged: "O plano mudou enquanto o mapa era montado. Tente de novo.",
@@ -66,6 +68,8 @@ const en: typeof pt = {
   sendJson: "Send application/json.",
   routeNotFound: (method, path) => `Route not found: ${method} ${path}`,
   courseNotFound: (courseId) => `Course not found: ${courseId}`,
+  lessonNotFound: (reference) => `Lesson not found: ${reference}`,
+  sessionItemNotFound: (id) => `Session item not found: ${id}`,
   conceptMapBuilding: "This course's map is already being built.",
   conceptMapAlreadyBuilt: "This course's map is already built.",
   conceptMapPlanChanged: "The plan changed while the map was being built. Try again.",
@@ -120,4 +124,13 @@ export async function currentLanguage(language?: LanguagePreference): Promise<La
 
 export async function serverMessagesFor(language?: LanguagePreference): Promise<ServerMessages> {
   return serverMessages[await currentLanguage(language)];
+}
+
+/** Localiza só a resposta da API: o aviso guardado em today.json continua canônico em português. */
+export function localizeNotice(notice: string | null, language: Language): string | null {
+  if (notice === null || language === "pt") return notice;
+  for (const kind of Object.keys(serverMessages.pt.notices) as TutorErrorKind[]) {
+    if (serverMessages.pt.notices[kind] === notice) return serverMessages[language].notices[kind];
+  }
+  return notice;
 }

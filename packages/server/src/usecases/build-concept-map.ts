@@ -16,7 +16,7 @@ export async function buildConceptMap(
   const { vault, tutor, serialize } = deps;
   const t = await serverMessagesFor(deps.language);
   const found = await vault.readCourse(courseId);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
   const course = found.value;
   if (course.outline.every((item) => item.concepts !== undefined)) throw new HttpError(409, "conflict", t.conceptMapAlreadyBuilt);
   const lessons = await readOutlineLessons(vault, course);
@@ -24,7 +24,7 @@ export async function buildConceptMap(
   if (!built.ok) throw new HttpError(502, "upstream_failed", built.error.message);
   await serialize(async () => {
     const latest = await vault.readCourse(courseId);
-    if (!latest.ok) throw new HttpError(404, "not_found", latest.error.message);
+    if (!latest.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     if (JSON.stringify(latest.value.outline) !== JSON.stringify(course.outline)) {
       throw new HttpError(409, "conflict", t.conceptMapPlanChanged);
     }

@@ -14,7 +14,7 @@ export function studyRoutes(deps: { vault: VaultPort; serialize: <T>(task: () =>
     const courseId = parseInput(courseIdSchema, req.params.course, t.invalidInput);
     const { archived } = parseInput(archiveCourseRequestSchema, req.body, t.invalidInput);
     const course = await vault.readCourse(courseId);
-    if (!course.ok) throw new HttpError(404, "not_found", course.error.message);
+    if (!course.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     await serialize(async () => {
       const studies = await vault.readStudies();
       const others = studies.archived.filter((id) => id !== courseId);

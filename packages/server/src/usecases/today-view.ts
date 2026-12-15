@@ -1,7 +1,6 @@
-import type { LanguagePreference } from "@tino/core";
-import { addDays, courseProgress, nextReviewDay, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
-import type { IndexPort, TodayResponse, VaultPort } from "@tino/core";
-import { currentLanguage } from "../messages.ts";
+import { addDays, courseProgress, localizeSession, nextReviewDay, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
+import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
+import { currentLanguage, localizeNotice } from "../messages.ts";
 import { buildTrailView } from "./trail-view.ts";
 
 export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }): Promise<TodayResponse> {
@@ -27,9 +26,11 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const current = courses.find((c) => c.id === plan?.currentCourse);
   const trail = current ? await buildTrailView(vault, current.id, deps.now()) : null;
   const nextNode = trail?.next ? trail.units.flatMap((u) => u.nodes).find((n) => n.id === trail.next?.nodeId) : undefined;
+  const storedSession = session?.date === today ? session : null;
+  const localized = storedSession ? localizeSession(storedSession, language) : null;
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
-    session: session?.date === today ? session : null,
+    session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
     needsInterview: profile === null,
     andamento: {
       plan: plan ? planWeek(plan, today) : null,

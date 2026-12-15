@@ -21,7 +21,7 @@ export async function submitExercise(
   const language = await currentLanguage(deps.language);
   const t = serverMessages[language];
   const found = await vault.readLesson(ref);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
   const lesson = found.value;
   const rubric = revealRubric(lesson);
 
@@ -65,7 +65,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, now(), body.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
-    await refreshProfileAssessments(vault, now(), language);
+    await refreshProfileAssessments(vault, now());
     return { assessment: corrected, created: true };
   });
   if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
@@ -98,7 +98,7 @@ export async function submitExercise(
     const state = await vault.readReviewState();
     const seeded = seedCards(state, lesson, ref.courseId, score, at, current.answer.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
-    await refreshProfileAssessments(vault, at, language);
+    await refreshProfileAssessments(vault, at);
     return corrected;
   });
   return { assessment, rubric };

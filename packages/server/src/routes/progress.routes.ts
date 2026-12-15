@@ -13,7 +13,7 @@ export function progressRoutes(deps: { vault: VaultPort; now: () => Date; serial
     const t = await serverMessagesFor(deps.language);
     const ref = parseInput(completeLessonRequestSchema, req.body, t.invalidInput);
     const lesson = await deps.vault.readLesson(ref);
-    if (!lesson.ok) throw new HttpError(404, "not_found", lesson.error.message);
+    if (!lesson.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
     await deps.serialize(() => completeLesson(deps, ref));
     res.status(204).end();
   });

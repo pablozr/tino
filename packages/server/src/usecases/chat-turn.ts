@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { buildTutorContext, interruptedReplyFor, toLocalDate } from "@tino/core";
+import { buildTutorContext, interruptedReply, toLocalDate } from "@tino/core";
 import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
 
 import { claudeCatalogId } from "../config/engine-catalog.ts";
@@ -85,8 +85,8 @@ export async function runChatTurn(deps: {
     }
   } catch {
     if (!signal.aborted) {
-      error ??= { kind: "unknown", message: t.tutorFailedMidResponse };
-      send({ type: "error", ...error });
+      error ??= { kind: "unknown", message: serverMessages.pt.tutorFailedMidResponse };
+      send({ type: "error", ...error, message: error.message === serverMessages.pt.tutorFailedMidResponse ? t.tutorFailedMidResponse : error.message });
     }
   }
 
@@ -95,7 +95,7 @@ export async function runChatTurn(deps: {
   const text = texts.join("\n\n");
   if (interrupted) {
     if (text.trim() === "") return;
-    error = interruptedReplyFor(language);
+    error = interruptedReply;
   }
   const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));
   const entry: ConversationEntry = {

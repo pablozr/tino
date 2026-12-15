@@ -46,12 +46,12 @@ function lessonNumber(lessonId: string): string {
   return lessonId.split("-")[0] ?? lessonId;
 }
 
-function lessonItem(n: number, ref: LessonRef, meta: LessonMeta, language: Language): SessionItem {
+function lessonItem(n: number, ref: LessonRef, meta: LessonMeta): SessionItem {
   return {
     id: `lesson-${n}`,
     kind: "lesson",
     title: meta.title,
-    subtitle: coreText(language).session.subtitle(lessonNumber(meta.id), meta.summary),
+    subtitle: `Aula ${lessonNumber(meta.id)} · ${meta.summary}`,
     minutes: meta.minutes,
     status: "pending",
     lessonRef: ref,
@@ -63,18 +63,15 @@ export function buildFallbackSession(input: {
   nextLesson: NextLesson | null;
   reviews: ReviewItem[];
   reason: string | null;
-  language?: Language;
 }): TodaySession {
   const { date, nextLesson, reviews, reason } = input;
-  const language = input.language ?? "pt";
-  const t = coreText(language);
   const items: SessionItem[] = [...reviews];
-  if (nextLesson) items.push(lessonItem(1, nextLesson.ref, nextLesson.meta, language));
+  if (nextLesson) items.push(lessonItem(1, nextLesson.ref, nextLesson.meta));
 
-  let rationale = t.session.rationaleNoLessons;
-  if (reviews.length > 0 && nextLesson) rationale = t.session.rationaleReviewAndLesson(nextLesson.courseTitle);
-  else if (reviews.length > 0) rationale = t.session.rationaleReviewOnly;
-  else if (nextLesson) rationale = t.session.rationaleLessonOnly(nextLesson.courseTitle);
+  let rationale = "Sessão montada pelo app: ainda não há aulas escritas.";
+  if (reviews.length > 0 && nextLesson) rationale = `Sessão montada pelo app: revisão do dia e a próxima aula de ${nextLesson.courseTitle}.`;
+  else if (reviews.length > 0) rationale = "Sessão montada pelo app: revisão do dia.";
+  else if (nextLesson) rationale = `Sessão montada pelo app: próxima aula de ${nextLesson.courseTitle}.`;
 
   return {
     version: 1,
@@ -88,7 +85,7 @@ export function buildFallbackSession(input: {
 }
 
 /** As revisões entram primeiro e não contam no limite de minutos: o tempo delas já é decidido pelos cartões vencidos. */
-export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], date: string, dailyMinutes: number, reviews: ReviewItem[], language: Language = "pt"): Result<TodaySession> {
+export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], date: string, dailyMinutes: number, reviews: ReviewItem[]): Result<TodaySession> {
   const lessons: SessionItem[] = [];
   for (const entry of draft.items) {
     const { courseId, lessonId } = entry.lessonRef;
@@ -96,7 +93,7 @@ export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], 
     if (!meta) {
       return { ok: false, error: { path: "items", message: `A aula ${lessonRefKey(entry.lessonRef)} não existe ou ainda não foi escrita.` } };
     }
-    lessons.push(lessonItem(lessons.length + 1, entry.lessonRef, meta, language));
+    lessons.push(lessonItem(lessons.length + 1, entry.lessonRef, meta));
   }
   const items = [...reviews, ...lessons];
   const total = lessons.reduce((sum, i) => sum + i.minutes, 0);
@@ -119,6 +116,39 @@ export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], 
 
 export function canReplaceSession(s: TodaySession): boolean {
   return s.items.every((i) => i.status !== "done");
+}
+
+/** Traduz só a resposta da API: o arquivo do aluno continua com os textos canônicos em português. */
+export function localizeSession(session: TodaySession, language: Language = "pt"): TodaySession {
+  if (language === "pt") return session;
+  const pt = coreText("pt");
+  const t = coreText(language);
+  let rationale = session.rationale;
+  if (rationale === pt.session.rationaleNoLessons) rationale = t.session.rationaleNoLessons;
+  else if (rationale === pt.session.rationaleReviewOnly) rationale = t.session.rationaleReviewOnly;
+  else {
+    const reviewAndLesson = /^Sessão montada pelo app: revisão do dia e a próxima aula de (.+)\.$/;
+    const lessonOnly = /^Sessão montada pelo app: próxima aula de (.+)\.$/;
+    const reviewMatch = reviewAndLesson.exec(rationale);
+    const lessonMatch = lessonOnly.exec(rationale);
+    if (reviewMatch?.[1]) rationale = t.session.rationaleReviewAndLesson(reviewMatch[1]);
+    else if (lessonMatch?.[1]) rationale = t.session.rationaleLessonOnly(lessonMatch[1]);
+  }
+  return {
+    ...session,
+    rationale,
+    items: session.items.map((item) => {
+      const reviewPrefix = `${pt.session.reviewTitle("")}`;
+      if (item.kind === "review" && item.title.startsWith(reviewPrefix)) {
+        return { ...item, title: t.session.reviewTitle(item.title.slice(reviewPrefix.length)) };
+      }
+      if (item.kind === "lesson" && item.subtitle?.startsWith("Aula ")) {
+        const separator = item.subtitle.indexOf(" · ");
+        if (separator !== -1) return { ...item, subtitle: t.session.subtitle(item.subtitle.slice(5, separator), item.subtitle.slice(separator + 3)) };
+      }
+      return item;
+    }),
+  };
 }
 
 export function setItemStatus(s: TodaySession, id: string, status: ItemStatus): Result<TodaySession> {

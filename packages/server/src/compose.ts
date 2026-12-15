@@ -94,7 +94,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     config.tutor === "fake"
       ? createFakeGrader()
       : createClaudeGrader({ cwd: config.dataDir, models: config.models, runtime, onRun: (record) => void runLog.write(record) });
-  const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize, language });
+  const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
   // Com o orientador real, abrir o dia também tenta corrigir o que ficou pendente (texto sem agente, falhas antigas).

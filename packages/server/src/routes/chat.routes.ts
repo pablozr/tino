@@ -27,7 +27,7 @@ export function chatRoutes(deps: {
     if (courseId) {
       // Depois de openNdjson não dá mais para responder 404.
       const course = await vault.readCourse(courseId);
-      if (!course.ok) throw new HttpError(404, "not_found", course.error.message);
+      if (!course.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     }
     const stream = openNdjson(res);
     try {

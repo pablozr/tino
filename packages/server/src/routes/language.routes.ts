@@ -13,7 +13,7 @@ export function languageRoutes(preference: ReturnType<typeof createLanguagePrefe
   router.post("/api/language", async (req, res) => {
     const t = await serverMessagesFor(preference);
     if (!preference.enabled) throw new HttpError(404, "not_found", t.languageChoiceUnavailable);
-    const { language } = parseInput(languagePreferenceSchema, req.body);
+    const { language } = parseInput(languagePreferenceSchema, req.body, t.invalidInput);
     await preference.save(language);
     res.set("Cache-Control", "no-store").json({ language });
   });

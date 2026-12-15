@@ -1,6 +1,4 @@
 import { z } from "zod";
-import type { LanguageValue as Language } from "../api/language.schema.ts";
-import { coreMessages, coreText } from "../messages.ts";
 import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 import { tutorErrorKindSchema } from "../session/session.schema.ts";
@@ -52,13 +50,3 @@ export const conversationEntrySchema = z.object({
 
 // Usa o campo de erro que já existe nos arquivos de conversa.
 export const interruptedReply = { kind: "unknown", message: "Resposta interrompida." } as const satisfies z.infer<typeof conversationEntrySchema>["error"];
-
-/** A mesma marca de resposta interrompida no idioma pedido; o tipo do erro não muda. */
-export function interruptedReplyFor(language: Language = "pt") {
-  return { kind: "unknown" as const, message: coreText(language).session.interruptedReply } satisfies z.infer<typeof conversationEntrySchema>["error"];
-}
-
-/** Reconhece a resposta interrompida gravada em qualquer um dos idiomas. */
-export function isInterruptedReply(error: { kind: string; message: string } | undefined): boolean {
-  return error?.kind === "unknown" && Object.values(coreMessages).some((messages) => messages.session.interruptedReply === error.message);
-}
