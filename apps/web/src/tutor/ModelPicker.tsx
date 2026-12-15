@@ -102,7 +102,19 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   }
 
   return (
-    <div className={styles.picker} ref={wrapRef}>
+    <div
+      className={styles.picker}
+      ref={wrapRef}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (!open || event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -136,12 +148,6 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
           role="dialog"
           aria-label="Provedor, modelo e esforço"
           className={styles.panel}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            event.preventDefault();
-            event.stopPropagation();
-            close();
-          }}
         >
           {noProviders ? (
             <EmptyState compact href={routeHref({ screen: "settings" })} action="Configurar provedores">

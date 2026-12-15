@@ -24,7 +24,7 @@ O instalador NSIS funciona nas máquinas em que o Smart App Control está deslig
 2. Na pasta do download, abra o PowerShell e rode apenas o comando do arquivo que você baixou. Troque o nome do exemplo pelo nome exato do arquivo. Para o zip, faça isso antes de extrair.
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 -LiteralPath '.\Tino Setup 0.1.0.exe' | Select-Object -ExpandProperty Hash
+   Get-FileHash -Algorithm SHA256 -LiteralPath '.\Tino-Setup-0.1.0.exe' | Select-Object -ExpandProperty Hash
    Get-FileHash -Algorithm SHA256 -LiteralPath '.\Tino-0.1.0-win.zip' | Select-Object -ExpandProperty Hash
    ```
 

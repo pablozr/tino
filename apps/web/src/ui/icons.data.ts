@@ -12,7 +12,7 @@ export const icons = {
   back: `<path d="M9.5 4.5L6 8l3.5 3.5"/>`,
   forward: `<path d="M6.5 4.5L10 8l-3.5 3.5"/>`,
   send: `<path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7"/>`,
-  check: `<circle cx="8" cy="8" r="6" fill="var(--progress-mid)" stroke="none"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="var(--text)"/>`,
+  check: `<g class="check-standard"><circle cx="8" cy="8" r="6" fill="var(--progress-mid)" stroke="none"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="var(--text)"/></g><path class="check-cutout" display="none" transform="translate(2 2)" fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 0A6 6 0 1 1 6 12A6 6 0 1 1 6 0Z M1.9 6.1L3.25 4.75L5.1 6.6L8.75 2.95L10.1 4.3L5.1 9.3Z"/>`,
   circle: `<circle cx="8" cy="8" r="5.5" stroke="var(--icon-tertiary)"/>`,
   circleDot: `<circle cx="8" cy="8" r="5.5" stroke="var(--accent)"/><circle cx="8" cy="8" r="2.5" fill="var(--accent)" stroke="none"/>`,
   circleProgress: `<circle cx="8" cy="8" r="5.5" stroke="var(--accent)"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" fill="var(--accent)" stroke="none"/>`,
