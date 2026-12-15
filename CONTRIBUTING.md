@@ -16,7 +16,7 @@ npm install
 |---|---|
 | `npm run dev:fake` | Sobe o servidor e a interface com um orientador falso. Não chama modelo, bom para mexer na tela. |
 | `npm run dev` | Sobe o servidor e a interface com o orientador real, usando `dados/` como pasta de dados. |
-| `npm run desktop` | Compila a interface e a casca e abre o app em Electron. |
+| `npm run desktop` | Compila a interface e a casca e abre o app em Electron. Usa os estudos de `Documentos\Tino`, com as preferências, o índice e os logs em `.cache/`. |
 | `npm run index:rebuild` | Reconstrói o índice SQLite a partir dos arquivos. |
 | `npm run usage:report` | Lê os registros de execução e mostra tokens e custo estimado, sem gravar nada. |
 | `npm run dist` | Gera o instalador do Windows em `apps/desktop/out/installer`. |
