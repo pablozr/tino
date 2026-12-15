@@ -1,4 +1,4 @@
-import { app, autoUpdater as nativeUpdater, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
+import { app, autoUpdater as nativeUpdater, dialog, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,6 +14,7 @@ import { folderHandler, isAppSender } from "./window/folders";
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
+import { rendererFailure } from "./window/renderer-failure";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 import { serverStartup } from "./window/server-startup";
@@ -33,7 +34,7 @@ if (!config.ok) {
   run(config.value);
 }
 
-function run(settings: { dataDir: string; port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; smokeDir?: string }): void {
+function run(settings: { dataDir: string; port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; languageFile: string; smokeDir?: string }): void {
   const paths = resolveShellPaths(__dirname, app.isPackaged ? process.resourcesPath : null);
   let quitting = false;
   let exitCode = 0;
@@ -64,13 +65,14 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     const logDir = settings.smokeDir ?? (app.isPackaged
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
+    const logFile = join(logDir, "server.log");
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
       entry: paths.serverEntry,
       args: settings.serverArgs,
       port: settings.port,
-      logFile: join(logDir, "server.log"),
+      logFile,
       captureDevOutput: !app.isPackaged,
       onState: (state) => {
         tray.setServerState(state);
@@ -115,6 +117,16 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       onHidden: hideNotice.onHidden,
     });
     shown = win;
+    const onFailure = rendererFailure({
+      logFile,
+      languageFile: settings.languageFile,
+      stopped: () => quitting || win.isDestroyed(),
+      ask: (options) => dialog.showMessageBox(win, options),
+      reload: () => win.reload(),
+      quit: () => app.quit(),
+    });
+    win.webContents.on("render-process-gone", (_, details) => void onFailure(details.reason));
+    win.on("unresponsive", () => void onFailure("unresponsive"));
     if (!settings.hidden) win.once("ready-to-show", showWindow);
 
     const writing = new Set<number>();

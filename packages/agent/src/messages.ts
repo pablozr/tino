@@ -1,4 +1,4 @@
-import type { Language, TutorErrorKind } from "@tino/core";
+import type { AgentAction, Language, TutorErrorKind } from "@tino/core";
 
 const pt = {
   errors: {
@@ -25,6 +25,13 @@ const pt = {
     webSearch: "Pesquisou na web",
     webFetch: "Abriu uma página",
     other: "Usou uma ferramenta",
+  },
+  actions: {
+    noSubject: "sem assunto",
+    becameLesson: "virou aula",
+    becameCourse: "virou curso",
+    studyPlan: "Plano de estudo",
+    profile: "Perfil",
   },
 };
 
@@ -54,6 +61,13 @@ const en: typeof pt = {
     webFetch: "Opened a page",
     other: "Used a tool",
   },
+  actions: {
+    noSubject: "no subject",
+    becameLesson: "became a lesson",
+    becameCourse: "became a course",
+    studyPlan: "Study plan",
+    profile: "Profile",
+  },
 };
 
 export const agentMessages = { pt, en } satisfies Record<Language, typeof pt>;
@@ -75,4 +89,24 @@ export function localizeToolStepLabel(label: string, language: Language): string
     if (agentMessages.pt.steps[key] === label) return agentMessages[language].steps[key];
   }
   return label;
+}
+
+/** Traduz só a ação enviada à tela; o título de curso/aula ou guardado continua como veio do conteúdo. */
+export function localizeAgentAction(action: AgentAction, language: Language): AgentAction {
+  if (language === "pt") return action;
+  const ptActions = agentMessages.pt.actions;
+  const enActions = agentMessages[language].actions;
+  let label = action.label;
+  if (action.target === "plan" && (action.verb === "created" || action.verb === "changed") && label === ptActions.studyPlan) {
+    label = enActions.studyPlan;
+  } else if (action.target === "profile" && (action.verb === "created" || action.verb === "changed") && label === ptActions.profile) {
+    label = enActions.profile;
+  }
+  let detail = action.detail;
+  if (detail !== undefined && action.target === "saved") {
+    if (action.verb === "saved" && detail === ptActions.noSubject) detail = enActions.noSubject;
+    else if (action.verb === "resolved" && detail === ptActions.becameLesson) detail = enActions.becameLesson;
+    else if (action.verb === "resolved" && detail === ptActions.becameCourse) detail = enActions.becameCourse;
+  }
+  return { ...action, label, ...(action.detail !== undefined ? { detail } : {}) };
 }

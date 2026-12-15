@@ -135,4 +135,59 @@ describe("mensagens do servidor nos dois idiomas", () => {
       await vaults.cleanup();
     }
   });
+
+  it("persiste os detalhes de ação em português canônico e localiza SSE, done e GET da conversa", async () => {
+    const vaults = createTempVaults();
+    try {
+      const now = () => new Date(2026, 10, 30, 12, 0, 0);
+      const { vault } = await vaults.make();
+      const actions = [
+        { verb: "saved", target: "saved", label: "Filas", detail: "sem assunto" },
+        { verb: "resolved", target: "saved", label: "Filas", detail: "virou aula", link: { screen: "lesson", courseId: "exemplo", lessonId: "01-primeira" } },
+        { verb: "resolved", target: "saved", label: "Cursos", detail: "virou curso" },
+        { verb: "changed", target: "plan", label: "Plano de estudo" },
+        { verb: "changed", target: "profile", label: "Perfil" },
+        { verb: "created", target: "lesson", label: "Perfil" },
+        { verb: "created", target: "course", label: "Plano de estudo" },
+        { verb: "changed", target: "saved", label: "Plano de estudo" },
+      ] as const;
+      const tutor = createScriptedTutor({ chat: [...actions.map((action) => ({ type: "action" as const, action: structuredClone(action) })), { type: "text", text: "ok" }] });
+      const sent: ChatStreamEvent[] = [];
+      await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (event) => sent.push(event), now, language: english });
+      const stored = await vault.readConversation("2026-11-30");
+      expect(stored[1]?.actions).toEqual(actions.map((action) => structuredClone(action)));
+      const expectedEnglish = [
+        { label: "Filas", detail: "no subject" },
+        { label: "Filas", detail: "became a lesson" },
+        { label: "Cursos", detail: "became a course" },
+        { label: "Study plan" },
+        { label: "Profile" },
+        { label: "Perfil" },
+        { label: "Plano de estudo" },
+        { label: "Plano de estudo" },
+      ];
+      const sentActions = sent.filter((event) => event.type === "action").map((event) => event.action);
+      expect(sentActions).toMatchObject(expectedEnglish);
+      const done = sent.find((event) => event.type === "done");
+      expect(done).toMatchObject({ entry: { actions: expectedEnglish } });
+      const outbound = JSON.stringify({ sentActions, done });
+      for (const portuguese of ["sem assunto", "virou aula", "virou curso"]) expect(outbound).not.toContain(portuguese);
+      expect(sentActions[5]).toMatchObject({ target: "lesson", label: "Perfil" });
+      expect(sentActions[6]).toMatchObject({ target: "course", label: "Plano de estudo" });
+      expect(sentActions[7]).toMatchObject({ target: "saved", label: "Plano de estudo" });
+
+      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
+      try {
+        const response = await send(running.port, { path: "/api/conversation" });
+        expect(response.status).toBe(200);
+        const body = response.json as { entries: Array<{ actions?: unknown }> };
+        expect(body.entries[1]?.actions).toMatchObject(expectedEnglish);
+        expect(JSON.stringify(body)).not.toContain("sem assunto");
+      } finally {
+        await running.close();
+      }
+    } finally {
+      await vaults.cleanup();
+    }
+  });
 });
