@@ -1,6 +1,7 @@
 import type { RecurringMistake, TrailUnit } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { MistakesBlock } from "./MistakesBlock.tsx";
 
 const units: TrailUnit[] = [{ lessonId: "03-filas", title: "Filas e reentrega", written: true, nodes: [] }];
@@ -26,5 +27,18 @@ describe("MistakesBlock", () => {
 
   it("nao renderiza nada com a lista vazia", () => {
     expect(renderToStaticMarkup(<MistakesBlock courseId="sd" mistakes={[]} units={units} />)).toBe("");
+  });
+
+  it("em inglês, traduz o título, a janela e a contagem", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext.Provider value="en">
+        <MistakesBlock courseId="sd" mistakes={mistakes} units={units} />
+      </LanguageContext.Provider>,
+    );
+    expect(html).toContain("Frequent mistakes");
+    expect(html).toContain("last 60 days");
+    expect(html).toContain("4 times");
+    expect(html).not.toContain("Erros frequentes");
+    expect(html).not.toContain("vezes");
   });
 });
