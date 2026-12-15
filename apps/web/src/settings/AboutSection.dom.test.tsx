@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installFakeCanvas } from "../a11y-check.ts";
+import { LanguageContext } from "../language/language.ts";
 import { AboutSection } from "./AboutSection.tsx";
 
 let root: Root;
@@ -51,7 +52,7 @@ it("no navegador mostra só a versão do build", async () => {
 it.each([
   ["idle", "em dia"],
   ["downloading", "Baixando"],
-  ["ready", "Atualização pronta. Para instalar, mantenha a tela de Configurações aberta, clique com o botão direito no ícone do Tino perto do relógio e escolha Sair."],
+  ["ready", "Atualização pronta. Para instalar, escolha Sair no ícone do Tino perto do relógio, com esta tela aberta."],
   ["error", "Não foi possível"],
   ["portable", "Versão 2.0.0 disponível"],
 ])("consulta manual com resultado %s", async (state, text) => {
@@ -99,4 +100,58 @@ it("não abre links de terceiros e permite tentar de novo após falha", async ()
     expect(document.querySelector("a")).toBeNull();
   }
   expect(checkForUpdates).toHaveBeenCalledTimes(2);
+});
+
+it("abre cada pasta sem enviar caminhos e preserva o foco", async () => {
+  const pending = Promise.withResolvers<boolean>();
+  const openStudies = vi.fn(() => pending.promise);
+  const openLogs = vi.fn(async () => true);
+  vi.stubGlobal("tinoFolders", { openStudies, openLogs });
+  await render();
+  const buttons = document.querySelectorAll("button");
+  const studies = buttons.item(0);
+  const logs = buttons.item(1);
+  expect(studies.textContent).toBe("Abrir pasta dos estudos");
+  expect(logs.textContent).toBe("Abrir pasta de logs");
+  studies.focus();
+  act(() => studies.click());
+  expect(logs.getAttribute("aria-disabled")).toBe("true");
+  act(() => logs.click());
+  await act(async () => pending.resolve(true));
+  expect(document.activeElement).toBe(studies);
+  expect(openStudies.mock.calls).toEqual([[]]);
+  expect(openLogs).not.toHaveBeenCalled();
+  await act(async () => logs.click());
+  expect(openLogs.mock.calls).toEqual([[]]);
+  await checkAxe();
+});
+
+it("anuncia falha da pasta e permite tentar de novo", async () => {
+  const openLogs = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("falha")).mockResolvedValue(true);
+  vi.stubGlobal("tinoFolders", { openStudies: async () => true, openLogs });
+  await render();
+  const logs = document.querySelectorAll("button").item(1);
+  for (let i = 0; i < 2; i++) {
+    await act(async () => logs.click());
+    expect(document.querySelector('[role="status"]:last-child')?.textContent).toContain("Não foi possível abrir a pasta");
+  }
+  await act(async () => logs.click());
+  expect(document.body.textContent).not.toContain("Não foi possível abrir a pasta");
+});
+
+it("em inglês, mostra versão, atualização e pastas em inglês", async () => {
+  vi.stubGlobal("tinoUpdate", {
+    getInfo: async () => ({ version: "1.2.3", portable: true }),
+    checkForUpdates: async () => ({ state: "portable", version: "2.0.0", releaseUrl }),
+  });
+  vi.stubGlobal("tinoFolders", { openStudies: async () => false, openLogs: async () => true });
+  await act(async () => root.render(<LanguageContext value="en"><AboutSection /></LanguageContext>));
+  expect(document.querySelector("h2")?.textContent).toBe("About");
+  expect(document.body.textContent).toContain("Portable zip");
+  const [check, studies, logs] = document.querySelectorAll("button");
+  expect([check, studies, logs].map((item) => item?.textContent)).toEqual(["Check for updates", "Open courses folder", "Open logs folder"]);
+  await act(async () => check?.click());
+  expect(status()).toBe("Version 2.0.0 is available. Download it from the release page");
+  await act(async () => studies?.click());
+  expect(document.body.textContent).toContain("Couldn't open the folder. Try again.");
 });
