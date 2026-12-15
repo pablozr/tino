@@ -1,5 +1,6 @@
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./StudyAside.module.css";
 
@@ -15,6 +16,12 @@ export function StudyAside({ course }: { course: OverviewCourse }) {
           {course.done} de {course.total}
         </span>
       </div>
+      {course.lessons.length === 0 && course.planned.length === 0 ? (
+        <div className={styles.empty}>
+          <p>Ainda não há aulas no plano. Peça ao orientador a primeira aula deste estudo.</p>
+          <Button variant="primary" onClick={() => document.getElementById("message-input")?.focus()}>Escrever pedido</Button>
+        </div>
+      ) : null}
       <ul className={styles.list}>
         {course.lessons.map((lesson) => (
           <li key={lesson.id}>

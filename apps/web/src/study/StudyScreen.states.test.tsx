@@ -60,7 +60,7 @@ describe("StudyScreen", () => {
 
   it("conversa vazia: mostra a abertura do estudo e o andamento ao lado", () => {
     const html = render("sd", { entries: [] });
-    expect(html).toContain("Este é o chat do estudo.");
+    expect(html).toContain("Esta é a conversa do estudo.");
     expect(html).toContain("Pergunte sobre as aulas ou peça a próxima");
     expect(html).toContain('href="#/aula/sd/02-filas"');
   });
@@ -68,7 +68,7 @@ describe("StudyScreen", () => {
   it("mostra a conversa do estudo e a aula em foco", () => {
     const html = render("sd", { entries, lesson: "02-filas" });
     expect(html).toContain("Explique a aula 2");
-    expect(html).not.toContain("Este é o chat do estudo.");
+    expect(html).not.toContain("Esta é a conversa do estudo.");
     expect(html).toContain("Filas");
   });
 });

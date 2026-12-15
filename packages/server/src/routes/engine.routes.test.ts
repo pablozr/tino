@@ -52,6 +52,8 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   };
   const codex = {
     id: "codex", name: "Codex",
+    // Card 250: sem o piloto na main, o Codex vem sempre com pilot false.
+    pilot: false,
     models: [{ id: "gpt-6.2-sol", efforts }, { id: "gpt-6.2-astra", efforts }],
   };
   let now = Date.now();

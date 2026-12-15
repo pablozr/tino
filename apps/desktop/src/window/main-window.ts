@@ -1,5 +1,7 @@
-import { BrowserWindow, shell } from "electron";
+import { join } from "node:path";
+import { app, BrowserWindow, screen, shell } from "electron";
 import { isInsideApp, isOpenableExternally } from "./navigation-policy";
+import { readWindowState, saveWindowState } from "./window-state";
 import { attachZoomKeys } from "./zoom-keys";
 
 /**
@@ -13,17 +15,26 @@ export function createMainWindow(deps: {
   preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
+  handleNavigation?: (url: string) => boolean;
 }): BrowserWindow {
+  const file = join(app.getPath("userData"), "window-state.json");
+  const state = readWindowState(file, screen.getAllDisplays().map((d) => d.workArea), screen.getPrimaryDisplay().workArea);
   const win = new BrowserWindow({
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
     ...(deps.icon ? { icon: deps.icon } : {}),
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 600,
+    ...state.bounds,
     backgroundColor: "#0A0908",
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
+  });
+  // Maximizar na criação também mostraria a janela iniciada na bandeja.
+  if (state.maximized) win.once("show", () => win.maximize());
+  let maximized = state.maximized;
+  win.on("maximize", () => { maximized = true; });
+  win.on("unmaximize", () => { maximized = false; });
+  // A saída pela bandeja usa app.exit e pode não emitir close.
+  app.once("before-quit", () => {
+    if (!win.isDestroyed()) saveWindowState(file, win.getNormalBounds(), maximized);
   });
   win.removeMenu();
   // Sem menu não há atalhos de zoom; eles voltam aqui, sem a barra.
@@ -38,6 +49,7 @@ export function createMainWindow(deps: {
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
+    if (deps.handleNavigation?.(url)) return event.preventDefault();
     if (isInsideApp(url, deps.url)) return;
     event.preventDefault();
     if (isOpenableExternally(url)) void shell.openExternal(url);

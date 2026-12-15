@@ -26,7 +26,7 @@ describe("MessageList", () => {
   it("explica o erro do orientador em pt-BR", () => {
     const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "limit" as const, message: "429" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
-    expect(html).toContain("O orientador não respondeu: o limite da assinatura foi atingido.");
+    expect(html).toContain("O orientador não respondeu: um limite ou um problema de cobrança.");
   });
 
   it.each(["turno", "histórico"])("erro de primeiro login no %s mostra só a orientação", (source) => {
@@ -110,7 +110,7 @@ describe("MessageList", () => {
     const failed = { ...startTurn("x", 0, 0), running: false, draft: "Resposta parcial", error: { kind: "network" as const, message: "conexão caiu" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={failed} opening={null} onRetry={() => {}} />);
     expect(html).toContain("Resposta parcial");
-    expect(html).toContain("A resposta parou no meio: sem conexão com o serviço.");
+    expect(html).toContain("A resposta parou no meio: sem conexão com o provedor.");
     expect(html).toContain("Tentar de novo");
     expect(html).not.toContain("streaming");
     const running = renderToStaticMarkup(<MessageList entries={[]} turn={{ ...failed, running: true }} opening={null} onRetry={() => {}} />);
@@ -132,7 +132,7 @@ describe("MessageList", () => {
     expect(html).toContain("Começo da resposta");
     expect(html).toContain("Interrompido");
     expect(html).toContain("Tentar de novo");
-    expect(html).not.toContain("erro inesperado");
+    expect(html).not.toContain("algo deu errado");
   });
 
   it("a lista não é região viva; só o aviso pequeno é, e ele não repete o texto", () => {
