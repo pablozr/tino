@@ -129,7 +129,7 @@ while ($true) {
   }
 }
 Assert-StudyData "upgrade"
-node ./smoke-packaged.ts "$installedExe"
+node ./smoke-packaged.ts "$installedExe" --offline
 if ($LASTEXITCODE -ne 0) {
   throw "The upgraded Tino installation did not start successfully."
 }
