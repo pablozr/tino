@@ -36,12 +36,12 @@ export function loadPrompt(name: keyof typeof PROMPT_FILES): Prompt {
 const PT_TEXT = {
   idioma: "português do Brasil",
   idiomaCurto: "português",
-  idiomaCurso: "em português do Brasil",
+  idiomaCurso: "no idioma do curso existente (identificado pelo título, meta e aulas)",
   rotuloIdioma: "em português",
   rotuloCurso: "em português com acentos",
-  rotuloCursoAula: "em português",
-  rotuloMapa: "em português com acentos",
-  exemploRotulo: '{ option: 2, id: "referencia-vs-copia", label: "confunde referência com cópia" }',
+  rotuloCursoAula: "no idioma do curso",
+  rotuloMapa: "no idioma do curso",
+  exemploRotulo: '{ option: 2, id: "reference-vs-copy", label: "confuses a reference with a copy" }',
   instrucaoAvaliador: "Escreva em português do Brasil.",
 };
 

@@ -5,7 +5,8 @@ import { loadPrompt, localizePromptText, localizedPrompt, PROMPT_FILES, renderTe
 
 const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
 
-// Versões dos prompts na main anterior aos parâmetros de idioma. Com português, o texto final precisa ser o mesmo.
+// Versões dos prompts na main anterior aos parâmetros de idioma. Com português, o texto final precisa ser o mesmo,
+// exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português.
 const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "author-course.system": "ebb188bd5c98",
   "author-course.user": "9768c81d471e",
@@ -25,6 +26,12 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "structured-repair.user": "a63b04ca370b",
   "tutor.system": "2af8aa1eae0f",
 };
+
+// Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
+const PT_COURSE_LANGUAGE_VERSIONS = {
+  "author-lesson.system": "cfb739f7a191",
+  "author-map.system": "bc0e76a6abda",
+} as const;
 
 describe("loadPrompt", () => {
   it("carrega todos os prompts do diretório, com versão de 12 hex", () => {
@@ -62,12 +69,24 @@ describe("prompt do autor de aulas", () => {
 });
 
 describe("localizedPrompt", () => {
-  it("com português escolhido, o texto de todos os prompts fica igual ao de hoje", () => {
+  it("com português escolhido, o texto fica igual ao de hoje; aula e mapa seguem o idioma do curso", () => {
     for (const name of NAMES) {
       const prompt = localizedPrompt(name, "pt");
       if (name.endsWith(".system")) expect(prompt.text, name).not.toContain("{{");
-      expect(prompt.version, name).toBe(ORIGINAL_PT_VERSIONS[name]);
+      const expected = name in PT_COURSE_LANGUAGE_VERSIONS
+        ? PT_COURSE_LANGUAGE_VERSIONS[name as keyof typeof PT_COURSE_LANGUAGE_VERSIONS]
+        : ORIGINAL_PT_VERSIONS[name];
+      expect(prompt.version, name).toBe(expected);
     }
+    const lesson = localizedPrompt("author-lesson.system", "pt");
+    expect(lesson.text).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas), com termos técnicos em inglês");
+    expect(lesson.text).toContain("label curto no idioma do curso");
+    expect(lesson.text).not.toContain("em português do Brasil");
+    expect(lesson.text).not.toContain("confunde referência com cópia");
+    const map = localizedPrompt("author-map.system", "pt");
+    expect(map.text).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas).");
+    expect(map.text).toContain("label no idioma do curso (até 60 caracteres)");
+    expect(map.text).not.toContain("em português");
   });
 
   it("em inglês troca só os trechos de idioma e não deixa português fixo nos prompts do sistema", () => {
