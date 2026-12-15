@@ -40,7 +40,7 @@ Tino runs on Windows 11. The badge above tracks the desktop version in source. U
 
 | Package | How to start |
 | :--- | :--- |
-| **Installer** | Run `Tino Setup <version>.exe` for your Windows account, then open Tino from Start. |
+| **Installer** | Run `Tino-Setup-<version>.exe` for your Windows account, then open Tino from Start. |
 | **Portable ZIP** | When available, extract `Tino-<version>-win.zip` into a writable folder and open `Tino.exe` there. Keep the extracted files together. |
 
 The builds are unsigned. Windows SmartScreen may warn you and Smart App Control may block the installer. See [Windows packaging](docs/technical-guide.md#installing-on-windows) for build commands and limitations.

@@ -96,3 +96,14 @@ textarea {
   white-space: nowrap;
   border: 0;
 }
+
+/* O recorte deixa o fundo aparecer mesmo quando o sistema troca as cores do disco e do visto. */
+@media (forced-colors: active) {
+  .check-standard {
+    display: none;
+  }
+
+  .check-cutout {
+    display: inline;
+  }
+}

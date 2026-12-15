@@ -22,6 +22,7 @@ export function createMainWindow(deps: {
   webMissing: boolean;
   firstUrl?: string;
   icon?: string;
+  preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
   handleNavigation?: (url: string) => boolean;
@@ -37,7 +38,7 @@ export function createMainWindow(deps: {
     ...state.bounds,
     backgroundColor: "#0A0908",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
   });
   if (integrated) {
     const syncColors = () => win.setTitleBarOverlay(overlayColors());

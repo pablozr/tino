@@ -67,3 +67,15 @@ it("oferece nova tentativa se o processo falhar e não dispara duas vezes", () =
   expect(startup.page("reused")).toBe(home);
   expect(startup.page("crashed")).toBeNull();
 });
+
+it.each(["ready", "reused"] as const)("preserva Configurações no ensaio de atualização após nova tentativa (%s)", (state) => {
+  const destination = `${home}?port=47821#/configuracoes`;
+  const retry = vi.fn();
+  const startup = serverStartup(47821, destination, retry);
+  expect(startup.page("starting")).toMatch(/^data:/);
+  expect(startup.page("crashed")).toMatch(/^data:/);
+  expect(startup.handleNavigation("app://tino/retry-server")).toBe(true);
+  expect(retry).toHaveBeenCalledOnce();
+  expect(startup.page("starting")).toMatch(/^data:/);
+  expect(startup.page(state)).toBe(destination);
+});

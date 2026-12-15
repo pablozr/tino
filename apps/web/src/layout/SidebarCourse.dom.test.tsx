@@ -46,6 +46,19 @@ afterEach(() => {
   after.remove();
 });
 
+it.each([[0, 8], [1, 5], [2, 2], [3, 0]])("com %i de 3 aulas, só o trecho restante recebe pontos", (done, dots) => {
+  act(() => root.render(<SidebarCourse course={{ ...course, done, total: 3 }} current now={new Date()} onArchive={() => {}} />));
+  const link = host.querySelector("a");
+  expect(link?.getAttribute("aria-label")).toContain(`${done} de 3 aulas`);
+  expect(link?.querySelectorAll("svg g circle")).toHaveLength(dots);
+  expect(link?.textContent).toBe(course.title);
+});
+
+it.each([1, 99])("mostra a contagem quando o arco ou a abertura é menor que 2 px (%i de 100)", (done) => {
+  act(() => root.render(<SidebarCourse course={{ ...course, done, total: 100 }} current now={new Date()} onArchive={() => {}} />));
+  expect(host.querySelector("a")?.textContent).toContain(`(${done} de 100)`);
+});
+
 const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-label^='Opções de']") as HTMLButtonElement;
 const menu = () => {
   const id = trigger().getAttribute("aria-controls");
