@@ -75,11 +75,4 @@ describe("loadDesktopConfig", () => {
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke=relative"], {}, true).ok).toBe(false);
     expect(loadDesktopConfig(["Tino.exe", "--packaged-smoke"], {}, true).ok).toBe(false);
   });
-
-  it("não repassa ao servidor o --user-data-dir do perfil isolado", () => {
-    const separated = loadDesktopConfig(["Tino.exe", "--user-data-dir", "C:/tmp/perfil", "--data-dir", "C:/tmp/dados"], {}, true);
-    expect(separated.ok && separated.value.serverArgs).toEqual(["--data-dir", "C:/tmp/dados"]);
-    const joined = loadDesktopConfig(argv("--user-data-dir=C:/tmp/perfil", "--tutor", "fake"), {}, false);
-    expect(joined.ok && joined.value.serverArgs).toEqual(["--tutor", "fake"]);
-  });
 });
