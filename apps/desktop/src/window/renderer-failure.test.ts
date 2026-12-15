@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { rendererFailure } from "./renderer-failure";
 
@@ -71,6 +71,21 @@ it("libera o próximo aviso se o diálogo falhar", async () => {
   await t.fail("unresponsive");
   expect(t.ask).toHaveBeenCalledTimes(2);
   expect(t.reload).toHaveBeenCalledOnce();
+});
+
+it("gira o log de diagnóstico em cinco arquivos de até 1 MB", async () => {
+  const t = setup(0);
+  const reasons = ["crashed", "oom", "killed", "abnormal-exit", "memory-eviction", "unresponsive"];
+  for (const reason of reasons) {
+    await t.fail(reason);
+    truncateSync(t.logFile, 999_999);
+  }
+  expect(readdirSync(dirname(t.logFile)).sort()).toEqual(["server.log", "server.log.1", "server.log.2", "server.log.3", "server.log.4"]);
+  reasons.slice(-5).reverse().forEach((reason, index) => {
+    const path = index === 0 ? t.logFile : `${t.logFile}.${index}`;
+    expect(statSync(path).size).toBeLessThanOrEqual(1_000_000);
+    expect(readFileSync(path, "utf8").split("\n", 1)[0]).toMatch(new RegExp(` renderer ${reason}$`));
+  });
 });
 
 it("ignora saída normal e não recarrega se o app encerrou durante o aviso", async () => {

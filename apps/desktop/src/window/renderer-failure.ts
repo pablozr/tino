@@ -1,6 +1,7 @@
 import type { MessageBoxOptions } from "electron";
-import { appendFileSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { appendDiagnosticLine } from "../server/diagnostic-log";
 import { rendererFailureMessages } from "./renderer-failure-messages";
 
 type RendererFailureLanguage = keyof typeof rendererFailureMessages;
@@ -34,11 +35,7 @@ export function rendererFailure(deps: {
     const cause = reasonSchema.parse(reason);
     if (deps.stopped() || cause === "clean-exit") return;
     const text = rendererFailureMessages[languageFor(deps.languageFile)];
-    try {
-      appendFileSync(deps.logFile, `${new Date().toISOString()} renderer ${cause}\n`);
-    } catch {
-      console.warn(text.logFailed);
-    }
+    if (!appendDiagnosticLine(deps.logFile, `renderer ${cause}`)) console.warn(text.logFailed);
     if (asking) return;
     asking = true;
     try {
