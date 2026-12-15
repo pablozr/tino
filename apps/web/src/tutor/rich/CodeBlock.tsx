@@ -1,27 +1,29 @@
 import type { ReactNode } from "react";
+import { useMessages } from "../../language/language.ts";
 import { Icon } from "../../ui/Icon.tsx";
+import { tutorMessages } from "../messages.ts";
 import { useCopy } from "../useCopy.ts";
 import styles from "./rich.module.css";
 
 /** Bloco de código da conversa: cabeçalho com a linguagem e Copiar; o pre recebe foco para rolar pelo teclado. */
 export function CodeBlock({ language, text, children }: { language: string; text: string; children: ReactNode }) {
   const { copied, copy } = useCopy(text);
-  const label = language ? `Código ${language}` : "Código";
+  const t = useMessages(tutorMessages);
   return (
     <div className={styles.codeBlock}>
       <div className={styles.codeHead}>
-        <span>{language || "código"}</span>
+        <span>{language || t.rich.codeHead}</span>
         <div className={styles.acts}>
-          <button type="button" className={styles.act} onClick={copy} aria-label={copied ? "Código copiado" : `Copiar ${label.toLowerCase()}`}>
+          <button type="button" className={styles.act} onClick={copy} aria-label={copied ? t.rich.codeCopied : t.rich.copyCode(language)}>
             <Icon name="copy" />
-            {copied ? "Copiado" : "Copiar"}
+            {copied ? t.copied : t.copy}
           </button>
         </div>
       </div>
       <span role="status" className="sr-only">
-        {copied ? "Código copiado" : ""}
+        {copied ? t.rich.codeCopied : ""}
       </span>
-      <pre className={styles.codePre} tabIndex={0} role="region" aria-label={label}>
+      <pre className={styles.codePre} tabIndex={0} role="region" aria-label={t.rich.code(language)}>
         {children}
       </pre>
     </div>

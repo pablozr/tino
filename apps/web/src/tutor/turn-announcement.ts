@@ -1,44 +1,16 @@
+import type { Language } from "@tino/core";
 import { turnText, type startTurn } from "./chat-stream.ts";
+import { tutorMessages } from "./messages.ts";
 
 type Turn = ReturnType<typeof startTurn>;
-
-const errorReasons = {
-  limit: "um limite ou um problema de cobrança",
-  auth: "falta entrar na sua conta",
-  network: "sem conexão com o provedor",
-  invalid: "a resposta não pôde ser usada",
-  timeout: "a resposta demorou demais",
-  unknown: "algo deu errado",
-};
-
-export const announcements = {
-  responding: "O orientador está respondendo.",
-  ready: "Resposta pronta.",
-  stopped: "Resposta interrompida.",
-};
-
-/** Passos mostrados na conversa quando falta entrar no Claude Code. A região viva só avisa que eles existem. */
-export const loginSteps = [
-  "1. Abra o Terminal.",
-  "2. Execute `claude auth login`.",
-  "3. Entre no navegador com a conta da sua assinatura.",
-  "4. Volte ao Tino e clique em **Tentar de novo**.",
-  "",
-  "Se o Terminal disser que `claude` não foi encontrado, instale o Claude Code antes e repita o passo 2.",
-].join("\n");
 
 /** O comando dos passos de login, para o botão de copiar. */
 export const loginCommand = "claude auth login";
 
-/** Na primeira conversa, antes de qualquer erro: o orientador depende do login feito fora do app. */
-export const loginFirst =
-  "O orientador usa o login do Claude Code. Se você ainda não entrou, abra o Terminal, execute `claude auth login`, entre com a conta da sua assinatura e volte aqui.";
-
-const loginHint = "Falta entrar no Claude Code: os passos estão na conversa.";
-
-export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: boolean): string {
-  const message = partial ? "A resposta parou no meio" : "O orientador não respondeu";
-  return `${message}: ${errorReasons[error.kind] ?? errorReasons.unknown}.`;
+export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: boolean, language: Language): string {
+  const t = tutorMessages[language].error;
+  const reason = t.reasons[error.kind] ?? t.reasons.unknown;
+  return partial ? t.partial(reason) : t.none(reason);
 }
 
 /**
@@ -46,10 +18,11 @@ export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: bo
  * Sem turno, mantém a frase anterior (o turno some quando a conversa gravada chega); se ele sumiu ainda respondendo,
  * foi parado.
  */
-export function nextAnnouncement(previous: string, turn: Turn | null): string {
-  if (!turn) return previous === announcements.responding ? announcements.stopped : previous;
-  if (turn.interrupted) return announcements.stopped;
-  if (turn.error?.kind === "auth") return loginHint;
-  if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "");
-  return turn.running ? announcements.responding : announcements.ready;
+export function nextAnnouncement(previous: string, turn: Turn | null, language: Language): string {
+  const t = tutorMessages[language].announce;
+  if (!turn) return previous === t.responding ? t.stopped : previous;
+  if (turn.interrupted) return t.stopped;
+  if (turn.error?.kind === "auth") return t.login;
+  if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "", language);
+  return turn.running ? t.responding : t.ready;
 }

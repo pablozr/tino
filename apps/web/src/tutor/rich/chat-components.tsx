@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
 import type { Components } from "react-markdown";
+import { useMessages } from "../../language/language.ts";
+import { tutorMessages } from "../messages.ts";
 import { Callout } from "./Callout.tsx";
 import { CodeBlock, codeLanguage } from "./CodeBlock.tsx";
 import { MermaidBlock } from "./MermaidBlock.tsx";
@@ -14,15 +17,32 @@ function textOf(node: HastNode): string {
   return (node.children ?? []).map(textOf).join("");
 }
 
+function TableCard({ source, children }: { source: string; children: ReactNode }) {
+  const t = useMessages(tutorMessages).rich;
+  return (
+    <RichCard title={t.table} icon="board" copyText={source}>
+      {/* tabela larga rola aqui dentro: com foco, as setas rolam e o leitor de tela anuncia a região */}
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={t.table}>
+        <table>{children}</table>
+      </div>
+    </RichCard>
+  );
+}
+
+/** Enquanto a resposta chega, o desenho ainda está incompleto. */
+function PendingDrawing({ kind, source }: { kind: "mermaid" | "svg"; source: string }) {
+  const t = useMessages(tutorMessages).rich;
+  return (
+    <RichCard title={kind === "mermaid" ? t.diagram : t.illustration} icon="board" copyText={source}>
+      <p className={styles.waiting}>{t.drawing}</p>
+    </RichCard>
+  );
+}
+
 export function chatComponents(source: string, live: boolean): Components {
   return {
     table: ({ node, children }) => (
-      <RichCard title="Tabela" icon="board" copyText={source.slice(node?.position?.start.offset, node?.position?.end.offset)}>
-        {/* tabela larga rola aqui dentro: com foco, as setas rolam e o leitor de tela anuncia a região */}
-        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Tabela">
-          <table>{children}</table>
-        </div>
-      </RichCard>
+      <TableCard source={source.slice(node?.position?.start.offset, node?.position?.end.offset)}>{children}</TableCard>
     ),
     blockquote: ({ children }) => <Callout>{children}</Callout>,
     pre: ({ node, children }) => {
@@ -38,13 +58,7 @@ export function chatComponents(source: string, live: boolean): Components {
           </CodeBlock>
         );
       }
-      if (live) {
-        return (
-          <RichCard title={kind === "mermaid" ? "Diagrama" : "Ilustração"} icon="board" copyText={text}>
-            <p className={styles.waiting}>Desenhando…</p>
-          </RichCard>
-        );
-      }
+      if (live) return <PendingDrawing kind={kind} source={text} />;
       return kind === "mermaid" ? <MermaidBlock source={text} /> : <SvgBlock source={text} />;
     },
   };
