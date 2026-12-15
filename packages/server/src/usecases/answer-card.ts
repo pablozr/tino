@@ -1,6 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { applyRating, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 /**
@@ -9,36 +11,38 @@ import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
  * Quando não sobra cartão por responder, dispara o lote em segundo plano sem bloquear a resposta.
  */
 export async function answerCard(
-  deps: { vault: VaultPort; now: () => Date; gradePending: () => Promise<void>; log: (message: string) => void },
+  deps: { vault: VaultPort; now: () => Date; gradePending: () => Promise<void>; log: (message: string) => void; language?: LanguagePreference },
   body: AnswerCardRequest,
 ): Promise<AnswerCardResponse> {
   const { vault, now } = deps;
+  const language = await currentLanguage(deps.language);
+  const t = serverMessages[language];
   const ref = { courseId: body.courseId, lessonId: body.lessonId };
   const found = await vault.readLesson(ref);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
   const card = lessonCards(found.value).find((c) => c.id === body.cardId);
 
   const session = await vault.readToday();
   const item = session?.items.find((i): i is ReviewItem => i.kind === "review" && i.lessonRef.courseId === ref.courseId && i.lessonRef.lessonId === ref.lessonId);
   const sessionCard = item?.cards.find((c) => c.id === body.cardId);
   if (session === null || item === undefined || sessionCard === undefined || card === undefined) {
-    throw new HttpError(409, "conflict", "Este cartão não está na revisão de hoje.");
+    throw new HttpError(409, "conflict", t.cardNotInTodayReview);
   }
 
   if (sessionCard.status === "answered") {
     const today = await vault.listAssessments({ from: session.date, to: session.date });
     const existing = lastCardAssessment(today, ref, card.id);
-    if (existing === undefined) throw new HttpError(409, "conflict", "O cartão já foi respondido, mas a avaliação não foi encontrada.");
+    if (existing === undefined) throw new HttpError(409, "conflict", t.cardAnsweredNoAssessment);
     return { assessment: existing, rubric: card.rubric };
   }
 
   const state = await vault.readReviewState();
   const key = reviewCardKey(ref, card.id);
   const reviewCard = state.cards[key];
-  if (reviewCard === undefined) throw new HttpError(409, "conflict", "O cartão ainda não entrou no estado da revisão.");
+  if (reviewCard === undefined) throw new HttpError(409, "conflict", t.cardNotInReviewState);
 
   if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
-    throw new HttpError(400, "invalid_input", "Opção fora do intervalo do cartão.");
+    throw new HttpError(400, "invalid_input", t.cardOptionOutOfRange);
   }
   const answer = { ...(card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() }), confidence: body.confidence };
   const at = now();

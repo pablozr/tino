@@ -1,6 +1,8 @@
 import type { SelectorEngineId } from "@tino/core";
+import { useMessages } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { AboutSection } from "./AboutSection.tsx";
+import { settingsMessages } from "./messages.ts";
 import { ProvidersSection } from "./ProvidersSection.tsx";
 import styles from "./SettingsScreen.module.css";
 
@@ -9,9 +11,10 @@ import styles from "./SettingsScreen.module.css";
  * Com `provider` (vindo do aviso da conversa, card 235), o foco chega no cartão daquele provedor.
  */
 export function SettingsScreen({ provider }: { provider?: SelectorEngineId } = {}) {
+  const text = useMessages(settingsMessages);
   return (
     <>
-      <TopBar title="Configurações" />
+      <TopBar title={text.title} />
       <div className={styles.body}>
         <ProvidersSection focus={provider} />
         <AboutSection />

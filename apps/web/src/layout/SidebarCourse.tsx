@@ -1,14 +1,15 @@
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { Language, OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
-import { useLanguage } from "../language/language.ts";
+import { useLanguage, useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { layoutMessages } from "./messages.ts";
 import styles from "./Sidebar.module.css";
 import { relativeTime, spokenRelativeTime } from "./studies.ts";
 
 /** O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". */
 function courseLabel(course: OverviewCourse, now: Date, language: Language): string {
-  const parts = [course.title, `${course.done} de ${course.total} ${course.total === 1 ? "aula" : "aulas"}`];
+  const parts = [course.title, layoutMessages[language].course.lessonsDone(course.done, course.total)];
   if (course.lastActivityAt) parts.push(spokenRelativeTime(course.lastActivityAt, now, language));
   return parts.join(", ");
 }
@@ -71,6 +72,7 @@ export function ArchiveMenu({
   trigger?: RefObject<HTMLButtonElement | null>;
   id?: string;
 }) {
+  const text = useMessages(layoutMessages).course;
   const ref = useRef<HTMLUListElement>(null);
   // Só o Tab dispara: sem `relatedTarget` (janela perdeu o foco, clique em área sem foco) o clique fora já cuida.
   useEffect(() => {
@@ -95,7 +97,7 @@ export function ArchiveMenu({
       <li>
         <button type="button" onClick={onChoose}>
           <Icon name="archive" />
-          {archived ? "Desarquivar" : "Arquivar"}
+          {archived ? text.unarchive : text.archive}
         </button>
       </li>
     </ul>
@@ -117,6 +119,7 @@ export function SidebarCourse({
   onArchive: (archived: boolean) => void;
 }) {
   const language = useLanguage();
+  const text = useMessages(layoutMessages).course;
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -154,7 +157,7 @@ export function SidebarCourse({
           <span className={styles.courseTitle}>
             {course.title}
             {needsCount(course) ? (
-              <span className={styles.ringCount} aria-hidden="true"> ({course.done} de {course.total})</span>
+              <span className={styles.ringCount} aria-hidden="true"> {text.ringCount(course.done, course.total)}</span>
             ) : null}
           </span>
         </a>
@@ -169,7 +172,7 @@ export function SidebarCourse({
           ref={moreRef}
           type="button"
           className={styles.more}
-          aria-label={`Opções de ${course.title}`}
+          aria-label={text.options(course.title)}
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? menuId : undefined}
           onClick={() => setMenuOpen((open) => !open)}

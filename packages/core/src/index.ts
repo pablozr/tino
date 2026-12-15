@@ -72,6 +72,7 @@ export * from "./ports/tutor.port.ts";
 export * from "./ports/grader.port.ts";
 export * from "./api/api.schema.ts";
 export * from "./api/language.schema.ts";
+export * from "./messages.ts";
 export * from "./api/response.schema.ts";
 export * from "./api/server-config.schema.ts";
 export * from "./api/api.types.ts";
