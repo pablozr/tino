@@ -1,4 +1,4 @@
-import { localizeToolStepLabel } from "@tino/agent";
+import { localizeChatStatus, localizeToolStepLabel } from "@tino/agent";
 import { buildTutorContext, interruptedReply, toLocalDate } from "@tino/core";
 import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, LanguagePreference, TutorPort, VaultPort } from "@tino/core";
 
@@ -82,6 +82,7 @@ export async function runChatTurn(deps: {
       } else if (ev.type === "action") actions.push(ev.action);
       else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
       if (ev.type === "step_start") send({ ...ev, label: localizeToolStepLabel(ev.label, language) });
+      else if (ev.type === "status") send({ ...ev, text: localizeChatStatus(ev.text, language) });
       else if (ev.type === "error") send({ ...ev, message: localizeErrorMessage({ kind: ev.kind, message: ev.message }, language).message });
       else send(ev);
     }
