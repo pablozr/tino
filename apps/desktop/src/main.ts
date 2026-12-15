@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
+import { preferenceLanguageFile, resolveLanguage } from "./language/language";
 import { createServerSupervisor } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
@@ -45,12 +46,15 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       app.exit(1);
       return;
     }
+    const languageFile = preferenceLanguageFile(settings.serverArgs, process.env);
+    const currentLanguage = () => resolveLanguage({ file: languageFile, vaultDir: settings.dataDir, locale: app.getLocale() });
     let restartRequested = false;
     const hostedRunner = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted";
     const updateSmoke = hostedRunner && process.env.TINO_UPDATE_SMOKE === "1";
     const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
     const tray = createTray({
       icon: paths.trayIcon,
+      language: currentLanguage,
       onOpen: showWindow,
       onRetry: () => supervisor.start(),
       onQuit: () => app.quit(),
@@ -89,13 +93,14 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       shown: () => existsSync(noticeFile),
       markShown: () => writeFileSync(noticeFile, new Date().toISOString()),
       show: tray.notify,
+      language: currentLanguage,
     });
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
     const destination = updateSmoke ? `${pageUrl}#/configuracoes` : pageUrl;
     const startup = app.isPackaged && !settings.smokeDir && !webMissing
-      ? serverStartup(settings.port, destination, () => supervisor.start())
+      ? serverStartup(settings.port, destination, () => supervisor.start(), currentLanguage)
       : null;
-    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged) : destination;
+    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged, currentLanguage()) : destination;
     supervisor.start();
     const win = createMainWindow({
       url: pageUrl,

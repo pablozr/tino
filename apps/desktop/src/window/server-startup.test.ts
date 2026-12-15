@@ -79,3 +79,38 @@ it.each(["ready", "reused"] as const)("preserva Configurações no ensaio de atu
   expect(startup.page("starting")).toMatch(/^data:/);
   expect(startup.page(state)).toBe(destination);
 });
+
+it("em inglês mostra a abertura, a porta ocupada e a falha do servidor no idioma escolhido", () => {
+  const retry = vi.fn();
+  const startup = serverStartup(47821, home, retry, () => "en");
+  const starting = decodeURIComponent(startup.page("starting")!);
+  expect(starting).toContain('lang="en-US"');
+  expect(starting).toContain("<h1>Opening Tino.</h1>");
+  expect(starting).not.toContain("Abrindo o Tino");
+  const busy = decodeURIComponent(startup.page("port-busy")!);
+  expect(busy).toContain('lang="en-US"');
+  expect(busy).toContain("<h1>Tino couldn't start the local server</h1>");
+  expect(busy).toContain("Port 47821 is in use. Close the program using that port and try again.");
+  expect(busy).toContain('<button type="submit">Try again</button>');
+  expect(busy).not.toContain("Tentar de novo");
+  const crashed = decodeURIComponent(startup.page("crashed")!);
+  expect(crashed).toContain('lang="en-US"');
+  expect(crashed).toContain("Try again. If the problem continues, choose Quit on the Tino icon near the clock and open the app again.");
+  expect(crashed).toContain('<button type="submit">Try again</button>');
+  expect(crashed).not.toContain("O Tino n");
+  expect(startup.handleNavigation("app://tino/retry-server")).toBe(true);
+  expect(retry).toHaveBeenCalledOnce();
+  expect(startup.page("ready")).toBe(home);
+});
+
+it("acompanha a troca de idioma entre as telas de espera", () => {
+  let language: "pt" | "en" = "pt";
+  const startup = serverStartup(47821, home, vi.fn(), () => language);
+  const starting = decodeURIComponent(startup.page("starting")!);
+  expect(starting).toContain('lang="pt-BR"');
+  expect(starting).toContain("<h1>Abrindo o Tino.</h1>");
+  language = "en";
+  const crashed = decodeURIComponent(startup.page("crashed")!);
+  expect(crashed).toContain('lang="en-US"');
+  expect(crashed).toContain("<h1>Tino couldn't start the local server</h1>");
+});
