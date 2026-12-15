@@ -1,0 +1,191 @@
+/* A tela de falha é uma página inteira, no tom de papel dos desenhos, mesmo com o app escuro. */
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--text);
+  color: var(--active);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 520px;
+  text-align: center;
+  transform: translateY(-16px);
+}
+
+.book {
+  width: 220px;
+  height: 120px;
+  margin-bottom: 32px;
+}
+
+/* Traços e páginas do livro; o alto contraste do Windows troca tudo por cores do sistema. */
+.ink {
+  fill: none;
+  stroke: var(--card-hover-border);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.soft {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.accentLine {
+  fill: none;
+  stroke: var(--node-accent-shadow);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.accentDeep {
+  fill: var(--node-accent-shadow);
+}
+
+.cover {
+  fill: var(--accent);
+}
+
+.paper {
+  fill: var(--text);
+}
+
+.shade {
+  fill: var(--text-body);
+}
+
+.tape {
+  fill: var(--node-accent-shadow);
+}
+
+.ground {
+  fill: var(--text-body);
+  opacity: 0.46;
+}
+
+.title {
+  margin: 0 0 8px;
+  color: var(--active);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.text {
+  margin: 0 0 32px;
+  color: var(--node-lock);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.actions button {
+  height: var(--h-btn-lg);
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* A página é clara: o texto do botão secundário segue o tom do título, não o claro dos painéis escuros. */
+.secondary {
+  border-color: var(--icon-tertiary);
+  color: var(--active);
+}
+
+.secondary:hover {
+  background: rgba(28, 25, 22, 0.08);
+  color: var(--active);
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Pouca altura: o desenho sai e a tela rola, sem cortar as ações. */
+@media (max-height: 420px) {
+  .page {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .panel {
+    transform: none;
+  }
+
+  .book {
+    display: none;
+  }
+}
+
+/* Pouca largura: as ações empilham na mesma ordem e ocupam a linha. */
+@media (max-width: 420px) {
+  .actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .actions button {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .page {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .title,
+  .text {
+    color: CanvasText;
+  }
+
+  .ink,
+  .soft,
+  .accentLine {
+    stroke: CanvasText;
+  }
+
+  .secondary {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .secondary:hover {
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .paper,
+  .shade {
+    fill: Canvas;
+  }
+
+  .cover,
+  .tape,
+  .accentDeep,
+  .ground {
+    fill: CanvasText;
+  }
+
+  .page :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}

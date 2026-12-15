@@ -37,4 +37,5 @@ export const icons = {
   play: `<path d="M5.5 3.5l7 4.5-7 4.5z" fill="currentColor"/>`,
   info: `<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/>`,
   think: `<path d="M8 2v2M8 12v2M2 8h2M12 8h2M4 4l1.4 1.4M10.6 10.6 12 12M4 12l1.4-1.4M10.6 5.4 12 4"/>`,
+  folder: `<path d="M1.5 5.5V4a1.5 1.5 0 0 1 1.5-1.5h3l1.8 2H13A1.5 1.5 0 0 1 14.5 6v.5M1.5 6.5h13l-1.1 5.6a1.5 1.5 0 0 1-1.5 1.2H4a1.5 1.5 0 0 1-1.5-1.2z"/>`,
 };
