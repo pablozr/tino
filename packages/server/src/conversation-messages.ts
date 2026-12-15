@@ -1,4 +1,4 @@
-import { localizeAgentError, localizeToolStepLabel } from "@tino/agent";
+import { localizeAgentAction, localizeAgentError, localizeToolStepLabel } from "@tino/agent";
 import type { ActivityStep, ConversationEntry, Language } from "@tino/core";
 import { serverMessages } from "./messages.ts";
 
@@ -19,5 +19,6 @@ export function localizeConversationEntry(entry: ConversationEntry, language: La
     ...entry,
     ...(entry.error ? { error: localizeErrorMessage(entry.error, language) } : {}),
     ...(entry.activity ? { activity: { ...entry.activity, steps: entry.activity.steps.map((step) => localizeStep(step, language)) } } : {}),
+    ...(entry.actions ? { actions: entry.actions.map((action) => localizeAgentAction(action, language)) } : {}),
   };
 }
