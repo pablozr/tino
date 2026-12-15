@@ -1,5 +1,7 @@
+import type { Language } from "@tino/core";
 import { useEffect, useRef } from "react";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -8,24 +10,22 @@ import { Composer } from "./Composer.tsx";
 import { SavedFocus } from "./SavedFocus.tsx";
 import { ContextChips } from "./ContextChips.tsx";
 import { MessageList } from "./MessageList.tsx";
+import { tutorMessages } from "./messages.ts";
 import styles from "./TutorScreen.module.css";
 import { useChat } from "./useChat.ts";
 import { useConversation } from "./useConversation.ts";
-import { loginFirst } from "./turn-announcement.ts";
 import { useFollowScroll } from "./useFollowScroll.ts";
 
-const orderQuestion = "Por que essa ordem na sessão de hoje?";
-const savedQuestion = "Quero decidir o que fazer com este guardado.";
-const firstOpening = "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.";
-const opening = "Você ainda não enviou mensagens nesta conversa. Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.";
-
 /** Na primeira conversa, a abertura também diz que é preciso entrar no Claude Code; com o login já visto, não repete. */
-export function openingText(profileExists: boolean, credentialSource: string | null): string {
-  if (profileExists) return opening;
-  return credentialSource === "oauth" ? firstOpening : `${firstOpening}\n\n${loginFirst}`;
+export function openingText(profileExists: boolean, credentialSource: string | null, language: Language): string {
+  const t = tutorMessages[language].screen;
+  if (profileExists) return t.greeting;
+  return credentialSource === "oauth" ? t.firstGreeting : `${t.firstGreeting}\n\n${t.loginFirst}`;
 }
 
 export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; draft: string | undefined; saved: string | undefined }) {
+  const language = useLanguage();
+  const t = tutorMessages[language].screen;
   const conversation = useConversation();
   const overview = useOverview();
   const { turn, send, retry, stop, answer } = useChat();
@@ -42,11 +42,11 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   }
 
   useEffect(() => {
-    if (ask === "ordem") askOnce(orderQuestion);
+    if (ask === "ordem") askOnce(t.orderQuestion);
   });
 
-  const header = <TopBar title="Conversa"><ContextChips /></TopBar>;
-  const loading = <p role="status" className={styles.loading}>Abrindo a conversa…</p>;
+  const header = <TopBar title={t.title}><ContextChips /></TopBar>;
+  const loading = <p role="status" className={styles.loading}>{t.opening}</p>;
   if (!entries) {
     return (
       <>
@@ -54,7 +54,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
         {conversation.isError ? (
           <ErrorState
             className={styles.message}
-            message="Não foi possível abrir a conversa."
+            message={t.openError}
             onRetry={() => void conversation.refetch()}
             todayHref={routeHref({ screen: "today" })}
           />
@@ -66,7 +66,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   }
 
   const empty = entries.length === 0 && !turn;
-  const greeting = overview.data ? openingText(overview.data.profileExists, overview.data.tutor.lastApiKeySource) : opening;
+  const greeting = overview.data ? openingText(overview.data.profileExists, overview.data.tutor.lastApiKeySource, language) : t.greeting;
   return (
     <>
       {header}
@@ -74,9 +74,9 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
         <div className={styles.scroll} ref={scrollRef}>
           <div className={styles.thread} ref={empty ? null : contentRef}>
             {saved ? (
-              <SavedFocus id={saved} onReady={ask === "guardado" ? () => askOnce(savedQuestion) : undefined} fallback={
-                <EmptyState compact href={routeHref({ screen: "board" })} action="Ver quadro">
-                  Este assunto não está mais entre os guardados. Escolha outro no quadro.
+              <SavedFocus id={saved} onReady={ask === "guardado" ? () => askOnce(t.savedQuestion) : undefined} fallback={
+                <EmptyState compact href={routeHref({ screen: "board" })} action={t.seeBoard}>
+                  {t.savedMissing}
                 </EmptyState>
               } />
             ) : null}

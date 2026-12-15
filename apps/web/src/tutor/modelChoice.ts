@@ -1,5 +1,6 @@
-import type { EnginePreferenceResponse, EnginesResponse } from "@tino/core";
+import type { EnginePreferenceResponse, EnginesResponse, Language } from "@tino/core";
 import { useSyncExternalStore } from "react";
+import { tutorMessages } from "./messages.ts";
 
 /**
  * Card 218: escolha de provedor, modelo e esforço na caixa de mensagem, atrás da flag `enginePicker`.
@@ -70,21 +71,15 @@ export function resetModelChoice() {
   notify();
 }
 
-const effortNames: Record<Effort, string> = { default: "Padrão", low: "Baixo", medium: "Médio", high: "Alto" };
-
-export function effortName(effort: Effort) {
-  return effortNames[effort];
-}
-
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Nome curto do modelo a partir do id do catálogo: "claude-sonnet-5-5" vira "Sonnet 5.5", "gpt-6.2-sol" vira "GPT-6.2 Sol". */
-export function modelName(id: string) {
+export function modelName(id: string, language: Language) {
   const claude = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(id);
   if (claude) return `${capital(claude[1] ?? "")} ${claude[2]}.${claude[3]}`;
   const gpt = /^gpt-([\d.]+)-([a-z]+)$/.exec(id);
   if (gpt) return `GPT-${gpt[1]} ${capital(gpt[2] ?? "")}`;
-  if (id === "default") return "Padrão do Claude";
+  if (id === "default") return tutorMessages[language].picker.claudeDefault;
   if (/^[a-z]+$/.test(id)) return capital(id);
   return id;
 }
@@ -96,8 +91,8 @@ export function providerName(provider: ProviderId) {
 
 type ResolvedChoice = {
   provider: ProviderId;
-  models: { id: string; name: string }[];
-  model: { id: string; name: string } | null;
+  models: { id: string }[];
+  model: { id: string } | null;
   efforts: Effort[];
   effort: Effort | null;
 };
@@ -125,8 +120,8 @@ export function resolveChoice(wish: Wish, engines: readonly Engine[] | undefined
   const effort = wish.effort && efforts.includes(wish.effort) ? wish.effort : (efforts[0] ?? null);
   return {
     provider: engine.id,
-    models: engine.models.map((model) => ({ id: model.id, name: modelName(model.id) })),
-    model: picked ? { id: picked.id, name: modelName(picked.id) } : null,
+    models: [...engine.models],
+    model: picked ?? null,
     efforts,
     effort,
   };
