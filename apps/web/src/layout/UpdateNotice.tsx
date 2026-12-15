@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { z } from "zod";
+import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { layoutMessages } from "./messages.ts";
 import styles from "./UpdateNotice.module.css";
 
 /**
@@ -71,6 +73,7 @@ function useUpdateStatus(bridge: UpdateBridge | undefined): DesktopUpdateStatus 
  * (nenhum, baixando, erro), para o leitor de tela anunciar quando o texto aparece.
  */
 export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBridge }) {
+  const text = useMessages(layoutMessages).update;
   const status = useUpdateStatus(bridge);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,7 +96,7 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
     <div role="status" className={styles.region}>
       {status.state === "ready" ? (
         <div className={styles.notice}>
-          <p className={styles.text}>Atualização pronta. Para instalar, escolha Sair no ícone perto do relógio, com o Quadro ou as Configurações abertos.</p>
+          <p className={styles.text}>{text.ready}</p>
           <Button
             variant="outline"
             className={styles.action}
@@ -101,27 +104,27 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
             aria-describedby={!status.canRestart ? hintId : undefined}
             onClick={restart}
           >
-            Reiniciar agora
+            {text.restart}
           </Button>
           <a className={styles.link} href="https://github.com/pablozr/tino/releases/latest" target="_blank" rel="noreferrer">
-            Ver notas da versão
+            {text.notes}
           </a>
           {!status.canRestart ? (
             <p id={hintId} className={styles.hint}>
-              Termine a sessão de estudo para reiniciar.
+              {text.finishSession}
             </p>
           ) : null}
           {failed && status.canRestart ? (
-            <p className={styles.hint}>Não deu para reiniciar agora. A atualização instala quando você escolhe Sair com o Quadro ou as Configurações abertos.</p>
+            <p className={styles.hint}>{text.restartFailed}</p>
           ) : null}
         </div>
       ) : null}
       {status.state === "portable" ? (
         <div className={styles.notice}>
           <p className={styles.text}>
-            Versão {status.version} disponível.{" "}
+            {text.available(status.version)}{" "}
             <a className={styles.link} href={status.releaseUrl} target="_blank" rel="noreferrer">
-              Baixar na página da versão
+              {text.download}
             </a>
           </p>
         </div>
