@@ -1,5 +1,7 @@
+import type { LanguageValue as Language } from "../api/language.schema.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
+import { coreText } from "../messages.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Plan } from "../profile/profile.types.ts";
 import { daysBetween, lastNDates, toLocalDate } from "../shared/date.rules.ts";
@@ -41,15 +43,16 @@ export function longestGap(days: boolean[]): number {
   return longest;
 }
 
-export function streakNote(days: boolean[]): string | null {
+export function streakNote(days: boolean[], language: Language = "pt"): string | null {
   if (!days.includes(true)) return null;
   const before = days.slice(0, -1);
   let trailing = 0;
   while (trailing < before.length && before[before.length - 1 - trailing] === false) trailing++;
-  if (trailing >= 3 && days[days.length - 1] === false) return `Você está há ${trailing} dias sem sessão.`;
+  const t = coreText(language);
+  if (trailing >= 3 && days[days.length - 1] === false) return t.streak.trailing(trailing);
 
   const longest = longestGap(before);
-  return longest >= 3 ? `Você faltou ${longest} dias seguidos nos últimos 14 dias.` : null;
+  return longest >= 3 ? t.streak.gap(longest) : null;
 }
 
 export function planWeek(plan: Plan, today: string): { week: number; total: number } | null {

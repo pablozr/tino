@@ -1,11 +1,13 @@
+import type { LanguagePreference } from "@tino/core";
 import { itemStatusRequestSchema, setItemStatus } from "@tino/core";
 import type { IndexPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
+import { serverMessagesFor } from "../messages.ts";
 import { buildTodayView } from "../usecases/today-view.ts";
 
-export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureToday: { ensure(): Promise<void> }; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T> }): Router {
+export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureToday: { ensure(): Promise<void> }; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
   const { vault, ensureToday } = deps;
   const router = Router();
 
@@ -19,12 +21,13 @@ export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureTo
   });
 
   router.post("/api/today/items/:id/status", async (req, res) => {
-    const { status } = parseInput(itemStatusRequestSchema, req.body);
+    const t = await serverMessagesFor(deps.language);
+    const { status } = parseInput(itemStatusRequestSchema, req.body, t.invalidInput);
     await deps.serialize(async () => {
       const session = await vault.readToday();
-      if (!session) throw new HttpError(404, "not_found", "Ainda não há sessão de hoje.");
+      if (!session) throw new HttpError(404, "not_found", t.todaysSessionMissing);
       const next = setItemStatus(session, req.params.id, status);
-      if (!next.ok) throw new HttpError(404, "not_found", next.error.message);
+      if (!next.ok) throw new HttpError(404, "not_found", t.sessionItemNotFound(req.params.id));
       await vault.writeToday(next.value);
     });
     res.status(204).end();

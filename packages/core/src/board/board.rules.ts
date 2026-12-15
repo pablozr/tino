@@ -1,6 +1,8 @@
+import type { LanguageValue as Language } from "../api/language.schema.ts";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import { coreText } from "../messages.ts";
 import { courseIdleDays, courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import { REVIEW_SCORE } from "../review/review.schema.ts";
@@ -8,7 +10,7 @@ import type { SavedItem } from "../saved/saved.types.ts";
 import type { SessionItem, TodaySession } from "../session/session.types.ts";
 import type { Board, BoardCard, BoardLane } from "./board.types.ts";
 
-function buildLane(course: CourseSummary, progress: Progress, scheduled: SessionItem[], graded: { item: Assessment["item"]; score: number }[], todayDate: string): BoardLane {
+function buildLane(course: CourseSummary, progress: Progress, scheduled: SessionItem[], graded: { item: Assessment["item"]; score: number }[], todayDate: string, language: Language): BoardLane {
   const columns: BoardLane["columns"] = { saved: [], todo: [], week: [], done: [] };
   const courseGraded = graded.filter((a) => a.item.courseId === course.id);
   // aula -> cartão (ou "exercise") -> última nota; a lista vem em ordem cronológica, então o último set vence
@@ -52,7 +54,7 @@ function buildLane(course: CourseSummary, progress: Progress, scheduled: Session
     columns.week.push({
       id: `recall:${item.id}`,
       kind: "recall",
-      title: item.kind === "review" ? (item.cards.length === 1 ? "Revisão · 1 cartão" : `Revisão · ${item.cards.length} cartões`) : (item.subtitle ?? item.title),
+      title: item.kind === "review" ? coreText(language).board.review(item.cards.length) : (item.subtitle ?? item.title),
       minutes: item.minutes,
       lessonRef: item.lessonRef,
       scheduledFor: todayDate,
@@ -95,11 +97,12 @@ function savedCard(item: SavedItem): BoardCard {
   };
 }
 
-export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; assessments: Assessment[]; saved: SavedItem[]; todayDate: string }): Board {
+export function buildBoard(input: { courses: CourseSummary[]; progress: Progress; today: TodaySession | null; assessments: Assessment[]; saved: SavedItem[]; todayDate: string; language?: Language }): Board {
   const { courses, progress, today, assessments, saved, todayDate } = input;
+  const language = input.language ?? "pt";
   const graded = assessments.flatMap((a) => (a.status === "corrigida" && a.score !== null ? [{ item: a.item, score: a.score }] : []));
   const scheduled = (today?.items ?? []).filter((i) => i.status !== "done");
-  const lanes = courses.map((course) => buildLane(course, progress, scheduled, graded, todayDate));
+  const lanes = courses.map((course) => buildLane(course, progress, scheduled, graded, todayDate, language));
   const inbox: BoardCard[] = [];
   // mais novo primeiro; curso inexistente cai na inbox
   for (const item of saved.filter((s) => s.status === "open").sort((a, b) => b.savedAt.localeCompare(a.savedAt))) {

@@ -1,4 +1,5 @@
-import type { Trail, TrailNode, TrailUnit } from "@tino/core";
+import type { Language, Trail, TrailNode, TrailUnit } from "@tino/core";
+import { trailMessages } from "./messages.ts";
 
 const WIDTH = 360;
 const RADIUS = 28;
@@ -56,7 +57,7 @@ function rowsOf(unit: TrailUnit): TrailNode[][] {
   return rows;
 }
 
-export function layoutTrail(trail: Trail) {
+export function layoutTrail(trail: Trail, language: Language = "pt") {
   const bands: {
     lessonId: string;
     index: number;
@@ -93,7 +94,7 @@ export function layoutTrail(trail: Trail) {
       const slot = row.length === 1 ? 220 : row.length === 2 ? 130 : 100;
       const xs = row.length === 1 ? [ZIGZAG[singles++ % ZIGZAG.length] ?? 180] : row.length === 2 ? PAIR : TRIPLE;
       row.forEach((node, i) => {
-        const label = node.state === "fragil" ? `${node.label} · revisar` : node.label;
+        const label = node.state === "fragil" ? `${node.label} · ${trailMessages[language].reviewSuffix}` : node.label;
         const lines = fitLines(label, Math.floor((slot - 8) / CHAR_WIDTH), 2);
         nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId, label, lines, row: rowIndex });
       });
