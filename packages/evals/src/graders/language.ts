@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseCourseMarkdown, parseLessonMarkdown } from "@tino/core";
+import { languageSchema, parseCourseMarkdown, parseLessonMarkdown } from "@tino/core";
 import type { Course, EvalObservation, Language, Lesson } from "@tino/core";
 import { defineGrader } from "./define-grader.ts";
 
@@ -112,7 +112,7 @@ export const languageGraders = [
   }),
   defineGrader({
     name: "course-in-language",
-    params: { language: z.enum(["pt", "en"]) },
+    params: { language: languageSchema },
     check: (obs, { language }) => {
       const paths = [...obs.changes.created, ...obs.changes.modified].filter((path) => /^cursos\/[^/]+\/COURSE\.md$/.test(path));
       if (paths.length === 0) return { pass: false, detail: "nenhum COURSE.md criado ou modificado" };
@@ -131,7 +131,7 @@ export const languageGraders = [
   }),
   defineGrader({
     name: "lessons-in-language",
-    params: { language: z.enum(["pt", "en"]) },
+    params: { language: languageSchema },
     check: (obs, { language }) => {
       const paths = [...obs.changes.created, ...obs.changes.modified].filter((path) => /^cursos\/[^/]+\/[^/]+\.md$/.test(path) && !path.endsWith("/COURSE.md"));
       if (paths.length === 0) return { pass: false, detail: "nenhuma aula escrita ou modificada" };
