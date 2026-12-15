@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { copyFile, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -85,6 +85,8 @@ try {
     `provider: generic\nurl: http://127.0.0.1:${address.port}/\nupdaterCacheDirName: tino-installer-update-smoke\n`,
   );
 
+  const profile = join(testDir, "profile");
+  await mkdir(profile);
   const app = spawn(exe, [
     "--hidden",
     "--port", "47821",
@@ -94,7 +96,8 @@ try {
     "--index-file", join(testDir, "index.sqlite"),
     "--engine-preference-dir", join(testDir, "preference"),
   ], {
-    env: { ...process.env, TINO_UPDATE_SMOKE: "1" },
+    cwd: testDir,
+    env: { ...process.env, APPDATA: profile, LOCALAPPDATA: profile, TINO_UPDATE_SMOKE: "1" },
     stdio: "inherit",
     windowsHide: true,
   });
@@ -106,7 +109,17 @@ try {
     if (code !== 0 || !installerDownloaded) {
       throw new Error(`Tino exited with code ${code}. Update download completed: ${installerDownloaded}.`);
     }
-    console.log(`PASS: installed Tino downloaded ${installer} from the loopback feed and exited to install it.`);
+    const trace = await readFile(join(testDir, "update-events.log"), "utf8");
+    console.log("Updater events:\n" + trace);
+    z.tuple([
+      z.literal(`available ${version}`),
+      z.literal(`downloaded ${version}`),
+      z.literal("quitting"),
+      z.literal("installing"),
+    ]).parse(trace.trimEnd().split("\n"));
+    console.log(`PASS: detected Tino ${version} from the local feed.`);
+    console.log(`PASS: downloaded ${installer} in the background before quitting.`);
+    console.log("PASS: started installation on quit.");
   } finally {
     if (app.exitCode === null && app.signalCode === null) app.kill();
   }
