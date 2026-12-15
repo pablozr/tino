@@ -1,6 +1,8 @@
+import type { LanguageValue as Language } from "../api/language.schema.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { LessonMeta, LessonRef } from "../lesson/lesson.types.ts";
+import { coreText } from "../messages.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { ItemStatus, NextLesson, ReviewItem, SessionDraft, SessionItem, TodaySession } from "./session.types.ts";
@@ -114,6 +116,39 @@ export function materializeDraft(draft: SessionDraft, courses: CourseSummary[], 
 
 export function canReplaceSession(s: TodaySession): boolean {
   return s.items.every((i) => i.status !== "done");
+}
+
+/** Traduz só a resposta da API: o arquivo do aluno continua com os textos canônicos em português. */
+export function localizeSession(session: TodaySession, language: Language = "pt"): TodaySession {
+  if (language === "pt") return session;
+  const pt = coreText("pt");
+  const t = coreText(language);
+  let rationale = session.rationale;
+  if (rationale === pt.session.rationaleNoLessons) rationale = t.session.rationaleNoLessons;
+  else if (rationale === pt.session.rationaleReviewOnly) rationale = t.session.rationaleReviewOnly;
+  else {
+    const reviewAndLesson = /^Sessão montada pelo app: revisão do dia e a próxima aula de (.+)\.$/;
+    const lessonOnly = /^Sessão montada pelo app: próxima aula de (.+)\.$/;
+    const reviewMatch = reviewAndLesson.exec(rationale);
+    const lessonMatch = lessonOnly.exec(rationale);
+    if (reviewMatch?.[1]) rationale = t.session.rationaleReviewAndLesson(reviewMatch[1]);
+    else if (lessonMatch?.[1]) rationale = t.session.rationaleLessonOnly(lessonMatch[1]);
+  }
+  return {
+    ...session,
+    rationale,
+    items: session.items.map((item) => {
+      const reviewPrefix = `${pt.session.reviewTitle("")}`;
+      if (item.kind === "review" && item.title.startsWith(reviewPrefix)) {
+        return { ...item, title: t.session.reviewTitle(item.title.slice(reviewPrefix.length)) };
+      }
+      if (item.kind === "lesson" && item.subtitle?.startsWith("Aula ")) {
+        const separator = item.subtitle.indexOf(" · ");
+        if (separator !== -1) return { ...item, subtitle: t.session.subtitle(item.subtitle.slice(5, separator), item.subtitle.slice(separator + 3)) };
+      }
+      return item;
+    }),
+  };
 }
 
 export function setItemStatus(s: TodaySession, id: string, status: ItemStatus): Result<TodaySession> {
