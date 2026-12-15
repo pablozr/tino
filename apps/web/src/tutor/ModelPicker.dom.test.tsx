@@ -93,6 +93,34 @@ describe("seletor com DOM de verdade (card 253)", () => {
     expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
   });
 
+  /** Saída do foco sem destino, como o navegador avisa quando não há próximo controle ou a janela perde o foco. */
+  function leaveWithoutTarget(key?: KeyboardEventInit) {
+    const from = document.activeElement as HTMLElement;
+    act(() => {
+      if (key) from.dispatchEvent(new KeyboardEvent("keydown", { ...key, bubbles: true }));
+      from.blur();
+    });
+  }
+
+  it.each([false, true])("Tab sem próximo controle fecha e deixa o foco no botão (Shift: %s)", async (shiftKey) => {
+    await click(trigger());
+    act(() => option("default")?.focus());
+    leaveWithoutTarget({ key: "Tab", shiftKey });
+    await vi.waitFor(() => expect(document.activeElement).toBe(trigger()));
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("trocar de janela ou clicar num texto do painel não fecha, mesmo depois de andar com Tab", async () => {
+    await click(trigger());
+    const model = option("claude-sonnet-5-5")!;
+    act(() => {
+      option("claude")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      model.focus();
+    });
+    leaveWithoutTarget();
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("abrir, escolher provedor e modelo e fechar grava a preferência uma vez só", async () => {
     await click(trigger());
     expect(trigger()?.getAttribute("aria-expanded")).toBe("true");

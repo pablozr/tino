@@ -2,12 +2,14 @@ import type { AnswerCardResponse, ReviewItem } from "@tino/core";
 import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
+import { reviewMessages } from "./messages.ts";
 import { ReviewCardView } from "./ReviewCardView.tsx";
 import styles from "./ReviewScreen.module.css";
 import { ReviewSummary } from "./ReviewSummary.tsx";
@@ -28,33 +30,28 @@ export function ReviewScreen({ courseId, lessonId }: { courseId: string; lessonI
   return <ReviewSession key={item.id} item={item} />;
 }
 
-const statusText = {
-  loading: "Abrindo a revisão…",
-  error: "Não foi possível abrir a revisão.",
-  missing: "Esta revisão não está na sessão de hoje.",
-} as const;
-
 // Sem a sessão em mãos, a barra fica com o caminho de volta e o texto diz o que houve.
-function ReviewStatus({ state }: { state: keyof typeof statusText }) {
+function ReviewStatus({ state }: { state: "loading" | "error" | "missing" }) {
+  const t = useMessages(reviewMessages);
   return (
     <>
       <header className={styles.header}>
         <div className={styles.crumb}>
-          <a href={routeHref({ screen: "today" })}>Hoje</a>
+          <a href={routeHref({ screen: "today" })}>{t.screen.today}</a>
           <Icon name="forward" />
-          <ScreenHeading title="Revisão" className={styles.title} />
+          <ScreenHeading title={t.screen.title} className={styles.title} />
         </div>
       </header>
       {state === "missing" ? (
         <div className={styles.message}>
-          <EmptyState href={routeHref({ screen: "today" })} action="Voltar ao Hoje">
-            {statusText.missing} Os cartões aparecem quando chega o dia de rever a aula.
+          <EmptyState href={routeHref({ screen: "today" })} action={t.screen.backToToday}>
+            {t.screen.missing} {t.screen.missingHint}
           </EmptyState>
         </div>
       ) : (
         <p className={styles.message}>
-          {statusText[state]}
-          {state === "error" ? <> <a href={routeHref({ screen: "today" })}>Voltar ao Hoje</a></> : null}
+          {state === "error" ? t.screen.openError : t.screen.loading}
+          {state === "error" ? <> <a href={routeHref({ screen: "today" })}>{t.screen.backToToday}</a></> : null}
         </p>
       )}
     </>
@@ -62,6 +59,7 @@ function ReviewStatus({ state }: { state: keyof typeof statusText }) {
 }
 
 function ReviewSession({ item }: { item: ReviewItem }) {
+  const t = useMessages(reviewMessages);
   const [queue] = useState(() => item.cards.filter((card) => card.status === "pending").map((card) => card.id));
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<Record<string, AnswerCardResponse>>({});
@@ -80,12 +78,12 @@ function ReviewSession({ item }: { item: ReviewItem }) {
     <>
       <header className={styles.header}>
         <div className={styles.crumb}>
-          <a href={routeHref({ screen: "today" })}>Hoje</a>
+          <a href={routeHref({ screen: "today" })}>{t.screen.today}</a>
           <Icon name="forward" />
           <ScreenHeading title={item.title} className={styles.title} />
         </div>
         <div className={styles.right}>
-          {current ? <span className={styles.count}>{`Cartão ${item.cards.indexOf(current) + 1} de ${item.cards.length}`}</span> : null}
+          {current ? <span className={styles.count}>{t.screen.cardCount(item.cards.indexOf(current) + 1, item.cards.length)}</span> : null}
           <div className={styles.segs} role="progressbar" aria-valuemin={0} aria-valuemax={item.cards.length} aria-valuenow={assessments.filter((a) => a !== undefined).length}>
             {item.cards.map((card, i) => (
               <span key={card.id} className={styles[card.id === current?.id ? "now" : cardTone(assessments[i])]} />
@@ -93,7 +91,7 @@ function ReviewSession({ item }: { item: ReviewItem }) {
           </div>
           {current ? (
             <Button aria-keyshortcuts="Escape" onClick={goToToday}>
-              Sair <Kbd hidden>Esc</Kbd>
+              {t.screen.exit} <Kbd hidden>Esc</Kbd>
             </Button>
           ) : null}
         </div>

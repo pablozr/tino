@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
-import { columnKeys, columnLabels } from "./BoardColumn.tsx";
+import { columnKeys } from "./BoardColumn.tsx";
 import { BoardLane } from "./BoardLane.tsx";
 import { InboxLane } from "./InboxLane.tsx";
 import { SaveInterest } from "./SaveInterest.tsx";
 import styles from "./BoardScreen.module.css";
+import { boardMessages } from "./messages.ts";
 import { useBoard } from "./useBoard.ts";
 
 const storageKey = "tino.board.grouped";
@@ -22,6 +24,7 @@ function readGrouped(): boolean {
 
 export function BoardScreen() {
   const { data, isError, refetch } = useBoard();
+  const text = boardMessages[useLanguage()];
   const [grouped, setGrouped] = useState(readGrouped);
 
   function choose(value: boolean) {
@@ -36,16 +39,16 @@ export function BoardScreen() {
   if (!data) {
     return (
       <>
-        <TopBar title="Quadro" />
+        <TopBar title={text.title} />
         {isError ? (
           <ErrorState
             className={styles.message}
-            message="Não foi possível abrir o quadro."
+            message={text.loadError}
             onRetry={() => void refetch()}
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <p className={styles.message}>Abrindo o quadro…</p>
+          <p className={styles.message}>{text.loading}</p>
         )}
       </>
     );
@@ -57,18 +60,18 @@ export function BoardScreen() {
 
   return (
     <>
-      <TopBar title="Quadro">
+      <TopBar title={text.title}>
         <span className={styles.pending}>
-          {data.pending} {data.pending === 1 ? "pendente" : "pendentes"} · mantido pelo orientador
+          {text.pending(data.pending)}
         </span>
         {/* Seletor e Guardar link andam juntos: em janela estreita quebram de linha como um bloco só. */}
         <div className={styles.controls}>
-          <div className={styles.segmented} role="group" aria-label="Agrupar">
+          <div className={styles.segmented} role="group" aria-label={text.groupLabel}>
             <button type="button" aria-pressed={grouped} className={styles.option} onClick={() => choose(true)}>
-              Assunto
+              {text.bySubject}
             </button>
             <button type="button" aria-pressed={!grouped} className={styles.option} onClick={() => choose(false)}>
-              Sem faixas
+              {text.noLanes}
             </button>
           </div>
           <SaveInterest />
@@ -79,18 +82,18 @@ export function BoardScreen() {
         <div className={styles.heads} aria-hidden="true">
           {columnKeys.map((key) => (
             <span key={key} className={styles.head}>
-              {columnLabels[key]}
+              {text.columns[key]}
               <span className={styles.count}>{key === "saved" ? savedTotal : data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, 0)}</span>
             </span>
           ))}
         </div>
         {empty ? (
-          <EmptyState href={routeHref({ screen: "tutor" })} action="Planejar um estudo">
-            O quadro reúne aulas e assuntos guardados. Ainda não há cartões. Crie um estudo ou use Guardar link para salvar uma ideia.
+          <EmptyState href={routeHref({ screen: "tutor" })} action={text.emptyAction}>
+            {text.emptyText}
           </EmptyState>
         ) : savedTotal === 0 ? (
           <div className={styles.emptySaved}>
-            <p className={styles.emptySavedText}>Nada guardado. Use Guardar link (G) para guardar um link ou assunto.</p>
+            <p className={styles.emptySavedText}>{text.noSaved}</p>
           </div>
         ) : null}
         {empty ? null : grouped ? (

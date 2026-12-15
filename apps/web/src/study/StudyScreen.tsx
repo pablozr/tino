@@ -1,4 +1,5 @@
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Composer } from "../tutor/Composer.tsx";
@@ -9,12 +10,12 @@ import { useConversation } from "../tutor/useConversation.ts";
 import { useFollowScroll } from "../tutor/useFollowScroll.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
+import { studyMessages } from "./messages.ts";
 import { StudyAside } from "./StudyAside.tsx";
 import styles from "./StudyScreen.module.css";
 
-const opening = "Esta é a conversa do estudo. Ainda não há mensagens aqui. Pergunte sobre as aulas ou peça a próxima.";
-
 export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: string | undefined }) {
+  const text = studyMessages[useLanguage()];
   const overview = useOverview();
   const conversation = useConversation(courseId);
   const { turn, send, retry, stop, answer } = useChat(courseId);
@@ -26,10 +27,10 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   if (overview.data && !course) {
     return (
       <div className={styles.card}>
-        <TopBar title="Estudo" />
+        <TopBar title={text.title} />
         <div className={styles.message}>
-          <EmptyState href={routeHref({ screen: "today" })} action="Voltar ao Hoje">
-            Estudo não encontrado. Este link não corresponde a um estudo no seu cofre.
+          <EmptyState href={routeHref({ screen: "today" })} action={text.notFoundAction}>
+            {text.notFoundText}
           </EmptyState>
         </div>
       </div>
@@ -43,7 +44,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
         {conversation.isError || overview.isError ? (
           <ErrorState
             className={styles.message}
-            message="Não foi possível abrir o estudo."
+            message={text.loadError}
             onRetry={() => {
               if (conversation.isError) void conversation.refetch();
               if (overview.isError) void overview.refetch();
@@ -51,7 +52,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <p className={styles.message}>Abrindo o estudo…</p>
+          <p className={styles.message}>{text.loading}</p>
         )}
       </div>
     );
@@ -66,11 +67,11 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
           </TopBar>
           <div className={styles.scroll} ref={scrollRef}>
             <div className={styles.thread} ref={contentRef}>
-              <MessageList answer={answer} entries={entries} turn={turn} opening={entries.length === 0 && !turn ? opening : null} onRetry={() => retry(entries, context)} />
+              <MessageList answer={answer} entries={entries} turn={turn} opening={entries.length === 0 && !turn ? text.opening : null} onRetry={() => retry(entries, context)} />
             </div>
           </div>
           <div className={styles.composer}>
-            <Composer initialDraft="" draftKey={`estudo:${course.id}`} placeholder="Pergunte sobre as aulas ou peça a próxima" running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
+            <Composer initialDraft="" draftKey={`estudo:${course.id}`} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
           </div>
         </div>
         <StudyAside course={course} />

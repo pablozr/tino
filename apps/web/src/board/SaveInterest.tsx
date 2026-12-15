@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
+import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
+import { boardMessages } from "./messages.ts";
 import styles from "./SaveInterest.module.css";
 import { useSaveInterest } from "./useSaved.ts";
 
@@ -12,6 +14,7 @@ import { useSaveInterest } from "./useSaved.ts";
  * e do botão, sem apagar o texto digitado.
  */
 export function SaveInterest() {
+  const copy = boardMessages[useLanguage()];
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const save = useSaveInterest();
@@ -48,7 +51,7 @@ export function SaveInterest() {
     <div className={styles.anchor}>
       <Button ref={trigger} aria-expanded={open} aria-keyshortcuts="G" onClick={() => (open ? close() : setOpen(true))}>
         <Icon name="plus" />
-        Guardar link <Kbd hidden>G</Kbd>
+        {copy.saveLink} <Kbd hidden>G</Kbd>
       </Button>
       {open ? (
         <div
@@ -64,7 +67,7 @@ export function SaveInterest() {
         >
           <input
             autoFocus
-            aria-label="Link ou assunto"
+            aria-label={copy.saveInput}
             className={styles.input}
             value={text}
             disabled={save.isPending}
@@ -73,14 +76,14 @@ export function SaveInterest() {
               if (event.key === "Enter") submit();
             }}
           />
-          <span className={styles.hint}>Link ou o que te interessou. O orientador traz isso na conversa.</span>
-          {save.isError ? <span className={styles.error}>Não foi possível guardar. Tente de novo.</span> : null}
+          <span className={styles.hint}>{copy.saveHint}</span>
+          {save.isError ? <span className={styles.error}>{copy.saveError}</span> : null}
           <div className={styles.actions}>
             <Button onClick={closeAndReturn}>
-              Cancelar <Kbd>Esc</Kbd>
+              {copy.cancel} <Kbd>Esc</Kbd>
             </Button>
             <Button variant="primary" disabled={save.isPending} onClick={submit}>
-              {save.isPending ? "Guardando…" : "Guardar"} {save.isPending ? null : <Kbd>Enter</Kbd>}
+              {save.isPending ? copy.saving : copy.save} {save.isPending ? null : <Kbd>Enter</Kbd>}
             </Button>
           </div>
         </div>

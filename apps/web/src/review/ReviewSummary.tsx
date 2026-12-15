@@ -2,10 +2,12 @@ import type { Assessment, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
+import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
+import { reviewMessages } from "./messages.ts";
 import styles from "./ReviewSummary.module.css";
 import { cardTone } from "./tone.ts";
 
@@ -16,31 +18,31 @@ function goToToday() {
   location.hash = routeHref({ screen: "today" });
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
 /**
  * Placar por tipo de cartão, só quando há cartão de texto (card 205): escolha é conferida na hora, texto vai ao avaliador.
  * Ex.: "Escolha: 1 certo de 1 · Texto: 2 em correção".
  */
-export function scoreBreakdown(cards: ReviewItem["cards"], tones: ReturnType<typeof cardTone>[]): string | null {
+export function scoreBreakdown(
+  cards: ReviewItem["cards"],
+  tones: ReturnType<typeof cardTone>[],
+  t = reviewMessages.pt,
+): string | null {
   const choice = tones.filter((_, index) => cards[index]?.kind === "selecao");
   const text = tones.filter((_, index) => cards[index]?.kind !== "selecao");
   if (text.length === 0) return null;
   const parts: string[] = [];
   if (choice.length > 0) {
-    parts.push(`Escolha: ${plural(choice.filter((tone) => tone === "ok").length, "certo", "certos")} de ${choice.length}`);
+    parts.push(t.summary.breakdown.choice(choice.filter((tone) => tone === "ok").length, choice.length));
   }
   const graded = text.filter((tone) => tone !== "wait" && tone !== "todo").length;
   const pending = text.filter((tone) => tone === "wait").length;
   const unanswered = text.filter((tone) => tone === "todo").length;
   const textParts = [
-    graded > 0 ? plural(graded, "corrigido", "corrigidos") : null,
-    pending > 0 ? `${pending} em correção` : null,
-    unanswered > 0 ? `${unanswered} sem resposta` : null,
+    graded > 0 ? t.summary.breakdown.graded(graded) : null,
+    pending > 0 ? t.summary.breakdown.pending(pending) : null,
+    unanswered > 0 ? t.summary.breakdown.unanswered(unanswered) : null,
   ].filter((part) => part !== null);
-  parts.push(`Texto: ${textParts.join(", ")}`);
+  parts.push(t.summary.breakdown.text(textParts.join(", ")));
   return parts.join(" · ");
 }
 
@@ -57,6 +59,7 @@ export function ReviewSummary({
   assessments: (Assessment | undefined)[];
   takeFocus?: boolean;
 }) {
+  const t = useMessages(reviewMessages);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -70,7 +73,7 @@ export function ReviewSummary({
   const pendingCount = tones.filter((tone) => tone === "wait").length;
   const okArc = (okCount / cards.length) * CIRCUMFERENCE;
   const pendingArc = (pendingCount / cards.length) * CIRCUMFERENCE;
-  const breakdown = scoreBreakdown(cards, tones);
+  const breakdown = scoreBreakdown(cards, tones, t);
   const minutes = Math.max(1, Math.round(assessments.reduce((sum, a) => sum + (a?.elapsedMs ?? 0), 0) / 60000));
 
   return (
@@ -107,23 +110,23 @@ export function ReviewSummary({
             {pendingCount > 0 ? (
               <>
                 <b>{okCount}</b>
-                <small>{okCount === 1 ? "certo" : "certos"}</small>
+                <small>{okCount === 1 ? t.summary.correctOne : t.summary.correctMany}</small>
               </>
             ) : (
               <>
                 <b>{`${okCount}/${cards.length}`}</b>
-                <small>certos</small>
+                <small>{t.summary.correctAll}</small>
               </>
             )}
           </div>
         </div>
         <div className={styles.headline}>
           <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
-            Revisão concluída
+            {t.summary.title}
           </h2>
           <div className={styles.stats}>
-            <span>Cartões</span>
-            <span>Tempo</span>
+            <span>{t.summary.cards}</span>
+            <span>{t.summary.time}</span>
             <b>{cards.length}</b>
             <b>{minutes} min</b>
           </div>
@@ -137,7 +140,13 @@ export function ReviewSummary({
           const tone = tones[index]!;
           const isSelection = card.kind === "selecao";
           const icon = tone === "wait" ? "pending" : tone === "todo" ? "circle" : tone;
-          const status = isSelection ? (tone === "ok" ? "Certa" : "Errada") : tone === "wait" ? "Correção pendente" : `Nota ${assessment?.score}`;
+          const status = isSelection
+            ? tone === "ok"
+              ? t.summary.verdict.correct
+              : t.summary.verdict.wrong
+            : tone === "wait"
+              ? t.summary.verdict.pending
+              : t.summary.verdict.grade(assessment?.score);
           const color = tone === "wait" ? "var(--text-secondary)" : `var(--${tone})`;
           const detailed = !isSelection && assessment?.status === "corrigida" && assessment.criteria.length > 0;
           const row = (
@@ -176,13 +185,13 @@ export function ReviewSummary({
       {pendingCount > 0 ? (
         <div className={styles.banner}>
           <Icon name="clock" />
-          {`${pendingCount} ${pendingCount === 1 ? "resposta de texto está" : "respostas de texto estão"} com o avaliador. A nota aparece aqui; você pode sair e ver depois no Hoje.`}
+          {pendingCount === 1 ? t.summary.pendingOne(pendingCount) : t.summary.pendingMany(pendingCount)}
         </div>
       ) : null}
 
       <div className={styles.row}>
         <Button variant="primary" aria-keyshortcuts="Enter" onClick={goToToday}>
-          Voltar ao Hoje <Kbd hidden>Enter</Kbd>
+          {t.screen.backToToday} <Kbd hidden>Enter</Kbd>
         </Button>
       </div>
     </>

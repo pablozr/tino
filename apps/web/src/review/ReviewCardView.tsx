@@ -1,12 +1,14 @@
 import type { AnswerCardResponse, Confidence, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
+import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { focusRadio, onRadioKeyDown, radioTabIndex } from "../ui/radioGroup.ts";
 import { useHotkey } from "../ui/useHotkey.ts";
+import { reviewMessages } from "./messages.ts";
 import styles from "./ReviewCardView.module.css";
 import { useAnswerCard } from "./useAnswerCard.ts";
 
@@ -28,6 +30,7 @@ export function ReviewCardView({
   onAnswered: (result: AnswerCardResponse) => void;
   onNext: () => void;
 }) {
+  const t = useMessages(reviewMessages);
   const [text, setText] = useState("");
   const [option, setOption] = useState<number>();
   const startedAt = useRef(Date.now());
@@ -97,7 +100,7 @@ export function ReviewCardView({
     <div className={styles.card}>
       <span className={styles.chip}>
         <Icon name={card.kind === "selecao" ? "circleDot" : "lesson"} />
-        {card.kind === "selecao" ? "Seleção · conferida na hora" : "Texto · corrigido no fim"}
+        {card.kind === "selecao" ? t.card.choiceChip : t.card.textChip}
       </span>
       <h2 ref={promptRef} tabIndex={card.kind === "selecao" ? -1 : undefined} className={styles.prompt}>
         {card.prompt}
@@ -106,7 +109,7 @@ export function ReviewCardView({
         <div
           ref={optionsRef}
           role="radiogroup"
-          aria-label="Opções"
+          aria-label={t.card.options}
           className={styles.options}
           onKeyDown={(event) => {
             if (!result && !answerCard.isPending) onRadioKeyDown(event, option, options.length, setOption);
@@ -117,7 +120,7 @@ export function ReviewCardView({
             const isExpected = expectedOption === number;
             const isChosen = check?.chosen === number;
             const mark = isChosen && !isExpected ? "miss" : isExpected ? "ok" : null;
-            const tag = isChosen ? (isExpected ? "Sua escolha · certa" : "Sua escolha") : isExpected ? "Certa" : null;
+            const tag = isChosen ? (isExpected ? t.card.yourChoiceCorrect : t.card.yourChoice) : isExpected ? t.card.correct : null;
             return (
               <button
                 key={label}
@@ -144,14 +147,14 @@ export function ReviewCardView({
         <textarea
           autoFocus
           className={styles.textarea}
-          placeholder="Escreva com as suas palavras"
+          placeholder={t.card.placeholder}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
       )}
       {result?.rubric.explanation ? (
         <div className={styles.explain}>
-          <b>Por quê.</b> <Markdown>{result.rubric.explanation}</Markdown>
+          <b>{t.card.why}</b> <Markdown>{result.rubric.explanation}</Markdown>
         </div>
       ) : null}
       {card.kind === "selecao" && !result ? (
@@ -162,20 +165,20 @@ export function ReviewCardView({
       {card.kind === "selecao" && result ? (
         <div className={styles.row}>
           <Button ref={nextRef} variant="primary" aria-keyshortcuts="Enter" onClick={onNext}>
-            {isLast ? "Ver resumo" : "Próximo cartão"} <Kbd hidden>Enter</Kbd>
+            {isLast ? t.card.seeSummary : t.card.nextCard} <Kbd hidden>Enter</Kbd>
           </Button>
-          {check?.correct ? null : <span className={styles.hint}>Este cartão volta antes; os certos se espaçam mais.</span>}
+          {check?.correct ? null : <span className={styles.hint}>{t.card.spacingHint}</span>}
         </div>
       ) : null}
       {card.kind === "texto" ? (
         <div className={styles.row}>
           <ConfidenceButtons disabled={answerCard.isPending} onPick={(confidence) => answer({ text: text.trim() }, confidence)} />
           <Button aria-keyshortcuts="Control+." onClick={() => answer({ text: "" }, "chute")} disabled={answerCard.isPending}>
-            Não sei <Kbd hidden>Ctrl .</Kbd>
+            {t.card.dontKnow} <Kbd hidden>Ctrl .</Kbd>
           </Button>
         </div>
       ) : null}
-      {answerCard.isError ? <p className={styles.hint}>Não foi possível enviar a resposta. Tente de novo.</p> : null}
+      {answerCard.isError ? <p className={styles.hint}>{t.card.sendError}</p> : null}
     </div>
   );
 }

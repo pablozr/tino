@@ -1,7 +1,9 @@
 import type { Assessment } from "@tino/core";
 import { VERDICT_WEIGHT } from "@tino/core/assessment/assessment.schema.ts";
 import type { Ref } from "react";
+import { useMessages } from "../language/language.ts";
 import styles from "./ExerciseResult.module.css";
+import { lessonMessages } from "./messages.ts";
 
 const RADIUS = 28;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -35,27 +37,28 @@ function Ring({ score }: { score: number | null }) {
 
 /** Nota do exercício: anel, contagem por veredito e de onde veio cada parte da nota. Recebe o foco logo depois do envio (`ref`). */
 export function ExerciseResult({ assessment, ref }: { assessment: Assessment; ref?: Ref<HTMLElement> }) {
+  const t = useMessages(lessonMessages);
   const { option, criteria } = assessment;
   const count = (verdict: (typeof criteria)[number]["verdict"]) => criteria.filter((c) => c.verdict === verdict).length;
 
   if (assessment.status === "pendente") {
     return (
-      <section ref={ref} tabIndex={-1} aria-label="Nota" className={styles.result}>
+      <section ref={ref} tabIndex={-1} aria-label={t.result.label} className={styles.result}>
         <div className={styles.ring}>
           <Ring score={null} />
         </div>
         <div className={styles.body}>
-          <div className={styles.title}>Correção pendente</div>
+          <div className={styles.title}>{t.result.pendingTitle}</div>
           <div className={styles.tally}>
             {option ? (
               <span>
                 <Dot tone={option.correct ? "ok" : "miss"} />
-                {option.correct ? "Opção certa" : "Opção errada"}
+                {option.correct ? t.result.pendingOptionCorrect : t.result.pendingOptionWrong}
               </span>
             ) : null}
-            <span>Texto aguardando o avaliador</span>
+            <span>{t.result.pendingText}</span>
           </div>
-          <div className={styles.meta}>O avaliador corrige o texto no próximo lote. Você pode seguir para o próximo passo.</div>
+          <div className={styles.meta}>{t.result.pendingMeta}</div>
         </div>
       </section>
     );
@@ -63,37 +66,37 @@ export function ExerciseResult({ assessment, ref }: { assessment: Assessment; re
 
   const score = assessment.score ?? 0;
   const textScore = criteria.length > 0 ? Math.round((criteria.reduce((sum, c) => sum + VERDICT_WEIGHT[c.verdict], 0) / criteria.length) * 100) : null;
-  const optionLabel = option ? (option.correct ? "opção certa" : "opção errada") : null;
-  const title = [optionLabel, textScore === null ? null : `texto ${textScore}`].filter((part) => part !== null).join(", ");
+  const optionLabel = option ? (option.correct ? t.result.optionCorrect : t.result.optionWrong) : null;
+  const title = [optionLabel, textScore === null ? null : t.result.textScore(textScore)].filter((part) => part !== null).join(", ");
   const meta = [
-    option ? `Opção ${option.correct ? "certa" : "errada"}: ${option.correct ? 100 : 0}` : null,
-    textScore === null ? null : `texto: ${textScore} (atendido 1, parcial ½)`,
-    option && textScore !== null ? `média ${score}` : null,
-    assessment.gradedBy?.by === "grader" ? "corrigido por um avaliador separado, que não viu a conversa" : null,
-    assessment.gradedBy?.by === "core" ? "conferido pelo app" : null,
+    option ? t.result.optionMeta(option.correct, option.correct ? 100 : 0) : null,
+    textScore === null ? null : t.result.textMeta(textScore),
+    option && textScore !== null ? t.result.average(score) : null,
+    assessment.gradedBy?.by === "grader" ? t.result.gradedByGrader : null,
+    assessment.gradedBy?.by === "core" ? t.result.gradedByCore : null,
   ].filter((part) => part !== null);
 
   return (
-    <section ref={ref} tabIndex={-1} aria-label="Nota" className={styles.result}>
+    <section ref={ref} tabIndex={-1} aria-label={t.result.label} className={styles.result}>
       <div className={styles.ring}>
         <Ring score={score} />
-        <span aria-label={`Nota ${score} de 100`}>{score}</span>
+        <span aria-label={t.result.scoreAria(score)}>{score}</span>
       </div>
       <div className={styles.body}>
-        <div className={styles.title}>{title === "" ? "Corrigida" : `Corrigida · ${title}`}</div>
+        <div className={styles.title}>{title === "" ? t.result.graded : t.result.gradedWith(title)}</div>
         {criteria.length > 0 ? (
           <div className={styles.tally}>
             <span>
               <Dot tone="ok" />
-              <b>{count("atendido")}</b> {count("atendido") === 1 ? "atendido" : "atendidos"}
+              <b>{count("atendido")}</b> {t.result.counts.met(count("atendido"))}
             </span>
             <span>
               <Dot tone="partial" />
-              <b>{count("parcial")}</b> {count("parcial") === 1 ? "parcial" : "parciais"}
+              <b>{count("parcial")}</b> {t.result.counts.partial(count("parcial"))}
             </span>
             <span>
               <Dot tone="miss" />
-              <b>{count("nao_atendido")}</b> {count("nao_atendido") === 1 ? "não atendido" : "não atendidos"}
+              <b>{count("nao_atendido")}</b> {t.result.counts.missed(count("nao_atendido"))}
             </span>
           </div>
         ) : null}

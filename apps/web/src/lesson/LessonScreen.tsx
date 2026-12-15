@@ -1,4 +1,5 @@
 import { routeHref } from "../app/routes.ts";
+import { useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useToday } from "../today/useToday.ts";
@@ -11,12 +12,14 @@ import { Exercise } from "./Exercise.tsx";
 import { LessonAside, LessonOutlineLine } from "./LessonAside.tsx";
 import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonScreen.module.css";
+import { lessonMessages } from "./messages.ts";
 import { lessonOutline } from "./outline.ts";
 import { nextPendingHref, stepHref, stepIndex } from "./steps.ts";
 import { useCompleteLesson } from "./useCompleteLesson.ts";
 import { useLesson } from "./useLesson.ts";
 
 export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: string; lessonId: string; fromToday: boolean }) {
+  const t = useMessages(lessonMessages);
   const lessonQuery = useLesson(courseId, lessonId);
   const { today } = useToday();
   const complete = useCompleteLesson();
@@ -31,16 +34,16 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   if (!data) {
     return (
       <>
-        <TopBar title="Aula" />
+        <TopBar title={t.topBar} />
         {lessonQuery.isError ? (
           <ErrorState
             className={styles.message}
-            message="Não foi possível abrir esta aula."
+            message={t.openError}
             onRetry={() => void lessonQuery.refetch()}
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <p className={styles.message}>Abrindo a aula…</p>
+          <p className={styles.message}>{t.opening}</p>
         )}
       </>
     );
@@ -51,7 +54,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const followUp = data.exerciseResult?.assessment.followUp;
   const questionOpen = data.exerciseResult?.assessment.status === "corrigida" && followUp?.reply === undefined && followUp?.skipped !== true && (followUp?.question ?? null) !== null;
   const revealed = data.exerciseResult !== null && !questionOpen;
-  const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined);
+  const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined, t);
 
   return (
     <>
@@ -65,12 +68,10 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
         </div>
         {step >= 0 ? (
           <div className={styles.steps}>
-            <span className={styles.stepCount}>
-              Passo {step + 1} de {items.length}
-            </span>
+            <span className={styles.stepCount}>{t.step(step + 1, items.length)}</span>
             <div
               role="progressbar"
-              aria-label="Progresso da sessão"
+              aria-label={t.sessionProgress}
               aria-valuemin={0}
               aria-valuemax={items.length}
               aria-valuenow={step}
@@ -84,10 +85,10 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
               ))}
             </div>
             <div className={styles.nav}>
-              <Button aria-label="Passo anterior" disabled={!previous} onClick={() => previous && (location.hash = stepHref(previous))}>
+              <Button aria-label={t.previousStep} disabled={!previous} onClick={() => previous && (location.hash = stepHref(previous))}>
                 <Icon name="back" />
               </Button>
-              <Button aria-label="Próximo passo" disabled={!next} onClick={() => next && (location.hash = stepHref(next))}>
+              <Button aria-label={t.nextStep} disabled={!next} onClick={() => next && (location.hash = stepHref(next))}>
                 <Icon name="forward" />
               </Button>
             </div>
@@ -119,9 +120,9 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                     })
                   }
                 >
-                  Concluir aula
+                  {t.completeLesson}
                 </Button>
-                {complete.isError ? <span className={styles.error}>Não foi possível concluir. Tente de novo.</span> : null}
+                {complete.isError ? <span className={styles.error}>{t.completeError}</span> : null}
               </div>
             ) : null}
           </div>

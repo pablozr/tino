@@ -42,5 +42,7 @@ describe("diagramAlt", () => {
   it("põe o tipo na frente, ou fica só o tipo", () => {
     expect(diagramAlt("Diagrama", "Eleição")).toBe("Diagrama: Eleição");
     expect(diagramAlt("Ilustração", undefined)).toBe("Ilustração");
+    expect(diagramAlt("Diagram", "Election")).toBe("Diagram: Election");
+    expect(diagramAlt("Illustration", undefined)).toBe("Illustration");
   });
 });
