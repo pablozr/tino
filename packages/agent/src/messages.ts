@@ -26,6 +26,11 @@ const pt = {
     webFetch: "Abriu uma página",
     other: "Usou uma ferramenta",
   },
+  status: {
+    writingLesson: { before: "Escrevendo a aula ", after: ". Isso leva de 30 segundos a 2 minutos." },
+    buildingCourse: "Montando o curso. Isso leva de 30 segundos a 2 minutos.",
+    researching: "Pesquisando. Isso leva de 1 a 4 minutos.",
+  },
   actions: {
     noSubject: "sem assunto",
     becameLesson: "virou aula",
@@ -61,6 +66,11 @@ const en: typeof pt = {
     webFetch: "Opened a page",
     other: "Used a tool",
   },
+  status: {
+    writingLesson: { before: "Writing the lesson ", after: ". This takes 30 seconds to 2 minutes." },
+    buildingCourse: "Building the course. This takes 30 seconds to 2 minutes.",
+    researching: "Researching. This takes 1 to 4 minutes.",
+  },
   actions: {
     noSubject: "no subject",
     becameLesson: "became a lesson",
@@ -89,6 +99,36 @@ export function localizeToolStepLabel(label: string, language: Language): string
     if (agentMessages.pt.steps[key] === label) return agentMessages[language].steps[key];
   }
   return label;
+}
+
+/** Monta o status ao vivo emitido pela IA; sem idioma, sai o texto canônico em português. */
+export function writingLessonStatus(lessonId: string, language: Language = "pt"): string {
+  const { before, after } = agentMessages[language].status.writingLesson;
+  return `${before}${lessonId}${after}`;
+}
+
+export function buildingCourseStatus(language: Language = "pt"): string {
+  return agentMessages[language].status.buildingCourse;
+}
+
+export function researchingStatus(language: Language = "pt"): string {
+  return agentMessages[language].status.researching;
+}
+
+/**
+ * Traduz só o status ao vivo enviado pela IA para a resposta do chat. O agente continua emitindo o texto canônico
+ * em português; o arquivo da conversa não guarda status.
+ */
+export function localizeChatStatus(text: string, language: Language): string {
+  if (language === "pt") return text;
+  const lesson = agentMessages.pt.status.writingLesson;
+  if (text.startsWith(lesson.before) && text.endsWith(lesson.after)) {
+    const lessonId = text.slice(lesson.before.length, text.length - lesson.after.length);
+    if (lessonId) return writingLessonStatus(lessonId, language);
+  }
+  if (text === agentMessages.pt.status.buildingCourse) return buildingCourseStatus(language);
+  if (text === agentMessages.pt.status.researching) return researchingStatus(language);
+  return text;
 }
 
 /** Traduz só a ação enviada à tela; o título de curso/aula ou guardado continua como veio do conteúdo. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tutorErrorMessage } from "./errors/classify-error.ts";
-import { agentMessages, localizeAgentAction, localizeAgentError, localizeToolStepLabel } from "./messages.ts";
+import { agentMessages, buildingCourseStatus, localizeAgentAction, localizeAgentError, localizeChatStatus, localizeToolStepLabel, researchingStatus, writingLessonStatus } from "./messages.ts";
 import { TOOL_PREFIX } from "./runtime/claude/agent-options.ts";
 import { normalizeClaudeEvent } from "./runtime/claude/normalize-event.ts";
 import { assistantToolUse } from "./runtime/claude/sdk-messages.test-data.ts";
@@ -44,6 +44,27 @@ describe("mensagens visíveis da IA em inglês", () => {
     const event = normalizeClaudeEvent(assistantToolUse("read_lesson", lesson, "toolu_1"))!;
     const map = createTutorEventMapper(() => new Date("2026-12-01T12:00:00Z"));
     expect(map(event)).toEqual([{ type: "step_start", id: "toolu_1", kind: "read", label: "Leu a aula", detail: "cursos/algoritmos/03-filas.md" }]);
+  });
+
+  it("traduz os status ao vivo pelos builders, preserva o id da aula e mantém o português como padrão", () => {
+    expect(writingLessonStatus("03-filas")).toBe("Escrevendo a aula 03-filas. Isso leva de 30 segundos a 2 minutos.");
+    expect(buildingCourseStatus()).toBe("Montando o curso. Isso leva de 30 segundos a 2 minutos.");
+    expect(researchingStatus()).toBe("Pesquisando. Isso leva de 1 a 4 minutos.");
+    expect(writingLessonStatus("03-filas", "en")).toBe("Writing the lesson 03-filas. This takes 30 seconds to 2 minutes.");
+    expect(buildingCourseStatus("en")).toBe("Building the course. This takes 30 seconds to 2 minutes.");
+    expect(researchingStatus("en")).toBe("Researching. This takes 1 to 4 minutes.");
+
+    expect(localizeChatStatus(writingLessonStatus("03-filas"), "pt")).toBe(writingLessonStatus("03-filas"));
+    expect(localizeChatStatus(buildingCourseStatus(), "pt")).toBe(buildingCourseStatus());
+    expect(localizeChatStatus(researchingStatus(), "pt")).toBe(researchingStatus());
+    expect(localizeChatStatus("Pensando.", "pt")).toBe("Pensando.");
+
+    expect(localizeChatStatus(writingLessonStatus("03-filas"), "en")).toBe(writingLessonStatus("03-filas", "en"));
+    expect(localizeChatStatus(buildingCourseStatus(), "en")).toBe(buildingCourseStatus("en"));
+    expect(localizeChatStatus(researchingStatus(), "en")).toBe(researchingStatus("en"));
+    expect(localizeChatStatus(writingLessonStatus("03-filas", "en"), "en")).toBe(writingLessonStatus("03-filas", "en"));
+    expect(localizeChatStatus("Pensando.", "en")).toBe("Pensando.");
+    expect(localizeChatStatus("Escrevendo a aula . Isso leva de 30 segundos a 2 minutos.", "en")).toBe("Escrevendo a aula . Isso leva de 30 segundos a 2 minutos.");
   });
 
   it("traduz só os detalhes e rótulos fixos das ações, preservando o conteúdo da IA", () => {
