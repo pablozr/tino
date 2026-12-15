@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { ErrorBoundary, ErrorScreen } from "./ErrorBoundary.tsx";
 
 let root: Root;
@@ -74,4 +75,11 @@ it("não deixa violação séria no axe", async () => {
   const report = await axe.run(document, { rules: { "color-contrast": { enabled: false } } });
   expect(report.passes.length).toBeGreaterThan(5);
   expect(report.violations.map((violation) => violation.id)).toEqual([]);
+});
+
+it("em inglês, traduz o aviso e as ações", async () => {
+  vi.stubGlobal("tinoFolders", { openLogs: vi.fn(async () => true) });
+  await render(<LanguageContext value="en"><ErrorScreen onReload={() => {}} /></LanguageContext>);
+  expect(host.querySelector("h1")?.textContent).toBe("Couldn't show this screen");
+  expect(buttons().map((button) => button.textContent)).toEqual(["Reload", "Open logs folder"]);
 });

@@ -4,8 +4,10 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { useMessages } from "../language/language.ts";
 import styles from "./Markdown.module.css";
 import { MATH_ERROR_COLOR, rehypeMathFallback } from "./math-fallback.ts";
+import { uiMessages } from "./messages.ts";
 import "./highlight.css";
 
 // Fórmulas só no texto da aula. `$$…$$` (no meio da frase ou em bloco) e o bloco ```math viram fórmula; `$` sozinho não,
@@ -22,12 +24,6 @@ const highlightPlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = 
   [rehypeHighlight, { plainText: ["svg", "mermaid"] }],
 ];
 
-// Notas de rodapé do GFM: o título escondido e o link de volta são lidos pelo leitor de tela, então em português.
-const remarkRehypeOptions: ComponentProps<typeof ReactMarkdown>["remarkRehypeOptions"] = {
-  footnoteLabel: "Notas",
-  footnoteBackLabel: (referenceIndex) => `Voltar à referência ${referenceIndex + 1}`,
-};
-
 // `highlight` marca o texto da aula: ele também fixa o tamanho do código em bloco (12,5 px), igual em toda a aula.
 // O conteúdo vem de arquivos que o orientador escreve: HTML embutido é descartado, nunca renderizado.
 export function Markdown({
@@ -39,12 +35,16 @@ export function Markdown({
   components?: ComponentProps<typeof ReactMarkdown>["components"];
   highlight?: boolean;
 }) {
+  const text = useMessages(uiMessages);
   return (
     <div className={highlight ? `${styles.markdown} ${styles.lesson}` : styles.markdown}>
       <ReactMarkdown
         remarkPlugins={highlight ? lessonRemarkPlugins : [remarkGfm]}
         rehypePlugins={highlight ? highlightPlugins : []}
-        remarkRehypeOptions={remarkRehypeOptions}
+        remarkRehypeOptions={{
+          footnoteLabel: text.footnotes,
+          footnoteBackLabel: (referenceIndex) => text.backToReference(referenceIndex + 1),
+        }}
         skipHtml
         components={{ a: Link, img: MarkdownImage, ...components }}
       >
@@ -82,5 +82,6 @@ function Link({ node, href, children, ...rest }: ComponentProps<"a"> & ExtraProp
 
 // A CSP bloqueia imagem de fora, que viraria um ícone quebrado; no lugar dela fica o texto alternativo.
 function MarkdownImage({ alt }: ComponentProps<"img">) {
-  return <span className={styles.imageFallback}>{alt ? `Imagem: ${alt}` : "Imagem"}</span>;
+  const text = useMessages(uiMessages);
+  return <span className={styles.imageFallback}>{text.image(alt)}</span>;
 }

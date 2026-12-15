@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 // Card 263: depois de arquivar (ou desarquivar) pelo teclado, o foco vai a um lugar previsível (lacuna 2 do relatório 261).
-import type { OverviewResponse } from "@tino/core";
+import type { Language, OverviewResponse } from "@tino/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { Sidebar } from "./Sidebar.tsx";
 
 type Course = OverviewResponse["courses"][number];
@@ -54,18 +55,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function render(courses: Course[]) {
+function render(courses: Course[], language: Language = "pt", counts = { todayRemaining: 0, boardPending: 0 }) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
   const overview: OverviewResponse = {
     profileExists: true,
     courses,
-    todayRemaining: 0,
-    boardPending: 0,
+    ...counts,
     issues: [],
     tutor: { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null },
   };
   client.setQueryData(queryKeys.overview, overview);
-  act(() => root.render(<QueryClientProvider client={client}>{<Sidebar connected />}</QueryClientProvider>));
+  act(() =>
+    root.render(
+      <LanguageContext value={language}>
+        <QueryClientProvider client={client}>
+          <Sidebar connected={language === "pt"} />
+        </QueryClientProvider>
+      </LanguageContext>,
+    ),
+  );
 }
 
 const link = (id: string) => host.querySelector<HTMLAnchorElement>(`nav a[href="#/estudo/${id}"]`);
@@ -134,5 +142,28 @@ describe("foco depois de arquivar pela lateral", () => {
     chooseFromKeyboard("Estudo antigo");
     expect(document.activeElement?.textContent).toBe("Estudos");
     await vi.waitFor(() => expect(posts).toEqual([{ archived: false }]));
+  });
+});
+
+describe("lateral em inglês", () => {
+  it("traduz o menu, as contagens, as opções e os avisos, e mantém o título do estudo", () => {
+    render([redes, antigo], "en", { todayRemaining: 2, boardPending: 1 });
+    expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
+    const links = [...host.querySelectorAll("nav > a")].map((item) => item.textContent);
+    expect(links).toEqual(["Chat", "Today2, 2 left", "Board1, 1 pending", "Settings"]);
+    expect(link("redes")?.getAttribute("aria-label")).toMatch(/^Redes, 0 of 1 lesson, .*(ago|yesterday|just now)$/);
+    expect(host.textContent).toContain("Courses");
+    expect(host.textContent).toContain("Archived · 1");
+    expect(host.textContent).toContain("Reconnecting to the server");
+    expect(host.textContent).toContain("Your courses stay on this computer, in the vault folder.");
+    const more = host.querySelector<HTMLButtonElement>('button[aria-label="Options for Redes"]');
+    act(() => more?.click());
+    expect(document.getElementById(more?.getAttribute("aria-controls") ?? "")?.textContent).toBe("Archive");
+  });
+
+  it("sem estudos, convida a criar o primeiro", () => {
+    render([], "en");
+    expect(host.textContent).toContain("Your courses show up here when you choose a subject in the chat.");
+    expect([...host.querySelectorAll('a[href="#/orientador"]')].map((item) => item.textContent)).toEqual(["Chat", "Create a course"]);
   });
 });

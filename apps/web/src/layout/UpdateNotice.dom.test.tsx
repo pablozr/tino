@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { UPDATE_POLL_MS, UpdateNotice } from "./UpdateNotice.tsx";
 
 type UpdateBridge = NonNullable<Window["tinoUpdate"]>;
@@ -148,4 +149,15 @@ describe("UpdateNotice", () => {
     await act(async () => window.dispatchEvent(new Event("focus")));
     expect(bridge.getStatus).toHaveBeenCalledTimes(3);
   });
+});
+
+it("em inglês, traduz a atualização pronta, o bloqueio durante a sessão e a versão portátil", async () => {
+  const renderEnglish = (bridge: UpdateBridge) =>
+    act(async () => root.render(<LanguageContext value="en"><UpdateNotice key={Math.random()} bridge={bridge} /></LanguageContext>));
+  await renderEnglish(fakeBridge({ state: "ready", canRestart: false }));
+  expect(region()?.textContent).toContain("Update ready.");
+  expect(button()?.textContent).toBe("Restart now");
+  expect(region()?.textContent).toContain("Finish your study session to restart.");
+  await renderEnglish(fakeBridge({ state: "portable", version: "0.3.0", releaseUrl: "https://example.com/r" }));
+  expect(region()?.textContent).toBe("Version 0.3.0 is available. Download it from the release page");
 });
