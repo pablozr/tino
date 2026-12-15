@@ -109,7 +109,7 @@ function ComposerView({
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId}>
             {notice.kind === "blocked"
-              ? `O ${notice.provider} ainda não está conectado. Conecte para enviar${alternative(notice.other)}.`
+              ? `O ${notice.provider} ainda não está conectado. Entre na sua conta para enviar${alternative(notice.other)}.`
               : `Não deu para confirmar o login do ${notice.provider}. Você pode enviar; se a resposta falhar, confira o login.`}
           </p>
           <span className={styles.blockedActions}>
@@ -140,6 +140,7 @@ function ComposerView({
         }}
       >
         <textarea
+          id="message-input"
           ref={inputRef}
           rows={1}
           aria-label="Mensagem"

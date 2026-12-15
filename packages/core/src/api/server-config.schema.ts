@@ -10,6 +10,9 @@ export const serverConfigSchema = z.object({
   parent: z.enum(["utility", "stdin", "none"]),
   enginePicker: z.boolean().optional(),
   enginePreferenceFile: z.string().min(1),
+  /** Desligada, o app fica em português e nada é gravado. */
+  languageChoice: z.boolean().optional(),
+  languageFile: z.string().min(1),
   logDir: z.string().min(1),
   indexFile: z.string().min(1),
   rebuildIndex: z.boolean(),

@@ -39,6 +39,12 @@ function render({ running = false, engines = catalog() }: { running?: boolean; e
 const sendButton = (html: string) => html.match(/<button type="submit"[^>]*>/)?.[0] ?? "";
 
 describe("aviso de provedor desconectado (card 216)", () => {
+  it("sem catálogo não sugere trocar para um provedor ausente", () => {
+    const html = render({ engines: [] });
+    expect(html).not.toContain("Usar o Codex");
+    expect(html).toContain("Conferir o login");
+  });
+
   it("com o Claude, nada de aviso e o envio fica livre", () => {
     const html = render();
     expect(html).not.toContain("não está conectado");
@@ -48,7 +54,7 @@ describe("aviso de provedor desconectado (card 216)", () => {
   it("Codex escolhido sem login: aviso acima da caixa, atalho para o passo a passo e envio pausado", () => {
     choose({ provider: "codex" });
     const html = render();
-    expect(html).toContain("O Codex ainda não está conectado. Conecte para enviar, ou volte para o Claude.");
+    expect(html).toContain("O Codex ainda não está conectado. Entre na sua conta para enviar, ou volte para o Claude.");
     expect(html).toContain('href="#/configuracoes?provedor=codex"');
     expect(html).toContain(">Ver como conectar</a>");
     expect(html).toContain(">Usar o Claude</button>");
@@ -120,7 +126,7 @@ describe("aviso de provedor desconectado (card 216)", () => {
   it("Codex sem login e Claude também sem login: sem atalho para o Claude", () => {
     choose({ provider: "codex" });
     const html = render({ engines: catalog("not_logged_in", "installed", "not_logged_in") });
-    expect(html).toContain("O Codex ainda não está conectado. Conecte para enviar.");
+    expect(html).toContain("O Codex ainda não está conectado. Entre na sua conta para enviar.");
     expect(html).not.toContain("Usar o");
     expect(sendButton(html)).toContain('disabled=""');
   });
@@ -137,7 +143,7 @@ describe("aviso de provedor desconectado (card 216)", () => {
 describe("aviso com o login real do Claude (card 230)", () => {
   it("Claude sem login: envio pausado, com atalho para o Codex conectado", () => {
     const html = render({ engines: catalog("logged_in", "installed", "not_logged_in") });
-    expect(html).toContain("O Claude ainda não está conectado. Conecte para enviar, ou use o Codex.");
+    expect(html).toContain("O Claude ainda não está conectado. Entre na sua conta para enviar, ou use o Codex.");
     expect(html).toContain('href="#/configuracoes?provedor=claude"');
     expect(html).toContain(">Ver como conectar</a>");
     expect(html).toContain(">Usar o Codex</button>");
@@ -148,7 +154,7 @@ describe("aviso com o login real do Claude (card 230)", () => {
 
   it("Claude sem login e Codex não instalado: sem atalho, envio pausado", () => {
     const html = render({ engines: catalog("unknown", "not_installed", "not_logged_in") });
-    expect(html).toContain("O Claude ainda não está conectado. Conecte para enviar.");
+    expect(html).toContain("O Claude ainda não está conectado. Entre na sua conta para enviar.");
     expect(html).not.toContain("Usar o");
     expect(sendButton(html)).toContain('disabled=""');
   });
@@ -182,7 +188,7 @@ describe("aviso com o login real do Claude (card 230)", () => {
         <Composer initialDraft="oi" running={false} onSend={() => {}} onStop={() => {}} />
       </QueryClientProvider>,
     );
-    expect(html).toContain("O Claude ainda não está conectado. Conecte para enviar.");
+    expect(html).toContain("O Claude ainda não está conectado. Entre na sua conta para enviar.");
     expect(html).toContain('href="#/configuracoes?provedor=claude"');
     expect(html).not.toContain("Usar o Codex");
     expect(sendButton(html)).toContain('disabled=""');
