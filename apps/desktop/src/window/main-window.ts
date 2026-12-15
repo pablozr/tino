@@ -12,6 +12,7 @@ export function createMainWindow(deps: {
   url: string;
   firstUrl?: string;
   icon?: string;
+  preload?: string;
   isQuitting: () => boolean;
   onHidden?: () => void;
   handleNavigation?: (url: string) => boolean;
@@ -24,7 +25,7 @@ export function createMainWindow(deps: {
     ...state.bounds,
     backgroundColor: "#0A0908",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
   });
   // Maximizar na criação também mostraria a janela iniciada na bandeja.
   if (state.maximized) win.once("show", () => win.maximize());
