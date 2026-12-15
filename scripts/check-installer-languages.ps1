@@ -3,7 +3,8 @@ if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONME
   throw "Run this installer language test only on a GitHub-hosted Windows runner."
 }
 
-# O instalador segue o idioma do Windows: padrão pelo idioma do runner e o outro idioma pelo /LANG do NSIS.
+# O instalador segue o idioma do Windows. O primeiro ciclo usa o padrão do runner; o segundo fixa o outro
+# idioma com TINO_INSTALLER_LANG (lido por apps/desktop/build/installer.nsh), sem mudar o Windows do runner.
 $version = [version](Get-Content -Raw -LiteralPath "apps/desktop/package.json" | ConvertFrom-Json).version
 $installer = (Resolve-Path "apps/desktop/out/installer/Tino-Setup-$version.exe").Path
 $installDir = Join-Path $env:LOCALAPPDATA "Programs\Tino"
@@ -13,11 +14,15 @@ if (Test-Path -LiteralPath $installDir) { throw "Expected a fresh runner without
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $portuguese = (Get-UICulture).Name -like "pt*"
 $titles = @{ pt_BR = "Instala" + [char]0x00E7 + [char]0x00E3 + "o do Tino"; en_US = "Tino Setup" }
-function Invoke-Language([string]$name, [string]$languageArgument, [string]$expectedTitle) {
+function Invoke-Language([string]$name, [string]$languageTag, [string]$expectedTitle) {
   if (Test-Path -LiteralPath $installDir) { throw "Tino was not uninstalled before $name." }
-  $arguments = @()
-  if ($languageArgument) { $arguments += "/LANG=$languageArgument" }
-  $process = Start-Process -FilePath $installer -ArgumentList $arguments -PassThru
+  $previous = $env:TINO_INSTALLER_LANG
+  try {
+    if ($languageTag) { $env:TINO_INSTALLER_LANG = $languageTag } else { Remove-Item Env:TINO_INSTALLER_LANG -ErrorAction SilentlyContinue }
+    $process = Start-Process -FilePath $installer -PassThru
+  } finally {
+    if ($null -eq $previous) { Remove-Item Env:TINO_INSTALLER_LANG -ErrorAction SilentlyContinue } else { $env:TINO_INSTALLER_LANG = $previous }
+  }
   $title = ""
   $deadline = [DateTime]::UtcNow.AddSeconds(40)
   while ($title -eq "" -and -not $process.HasExited -and [DateTime]::UtcNow -lt $deadline) {
@@ -47,8 +52,8 @@ function Invoke-Language([string]$name, [string]$languageArgument, [string]$expe
 
 if ($portuguese) {
   Invoke-Language "pt-BR (Windows)" "" $titles.pt_BR
-  Invoke-Language "en-US (/LANG=1033)" "1033" $titles.en_US
+  Invoke-Language "en-US (TINO_INSTALLER_LANG)" "en-US" $titles.en_US
 } else {
   Invoke-Language "en-US (Windows)" "" $titles.en_US
-  Invoke-Language "pt-BR (/LANG=1046)" "1046" $titles.pt_BR
+  Invoke-Language "pt-BR (TINO_INSTALLER_LANG)" "pt-BR" $titles.pt_BR
 }
