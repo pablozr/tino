@@ -38,7 +38,7 @@ const waitFor = async (check: () => boolean) => {
   expect(check()).toBe(true);
 };
 
-function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChild>; probeTimeoutMs?: number }) {
+function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChild>; probeTimeoutMs?: number; captureDevOutput?: boolean }) {
   const fake = options.child ?? fakeChild();
   const states: string[] = [];
   const fork = vi.fn(() => fake.child);
@@ -51,6 +51,7 @@ function setup(options: { fetch: typeof fetch; child?: ReturnType<typeof fakeChi
     args: ["--tutor", "fake"],
     port: 47821,
     logFile,
+    captureDevOutput: options.captureDevOutput,
     onState: (state) => states.push(state),
     pingMs: 10,
     pollMs: 5,
@@ -80,10 +81,12 @@ describe("createServerSupervisor", () => {
 
   it("permite tentar de novo se nem foi possível criar o processo", () => {
     const t = setup({ fetch: healthFetch(null) });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const output = vi.spyOn(console, "error").mockImplementation(() => {});
     t.fork.mockImplementationOnce(() => { throw new Error("fork"); });
     t.supervisor.start();
     expect(t.states).toEqual(["crashed"]);
+    expect(output).not.toHaveBeenCalled();
+    expect(readFileSync(t.logFile, "utf8")).toMatch(/^\S+ crashed\n$/);
     t.supervisor.start();
     expect(t.states).toEqual(["crashed", "starting"]);
     t.exit(1);
@@ -170,8 +173,22 @@ describe("createServerSupervisor", () => {
     expect(t.child.kill).toHaveBeenCalledOnce();
   });
 
-  it("copia stdout e stderr do filho para o arquivo de log", async () => {
+  it("instalado, registra estados sem o texto do aluno nem segredos enviados pelos dois canais", async () => {
     const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }) });
+    t.supervisor.start();
+    t.child.stdout.write("Minha aula de português: redação particular\n");
+    t.child.stderr.write("Authorization: Bearer segredo-ficticio\n");
+    await waitFor(() => t.states.includes("ready"));
+    const stopped = t.supervisor.stop();
+    t.exit(0);
+    await stopped;
+    const log = readFileSync(t.logFile, "utf8");
+    expect(log).not.toMatch(/redação|segredo-ficticio/);
+    expect(log.replace(/^\S+ /gm, "")).toBe("starting\nready\nstopped\n");
+  });
+
+  it("em desenvolvimento, copia stdout e stderr do filho para o arquivo de log", async () => {
+    const t = setup({ fetch: healthFetch({ app: "tino", pid: 4242 }), captureDevOutput: true });
     t.supervisor.start();
     t.child.stdout.write("linha-um\n");
     t.child.stderr.write("linha-dois\n");
