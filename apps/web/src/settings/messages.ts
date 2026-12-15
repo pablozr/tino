@@ -39,6 +39,24 @@ const pt = {
       conectado: (name: string) => `${name} conectado.`,
     },
   },
+  about: {
+    title: "Sobre",
+    portable: "Zip portátil",
+    installed: "Instalador",
+    check: "Procurar atualização",
+    result: {
+      checking: "Procurando atualização…",
+      idle: "O Tino está em dia.",
+      downloading: "Baixando atualização…",
+      ready: "Atualização pronta. Para instalar, escolha Sair no ícone do Tino perto do relógio, com esta tela aberta.",
+      error: "Não foi possível procurar uma atualização. Tente de novo.",
+    },
+    available: (version: string) => `Versão ${version} disponível.`,
+    download: "Baixar na página da versão",
+    openStudies: "Abrir pasta dos estudos",
+    openLogs: "Abrir pasta de logs",
+    folderFailed: "Não foi possível abrir a pasta. Tente de novo.",
+  },
 };
 
 const en: typeof pt = {
@@ -78,6 +96,24 @@ const en: typeof pt = {
       desconhecido: (name) => `Couldn't confirm your ${name} sign-in.`,
       conectado: (name) => `${name} connected.`,
     },
+  },
+  about: {
+    title: "About",
+    portable: "Portable zip",
+    installed: "Installer",
+    check: "Check for updates",
+    result: {
+      checking: "Checking for updates…",
+      idle: "Tino is up to date.",
+      downloading: "Downloading the update…",
+      ready: "Update ready. To install it, choose Quit on the Tino icon near the clock while this screen is open.",
+      error: "Couldn't check for updates. Try again.",
+    },
+    available: (version) => `Version ${version} is available.`,
+    download: "Download it from the release page",
+    openStudies: "Open courses folder",
+    openLogs: "Open logs folder",
+    folderFailed: "Couldn't open the folder. Try again.",
   },
 };
 

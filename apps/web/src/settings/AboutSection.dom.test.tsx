@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installFakeCanvas } from "../a11y-check.ts";
+import { LanguageContext } from "../language/language.ts";
 import { AboutSection } from "./AboutSection.tsx";
 
 let root: Root;
@@ -51,7 +52,7 @@ it("no navegador mostra só a versão do build", async () => {
 it.each([
   ["idle", "em dia"],
   ["downloading", "Baixando"],
-  ["ready", "Atualização pronta. Para instalar, mantenha a tela de Configurações aberta, clique com o botão direito no ícone do Tino perto do relógio e escolha Sair."],
+  ["ready", "Atualização pronta. Para instalar, escolha Sair no ícone do Tino perto do relógio, com esta tela aberta."],
   ["error", "Não foi possível"],
   ["portable", "Versão 2.0.0 disponível"],
 ])("consulta manual com resultado %s", async (state, text) => {
@@ -136,4 +137,21 @@ it("anuncia falha da pasta e permite tentar de novo", async () => {
   }
   await act(async () => logs.click());
   expect(document.body.textContent).not.toContain("Não foi possível abrir a pasta");
+});
+
+it("em inglês, mostra versão, atualização e pastas em inglês", async () => {
+  vi.stubGlobal("tinoUpdate", {
+    getInfo: async () => ({ version: "1.2.3", portable: true }),
+    checkForUpdates: async () => ({ state: "portable", version: "2.0.0", releaseUrl }),
+  });
+  vi.stubGlobal("tinoFolders", { openStudies: async () => false, openLogs: async () => true });
+  await act(async () => root.render(<LanguageContext value="en"><AboutSection /></LanguageContext>));
+  expect(document.querySelector("h2")?.textContent).toBe("About");
+  expect(document.body.textContent).toContain("Portable zip");
+  const [check, studies, logs] = document.querySelectorAll("button");
+  expect([check, studies, logs].map((item) => item?.textContent)).toEqual(["Check for updates", "Open courses folder", "Open logs folder"]);
+  await act(async () => check?.click());
+  expect(status()).toBe("Version 2.0.0 is available. Download it from the release page");
+  await act(async () => studies?.click());
+  expect(document.body.textContent).toContain("Couldn't open the folder. Try again.");
 });
