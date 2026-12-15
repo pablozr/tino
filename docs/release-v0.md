@@ -27,7 +27,7 @@
    ```
 
 3. Abra o PR de release `chore(release): v0.1.0`, conforme o [fluxo de contribuição](../CONTRIBUTING.md#releases). Gere o `CHANGELOG.md` com `npx --yes git-cliff@2.14.2 --bump -o CHANGELOG.md` e confira que `apps/desktop/package.json` está em `0.1.0`. Rode `npm run verify` e aguarde a revisão e o merge.
-4. Em **Actions → release → Run workflow**, selecione a main. Na execução, confira o resumo de versão e notas do job `preview` e baixe os artefatos `tino-windows-installer` e `tino-windows-zip` do job `windows-installer`. Use o instalador para a checagem abaixo antes de publicar.
+4. Em **Actions → release → Run workflow**, selecione a main. Na execução, confira o resumo de versão e notas do job `preview`, os artefatos `tino-windows-installer` e `tino-windows-zip` do job `windows-installer` e o job `release-assets`, que gera as notas, gera e confere `SHA256SUMS.txt` com os arquivos reais e publica o resumo e o artefato `tino-release-files` sem criar tag nem release. Use o instalador para a checagem abaixo antes de publicar.
 
 ## Conferir o instalador
 
@@ -45,7 +45,7 @@
    git push origin v0.1.0
    ```
 
-2. Em **Actions → release**, confira a execução da tag `v0.1.0`. O job `windows-installer` roda `npm run dist` e `npm run dist:zip` e envia o `.exe` e o zip como artefatos. O job `publish` confere a versão, gera as notas da tag e gera e confere `SHA256SUMS.txt` antes de anexá-lo à release junto com o instalador, o `latest.yml`, o `.blockmap` e o zip portátil.
+2. Em **Actions → release**, confira a execução da tag `v0.1.0`. O job `windows-installer` roda `npm run dist` e `npm run dist:zip` e envia o `.exe` e o zip como artefatos. O job `release-assets` confere a versão, gera as notas da tag e gera e confere `SHA256SUMS.txt` com os arquivos reais; o job `publish` só anexa o pacote conferido à release, junto com o instalador, o `latest.yml`, o `.blockmap`, o zip portátil e o `SHA256SUMS.txt`.
 3. Na página da release `v0.1.0`, confira as notas, `latest.yml` e o `.blockmap` e baixe o `Tino-Setup-0.1.0.exe`, o `Tino-0.1.0-win.zip` e o `SHA256SUMS.txt` da seção **Assets**. Confira as somas antes de testar a instalação e a abertura no ambiente de teste descrito acima.
 
 ## Conferir o download
