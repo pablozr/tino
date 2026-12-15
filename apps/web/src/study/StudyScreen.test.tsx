@@ -53,7 +53,7 @@ describe("StudyScreen", () => {
         </LanguageContext.Provider>
       </QueryClientProvider>,
     );
-    expect(html).toContain("This is the study conversation. There are no messages here yet.");
+    expect(html).toContain("This is the course conversation. There are no messages here yet.");
     expect(html).toContain("Ask about the lessons or request the next one");
     expect(html).toContain("Lessons");
     expect(html).not.toContain("Esta é a conversa do estudo");
@@ -66,7 +66,7 @@ describe("StudyScreen", () => {
         </LanguageContext.Provider>
       </QueryClientProvider>,
     );
-    expect(notFound).toContain("Study not found. This link does not match a study in your vault.");
+    expect(notFound).toContain("Course not found. This link does not match a course in your vault.");
     expect(notFound).toContain("Back to Today");
     const loading = renderToStaticMarkup(
       <QueryClientProvider client={new QueryClient()}>
@@ -75,6 +75,6 @@ describe("StudyScreen", () => {
         </LanguageContext.Provider>
       </QueryClientProvider>,
     );
-    expect(loading).toContain("Opening the study…");
+    expect(loading).toContain("Opening the course…");
   });
 });

@@ -89,7 +89,7 @@ describe("BoardLane", () => {
     expect(inLane).toContain("2 of 5 lessons · accuracy 61% · idle for 4 days");
     expect(inLane).toContain("not written yet");
     const query = inLane.match(/href="#\/orientador\?([^"]+)"/)?.[1] ?? "";
-    expect(new URLSearchParams(query).get("draft")).toBe('Write the lesson "Saga" for the study Sistemas distribuídos');
+    expect(new URLSearchParams(query).get("draft")).toBe('Write the lesson "Saga" for the course Sistemas distribuídos');
     expect(inLane).toContain("No subject");
     expect(inLane).toContain("2 saved items");
     expect(inLane).not.toContain("Guardados");

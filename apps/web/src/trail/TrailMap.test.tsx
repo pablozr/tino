@@ -88,7 +88,7 @@ describe("TrailMap", () => {
         <TrailMap trail={trail} hrefFor={(node, unit) => `#/aula/sd/${unit.lessonId}?n=${node.id}`} onLocked={() => {}} />
       </LanguageContext.Provider>,
     );
-    expect(english).toContain('aria-label="Trail for Sistemas distribuídos"');
+    expect(english).toContain('aria-label="Learning path for Sistemas distribuídos"');
     expect(english).toContain("UNIT 1");
     expect(english).toContain("1 of 2");
     expect(english).toContain("Start");

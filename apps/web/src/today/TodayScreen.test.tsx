@@ -51,7 +51,7 @@ describe("TodayScreen", () => {
     client.setQueryData(queryKeys.today, today);
     const html = render(client, "en");
     expect(html).toContain("Today");
-    expect(html).toContain("Create my first study");
+    expect(html).toContain("Create my first course");
     expect(html).toContain("Last 14 days");
     expect(html).toContain("Plan a session");
     expect(html).toContain("No sessions recorded in the last 14 days.");

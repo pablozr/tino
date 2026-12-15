@@ -37,13 +37,13 @@ describe("TrailScreen sem dados", () => {
 
   it("em inglês, traduz o título, o carregamento e o erro", async () => {
     const loading = render(new QueryClient(), "en");
-    expect(loading).toContain("Trail");
-    expect(loading).toContain("Opening the trail…");
+    expect(loading).toContain("Learning path");
+    expect(loading).toContain("Opening the learning path…");
     expect(loading).not.toContain("Abrindo a trilha");
     const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     await client.prefetchQuery({ queryKey: [...queryKeys.trail, "curso-inexistente"], queryFn: () => Promise.reject(new Error("404")), retry: false });
     const error = render(client, "en");
-    expect(error).toContain("Could not open the trail.");
+    expect(error).toContain("Could not open the learning path.");
     expect(error).not.toContain("Não foi possível abrir a trilha.");
   });
 });

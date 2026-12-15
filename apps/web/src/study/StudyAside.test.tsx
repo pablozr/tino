@@ -53,9 +53,9 @@ describe("StudyAside", () => {
         <StudyAside course={course} />
       </LanguageContext.Provider>,
     );
-    expect(html).toContain('aria-label="Study"');
+    expect(html).toContain('aria-label="Course"');
     expect(html).toContain("Lessons");
-    expect(html).toContain(">Trail</a>");
+    expect(html).toContain(">Learning path</a>");
     expect(html).toContain("1 of 3");
     expect(html).toContain("planned");
     expect(html).not.toContain("planejada");
@@ -65,7 +65,7 @@ describe("StudyAside", () => {
         <StudyAside course={{ ...course, lessons: [], planned: [], total: 0, done: 0 }} />
       </LanguageContext.Provider>,
     );
-    expect(empty).toContain("There are no lessons in the plan yet. Ask the tutor for the first lesson of this study.");
+    expect(empty).toContain("There are no lessons in the plan yet. Ask the tutor for the first lesson of this course.");
     expect(empty).toContain("Write request");
   });
 });

@@ -15,17 +15,17 @@ const pt = {
 };
 
 const en: typeof pt = {
-  title: "Study",
-  opening: "This is the study conversation. There are no messages here yet. Ask about the lessons or request the next one.",
+  title: "Course",
+  opening: "This is the course conversation. There are no messages here yet. Ask about the lessons or request the next one.",
   notFoundAction: "Back to Today",
-  notFoundText: "Study not found. This link does not match a study in your vault.",
-  loadError: "Could not open the study.",
-  loading: "Opening the study…",
+  notFoundText: "Course not found. This link does not match a course in your vault.",
+  loadError: "Could not open the course.",
+  loading: "Opening the course…",
   placeholder: "Ask about the lessons or request the next one",
   lessons: "Lessons",
-  trail: "Trail",
+  trail: "Learning path",
   progress: (done, total) => `${done} of ${total}`,
-  emptyPlan: "There are no lessons in the plan yet. Ask the tutor for the first lesson of this study.",
+  emptyPlan: "There are no lessons in the plan yet. Ask the tutor for the first lesson of this course.",
   writeRequest: "Write request",
   planned: "planned",
 };

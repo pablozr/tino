@@ -89,12 +89,12 @@ describe("ProgressAside", () => {
     expect(html).toContain('aria-label="Progress"');
     expect(html).toContain("Plan");
     expect(html).toContain("Week 3 of 8");
-    expect(html).toContain("Study");
+    expect(html).toContain("Course");
     expect(html).toContain("Lessons");
     expect(html).toContain("2 of 9");
     expect(html).toContain("8 sessions");
     expect(html).toContain("Sessions in the last 14 days: 8 days with a session, 6 without");
-    expect(html).toContain("Next on the trail: Quórum · Sistemas distribuídos");
+    expect(html).toContain("Next on the learning path: Quórum · Sistemas distribuídos");
     expect(html).toContain("Last 14 days");
     expect(html).not.toContain("Últimos 14 dias");
   });

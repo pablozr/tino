@@ -85,6 +85,6 @@ describe("BoardScreen com dados (card 239)", () => {
     expect(html).toContain("No subject");
     expect(html).toContain("1 saved item");
     expect(html).not.toContain("Guardar link");
-    expect(renderBoard({ pending: 0, inbox: [], lanes: [lane] }, "en")).toContain("Nothing saved yet. Use Save link (G) to save a link or topic.");
+    expect(renderBoard({ pending: 0, inbox: [], lanes: [lane] }, "en")).toContain("Nothing saved yet. Use Save link (G) to save a link or subject.");
   });
 });
