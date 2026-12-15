@@ -9,8 +9,8 @@ export function EnvNotice({ tutor }: { tutor: TutorStatus }) {
   return (
     <p className={styles.notice} role="status">
       {ignored
-        ? "Havia uma chave da API no ambiente; o orientador a ignora e usa a assinatura."
-        : `O orientador não está usando a assinatura (origem da credencial: ${source}).`}
+        ? "Uma chave da API estava definida no ambiente. O Tino a ignora e usa a sua assinatura."
+        : `O orientador não está usando a sua assinatura. O acesso veio de: ${source}.`}
     </p>
   );
 }

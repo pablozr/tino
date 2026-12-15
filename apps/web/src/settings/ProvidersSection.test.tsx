@@ -125,7 +125,7 @@ describe("Configurações > Provedores (card 215)", () => {
     const codex = card(withCodex("unknown"), "Codex");
     expect(codex).toContain('data-tone="unknown"');
     expect(codex).toContain("Login não confirmado</span>");
-    expect(codex).toContain("Não deu para confirmar o login agora. Você ainda pode enviar com o Codex;");
+    expect(codex).toContain("Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.");
     expect(codex).toContain(">Conferir login</button>");
   });
 
@@ -213,7 +213,7 @@ describe.each([true, false])("Configurações > Provedores, login real do Claude
     const claude = withClaude("unknown");
     expect(claude).toContain('data-tone="unknown"');
     expect(claude).toContain("Login não confirmado</span>");
-    expect(claude).toContain("Não deu para confirmar o login agora. Você ainda pode enviar com o Claude;");
+    expect(claude).toContain("Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.");
     expect(claude).toContain(">Conferir login</button>");
   });
 
