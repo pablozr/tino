@@ -2,7 +2,7 @@
 
 ![tino](tino-topo.svg)
 
-> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão só sai com a atualização automática pronta; a implementação dela está em revisão no #216.
+> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática.
 
 ## O que é o Tino
 
@@ -57,7 +57,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Leitura das aulas**: diagramas Mermaid e ilustrações, fórmulas em MathML para o Narrador, índice "Nesta aula" e código colorido.
 - **Acessibilidade**: caminho do dia só com teclado, Narrador do Windows e alto contraste, com [guia próprio](../acessibilidade.md).
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
-- **Atualização automática** (requisito para publicar; implementação em revisão no #216): o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
+- **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
@@ -85,4 +85,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #219, #220, #221, #225, #226, #227, #228, #230, #232, #233, #236, #237, #239, #241 e #242.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #225, #226, #227, #228, #230, #232, #233, #236, #237, #239, #241 e #242.
