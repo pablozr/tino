@@ -24,7 +24,7 @@
 
 ## A day with Tino
 
-1. **Start with what’s due.** Open **Hoje** from the system tray. Review a prerequisite, then pick up the next lesson. Some days are just for review.
+1. **Start with what’s due.** Open **Today** from the system tray. Review a prerequisite, then pick up the next lesson. Some days are just for review.
 2. **Explain a decision.** Choose an answer and say why. A separate grader checks your reasoning against a rubric written before you answered and quotes the evidence.
 3. **Follow the trail.** See which concepts need practice, which mistakes keep coming back and where your confidence outpaces your accuracy. Ask the tutor about the lesson right there.
 
@@ -45,13 +45,15 @@ Tino runs on Windows 11. The badge above tracks the desktop version in source. U
 
 The builds are unsigned. Windows SmartScreen may warn you and Smart App Control may block the installer. See [Windows packaging](docs/technical-guide.md#installing-on-windows) for build commands and limitations.
 
+Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The screenshots here show the Portuguese version.
+
 For the live tutor, [connect your account](#providers-and-models). The [demo](docs/demo-cofre-exemplo.md) works without one.
 
 [First steps](docs/getting-started.md) ([pt-BR](docs/primeiros-passos.md)) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
 
 ### Update and uninstall
 
-- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Sair** in the tray icon with **Quadro** or **Configurações** open. Closing the window only hides Tino, and quitting from another screen such as **Hoje** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
+- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Quit** in the tray icon with **Board** or **Settings** open. Closing the window only hides Tino, and quitting from another screen such as **Today** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
 - **Portable ZIP.** Follow the update notice to Releases. Quit Tino and replace the application folder with the newly extracted copy.
 - **Remove Tino.** Go to **Windows Settings → Apps → Installed apps → Tino → Uninstall**, or delete the portable application folder. Your study files stay in `Documents\Tino`.
 
@@ -59,14 +61,14 @@ For the live tutor, [connect your account](#providers-and-models). The [demo](do
 
 **Claude is the default.** Codex is a [chat-only pilot](docs/adr/0027-provedores-de-modelo.md), off by default. Signing in to Codex alone won’t enable the pilot.
 
-Open **Configurações → Provedores** to check your connection. If you need to sign in, install the tool for your provider and run its command in a terminal. Tino uses that account login and never asks for your password.
+Open **Settings → Providers** to check your connection. If you need to sign in, install the tool for your provider and run its command in a terminal. Tino uses that account login and never asks for your password.
 
 | Provider | Install | Run | Sign in with |
 | :--- | :--- | :--- | :--- |
 | Claude | [Claude Code](https://claude.com/claude-code) | `claude auth login` | Your Claude account |
 | Codex (pilot) | Codex CLI | `codex login` | Your ChatGPT account |
 
-Back in **Provedores**, select **Conferir login**. In **Conversa**, the picker next to the message box saves your preferred provider, model and effort level. The options depend on the provider and model.
+Back in **Providers**, select **Check sign-in**. In **Chat**, the picker next to the message box saves your preferred provider, model and effort level. The options depend on the provider and model.
 
 By default, chat uses the configured Claude model. To apply your saved preference, start the server with `VITE_TINO_ENGINE_PICKER=1`. The Codex pilot must also be enabled to use Codex. Check the timestamp next to a reply to see which provider and model answered.
 
@@ -102,7 +104,7 @@ flowchart LR
 
 Courses, answers and conversations live on your computer. The index, logs, provider preference and language live under `%LOCALAPPDATA%\Tino` by default. You can open the study files in a text editor.
 
-**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacidade** in the sidebar or read the [privacy map](docs/mapa-privacidade.md).
+**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map](docs/mapa-privacidade.md).
 
 Short answers to common questions about accounts, offline use, updates and your data are in the [FAQ](docs/faq.md) ([pt-BR](docs/perguntas-frequentes.md)).
 
