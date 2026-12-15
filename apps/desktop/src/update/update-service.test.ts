@@ -4,7 +4,7 @@ import { createUpdateService } from "./update-service";
 const hours = 60 * 60 * 1_000;
 const settings = "app://tino/index.html?port=47821#/configuracoes";
 
-function fakeFeed(installed = true) {
+function fakeFeed(installed = true, offline?: Error) {
   const feed = {
     checkForUpdates: vi.fn(async () => ({ isUpdateAvailable: true, updateInfo: { version: "0.1.1" } })),
     downloadUpdate: vi.fn(async () => ["Tino-Setup-0.1.1.exe"]),
@@ -12,6 +12,7 @@ function fakeFeed(installed = true) {
   };
   const onState = vi.fn();
   const onError = vi.fn();
+  if (offline) feed.checkForUpdates.mockRejectedValueOnce(offline);
   const updates = createUpdateService({ feed, installed, onState, onError });
   return { feed, onState, onError, updates };
 }
@@ -33,12 +34,17 @@ describe("atualização pela distribuição do desktop", () => {
     updates.stop();
   });
 
-  it("informa erro na consulta manual sem perder a versão já baixada", async () => {
+  it("suspende a instalação após falha manual até reconfirmar a versão já baixada", async () => {
     const { feed, updates } = fakeFeed();
     expect(await updates.checkForUpdates()).toEqual({ state: "ready" });
     feed.checkForUpdates.mockRejectedValueOnce(new Error("offline"));
     expect(await updates.checkForUpdates()).toEqual({ state: "error" });
+    expect(updates.getStatus()).toEqual({ state: "error" });
+    expect(updates.installOnQuit(settings)).toBe(false);
+    expect(feed.quitAndInstall).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(4 * hours);
     expect(updates.getStatus()).toEqual({ state: "ready" });
+    expect(feed.downloadUpdate).toHaveBeenCalledOnce();
     updates.stop();
   });
 
@@ -94,16 +100,31 @@ describe("atualização pela distribuição do desktop", () => {
     expect(updates.installOnQuit(settings)).toBe(false);
   });
 
-  it("mantém o app aberto quando o download falha e pode tentar de novo", async () => {
-    const error = new Error("feed de teste indisponível");
-    const { feed, onState, onError, updates } = fakeFeed();
-    feed.downloadUpdate.mockRejectedValueOnce(error);
-    await vi.advanceTimersByTimeAsync(0);
+  it.each([
+    ["sem internet", "ENOTFOUND"],
+    ["download interrompido", "ECONNRESET"],
+    ["sha512 divergente", "ERR_CHECKSUM_MISMATCH"],
+  ])("%s: não anuncia nem instala e tenta de novo após quatro horas", async (reason, code) => {
+    const error = Object.assign(new Error(reason), { code });
+    const offline = code === "ENOTFOUND";
+    const { feed, onState, onError, updates } = fakeFeed(true, offline ? error : undefined);
+    if (!offline) feed.downloadUpdate.mockRejectedValueOnce(error);
+    expect(await updates.checkForUpdates()).toEqual({ state: "error" });
     expect(onError).toHaveBeenCalledWith(error);
     expect(onState).toHaveBeenLastCalledWith({ state: "error" });
+    expect(updates.getStatus()).toEqual({ state: "error" });
+    expect(feed.downloadUpdate).toHaveBeenCalledTimes(offline ? 0 : 1);
+    expect(updates.installOnQuit(settings, true)).toBe(false);
     expect(updates.installOnQuit(settings)).toBe(false);
-    await vi.advanceTimersByTimeAsync(4 * hours);
+    await vi.advanceTimersByTimeAsync(4 * hours - 1);
+    expect(feed.checkForUpdates).toHaveBeenCalledOnce();
+    expect(onState).not.toHaveBeenCalledWith({ state: "ready" });
+    expect(feed.quitAndInstall).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(feed.checkForUpdates).toHaveBeenCalledTimes(2);
+    expect(feed.downloadUpdate).toHaveBeenCalledTimes(offline ? 1 : 2);
     expect(onState).toHaveBeenLastCalledWith({ state: "ready" });
+    expect(feed.quitAndInstall).not.toHaveBeenCalled();
     updates.stop();
   });
 

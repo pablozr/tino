@@ -99,6 +99,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
+      webMissing,
       firstUrl,
       handleNavigation: startup?.handleNavigation,
       icon: paths.windowIcon,

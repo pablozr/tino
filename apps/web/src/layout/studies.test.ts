@@ -53,7 +53,7 @@ describe("relativeTime", () => {
     [40 * day, "há 1 mês"],
     [100 * day, "há 3 meses"],
   ])("%d ms atrás -> %s", (elapsed, label) => {
-    expect(relativeTime(ago(elapsed), now)).toBe(label);
+    expect(relativeTime(ago(elapsed), now, "pt")).toBe(label);
   });
 
   it.each([
@@ -69,7 +69,21 @@ describe("relativeTime", () => {
     [40 * day, "há 1 mês"],
     [100 * day, "há 3 meses"],
   ])("por extenso: %d ms atrás -> %s", (elapsed, label) => {
-    expect(spokenRelativeTime(ago(elapsed), now)).toBe(label);
+    expect(spokenRelativeTime(ago(elapsed), now, "pt")).toBe(label);
+  });
+
+  it.each([
+    [30_000, "just now", "just now"],
+    [1 * min, "1 min ago", "1 minute ago"],
+    [3 * hour, "3 h ago", "3 hours ago"],
+    [30 * hour, "yesterday", "yesterday"],
+    [3 * day, "3 d ago", "3 days ago"],
+    [7 * day, "1 wk ago", "1 week ago"],
+    [40 * day, "1 mo ago", "1 month ago"],
+    [100 * day, "3 mo ago", "3 months ago"],
+  ])("em inglês: %d ms atrás -> %s, %s", (elapsed, short, spoken) => {
+    expect(relativeTime(ago(elapsed), now, "en")).toBe(short);
+    expect(spokenRelativeTime(ago(elapsed), now, "en")).toBe(spoken);
   });
 });
 
