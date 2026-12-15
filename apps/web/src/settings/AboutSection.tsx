@@ -14,6 +14,7 @@ const resultSchema = z.union([
 ]);
 
 type Bridge = { getInfo(): Promise<unknown>; checkForUpdates(): Promise<unknown> };
+type FolderBridge = { openStudies(): Promise<boolean>; openLogs(): Promise<boolean> };
 type Result = z.infer<typeof resultSchema> | { state: "checking" };
 
 const messages = {
@@ -24,9 +25,38 @@ const messages = {
   error: "Não foi possível procurar uma atualização. Tente de novo.",
 };
 
+function FolderButtons({ folders }: { folders: FolderBridge }) {
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState("");
+
+  async function open(folder: keyof FolderBridge) {
+    if (opening) return;
+    setOpening(true);
+    setError("");
+    try {
+      z.literal(true).parse(await folders[folder]());
+    } catch {
+      setError("Não foi possível abrir a pasta. Tente de novo.");
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return (
+    <>
+      <div className={styles.aboutRow}>
+        <Button variant="outline" aria-disabled={opening} onClick={() => open("openStudies")}>Abrir pasta dos estudos</Button>
+        <Button variant="outline" aria-disabled={opening} onClick={() => open("openLogs")}>Abrir pasta de logs</Button>
+      </div>
+      <div role="status" className={styles.updateResult}>{error}</div>
+    </>
+  );
+}
+
 export function AboutSection() {
   const id = useId();
   const bridge = (globalThis as { tinoUpdate?: Bridge }).tinoUpdate;
+  const folders = (globalThis as { tinoFolders?: FolderBridge }).tinoFolders;
   const [info, setInfo] = useState<z.infer<typeof infoSchema> | null>(null);
   const [result, setResult] = useState<Result>();
 
@@ -71,6 +101,7 @@ export function AboutSection() {
             <>Versão {result.version} disponível. <a href={result.releaseUrl} target="_blank" rel="noreferrer">Baixar na página da versão</a></>
           ) : result ? messages[result.state] : null}
         </div>
+        {folders && <FolderButtons folders={folders} />}
       </div>
     </section>
   );
