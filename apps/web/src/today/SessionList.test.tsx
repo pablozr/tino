@@ -34,6 +34,10 @@ describe("SessionList", () => {
     expect(html.match(/<li/g)).toHaveLength(3);
   });
 
+  it("inclui um visto recortado na cor do texto só no item feito", () => {
+    expect(render(undefined).match(/fill="currentColor" stroke="none" fill-rule="evenodd"/g)).toHaveLength(1);
+  });
+
   it("o leitor de tela ouve o estado de cada linha: feito, próximo ou nada", () => {
     const html = render(undefined);
     expect(html.match(/, item feito/g)).toHaveLength(1);

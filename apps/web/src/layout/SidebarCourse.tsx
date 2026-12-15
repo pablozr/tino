@@ -15,21 +15,38 @@ function courseLabel(course: OverviewCourse, now: Date): string {
 const RING_RADIUS = 5.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
+// O arco ou a abertura abaixo de 2 px não distingue bem os extremos em cores forçadas.
+function needsCount({ done, total }: OverviewCourse) {
+  return done > 0 && done < total && (RING_LENGTH * Math.min(done, total - done)) / total < 2;
+}
+
 function Ring({ done, total }: { done: number; total: number }) {
   const complete = total > 0 && done === total;
   const fraction = total > 0 ? done / total : 0;
+  const arc = RING_LENGTH * fraction;
+  const remaining = RING_LENGTH - arc;
+  const dots = fraction === 0 ? 8 : Math.max(0, Math.floor(remaining / 3.8) - 1);
+  // Sem arco, a volta fecha no primeiro ponto. Com arco, reservamos espaço nas duas pontas.
+  const step = (1 - fraction) / (fraction === 0 ? dots : dots + 1);
   return (
     <svg className={styles.ring} viewBox="0 0 14 14" aria-hidden="true">
-      <circle cx="7" cy="7" r={RING_RADIUS} stroke="var(--border-strong)" />
+      <circle className={styles.track} cx="7" cy="7" r={RING_RADIUS} stroke="var(--border-strong)" />
       <circle
         cx="7"
         cy="7"
         r={RING_RADIUS}
         stroke={complete ? "var(--ok)" : "var(--accent-text)"}
-        strokeDasharray={`${RING_LENGTH * fraction} ${RING_LENGTH}`}
+        className={complete ? styles.complete : undefined}
+        strokeDasharray={`${arc} ${RING_LENGTH}`}
         strokeLinecap="round"
         transform="rotate(-90 7 7)"
       />
+      <g className={styles.dots} fill="currentColor">
+        {Array.from({ length: dots }, (_, i) => {
+          const angle = 360 * (fraction + step * (i + 1));
+          return <circle key={angle} cx="7" cy="1.5" r="1" transform={`rotate(${angle} 7 7)`} />;
+        })}
+      </g>
     </svg>
   );
 }
@@ -132,7 +149,12 @@ export function SidebarCourse({
           className={styles.studyLink}
         >
           <Ring done={course.done} total={course.total} />
-          <span className={styles.courseTitle}>{course.title}</span>
+          <span className={styles.courseTitle}>
+            {course.title}
+            {needsCount(course) ? (
+              <span className={styles.ringCount} aria-hidden="true"> ({course.done} de {course.total})</span>
+            ) : null}
+          </span>
         </a>
         {/* Fora do link (card 258): o nome do link diz o tempo por extenso, e a forma curta ("há 3 d") dentro dele
             deixaria o texto visível fora do nome (WCAG 2.5.3). Aqui ela é só visual; o leitor de tela já ouviu "há 3 dias". */}

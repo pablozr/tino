@@ -156,7 +156,12 @@
   height: 14px;
 }
 
-.ring circle {
+.dots,
+.ringCount {
+  display: none;
+}
+
+.ring > circle {
   fill: none;
   stroke-width: 2;
 }
@@ -357,15 +362,28 @@
   .studyLink[aria-current="page"] * {
     color: inherit;
   }
-  /* O anel do curso pinta com tokens que viram Highlight, a cor do fundo: na tela atual ele usa HighlightText. */
-  .studyLink[aria-current="page"] .ring {
-    --accent-text: HighlightText;
-    --ok: HighlightText;
-    --border-strong: HighlightText;
+
+  .ring {
+    color: CanvasText;
   }
 
-  .studyLink[aria-current="page"] .ring circle:first-child {
-    opacity: 0.4;
+  .track {
+    display: none;
+  }
+
+  .ring > circle {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: butt;
+  }
+
+  .complete {
+    stroke-dasharray: none;
+  }
+
+  .dots,
+  .ringCount {
+    display: inline;
   }
 
   /* O tempo fica fora do link (card 258): o Highlight cobre a linha inteira do estudo atual (card 260). */
