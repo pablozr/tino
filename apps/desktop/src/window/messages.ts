@@ -1,6 +1,6 @@
 const pt = {
   htmlLang: "pt-BR",
-  opening: "Abrindo o Tino.",
+  opening: "Abrindo o Tino\u2026",
   startupFailed: "O Tino n\u00e3o conseguiu iniciar o servidor local",
   portBusy: (port: number) => `A porta ${port} est\u00e1 ocupada. Feche o programa que est\u00e1 usando essa porta e tente de novo.`,
   serverCrashed: "Tente de novo. Se o problema continuar, feche o Tino pelo \u00edcone perto do rel\u00f3gio e abra o aplicativo novamente.",

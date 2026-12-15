@@ -108,7 +108,7 @@ it("acompanha a troca de idioma entre as telas de espera", () => {
   const startup = serverStartup(47821, home, vi.fn(), () => language);
   const starting = decodeURIComponent(startup.page("starting")!);
   expect(starting).toContain('lang="pt-BR"');
-  expect(starting).toContain("<h1>Abrindo o Tino.</h1>");
+  expect(starting).toContain("<h1>Abrindo o Tino…</h1>");
   language = "en";
   const crashed = decodeURIComponent(startup.page("crashed")!);
   expect(crashed).toContain('lang="en-US"');
