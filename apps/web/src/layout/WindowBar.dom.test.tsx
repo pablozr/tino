@@ -25,9 +25,11 @@ it("acompanha a moldura nativa e troca a data de Hoje pelo título da tela atual
   expect(host.querySelector('[aria-hidden="true"]')?.textContent).toContain("Hoje");
   expect(host.textContent).toContain(formatLongDate(new Date(), "pt"));
   act(() => root.render(<LanguageContext value="en"><Frame screen="today" /></LanguageContext>));
-  expect(host.textContent).toContain(formatLongDate(new Date(), "en"));
+  expect(host.textContent).toBe(`TinoToday${formatLongDate(new Date(), "en")}`);
   act(() => root.render(<Frame screen="settings" />));
   expect(host.textContent).toBe("TinoConfigurações");
+  act(() => root.render(<LanguageContext value="en"><Frame screen="settings" /></LanguageContext>));
+  expect(host.textContent).toBe("TinoSettings");
   controls.visible = false;
   act(() => { controls.dispatchEvent(new Event("geometrychange")); });
   expect(host.childElementCount).toBe(0);
