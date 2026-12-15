@@ -22,7 +22,7 @@ function Invoke-Language([string]$name, [string]$languageArgument, [string]$expe
   $deadline = [DateTime]::UtcNow.AddSeconds(40)
   while ($title -eq "" -and -not $process.HasExited -and [DateTime]::UtcNow -lt $deadline) {
     $process.Refresh()
-    $title = $process.MainWindowTitle
+    $title = $process.MainWindowTitle.Trim()
     if ($title -eq "") { Start-Sleep -Milliseconds 100 }
   }
   if (-not $process.WaitForExit(180000)) { throw "The $name installer did not finish." }
