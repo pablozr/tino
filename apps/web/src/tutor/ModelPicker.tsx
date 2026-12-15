@@ -56,6 +56,7 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const tabPressed = useRef(false);
   const providers = providerOptions(engines.data?.engines, language);
   const noProviders = engines.data?.engines.length === 0;
   const currentName = providerName(choice.provider);
@@ -110,9 +111,21 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       className={styles.picker}
       ref={wrapRef}
       onBlur={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        const byTab = tabPressed.current;
+        tabPressed.current = false;
+        if (event.relatedTarget) {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        } else if (open && byTab) {
+          // Card 349: com Enviar desligado não há próximo controle e o foco sumiria. Ele fica no botão, e o próximo Tab
+          // segue dali. Sem Tab (troca de janela, clique num texto do painel), o painel continua aberto.
+          setOpen(false);
+          setTimeout(() => {
+            if (document.activeElement === document.body) triggerRef.current?.focus();
+          });
+        }
       }}
       onKeyDown={(event) => {
+        if (event.key === "Tab") tabPressed.current = true;
         if (!open || event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
