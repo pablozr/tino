@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { EnvNotice } from "./EnvNotice.tsx";
 
 const clean = { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null };
@@ -21,5 +22,12 @@ describe("EnvNotice", () => {
     const html = renderToStaticMarkup(<EnvNotice tutor={{ ...clean, lastApiKeySource: "project" }} />);
     expect(html).toContain("não está usando a sua assinatura");
     expect(html).toContain("O acesso veio de: project.");
+  });
+
+  it("em inglês, dá os mesmos dois avisos", () => {
+    const render = (tutor: Parameters<typeof EnvNotice>[0]["tutor"]) =>
+      renderToStaticMarkup(<LanguageContext value="en"><EnvNotice tutor={tutor} /></LanguageContext>);
+    expect(render({ ...clean, apiKeyWasSet: true })).toContain("Tino ignores it and uses your subscription.");
+    expect(render({ ...clean, lastApiKeySource: "project" })).toContain("Access came from: project.");
   });
 });

@@ -1,6 +1,14 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { ErrorState } from "./ErrorState.tsx";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("ErrorState", () => {
   it("mostra a frase, o botão de tentar de novo e a volta ao Hoje", () => {
@@ -12,6 +20,16 @@ describe("ErrorState", () => {
     expect(html).toContain("Voltar ao Hoje");
   });
 
+  it("em inglês, traduz as duas ações", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <ErrorState message="Couldn't open this lesson." onRetry={() => {}} todayHref="#/hoje" />
+      </LanguageContext>,
+    );
+    expect(html).toContain(">Try again</button>");
+    expect(html).toContain(">Back to Today</a>");
+  });
+
   it("sem todayHref, não oferece a volta ao Hoje", () => {
     const html = renderToStaticMarkup(<ErrorState message="Falhou." onRetry={() => {}} />);
     expect(html).toContain("Tentar de novo");
@@ -19,10 +37,13 @@ describe("ErrorState", () => {
   });
 
   it("o botão chama onRetry", () => {
-    let calls = 0;
-    const element = ErrorState({ message: "Falhou.", onRetry: () => calls++ });
-    const actions = element.props.children[1];
-    actions.props.children[0].props.onClick();
-    expect(calls).toBe(1);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const onRetry = vi.fn();
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    act(() => root.render(<ErrorState message="Falhou." onRetry={onRetry} />));
+    act(() => host.querySelector("button")?.click());
+    expect(onRetry).toHaveBeenCalledOnce();
+    act(() => root.unmount());
   });
 });

@@ -1,14 +1,17 @@
 import type { BoardCard as Card } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./BoardCard.module.css";
 import { cardHint, savedHint } from "./format.ts";
+import { boardMessages } from "./messages.ts";
 import { useDiscardSaved } from "./useSaved.ts";
 
 type Column = "saved" | "todo" | "week" | "done";
 
 function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
   const discard = useDiscardSaved();
+  const language = useLanguage();
   if (!card.saved) return null;
   const { id, kind } = card.saved;
   return (
@@ -18,9 +21,9 @@ function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
           <Icon name={kind === "link" ? "link" : "note"} />
           <span className={styles.title}>{card.title}</span>
         </span>
-        <span className={`${styles.hint} ${styles.savedHint}`}>{savedHint(card, new Date(), inbox)}</span>
+        <span className={`${styles.hint} ${styles.savedHint}`}>{savedHint(card, new Date(), inbox, language)}</span>
       </a>
-      <button type="button" aria-label="Descartar" className={styles.discard} disabled={discard.isPending} onClick={() => discard.mutate(id)}>
+      <button type="button" aria-label={boardMessages[language].discard} className={styles.discard} disabled={discard.isPending} onClick={() => discard.mutate(id)}>
         <Icon name="close" />
       </button>
     </div>
@@ -28,11 +31,12 @@ function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
 }
 
 export function BoardCard({ card, column, courseTitle, inbox = false }: { card: Card; column: Column; courseTitle: string; inbox?: boolean }) {
+  const language = useLanguage();
   if (card.kind === "saved") return <SavedCard card={card} inbox={inbox} />;
   const href = card.lessonRef
     ? routeHref({ screen: "lesson", ...card.lessonRef })
-    : routeHref({ screen: "tutor", draft: `Escreva a aula "${card.title}" do estudo ${courseTitle}` });
-  const hint = cardHint(card, column);
+    : routeHref({ screen: "tutor", draft: boardMessages[language].draft(card.title, courseTitle) });
+  const hint = cardHint(card, column, language);
   return (
     <a href={href} className={`${styles.card} ${card.kind === "planned" || column === "done" ? styles.muted : ""}`}>
       <span className={styles.title}>{card.title}</span>

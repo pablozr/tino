@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { Markdown } from "./Markdown.tsx";
 
 describe("Markdown", () => {
@@ -41,5 +42,16 @@ describe("Markdown", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain("Imagem: diagrama da fila");
     expect(html).toMatch(/>Imagem<\/span>/);
+  });
+
+  it("em inglês, anuncia as notas de rodapé e a imagem em inglês", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <Markdown>{"note[^1] ![queue diagram](https://example.com/x.png)\n\n[^1]: Note text."}</Markdown>
+      </LanguageContext>,
+    );
+    expect(html).toContain(">Notes</h2>");
+    expect(html).toContain('aria-label="Back to reference 1"');
+    expect(html).toContain("Image: queue diagram");
   });
 });

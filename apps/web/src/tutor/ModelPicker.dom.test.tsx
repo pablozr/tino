@@ -66,6 +66,61 @@ const click = async (element: HTMLElement | null) => {
 };
 
 describe("seletor com DOM de verdade (card 253)", () => {
+  it.each(["painel", "botão"])("Esc no %s fecha e devolve o foco sem acionar o atalho da conversa", async (from) => {
+    await click(trigger());
+    const button = trigger()!;
+    expect(document.activeElement).toBe(option("claude"));
+    if (from === "botão") act(() => button.focus());
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => { document.activeElement?.dispatchEvent(escape); });
+    expect(escape.defaultPrevented).toBe(true);
+    expect(host.querySelector("[role=dialog]")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("Tab atravessa os grupos na ordem visual e sair fecha sem puxar o foco", async () => {
+    const next = host.appendChild(document.createElement("button"));
+    await click(trigger());
+    const stops = [...host.querySelectorAll<HTMLInputElement>("input:checked")];
+    expect(stops.map((input) => input.value)).toEqual(["claude", "claude-sonnet-5-5", "default"]);
+    for (const input of stops) {
+      act(() => input.focus());
+      expect(document.activeElement).toBe(input);
+      expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+    }
+    act(() => next.focus());
+    expect(document.activeElement).toBe(next);
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  /** Saída do foco sem destino, como o navegador avisa quando não há próximo controle ou a janela perde o foco. */
+  function leaveWithoutTarget(key?: KeyboardEventInit) {
+    const from = document.activeElement as HTMLElement;
+    act(() => {
+      if (key) from.dispatchEvent(new KeyboardEvent("keydown", { ...key, bubbles: true }));
+      from.blur();
+    });
+  }
+
+  it.each([false, true])("Tab sem próximo controle fecha e deixa o foco no botão (Shift: %s)", async (shiftKey) => {
+    await click(trigger());
+    act(() => option("default")?.focus());
+    leaveWithoutTarget({ key: "Tab", shiftKey });
+    await vi.waitFor(() => expect(document.activeElement).toBe(trigger()));
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("trocar de janela ou clicar num texto do painel não fecha, mesmo depois de andar com Tab", async () => {
+    await click(trigger());
+    const model = option("claude-sonnet-5-5")!;
+    act(() => {
+      option("claude")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      model.focus();
+    });
+    leaveWithoutTarget();
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("abrir, escolher provedor e modelo e fechar grava a preferência uma vez só", async () => {
     await click(trigger());
     expect(trigger()?.getAttribute("aria-expanded")).toBe("true");

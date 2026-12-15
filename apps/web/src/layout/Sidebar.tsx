@@ -2,17 +2,20 @@ import { useRef, useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useRoute } from "../app/useRoute.ts";
+import { useMessages } from "../language/language.ts";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { CollapsibleNav } from "./CollapsibleNav.tsx";
+import { layoutMessages } from "./messages.ts";
 import { PrivacyNotice } from "./PrivacyNotice.tsx";
 import styles from "./Sidebar.module.css";
 import { SidebarCourse } from "./SidebarCourse.tsx";
-import { arrangeStudies, neighbourAfterRemoval, plural } from "./studies.ts";
+import { arrangeStudies, neighbourAfterRemoval } from "./studies.ts";
 import { useArchiveStudy } from "./useArchiveStudy.ts";
 import { useOverview } from "./useOverview.ts";
 
 export function Sidebar({ connected }: { connected: boolean }) {
+  const text = useMessages(layoutMessages);
   const route = useRoute();
   const overview = useOverview().data;
   const archive = useArchiveStudy();
@@ -48,13 +51,13 @@ export function Sidebar({ connected }: { connected: boolean }) {
     />
   );
   const nav = [
-    { screen: "tutor", label: "Conversa", icon: "tutor", count: undefined, countWords: ["", ""] },
-    { screen: "today", label: "Hoje", icon: "today", count: overview?.todayRemaining, countWords: ["restante", "restantes"] },
-    { screen: "board", label: "Quadro", icon: "board", count: overview?.boardPending, countWords: ["pendente", "pendentes"] },
+    { screen: "tutor", icon: "tutor", count: undefined, spokenCount: undefined },
+    { screen: "today", icon: "today", count: overview?.todayRemaining, spokenCount: text.nav.todayRemaining },
+    { screen: "board", icon: "board", count: overview?.boardPending, spokenCount: text.nav.boardPending },
   ] as const;
 
   return (
-    <CollapsibleNav label="Principal" className={styles.sidebar}>
+    <CollapsibleNav label={text.nav.label} className={styles.sidebar}>
       <div className={styles.brand}>
         <BrandMark />
         Tino
@@ -67,26 +70,26 @@ export function Sidebar({ connected }: { connected: boolean }) {
           className={styles.item}
         >
           <Icon name={item.icon} />
-          {item.label}
+          {text.screens[item.screen]}
           {item.count ? (
             <>
               <span className={styles.count} aria-hidden="true">
                 {item.count}
               </span>
-              <span className="sr-only">, {plural(item.count, item.countWords[0], item.countWords[1])}</span>
+              <span className="sr-only">, {item.spokenCount(item.count)}</span>
             </>
           ) : null}
         </a>
       ))}
       {overview ? (
         <span ref={studiesTitle} className={styles.section} tabIndex={-1}>
-          Estudos
+          {text.nav.studies}
         </span>
       ) : null}
       {overview && visible.length === 0 ? (
         <div className={styles.noStudies}>
-          <EmptyState compact href={routeHref({ screen: "tutor" })} action="Criar estudo">
-            {archived.length ? "Todos os seus estudos estão arquivados." : "Seus estudos aparecem aqui quando você escolhe um assunto na conversa."}
+          <EmptyState compact href={routeHref({ screen: "tutor" })} action={text.nav.createStudy}>
+            {archived.length ? text.nav.allArchived : text.nav.noStudies}
           </EmptyState>
         </div>
       ) : null}
@@ -94,14 +97,14 @@ export function Sidebar({ connected }: { connected: boolean }) {
       {hidden.length > 0 && showAll ? hidden.map(renderStudy) : null}
       {hidden.length > 0 ? (
         <button type="button" className={styles.showMore} onClick={() => setShowAll((value) => !value)}>
-          {showAll ? "Mostrar menos" : `Mais ${hidden.length} estudos`}
+          {showAll ? text.nav.showLess : text.nav.showMore(hidden.length)}
         </button>
       ) : null}
       {archived.length > 0 ? (
         <details className={styles.archived} open={archived.some((course) => course.id === openCourseId) || undefined}>
           <summary>
             <Icon name="chevron" className={styles.chevron} />
-            Arquivados · {archived.length}
+            {text.nav.archived(archived.length)}
           </summary>
           {archived.map(renderStudy)}
         </details>
@@ -113,12 +116,12 @@ export function Sidebar({ connected }: { connected: boolean }) {
         className={styles.item}
       >
         <Icon name="settings" />
-        Configurações
+        {text.screens.settings}
       </a>
       <PrivacyNotice />
       {connected ? null : (
         <p role="status" className={styles.offline}>
-          Reconectando ao servidor
+          {text.nav.reconnecting}
         </p>
       )}
     </CollapsibleNav>

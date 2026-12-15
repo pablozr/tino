@@ -1,32 +1,36 @@
 import type { TodayAndamento } from "@tino/core";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
+import { todayMessages } from "./messages.ts";
 import styles from "./ProgressAside.module.css";
 
 export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+  const language = useLanguage();
+  const text = todayMessages[language];
   if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (
-    <aside aria-label="Andamento" className={styles.aside}>
+    <aside aria-label={text.progressLabel} className={styles.aside}>
       <dl className={styles.facts}>
         {plan ? (
           <>
-            <dt>Plano</dt>
+            <dt>{text.plan}</dt>
             <dd>
-              Semana {plan.week} de {plan.total}
+              {text.week(plan.week, plan.total)}
             </dd>
           </>
         ) : null}
         {course ? (
           <>
-            <dt>Estudo</dt>
+            <dt>{text.course}</dt>
             <dd>{course.title}</dd>
-            <dt>Aulas</dt>
+            <dt>{text.lessons}</dt>
             <dd className={styles.number}>
-              {course.done} de {course.total}
+              {text.lessonsProgress(course.done, course.total)}
             </dd>
           </>
         ) : null}
@@ -35,18 +39,18 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
         <a href={routeHref({ screen: "trail", courseId: trail.courseId })} className={styles.trail}>
           <Icon name="play" className={styles.trailIcon} />
           <span>
-            Próximo na trilha: {trail.label} · {trail.courseTitle}
+            {text.nextTrail(trail.label, trail.courseTitle)}
           </span>
         </a>
       ) : null}
       <div className={styles.history}>
         <div className={styles.historyHeader}>
-          <span className={styles.label}>Últimos 14 dias</span>
-          <span className={styles.number}>{sessionCount(sessions14)}</span>
+          <span className={styles.label}>{text.last14Days}</span>
+          <span className={styles.number}>{sessionCount(sessions14, language)}</span>
         </div>
         <div
           role="img"
-          aria-label={`Sessões nos últimos 14 dias: ${active} dias com sessão, ${last14.length - active} sem`}
+          aria-label={text.historyLabel(active, last14.length - active)}
           className={styles.grid}
         >
           {last14.map((hadSession, index) => (
@@ -54,8 +58,8 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
           ))}
         </div>
         {sessions14 === 0 ? (
-          <EmptyState compact href={routeHref({ screen: "tutor" })} action="Planejar uma sessão">
-            Nenhuma sessão registrada nos últimos 14 dias. Seus dias de estudo aparecem aqui.
+          <EmptyState compact href={routeHref({ screen: "tutor" })} action={text.planSession}>
+            {text.noSessions}
           </EmptyState>
         ) : null}
         {streakNote ? <span className={styles.note}>{streakNote}</span> : null}

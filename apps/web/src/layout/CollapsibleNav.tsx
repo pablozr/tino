@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { layoutMessages } from "./messages.ts";
 import styles from "./Sidebar.module.css";
 
 /**
@@ -10,6 +12,7 @@ import styles from "./Sidebar.module.css";
  * ou quando o foco sai dela, para nunca cobrir o que tem foco.
  */
 export function CollapsibleNav({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  const text = useMessages(layoutMessages).nav;
   const [open, setOpen] = useState(false);
   const navId = useId();
   const shellRef = useRef<HTMLDivElement>(null);
@@ -30,8 +33,6 @@ export function CollapsibleNav({ label, className, children }: { label: string; 
       className={styles.shell}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !open) return;
-        // Um menu aberto dentro da lista (arquivar estudo) fecha primeiro, com o próprio Esc.
-        if (event.currentTarget.querySelector(`nav [aria-expanded="true"]`)) return;
         event.stopPropagation();
         setOpen(false);
         toggleRef.current?.focus();
@@ -50,7 +51,7 @@ export function CollapsibleNav({ label, className, children }: { label: string; 
         onClick={() => setOpen((value) => !value)}
       >
         <Icon name={open ? "close" : "menu"} />
-        <span className="sr-only">Menu</span>
+        <span className="sr-only">{text.menu}</span>
       </button>
       <nav
         id={navId}

@@ -1,11 +1,14 @@
+import type { LanguagePreference } from "@tino/core";
 import { buildBoard, completedLessonIds, lastCourseActivity, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
+import { currentLanguage } from "../messages.ts";
 
-export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date }): Router {
+export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; language?: LanguagePreference }): Router {
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
+    const language = await currentLanguage(deps.language);
     const [profile, { courses }, progress, today, saved, studies] = await Promise.all([
       vault.readProfile(),
       vault.listCourses(),
@@ -31,7 +34,7 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
       }),
       todayRemaining: today ? remainingItems(today) : 0,
       // pending não depende de avaliações
-      boardPending: buildBoard({ courses, progress, today, assessments: [], saved, todayDate: toLocalDate(now()) }).pending,
+      boardPending: buildBoard({ courses, progress, today, assessments: [], saved, todayDate: toLocalDate(now()), language }).pending,
       issues: vault.issues(),
       tutor: tutor.status(),
     };

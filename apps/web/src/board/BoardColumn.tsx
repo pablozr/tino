@@ -1,9 +1,10 @@
 import type { ReactElement } from "react";
+import { useLanguage } from "../language/language.ts";
 import styles from "./BoardLane.module.css";
+import { boardMessages } from "./messages.ts";
 
 export const columnKeys = ["saved", "todo", "week", "done"] as const;
 type ColumnKey = (typeof columnKeys)[number];
-export const columnLabels: Record<ColumnKey, string> = { saved: "Guardado", todo: "A fazer", week: "Esta semana", done: "Feito" };
 
 /**
  * Uma coluna de uma faixa: um título com o nome da coluna e uma lista de cartões.
@@ -11,12 +12,13 @@ export const columnLabels: Record<ColumnKey, string> = { saved: "Guardado", todo
  * em quadro estreito as colunas empilham e o título aparece, com a contagem só visual.
  */
 export function BoardColumn({ column, cards }: { column: ColumnKey; cards: ReactElement[] }) {
+  const labels = boardMessages[useLanguage()].columns;
   return (
     <div className={styles.column}>
       {cards.length > 0 ? (
         <>
           <h3 className={styles.columnTitle}>
-            {columnLabels[column]}
+            {labels[column]}
             <span className={styles.columnCount} aria-hidden="true">
               {cards.length}
             </span>

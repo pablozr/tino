@@ -2,7 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { Composer } from "./Composer.tsx";
+import { tutorMessages } from "./messages.ts";
 
 const flags = vi.hoisted(() => ({ enginePicker: true }));
 vi.mock("../flags.ts", () => ({ flags }));
@@ -28,9 +30,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(running = false) {
+function open(running = false, language: "pt" | "en" = "pt") {
   const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-  act(() => root.render(<Composer initialDraft="" running={running} onSend={send} onStop={stop} />));
+  act(() => root.render(
+    <LanguageContext value={language}>
+      <Composer initialDraft="" running={running} onSend={send} onStop={stop} />
+    </LanguageContext>,
+  ));
   return (connected: boolean) => {
     online.mockReturnValue(connected);
     act(() => { window.dispatchEvent(new Event(connected ? "online" : "offline")); });
@@ -70,4 +76,14 @@ it("mantém Parar disponível sem internet durante uma resposta", () => {
   act(() => document.querySelector<HTMLButtonElement>('[aria-label="Parar"]')!.click());
   expect(stop).toHaveBeenCalledOnce();
   expect(send).not.toHaveBeenCalled();
+});
+
+it("em inglês mostra o aviso offline, o campo e o botão de enviar em inglês", () => {
+  open(false, "en");
+  const field = document.querySelector("textarea")!;
+  expect(document.getElementById(field.getAttribute("aria-describedby")!)?.textContent).toBe(tutorMessages.en.composer.offline);
+  expect(tutorMessages.en.composer.offline).toContain("keep writing and send when the connection is back.");
+  expect(field.getAttribute("aria-label")).toBe("Message");
+  expect(field.getAttribute("placeholder")).toBe("Say what you want to study or paste a link");
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Send"]')).toBeTruthy();
 });

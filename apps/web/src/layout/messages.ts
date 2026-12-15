@@ -1,0 +1,167 @@
+import type { parseRoute } from "../app/routes.ts";
+
+type Screen = ReturnType<typeof parseRoute>["screen"];
+
+const pt = {
+  // O nome de cada tela na faixa da janela; o menu usa os mesmos.
+  screens: {
+    today: "Hoje",
+    board: "Quadro",
+    settings: "Configurações",
+    tutor: "Conversa",
+    study: "Estudo",
+    trail: "Trilha",
+    lesson: "Aula",
+    review: "Revisão",
+  } satisfies Record<Screen, string>,
+  skip: "Pular para o conteúdo",
+  nav: {
+    label: "Principal",
+    menu: "Menu",
+    todayRemaining: (count: number) => `${count} ${count === 1 ? "restante" : "restantes"}`,
+    boardPending: (count: number) => `${count} ${count === 1 ? "pendente" : "pendentes"}`,
+    studies: "Estudos",
+    createStudy: "Criar estudo",
+    allArchived: "Todos os seus estudos estão arquivados.",
+    noStudies: "Seus estudos aparecem aqui quando você escolhe um assunto na conversa.",
+    showLess: "Mostrar menos",
+    showMore: (count: number) => `Mais ${count} estudos`,
+    archived: (count: number) => `Arquivados · ${count}`,
+    reconnecting: "Reconectando ao servidor",
+  },
+  course: {
+    // O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias".
+    lessonsDone: (done: number, total: number) => `${done} de ${total} ${total === 1 ? "aula" : "aulas"}`,
+    ringCount: (done: number, total: number) => `(${done} de ${total})`,
+    options: (title: string) => `Opções de ${title}`,
+    archive: "Arquivar",
+    unarchive: "Desarquivar",
+  },
+  env: {
+    keyIgnored: "Uma chave da API estava definida no ambiente. O Tino a ignora e usa a sua assinatura.",
+    otherSource: (source: string) => `O orientador não está usando a sua assinatura. O acesso veio de: ${source}.`,
+  },
+  server: {
+    title: "Sem resposta do servidor",
+    body: (port: number | null) =>
+      `O Tino não consegue falar com ${port === null ? "o servidor" : `o servidor na porta ${port}`}. Outro programa pode estar usando essa porta.`,
+    desktopHint: "No ícone do Tino na bandeja, perto do relógio, escolha Tentar religar o servidor.",
+    browserHint: "Confira se o servidor está rodando.",
+  },
+  update: {
+    ready: "Atualização pronta. Para instalar, escolha Sair no ícone perto do relógio, com o Quadro ou as Configurações abertos.",
+    restart: "Reiniciar agora",
+    notes: "Ver notas da versão",
+    finishSession: "Termine a sessão de estudo para reiniciar.",
+    restartFailed:
+      "Não deu para reiniciar agora. A atualização instala quando você escolhe Sair com o Quadro ou as Configurações abertos.",
+    available: (version: string) => `Versão ${version} disponível.`,
+    download: "Baixar na página da versão",
+  },
+  privacy: {
+    title: "Privacidade",
+    local: "Seus estudos ficam neste computador, na pasta do cofre.",
+    sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas.",
+    web: "A pesquisa e o título dos links guardados acessam a web.",
+    fullMap: "Ver o mapa completo",
+  },
+  now: "agora",
+  yesterday: "ontem",
+  // Forma curta da barra lateral, com as unidades abreviadas para não cortar o nome do curso.
+  ago: {
+    minutes: (count: number) => `há ${count} min`,
+    hours: (count: number) => `há ${count} h`,
+    days: (count: number) => `há ${count} d`,
+    weeks: (count: number) => `há ${count} sem`,
+    months: (count: number) => (count === 1 ? "há 1 mês" : `há ${count} meses`),
+  },
+  // Forma por extenso, para o leitor de tela.
+  spokenAgo: {
+    minutes: (count: number) => (count === 1 ? "há 1 minuto" : `há ${count} minutos`),
+    hours: (count: number) => (count === 1 ? "há 1 hora" : `há ${count} horas`),
+    days: (count: number) => (count === 1 ? "há 1 dia" : `há ${count} dias`),
+    weeks: (count: number) => (count === 1 ? "há 1 semana" : `há ${count} semanas`),
+    months: (count: number) => (count === 1 ? "há 1 mês" : `há ${count} meses`),
+  },
+};
+
+const en: typeof pt = {
+  screens: {
+    today: "Today",
+    board: "Board",
+    settings: "Settings",
+    tutor: "Chat",
+    study: "Course",
+    trail: "Learning path",
+    lesson: "Lesson",
+    review: "Review",
+  },
+  skip: "Skip to content",
+  nav: {
+    label: "Main",
+    menu: "Menu",
+    todayRemaining: (count) => `${count} left`,
+    boardPending: (count) => `${count} pending`,
+    studies: "Courses",
+    createStudy: "Create a course",
+    allArchived: "All your courses are archived.",
+    noStudies: "Your courses show up here when you choose a subject in the chat.",
+    showLess: "Show less",
+    showMore: (count) => `${count} more ${count === 1 ? "course" : "courses"}`,
+    archived: (count) => `Archived · ${count}`,
+    reconnecting: "Reconnecting to the server",
+  },
+  course: {
+    lessonsDone: (done, total) => `${done} of ${total} ${total === 1 ? "lesson" : "lessons"}`,
+    ringCount: (done, total) => `(${done} of ${total})`,
+    options: (title) => `Options for ${title}`,
+    archive: "Archive",
+    unarchive: "Unarchive",
+  },
+  env: {
+    keyIgnored: "An API key was set in the environment. Tino ignores it and uses your subscription.",
+    otherSource: (source) => `The tutor isn't using your subscription. Access came from: ${source}.`,
+  },
+  server: {
+    title: "The server isn't responding",
+    body: (port) =>
+      `Tino can't reach ${port === null ? "the server" : `the server on port ${port}`}. Another program may be using that port.`,
+    desktopHint: "On the Tino icon in the tray, near the clock, choose Try to reconnect the server.",
+    browserHint: "Check that the server is running.",
+  },
+  update: {
+    ready: "Update ready. To install it, choose Quit on the icon near the clock while the Board or Settings is open.",
+    restart: "Restart now",
+    notes: "See release notes",
+    finishSession: "Finish your study session to restart.",
+    restartFailed: "Couldn't restart right now. The update installs when you choose Quit while the Board or Settings is open.",
+    available: (version) => `Version ${version} is available.`,
+    download: "Download it from the release page",
+  },
+  privacy: {
+    title: "Privacy",
+    local: "Your courses stay on this computer, in the vault folder.",
+    sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers.",
+    web: "Research and the titles of saved links use the web.",
+    // O documento ainda só existe em português.
+    fullMap: "See the full map (in Portuguese)",
+  },
+  now: "just now",
+  yesterday: "yesterday",
+  ago: {
+    minutes: (count) => `${count} min ago`,
+    hours: (count) => `${count} h ago`,
+    days: (count) => `${count} d ago`,
+    weeks: (count) => `${count} wk ago`,
+    months: (count) => `${count} mo ago`,
+  },
+  spokenAgo: {
+    minutes: (count) => (count === 1 ? "1 minute ago" : `${count} minutes ago`),
+    hours: (count) => (count === 1 ? "1 hour ago" : `${count} hours ago`),
+    days: (count) => (count === 1 ? "1 day ago" : `${count} days ago`),
+    weeks: (count) => (count === 1 ? "1 week ago" : `${count} weeks ago`),
+    months: (count) => (count === 1 ? "1 month ago" : `${count} months ago`),
+  },
+};
+
+export const layoutMessages = { pt, en };

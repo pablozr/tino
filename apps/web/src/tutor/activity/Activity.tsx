@@ -1,7 +1,9 @@
 import type { ActivityStep, StepKind } from "@tino/core";
 import { useEffect, useState } from "react";
+import { useLanguage } from "../../language/language.ts";
 import type { icons } from "../../ui/icons.data.ts";
 import { Icon } from "../../ui/Icon.tsx";
+import { tutorMessages } from "../messages.ts";
 import styles from "./Activity.module.css";
 import { activitySummary, stepDuration } from "./activity-summary.ts";
 
@@ -11,6 +13,7 @@ type Step = Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | 
 
 /** Bloco do turno: aberto e vivo enquanto ocupado; depois recolhido em "Pensou por N s · …". */
 export function Activity({ steps, thinking, ms, busy, startedAt }: { steps: Step[]; thinking: string; ms: number; busy: boolean; startedAt: number }) {
+  const language = useLanguage();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!busy) return;
@@ -22,7 +25,7 @@ export function Activity({ steps, thinking, ms, busy, startedAt }: { steps: Step
     <details key={busy ? "live" : "done"} className={styles.activity} open={busy}>
       <summary>
         {busy ? <span className={styles.spin} /> : <Icon name="think" />}
-        {busy ? <span className={styles.shimmer}>Pensando…</span> : <span>{activitySummary({ ms, steps })}</span>}
+        {busy ? <span className={styles.shimmer}>{tutorMessages[language].activity.thinking}</span> : <span>{activitySummary({ ms, steps }, language)}</span>}
         {busy ? <span className={styles.clock}>{elapsed} s</span> : null}
         <Icon name="chevron" className={styles.chev} />
       </summary>
@@ -37,7 +40,7 @@ export function Activity({ steps, thinking, ms, busy, startedAt }: { steps: Step
               {step.label}
               {step.detail ? <small className={styles.detail}>{step.detail}</small> : null}
             </span>
-            <span className={styles.ms}>{step.ms === undefined ? <span className={styles.spin} /> : stepDuration(step.ms)}</span>
+            <span className={styles.ms}>{step.ms === undefined ? <span className={styles.spin} /> : stepDuration(step.ms, language)}</span>
           </div>
         ))}
       </div>

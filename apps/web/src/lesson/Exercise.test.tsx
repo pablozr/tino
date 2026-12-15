@@ -2,13 +2,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Assessment, SubmitExerciseResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { Exercise } from "./Exercise.tsx";
 
-function render(exercise: Parameters<typeof Exercise>[0]["exercise"], result: SubmitExerciseResponse | null = null) {
+function render(exercise: Parameters<typeof Exercise>[0]["exercise"], result: SubmitExerciseResponse | null = null, language: "pt" | "en" = "pt") {
   return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <Exercise courseId="sd" lessonId="02-filas" exercise={exercise} result={result} />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Exercise courseId="sd" lessonId="02-filas" exercise={exercise} result={result} />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 }
 
@@ -95,5 +98,22 @@ describe("Exercise", () => {
     const html = render(decidir);
     expect(html.match(/role="radio"[^>]*tabindex="0"/g)).toHaveLength(1);
     expect(html.match(/role="radio"[^>]*tabindex="-1"/g)).toHaveLength(1);
+  });
+
+  it("em inglês mostra tipo, opções, certeza, resposta esperada e nota em inglês", () => {
+    const html = render(decidir, null, "en");
+    expect(html).toContain('aria-label="Exercise"');
+    expect(html).toContain("Decide");
+    expect(html).toContain('aria-label="Options"');
+    expect(html).toContain("Guessing");
+    expect(html).toContain("I think I know");
+    expect(html).not.toContain("Chutando");
+
+    const answered = render(decidir, { assessment: graded, rubric }, "en");
+    expect(answered).toContain("Expected answer");
+    expect(answered).toContain("Your choice");
+    expect(answered).toContain("Graded · wrong option, text 50");
+    expect(answered).toContain("graded by a separate grader");
+    expect(answered).not.toContain("Resposta esperada");
   });
 });

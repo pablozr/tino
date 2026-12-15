@@ -1,4 +1,5 @@
-import { isAbsolute, join } from "node:path";
+import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ const desktopConfigSchema = z.object({
     .refine((value) => ["localhost", "127.0.0.1"].includes(new URL(value).hostname) && new URL(value).protocol === "http:")
     .nullable(),
   hidden: z.boolean(),
+  dataDir: z.string().min(1).transform((path) => resolve(path)),
   smokeDir: z.string({ error: smokeDirError }).refine(isAbsolute, smokeDirError).optional(),
 });
 
@@ -24,14 +26,19 @@ const desktopConfigSchema = z.object({
 export function loadDesktopConfig(argv: string[], env: Record<string, string | undefined>, packaged: boolean) {
   const appIndex = packaged ? 0 : argv.findIndex((arg, index) => index > 0 && !arg.startsWith("-"));
   const appArgs = appIndex === -1 ? [] : argv.slice(appIndex + 1);
-  const serverArgs = appArgs.filter((arg) => arg !== "--hidden");
-  const { values } = parseArgs({ args: serverArgs, options: { port: { type: "string" }, "packaged-smoke": { type: "string" } }, strict: false });
+  const stripped = withoutShellOptions(appArgs);
+  if (!stripped.ok) return { ok: false as const, message: stripped.message };
+  const serverArgs = stripped.args.filter((arg) => arg !== "--hidden");
+  const { values } = parseArgs({ args: serverArgs, options: {
+    port: { type: "string" }, "packaged-smoke": { type: "string" }, "data-dir": { type: "string" },
+  }, strict: false });
   const parsed = desktopConfigSchema
     .refine(({ smokeDir }) => packaged || smokeDir === undefined, { path: ["smokeDir"], message: smokeDirError })
     .safeParse({
       port: values.port ?? env.TINO_PORT ?? DEFAULT_PORT,
       webUrl: packaged ? null : (env.TINO_WEB_URL ?? null),
       hidden: appArgs.includes("--hidden"),
+      dataDir: values["data-dir"] ?? env.TINO_DATA_DIR ?? join(homedir(), "Documents", "Tino"),
       smokeDir: values["packaged-smoke"],
     });
   if (!parsed.success) return { ok: false as const, message: z.prettifyError(parsed.error) };
@@ -39,6 +46,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   if (smokeDir !== undefined) {
     return { ok: true as const, value: {
       ...config,
+      dataDir: join(smokeDir, "vault"),
       hidden: true,
       smokeDir,
       serverArgs: [
@@ -53,4 +61,35 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   // Com a página do Vite, o servidor precisa liberar a origem dele.
   if (config.webUrl !== null) serverArgs.push("--dev-origins");
   return { ok: true as const, value: { ...config, serverArgs } };
+}
+
+/** Opções que o Electron consome para isolar o perfil de teste; o servidor recusa argumento desconhecido. */
+const shellOptionsWithValue = new Set(["--user-data-dir"]);
+
+const missingUserDataDir = "Falta o caminho de --user-data-dir.";
+const emptyUserDataDir = "O caminho de --user-data-dir não pode ser vazio.";
+
+type StrippedArgs = { ok: true; args: string[] } | { ok: false; message: string };
+
+function withoutShellOptions(args: string[]): StrippedArgs {
+  const kept: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    const [name, ...value] = arg.split("=");
+    if (!shellOptionsWithValue.has(name!)) {
+      kept.push(arg);
+      continue;
+    }
+    // `--user-data-dir=` (vazio) e `--user-data-dir` sem o caminho são recusados: consumir a próxima
+    // opção esconderia um argumento do servidor.
+    if (value.length > 0) {
+      if (value.join("=") === "") return { ok: false, message: emptyUserDataDir };
+      continue;
+    }
+    const path = args[index + 1];
+    if (path === undefined || path.startsWith("-")) return { ok: false, message: missingUserDataDir };
+    if (path === "") return { ok: false, message: emptyUserDataDir };
+    index += 1;
+  }
+  return { ok: true, args: kept };
 }

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { focusCard, focusTarget, ProvidersSection } from "./ProvidersSection.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
@@ -277,4 +278,23 @@ describe("Configurações > Provedores, CLI ausente e passos certos (card 248)",
   it("loginState: Claude sem a CLI vira naoInstalado", () => {
     expect(loginState(engines("logged_in", "installed", "unknown", "not_installed"), "claude")).toBe("naoInstalado");
   });
+});
+
+it("em inglês, traduz o título, os selos e os passos de login dos dois provedores", () => {
+  const client = new QueryClient();
+  client.setQueryData(queryKeys.engines, { engines: engines("unknown", "not_installed", "not_logged_in") });
+  const html = renderToStaticMarkup(
+    <LanguageContext value="en">
+      <QueryClientProvider client={client}>
+        <ProvidersSection picker />
+      </QueryClientProvider>
+    </LanguageContext>,
+  );
+  expect(html).toContain(">Providers</h2>");
+  expect(card(html, "Claude")).toContain("Not connected</span>");
+  expect(card(html, "Claude")).toContain("<li>Open Terminal.</li><li>Run <code>claude auth login</code> and sign in with your Claude subscription account.</li><li>Come back here and check your sign-in.</li>");
+  expect(card(html, "Claude")).toContain(">Check sign-in</button>");
+  expect(card(html, "Codex")).toContain("Not installed</span>");
+  expect(card(html, "Codex")).toContain("<li>Install the Codex CLI on your computer.</li>");
+  expect(card(html, "Codex")).toContain("Run <code>codex login</code> and sign in with your ChatGPT account.");
 });

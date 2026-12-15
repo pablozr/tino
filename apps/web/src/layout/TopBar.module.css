@@ -18,3 +18,31 @@
   font-weight: 500;
   line-height: inherit;
 }
+
+/* Nas telas com ações elas continuam no painel. Cursos, aulas e revisões mantêm o nome completo. */
+:global([data-window-bar="today"]) .title,
+:global([data-window-bar="settings"]) .bar,
+:global([data-window-bar="board"]) .title,
+:global([data-window-bar="tutor"]) .title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 641px) {
+  :global([data-window-bar="today"]) .bar {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -1,7 +1,10 @@
+import { localizeToolStepLabel } from "@tino/agent";
 import { buildTutorContext, interruptedReply, toLocalDate } from "@tino/core";
-import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, TutorPort, VaultPort } from "@tino/core";
+import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, ConversationEntry, LanguagePreference, TutorPort, VaultPort } from "@tino/core";
 
 import { claudeCatalogId } from "../config/engine-catalog.ts";
+import { localizeConversationEntry, localizeErrorMessage } from "../conversation-messages.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
@@ -17,8 +20,10 @@ export async function runChatTurn(deps: {
   now: () => Date;
   modelChoice?: Parameters<TutorPort["chat"]>[0]["modelChoice"];
   reportModel?: boolean;
+  language?: LanguagePreference;
 }): Promise<void> {
   const { vault, tutor, req, signal, send, now } = deps;
+  const language = await currentLanguage(deps.language);
   const date = toLocalDate(now());
 
   const courseId = req.context?.courseId;
@@ -76,12 +81,14 @@ export async function runChatTurn(deps: {
         if (step) steps.set(ev.id, { ...step, ok: ev.ok, ms: ev.ms });
       } else if (ev.type === "action") actions.push(ev.action);
       else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
-      send(ev);
+      if (ev.type === "step_start") send({ ...ev, label: localizeToolStepLabel(ev.label, language) });
+      else if (ev.type === "error") send({ ...ev, message: localizeErrorMessage({ kind: ev.kind, message: ev.message }, language).message });
+      else send(ev);
     }
   } catch {
     if (!signal.aborted) {
-      error ??= { kind: "unknown", message: "O orientador falhou no meio da resposta." };
-      send({ type: "error", ...error });
+      error ??= { kind: "unknown", message: serverMessages.pt.tutorFailedMidResponse };
+      send({ type: "error", ...localizeErrorMessage(error, language) });
     }
   }
 
@@ -105,6 +112,6 @@ export async function runChatTurn(deps: {
   await append(entry);
   if (!signal.aborted) {
     const responder = codex ?? (model ? { engine: "claude" as const, model: claudeCatalogId(model) } : undefined);
-    send({ type: "done", entry, ...(!error ? responder : undefined) });
+    send({ type: "done", entry: localizeConversationEntry(entry, language), ...(!error ? responder : undefined) });
   }
 }

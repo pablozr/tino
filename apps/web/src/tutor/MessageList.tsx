@@ -1,6 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { useLanguage, useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -9,10 +10,11 @@ import { ActionRows } from "./ActionRows.tsx";
 import { answerText, type makeAnswer } from "./answered-by.ts";
 import { Activity } from "./activity/Activity.tsx";
 import { turnBusy, turnText, type startTurn } from "./chat-stream.ts";
+import { tutorMessages } from "./messages.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
-import { loginCommand, loginSteps, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
+import { loginCommand, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
@@ -21,7 +23,8 @@ import { useCopy } from "./useCopy.ts";
  */
 function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) {
   const [message, setMessage] = useState("");
-  const next = nextAnnouncement(message, turn);
+  const language = useLanguage();
+  const next = nextAnnouncement(message, turn, language);
   if (next !== message) setMessage(next);
   return (
     <p role="status" className="sr-only">
@@ -43,7 +46,7 @@ function Meta({
   at,
   text,
   onRetry,
-  retryLabel = "Refazer",
+  retryLabel,
   engine,
   answer,
 }: {
@@ -54,12 +57,14 @@ function Meta({
   engine?: string | undefined;
   answer?: Answer | undefined;
 }) {
+  const language = useLanguage();
+  const t = tutorMessages[language];
   const { copied, copy } = useCopy(text ?? "");
-  const answered = answer && (answer.engine || answer.model) ? answerText(answer) : null;
+  const answered = answer && (answer.engine || answer.model) ? answerText(answer, language) : null;
 
   return (
     <div className={styles.meta}>
-      <span>{formatMessageTime(at, new Date())}</span>
+      <span>{formatMessageTime(at, new Date(), language)}</span>
       {/* Card 247: com a flag, quem respondeu vem do fim da resposta; sem ele, o motor gravado (card 207). */}
       {answered ? (
         <span>
@@ -68,20 +73,20 @@ function Meta({
         </span>
       ) : engine ? (
         <span>
-          <span aria-hidden="true">{`via ${engineLabel(engine)}`}</span>
-          <span className="sr-only">{`Respondido por ${engineLabel(engine)}`}</span>
+          <span aria-hidden="true">{t.reply.via(engineLabel(engine))}</span>
+          <span className="sr-only">{t.reply.answeredBy(engineLabel(engine))}</span>
         </span>
       ) : null}
       {text !== undefined ? (
         <button type="button" className={styles.metaButton} onClick={copy}>
           <Icon name="copy" />
-          {copied ? "Copiado" : "Copiar"}
+          {copied ? t.copied : t.copy}
         </button>
       ) : null}
       {onRetry ? (
         <button type="button" className={styles.metaButton} onClick={onRetry}>
           <Icon name="retry" />
-          {retryLabel}
+          {retryLabel ?? t.reply.redo}
         </button>
       ) : null}
       {answered?.note ? <p className={styles.answerNote}>{answered.note}</p> : null}
@@ -91,15 +96,16 @@ function Meta({
 
 /** Passos de login com o comando à mão: copiar evita erro de digitação no Terminal. */
 function LoginSteps() {
+  const t = useMessages(tutorMessages).login;
   const { copied, copy } = useCopy(loginCommand);
   return (
     <div className={styles.login}>
-      <p>Conecte sua conta do Claude Code para continuar.</p>
-      <Markdown>{loginSteps}</Markdown>
+      <p>{t.intro}</p>
+      <Markdown>{t.steps}</Markdown>
       <div>
         <button type="button" className={styles.metaButton} onClick={copy}>
           <Icon name="copy" />
-          {copied ? "Comando copiado" : "Copiar o comando"}
+          {copied ? t.commandCopied : t.copyCommand}
         </button>
       </div>
     </div>
@@ -127,6 +133,8 @@ function Assistant({
   busy?: boolean;
   meta?: ReactNode;
 }) {
+  const language = useLanguage();
+  const t = tutorMessages[language].reply;
   // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
   const loginRequired = !interrupted && error?.kind === "auth";
   const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
@@ -144,8 +152,8 @@ function Assistant({
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {!loginRequired && status ? <p className={styles.secondary}>{status}</p> : null}
-      {interrupted ? <p className={styles.secondary}>Interrompido</p> : loginRequired ? <LoginSteps /> : error ? (
-        <p className={styles.secondary}>{replyErrorMessage(error, text !== "")} A sessão de hoje continua disponível.</p>
+      {interrupted ? <p className={styles.secondary}>{t.interrupted}</p> : loginRequired ? <LoginSteps /> : error ? (
+        <p className={styles.secondary}>{replyErrorMessage(error, text !== "", language)} {t.sessionAvailable}</p>
       ) : null}
       {meta}
     </div>
@@ -161,6 +169,7 @@ const SavedAssistant = memo(function SavedAssistant({
   onRetry: (() => void) | undefined;
   answer: Answer | undefined;
 }) {
+  const t = useMessages(tutorMessages);
   const interrupted = entry.error?.kind === interruptedReply.kind && entry.error.message === interruptedReply.message;
   return (
     <Assistant
@@ -169,7 +178,7 @@ const SavedAssistant = memo(function SavedAssistant({
       error={entry.error}
       interrupted={interrupted}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
-      meta={<Meta at={entry.at} text={entry.error?.kind === "auth" ? undefined : entry.text} onRetry={onRetry} retryLabel={entry.error ? "Tentar de novo" : undefined} engine={entry.engine} answer={answer} />}
+      meta={<Meta at={entry.at} text={entry.error?.kind === "auth" ? undefined : entry.text} onRetry={onRetry} retryLabel={entry.error ? t.retry : undefined} engine={entry.engine} answer={answer} />}
     />
   );
 });
@@ -188,6 +197,7 @@ export function MessageList({
   /** Card 247: quem respondeu cada mensagem nesta sessão, pela hora da resposta. */
   answer?: (at: string) => Answer | undefined;
 }) {
+  const t = useMessages(tutorMessages);
   const saved = turn ? entries.slice(0, turn.baseline) : entries;
   const busy = turn ? turnBusy(turn) : false;
   const hasActivity = turn ? turn.steps.length > 0 || turn.thinking !== "" || busy : false;
@@ -199,7 +209,7 @@ export function MessageList({
           <Assistant text={opening} />
           <div>
             <Button variant="primary" onClick={() => document.getElementById("message-input")?.focus()}>
-              Escrever mensagem
+              {t.reply.write}
             </Button>
           </div>
         </>
@@ -230,7 +240,7 @@ export function MessageList({
             streaming={turn.running && turn.draft !== ""}
             busy={turn.running}
             meta={!turn.running && (turn.error || turn.interrupted) ? (
-              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel="Tentar de novo" />
+              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel={t.retry} />
             ) : undefined}
             activity={
               hasActivity ? (
