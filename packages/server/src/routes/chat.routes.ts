@@ -7,7 +7,8 @@ import type { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
 import { openNdjson } from "../http/ndjson.ts";
 import { parseInput } from "../http/parse-input.ts";
-import { serverMessagesFor } from "../messages.ts";
+import { localizeChatStatus } from "../chat-status.ts";
+import { currentLanguage, serverMessagesFor } from "../messages.ts";
 import { runChatTurn } from "../usecases/chat-turn.ts";
 
 export function chatRoutes(deps: {
@@ -22,6 +23,7 @@ export function chatRoutes(deps: {
   const router = Router();
   router.post("/api/chat", async (req, res) => {
     const t = await serverMessagesFor(deps.language);
+    const language = await currentLanguage(deps.language);
     const request = parseInput(chatRequestSchema, req.body, t.invalidInput);
     const courseId = request.context?.courseId;
     if (courseId) {
@@ -39,7 +41,8 @@ export function chatRoutes(deps: {
       const model = modelNameSchema.safeParse(choice?.modelId);
       const modelChoice = choice && model.success ? { model: model.data, effort: choice.effort } : undefined;
       await runChatTurn({
-        vault, tutor, req: request, signal: stream.signal, send: stream.send, now,
+        vault, tutor, req: request, signal: stream.signal, now,
+        send: (ev) => stream.send(ev.type === "status" ? { ...ev, text: localizeChatStatus(ev.text, language) } : ev),
         modelChoice, reportModel: chatPreference !== undefined, language: deps.language,
       });
     } catch (err) {
