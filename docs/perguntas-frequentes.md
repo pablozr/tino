@@ -1,5 +1,7 @@
 # Perguntas frequentes
 
+[English](faq.md)
+
 Respostas curtas para as dúvidas mais comuns. Cada resposta aponta a página com o detalhe.
 
 ## Preciso de conta para usar o Tino?

@@ -42,9 +42,9 @@ Neste estágio, o orientador continua executando com a configuração do servido
 
 ### Idioma
 
-O Tino ainda abre só em português. A base do inglês já existe, mas a opção não aparece nas telas.
+Em **Configurações**, na seção **Idioma**, escolha **Português** ou **English**. As telas trocam na hora. Cursos, aulas e conversas que já existem ficam no idioma em que foram escritos.
 
-Para ver o que já foi traduzido durante o desenvolvimento, ligue o servidor com `TINO_LANGUAGE_CHOICE=1`. Nesse modo, a primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Sem a variável, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
+A primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Com `TINO_LANGUAGE_CHOICE=0` no servidor, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
 
 A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. Os termos em inglês estão no [glossário em inglês](glossary.md).
 
