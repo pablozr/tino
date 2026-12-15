@@ -113,7 +113,7 @@ A versão é a de `apps/desktop/package.json`, que é a que o instalador usa ([A
 2. **PR de release**: em uma branch, rode `npx git-cliff@2.14.2 --bump -o CHANGELOG.md` e `npm version <X.Y.Z> -w @tino/desktop --no-git-tag-version --allow-same-version` (o mesmo número que a prévia mostrou, sem o `v`; o `--allow-same-version` é o que deixa a primeira release, `0.1.0`, passar, já que o app tem essa versão). Rode `npm run verify` e abra um pull request com o título `chore(release): vX.Y.Z`.
 3. **Tag**: depois do merge, o dono marca o commit do merge e envia a tag: `git tag vX.Y.Z <commit>` e `git push origin vX.Y.Z`. O workflow `release` confere que a tag bate com `apps/desktop/package.json` e cria a release do GitHub com as notas da versão e o instalador do Windows.
 
-O workflow `release` roda independente do `verify` e só começa em um dispatch manual ou em uma tag de release. Os dois runs entregam os artefatos `tino-windows-installer` e `tino-windows-zip`. Um run manual também mostra a próxima versão e não mexe nas releases.
+O workflow `release` roda independentemente do `verify`, por acionamento manual ou por tag de release. Nos dois casos, o artefato `tino-windows-installer` contém o instalador `.exe`, o manifesto `latest.yml` e o arquivo `.exe.blockmap` da atualização automática. O artefato `tino-windows-zip` contém o `.zip` portátil. A execução por tag anexa os quatro arquivos à release. A execução manual mostra a próxima versão sem publicar nada.
 
 ## ADRs
 
