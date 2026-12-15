@@ -128,6 +128,30 @@ it("reabre a conversa com o parcial depois de interromper o stream HTTP", async 
   }
 });
 
+it("em inglês localiza só o status ao vivo da IA no SSE", async () => {
+  const { vault } = await vaults.make();
+  const now = () => new Date(2026, 10, 30, 12);
+  const tutor = createScriptedTutor({
+    chat: [
+      { type: "status", text: "Escrevendo a aula 03-filas. Isso leva de 30 segundos a 2 minutos." },
+      { type: "text", text: "Pronto." },
+    ],
+  });
+  const { port, close } = await startTestServer(() =>
+    express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), language: { current: async () => "en" as const } })),
+  );
+  try {
+    const response = await send(port, {
+      path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "Oi" }),
+    });
+    const events = response.text.trim().split("\n").map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+    expect(events).toContainEqual({ type: "status", text: "Writing the lesson 03-filas. This takes 30 seconds to 2 minutes." });
+    expect(events).toContainEqual({ type: "text", text: "Pronto." });
+  } finally {
+    await close();
+  }
+});
+
 it("avisa quando falta autenticação e volta a responder após a nova tentativa", async () => {
   const { root, vault } = await vaults.make();
   const fake = createFakeQuery([

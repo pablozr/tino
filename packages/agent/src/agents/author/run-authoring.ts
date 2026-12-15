@@ -2,6 +2,7 @@ import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, co
 import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
+import { buildingCourseStatus, writingLessonStatus } from "../../messages.ts";
 import { loadPrompt, renderTemplate } from "../prompt-files.ts";
 import type { PROMPT_FILES } from "../prompt-files.ts";
 import type { RuntimeEffort } from "../../runtime/model-runtime.ts";
@@ -76,7 +77,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const listingIncomplete = issues.some((issue) => issue.path.startsWith(`cursos/${courseId}/`));
   const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
-  ctx.emit({ type: "status", text: `Escrevendo a aula ${lessonId}. Isso leva de 30 segundos a 2 minutos.` });
+  ctx.emit({ type: "status", text: writingLessonStatus(lessonId) });
   const drafted = await draftWithRepair(ctx, {
     schema: lessonDraftSchema,
     system: "author-lesson.system",
@@ -121,7 +122,7 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
   if (!fresh.ok) return toolError(fresh.error.code, "Escolha outro id de curso.", fresh.error.issues);
   const profile = await ctx.vault.readProfile();
 
-  ctx.emit({ type: "status", text: "Montando o curso. Isso leva de 30 segundos a 2 minutos." });
+  ctx.emit({ type: "status", text: buildingCourseStatus() });
   const drafted = await draftWithRepair(ctx, {
     schema: courseDraftSchema,
     system: "author-course.system",
