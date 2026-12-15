@@ -15,6 +15,7 @@ import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
+import { serverStartup } from "./window/server-startup";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
 if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
@@ -54,7 +55,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       onRetry: () => supervisor.start(),
       onQuit: () => app.quit(),
     });
-    const logDir = settings.smokeDir ?? (app.isPackaged ? join(app.getPath("userData"), "diagnostics") : app.getPath("logs"));
+    const logDir = settings.smokeDir ?? (app.isPackaged
+      ? join(app.getPath("userData"), "diagnostics")
+      : app.getPath("logs"));
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
@@ -62,6 +65,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       args: settings.serverArgs,
       port: settings.port,
       logFile: join(logDir, "server.log"),
+      captureDevOutput: !app.isPackaged,
       onState: (state) => {
         tray.setServerState(state);
         followServerState(state);
@@ -79,7 +83,6 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     handleAppProtocol(paths.webDist, settings.port);
     const pageUrl = withPort(settings.webUrl ?? APP_URL, settings.port);
     let shown: BrowserWindow | null = null;
-    supervisor.start();
 
     const noticeFile = join(app.getPath("userData"), "aviso-bandeja-mostrado");
     const hideNotice = createHideNotice({
@@ -88,10 +91,17 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       show: tray.notify,
     });
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
+    const destination = updateSmoke ? `${pageUrl}#/configuracoes` : pageUrl;
+    const startup = app.isPackaged && !settings.smokeDir && !webMissing
+      ? serverStartup(settings.port, destination, () => supervisor.start())
+      : null;
+    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged) : destination;
+    supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
+      firstUrl,
+      handleNavigation: startup?.handleNavigation,
       icon: paths.windowIcon,
-      firstUrl: webMissing ? missingWebPage(paths.webDist, app.isPackaged) : updateSmoke ? `${pageUrl}#/configuracoes` : pageUrl,
       preload: updatesEnabled ? join(__dirname, "update", "update-preload.js") : undefined,
       isQuitting: () => quitting,
       onHidden: hideNotice.onHidden,
@@ -176,6 +186,13 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
     function followServerState(state: Parameters<typeof urlForServerState>[1]): void {
+      if (startup && !startup.opened) {
+        const next = startup.page(state);
+        if (!next) return;
+        if (shown) void shown.loadURL(next);
+        else firstUrl = next;
+        return;
+      }
       if (!shown || webMissing) return;
       const current = shown.webContents.getURL() || pageUrl;
       if (!isInsideApp(current, pageUrl)) return;

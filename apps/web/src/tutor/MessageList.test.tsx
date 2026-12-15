@@ -26,20 +26,27 @@ describe("MessageList", () => {
   it("explica o erro do orientador em pt-BR", () => {
     const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "limit" as const, message: "429" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
-    expect(html).toContain("O orientador não respondeu: o limite da assinatura foi atingido.");
+    expect(html).toContain("O orientador não respondeu: um limite ou um problema de cobrança.");
   });
 
-  it("erro de login mostra os passos para entrar no Claude Code e Tentar de novo", () => {
-    const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "auth" as const, message: "401" } };
-    const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} onRetry={() => {}} />);
-    expect(html).toContain("O orientador não respondeu: não foi possível entrar com a assinatura.");
+  it.each(["turno", "histórico"])("erro de primeiro login no %s mostra só a orientação", (source) => {
+    const diagnostic = "Not logged in · Please run /login";
+    const error = { kind: "auth" as const, message: diagnostic };
+    const turn = { ...startTurn("Oi", 0, 0), running: false, text: diagnostic, error };
+    const saved = [entries[0]!, { ...entries[1]!, text: diagnostic, error }];
+    const html = renderToStaticMarkup(
+      <MessageList entries={source === "histórico" ? saved : []} turn={source === "turno" ? turn : null} opening={null} onRetry={() => {}} />,
+    );
+    expect(html).not.toContain(diagnostic);
+    expect(html).not.toMatch(/sessão|O orientador não respondeu|A resposta parou no meio/);
+    expect(html.match(/Conecte sua conta do Claude Code/g)).toHaveLength(1);
     expect(html).toContain("<ol>");
     expect(html).toContain("Abra o Terminal.");
     expect(html).toContain("<code>claude auth login</code>");
     expect(html).toContain("Entre no navegador com a conta da sua assinatura.");
     expect(html).toContain("Volte ao Tino e clique em <strong>Tentar de novo</strong>.");
-    expect(html).toContain("Falta entrar no Claude Code: os passos estão na conversa.");
     expect(html.match(/Abra o Terminal/g)).toHaveLength(1);
+    expect(html).toContain("Copiar o comando</button>");
     expect(html).toContain("Tentar de novo</button>");
   });
 
@@ -103,7 +110,7 @@ describe("MessageList", () => {
     const failed = { ...startTurn("x", 0, 0), running: false, draft: "Resposta parcial", error: { kind: "network" as const, message: "conexão caiu" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={failed} opening={null} onRetry={() => {}} />);
     expect(html).toContain("Resposta parcial");
-    expect(html).toContain("A resposta parou no meio: sem conexão com o serviço.");
+    expect(html).toContain("A resposta parou no meio: sem conexão com o provedor.");
     expect(html).toContain("Tentar de novo");
     expect(html).not.toContain("streaming");
     const running = renderToStaticMarkup(<MessageList entries={[]} turn={{ ...failed, running: true }} opening={null} onRetry={() => {}} />);
@@ -125,7 +132,7 @@ describe("MessageList", () => {
     expect(html).toContain("Começo da resposta");
     expect(html).toContain("Interrompido");
     expect(html).toContain("Tentar de novo");
-    expect(html).not.toContain("erro inesperado");
+    expect(html).not.toContain("algo deu errado");
   });
 
   it("a lista não é região viva; só o aviso pequeno é, e ele não repete o texto", () => {

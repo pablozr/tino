@@ -1,8 +1,9 @@
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { z } from "zod";
+import { logServerState, type SERVER_STATES } from "./diagnostic-log";
 
-export const SERVER_STATES = ["starting", "ready", "reused", "port-busy", "crashed", "stopped"] as const;
+export { SERVER_STATES } from "./diagnostic-log";
 
 const EXIT_PORT_BUSY = 3;
 /** Na porta há outro Tino, mas com outro cofre: reaproveitar mostraria os dados de outra pessoa ou pasta. */
@@ -29,6 +30,7 @@ export function createServerSupervisor(deps: {
   args: string[];
   port: number;
   logFile: string;
+  captureDevOutput?: boolean;
   onState: (state: (typeof SERVER_STATES)[number]) => void;
   pingMs?: number;
   pollMs?: number;
@@ -42,6 +44,7 @@ export function createServerSupervisor(deps: {
 
   function setState(next: typeof state): void {
     state = next;
+    if (!deps.captureDevOutput) logServerState(deps.logFile, next);
     deps.onState(next);
   }
 
@@ -60,7 +63,7 @@ export function createServerSupervisor(deps: {
     const deadline = Date.now() + readyTimeoutMs;
     while (run === current && state === "starting" && Date.now() < deadline) {
       const health = await probe();
-      if (run === current && state === "starting" && health?.pid === current.child.pid) return setState("ready");
+      if (run === current && state === "starting" && health && health.pid === current.child.pid) return setState("ready");
       await sleep(pollMs);
     }
     if (run === current && state === "starting") {
@@ -72,11 +75,24 @@ export function createServerSupervisor(deps: {
 
   function start(): void {
     if (run && state !== "crashed" && state !== "port-busy") return;
-    mkdirSync(dirname(deps.logFile), { recursive: true });
-    const log = createWriteStream(deps.logFile, { flags: "a" });
-    const child = deps.fork(deps.entry, [...deps.args, "--parent", "utility"], { stdio: "pipe", env: { ...process.env }, serviceName: "tino-server" });
-    child.stdout?.pipe(log, { end: false });
-    child.stderr?.pipe(log, { end: false });
+    let child: ServerChild;
+    try {
+      if (deps.captureDevOutput) mkdirSync(dirname(deps.logFile), { recursive: true });
+      child = deps.fork(deps.entry, [...deps.args, "--parent", "utility"], { stdio: "pipe", env: { ...process.env }, serviceName: "tino-server" });
+    } catch (error) {
+      if (deps.captureDevOutput) console.error("Falha ao iniciar o servidor local", error);
+      return setState("crashed");
+    }
+    const log = deps.captureDevOutput ? createWriteStream(deps.logFile, { flags: "a" }) : null;
+    if (log) {
+      log.on("error", (error) => console.error("Falha ao gravar o log do servidor", error));
+      child.stdout?.pipe(log, { end: false });
+      child.stderr?.pipe(log, { end: false });
+    } else {
+      // Drenar os dois canais sem gravar o conteúdo nem bloquear o filho.
+      child.stdout?.resume();
+      child.stderr?.resume();
+    }
     const ping = setInterval(() => child.postMessage({ type: "ping" }), pingMs);
     ping.unref();
 
@@ -85,7 +101,7 @@ export function createServerSupervisor(deps: {
       child.on("exit", async (code) => {
         current.done = true;
         clearInterval(ping);
-        log.end();
+        log?.end();
         if (run === current && !current.stopping) {
           if (code === EXIT_OTHER_VAULT) setState("port-busy");
           else if (code === EXIT_PORT_BUSY) setState((await probe()) ? "reused" : "port-busy");

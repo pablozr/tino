@@ -32,7 +32,17 @@ export function RichCard({ title, icon, copyText, children }: { title: string; i
         {copied ? "Copiado" : ""}
       </span>
       <div className={styles.cardBody}>{children}</div>
-      <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={() => setOpen(false)} onKeyDown={trapTab}>
+      <dialog
+        ref={dialog}
+        className={styles.dialog}
+        aria-label={title}
+        onClose={() => setOpen(false)}
+        onKeyDown={(event) => {
+          // O diálogo nativo fecha com Esc. A mesma tecla não deve parar a resposta.
+          if (event.key === "Escape") event.stopPropagation();
+          trapTab(event);
+        }}
+      >
         <div className={styles.cardHead}>
           <span>{title}</span>
           <div className={styles.acts}>
