@@ -1,7 +1,8 @@
 .bar {
   position: fixed;
-  inset: env(titlebar-area-y, 0px) auto auto env(titlebar-area-x, 0px);
-  width: env(titlebar-area-width, calc(100% - 150px));
+  /* O fundo passa por baixo dos botões nativos; o conteúdo para antes deles. */
+  inset: env(titlebar-area-y, 0px) 0 auto;
+  padding-right: calc(100% - env(titlebar-area-width, calc(100% - 150px)));
   height: var(--bar-height);
   display: flex;
   align-items: center;
@@ -9,6 +10,8 @@
   white-space: nowrap;
   background: var(--canvas);
   color: var(--text);
+  /* Com zoom alto a barra fica baixa em px do CSS: letra, marca e fita encolhem para caber. */
+  font-size: min(1em, var(--bar-height) * 0.55);
   font-weight: 600;
   user-select: none;
   -webkit-app-region: drag;
@@ -23,6 +26,11 @@
   width: 236px;
 }
 
+.brand svg {
+  width: min(16px, var(--bar-height) * 0.7);
+  height: auto;
+}
+
 .title {
   display: flex;
   gap: 12px;
@@ -32,8 +40,8 @@
 
 .title::before {
   content: "";
-  width: 10px;
-  height: 21px;
+  aspect-ratio: 10 / 21;
+  height: min(21px, 66%);
   align-self: flex-start;
   background: var(--accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
@@ -83,7 +91,7 @@
   /* Opção B do card 307: a fita vira um separador fino. A margem mantém o título no mesmo lugar. */
   .title::before {
     width: 1px;
-    height: 18px;
+    height: min(18px, 66%);
     margin-right: 9px;
     align-self: center;
     background: GrayText;

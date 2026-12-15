@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { ContextChips } from "./ContextChips.tsx";
 
 /** O texto que sobra para o leitor de tela: tira o que é aria-hidden e as tags. */
@@ -31,5 +32,15 @@ describe("ContextChips (card 242)", () => {
     expect(spoken(renderToStaticMarkup(<ContextChips lessonTitle="Filas e idempotência" />))).toBe(
       "Lendo perfil plano hoje Filas e idempotência",
     );
+  });
+
+  it("em inglês anuncia o que o orientador está lendo em inglês", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <ContextChips lessonTitle="Queues" />
+      </LanguageContext>,
+    );
+    expect(spoken(html)).toBe("Reading profile plan today Queues");
+    expect(html).not.toContain("Lendo");
   });
 });
