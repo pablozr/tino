@@ -173,7 +173,10 @@
   top: 50%;
   transform: translateY(-50%);
   right: 6px;
-  display: none;
+  /* Shift+Tab precisa alcançar Opções antes de o estudo receber foco. */
+  display: inline-flex;
+  opacity: 0;
+  pointer-events: none;
   align-items: center;
   justify-content: center;
   width: 20px;
@@ -194,7 +197,8 @@
 .study:hover .more,
 .study:focus-within .more,
 .more[aria-expanded="true"] {
-  display: inline-flex;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .study:hover .when,
@@ -342,6 +346,11 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  .item[aria-current="page"]:focus-visible {
+    outline: 2px solid HighlightText;
+    outline-offset: -3px;
   }
 
   .item[aria-current="page"] *,

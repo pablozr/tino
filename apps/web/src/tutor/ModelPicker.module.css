@@ -88,6 +88,13 @@
   box-shadow: var(--shadow);
 }
 
+/* Janela baixa: mantenha o grupo com foco ao alcance das setas e do Tab. */
+.panel:has(:focus-visible) {
+  max-height: calc(100dvh - 112px);
+  overflow-y: auto;
+  scroll-padding-block: 8px;
+}
+
 .group {
   display: flex;
   flex-direction: column;
@@ -246,7 +253,7 @@
 
   .option:has(input:focus-visible),
   .segment:has(input:focus-visible) {
-    outline: 2px solid Highlight;
+    outline: 2px solid CanvasText;
   }
 
   .option[data-disabled] {
