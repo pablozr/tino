@@ -37,7 +37,9 @@
 }
 
 .open:focus-visible {
-  outline-offset: -2px;
+  /* O foco fica dentro do contorno de seleção, que permanece ao sair da linha. */
+  outline: 2px solid var(--text);
+  outline-offset: -5px;
 }
 
 .title {

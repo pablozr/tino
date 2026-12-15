@@ -140,6 +140,7 @@ function ComposerView({
         }}
       >
         <textarea
+          id="message-input"
           ref={inputRef}
           rows={1}
           aria-label="Mensagem"
