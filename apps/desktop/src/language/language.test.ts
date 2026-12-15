@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
-import { preferenceLanguageFile, readSavedLanguage, resolveLanguage } from "./language";
+import { readSavedLanguage, resolveLanguage } from "./language";
 
 function tempDir() {
   const dir = mkdtempSync(join(tmpdir(), "tino-language-"));
@@ -54,14 +54,3 @@ it.each(["{", JSON.stringify({ language: "fr" }), JSON.stringify({ language: "en
     expect(resolveLanguage({ file, vaultDir: join(dir, "vault"), locale: "en-US" })).toBe("en");
   },
 );
-
-it("lê o mesmo language.json do servidor: flag, variável e pasta local padrão", () => {
-  const dir = tempDir();
-  const env = { LOCALAPPDATA: join(dir, "Local"), TINO_ENGINE_PREFERENCE_DIR: join(dir, "env") };
-  expect(preferenceLanguageFile([], { LOCALAPPDATA: join(dir, "Local") }, dir)).toBe(join(dir, "Local", "Tino", "language.json"));
-  expect(preferenceLanguageFile(["--tutor", "fake"], env, dir)).toBe(join(dir, "env", "language.json"));
-  expect(preferenceLanguageFile(["--engine-preference-dir", join(dir, "flag"), "--hidden"], env, dir)).toBe(join(dir, "flag", "language.json"));
-  expect(preferenceLanguageFile([`--engine-preference-dir=${join(dir, "joined")}`], env, dir)).toBe(join(dir, "joined", "language.json"));
-  expect(preferenceLanguageFile(["--engine-preference-dir", "relativa"], env, dir)).toBe(join(dir, "relativa", "language.json"));
-  expect(preferenceLanguageFile([], {}, dir)).toBe(join(homedir(), "AppData", "Local", "Tino", "language.json"));
-});

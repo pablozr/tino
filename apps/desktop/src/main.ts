@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatc
 import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
-import { preferenceLanguageFile, resolveLanguage } from "./language/language";
+import { resolveLanguage } from "./language/language";
 import { createServerSupervisor } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
@@ -47,8 +47,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       app.exit(1);
       return;
     }
-    const languageFile = preferenceLanguageFile(settings.serverArgs, process.env);
-    const currentLanguage = () => resolveLanguage({ file: languageFile, vaultDir: settings.dataDir, locale: app.getLocale() });
+    const currentLanguage = () => resolveLanguage({ file: settings.languageFile, vaultDir: settings.dataDir, locale: app.getLocale() });
     let restartRequested = false;
     const hostedRunner = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted";
     const updateSmoke = hostedRunner && process.env.TINO_UPDATE_SMOKE === "1";
@@ -61,7 +60,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       onQuit: () => app.quit(),
     });
     const refreshTray = () => tray.refresh();
-    watchFile(languageFile, { persistent: false, interval: 1000 }, refreshTray);
+    watchFile(settings.languageFile, { persistent: false, interval: 1000 }, refreshTray);
     const logDir = settings.smokeDir ?? (app.isPackaged
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
@@ -119,7 +118,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     shown = win;
     const onFailure = rendererFailure({
       logFile,
-      languageFile: settings.languageFile,
+      language: currentLanguage,
       stopped: () => quitting || win.isDestroyed(),
       ask: (options) => dialog.showMessageBox(win, options),
       reload: () => win.reload(),
@@ -254,7 +253,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     app.on("before-quit", (event) => {
       if (quitting) return;
       quitting = true;
-      unwatchFile(languageFile, refreshTray);
+      unwatchFile(settings.languageFile, refreshTray);
       event.preventDefault();
       const page = win.isDestroyed() || writing.size > 0 ? "" : win.webContents.getURL();
       if (updates && !win.isDestroyed()) win.setEnabled(false);
