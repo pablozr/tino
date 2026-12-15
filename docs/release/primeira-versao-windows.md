@@ -1,0 +1,89 @@
+# Primeira versão Windows do Tino (rascunho)
+
+![tino](tino-topo.svg)
+
+> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática e só sai com a tradução para o inglês pronta.
+
+## O que é o Tino
+
+O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a sessão do dia (as revisões que venceram e a próxima aula) e conversa com você sobre o que está estudando.
+
+- Você diz o assunto e o tempo por dia. O orientador faz a entrevista inicial, monta o plano e escreve os estudos e as aulas em Markdown.
+- A aula tem explicação, exemplos, exercício com rubrica, cartões de revisão, diagramas e fórmulas.
+- O exercício é corrigido por um corretor separado, com a rubrica definida antes da resposta (os critérios de correção); a nota vem com o trecho que a sustenta.
+- A revisão volta aos cartões em intervalos que aumentam quando você acerta.
+- A **Trilha** mostra o mapa dos conceitos, e o **Quadro** guarda links e ideias para depois.
+- Seus estudos ficam em arquivos no seu computador, na pasta Documentos. O caminho padrão é `%USERPROFILE%\Documents\Tino`. O Tino não tem conta própria nem cobra assinatura: o orientador usa a sua assinatura do Claude.
+
+## Capturas
+
+![Primeira abertura em Conversa, com o convite para contar o assunto e o aviso de login](capturas-primeira-versao/01-tela-inicial.png)
+
+*Primeira abertura em Conversa: conte o que quer estudar e o tempo por dia.*
+
+![Conversa sobre replicação, com o estudo e a primeira aula criados](capturas-primeira-versao/02-conversa.png)
+
+*Conversa sobre replicação, com a criação do estudo e da primeira aula.*
+
+![Configurações com os provedores e a versão 0.1.0](capturas-primeira-versao/03-configuracoes.png)
+
+*Configurações com os provedores e a versão instalada.*
+
+## Como instalar
+
+1. Baixe `Tino Setup 0.1.0.exe` na página da versão, quando ela for publicada.
+2. O Windows vai avisar que o programa não tem assinatura digital. Se você baixou do repositório oficial do Tino, escolha continuar.
+3. A instalação é para o seu usuário do Windows. Abra o Tino pelo menu Iniciar.
+4. Com o Smart App Control ligado, o instalador é bloqueado: baixe `Tino-0.1.0-win.zip`, extraia para uma pasta em que você possa gravar e abra `Tino.exe`.
+5. Para o orientador de verdade, instale o Claude Code e entre com a conta da sua assinatura:
+
+   ```bash
+   claude auth login
+   ```
+
+O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). Se algo falhar, veja [Solução de problemas](../solucao-de-problemas.md).
+
+## O que vem nesta versão
+
+- **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
+- **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
+- **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
+- **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
+- **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
+- **Correção separada** com rubrica (os critérios de correção, definidos antes da resposta) e evidência, pergunta sobre o raciocínio e calibração de confiança (a comparação entre a certeza que você marca e os acertos).
+- **Revisão espaçada** com cartões de seleção e de texto.
+- **Trilha** com mapa de conceitos, erros frequentes e calibração, que compara a certeza que você marca com os acertos.
+- **Quadro** com Guardado, A fazer, Esta semana e Feito; links guardados com o título da página.
+- **Leitura das aulas**: diagramas Mermaid e ilustrações, fórmulas em MathML para o Narrador, índice "Nesta aula" e código colorido.
+- **Acessibilidade**: caminho do dia só com teclado, Narrador do Windows e alto contraste, com [guia próprio](../acessibilidade.md).
+- **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
+- **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
+- **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
+- **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva.
+- **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
+- **Documentação em português e inglês**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md).
+
+## Limites conhecidos
+
+- **Sem assinatura digital.** O SmartScreen pode avisar; com o Smart App Control ligado, o instalador é bloqueado e o caminho é o zip portátil.
+- **O orientador usa a internet** e o login do Claude Code. Sem conexão, o app abre e lê os estudos, mas o orientador não responde; o ensaio do app instalado sem internet ainda está em andamento.
+- **O seletor salva a escolha, mas o chat ainda usa o modelo configurado no servidor.** O Codex aparece como provedor, com o piloto desligado.
+- **O alto contraste foi conferido por emulação** do Chrome nos temas claro e escuro, não com os temas reais do Windows nem no app desktop; falta a conferência manual.
+- **Esta versão não lê os seus repositórios nem permite contestar notas.** A leitura de repositórios, para evidência de projetos, depende de decisões e de testes que ainda não foram feitos; a contestação de nota também não está disponível.
+- **Não há release publicada.** Este texto é um rascunho.
+
+## O que ainda não entrou (em revisão)
+
+- Tradução para o inglês.
+- Barra de título integrada.
+- Abrir as pastas de estudos e de logs pelas Configurações.
+- Conferência da integridade dos arquivos baixados e publicação automática das notas em português.
+
+## Decisões para o Pablo antes de publicar
+
+- Confirmar a versão `0.1.0` e os nomes dos arquivos.
+- Dizer se o aviso do SmartScreen precisa de um texto próprio na página da versão.
+
+## Fontes
+
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #225, #226, #227, #228, #230, #232, #233, #236, #237, #239, #241 e #242.

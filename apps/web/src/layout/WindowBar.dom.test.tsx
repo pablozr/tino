@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { formatLongDate } from "../today/format.ts";
 import { WindowBar, useWindowBar } from "./WindowBar.tsx";
 
@@ -22,7 +23,9 @@ it("acompanha a moldura nativa e troca a data de Hoje pelo título da tela atual
   controls.visible = true;
   act(() => { controls.dispatchEvent(new Event("geometrychange")); });
   expect(host.querySelector('[aria-hidden="true"]')?.textContent).toContain("Hoje");
-  expect(host.textContent).toContain(formatLongDate(new Date()));
+  expect(host.textContent).toContain(formatLongDate(new Date(), "pt"));
+  act(() => root.render(<LanguageContext value="en"><Frame screen="today" /></LanguageContext>));
+  expect(host.textContent).toContain(formatLongDate(new Date(), "en"));
   act(() => root.render(<Frame screen="settings" />));
   expect(host.textContent).toBe("TinoConfigurações");
   controls.visible = false;
