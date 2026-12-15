@@ -1,4 +1,5 @@
 import type { BoardCard as Card, BoardLane as Lane } from "@tino/core";
+import { useLanguage } from "../language/language.ts";
 import { BoardCard } from "./BoardCard.tsx";
 import { BoardColumn, columnKeys } from "./BoardColumn.tsx";
 import styles from "./BoardLane.module.css";
@@ -7,8 +8,9 @@ import { idleLabel } from "./format.ts";
 // Com faixa, `lanes` tem um curso e o cabeçalho aparece. Sem faixas, `lanes` traz todos os cursos juntos
 // e `inbox` (os guardados sem assunto) entra na coluna Guardado.
 export function BoardLane({ lanes, titled, inbox = [] }: { lanes: Lane[]; titled: boolean; inbox?: Card[] }) {
+  const language = useLanguage();
   const lane = lanes[0];
-  const idle = lane ? idleLabel(lane.idleDays) : null;
+  const idle = lane ? idleLabel(lane.idleDays, language) : null;
   return (
     <section aria-label={titled ? lane?.title : "Todos os assuntos"}>
       {titled && lane ? (

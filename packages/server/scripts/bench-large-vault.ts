@@ -70,6 +70,7 @@ try {
   const server = compose({
     dataDir, indexFile, port, logDir: join(root, "logs"), webDist: null,
     enginePreferenceFile: join(root, "engine-preference.json"),
+    languageFile: join(root, "language.json"),
     tutor: "fake", parent: "none", rebuildIndex: false, devOrigins: false, models: DEFAULT_MODELS,
   }, console.error);
 
