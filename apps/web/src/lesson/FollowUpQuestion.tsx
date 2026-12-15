@@ -1,5 +1,7 @@
 import { type Ref, useId, useState } from "react";
+import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { lessonMessages } from "./messages.ts";
 import styles from "./ReasoningSteps.module.css";
 
 /** A pergunta sobre o passo frágil do raciocínio, feita antes de mostrar a correção. */
@@ -17,20 +19,21 @@ export function FollowUpQuestion({
   /** O campo recebe o foco quando a pergunta aparece logo depois do envio. */
   ref?: Ref<HTMLTextAreaElement>;
 }) {
+  const t = useMessages(lessonMessages);
   const [text, setText] = useState("");
   const questionId = useId();
 
   return (
-    <section aria-label="Pergunta sobre o raciocínio" className={styles.reasoning}>
-      <h3 className={styles.title}>Antes da correção, uma pergunta sobre o seu raciocínio</h3>
+    <section aria-label={t.followUp.label} className={styles.reasoning}>
+      <h3 className={styles.title}>{t.followUp.title}</h3>
       <p id={questionId} className={styles.reply}>“{question}”</p>
       <textarea ref={ref} aria-labelledby={questionId} className={styles.textarea} rows={4} value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} />
       <div className={styles.actions}>
         <Button variant="primary" disabled={disabled || text.trim() === ""} onClick={() => onSend(text.trim())}>
-          Enviar
+          {t.followUp.send}
         </Button>
         <Button variant="ghost" disabled={disabled} onClick={onSkip}>
-          Pular e ver a correção
+          {t.followUp.skip}
         </Button>
       </div>
     </section>

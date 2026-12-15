@@ -1,6 +1,7 @@
 import type { Calibration, TrailUnit } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
 
 const units: TrailUnit[] = [
@@ -64,5 +65,22 @@ describe("CalibrationBlock", () => {
       overconfident: [],
     };
     expect(renderToStaticMarkup(<CalibrationBlock calibration={empty} units={units} />)).toBe("");
+  });
+
+  it("em inglês, traduz título, níveis, taxa, contagem e excesso de confiança", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext.Provider value="en">
+        <CalibrationBlock calibration={calibration} units={units} />
+      </LanguageContext.Provider>,
+    );
+    expect(html).toContain("Confidence x accuracy");
+    expect(html).toContain("last 60 days");
+    expect(html).toContain("I&#x27;m sure");
+    expect(html).toContain("25% correct (1 of 4)");
+    expect(html).toContain("I think I know");
+    expect(html).toContain("Sure and wrong");
+    expect(html).toContain("2 times");
+    expect(html).toContain("1 time<");
+    expect(html).not.toContain("Tenho certeza");
   });
 });

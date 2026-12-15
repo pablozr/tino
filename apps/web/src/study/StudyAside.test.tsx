@@ -1,6 +1,7 @@
 import type { OverviewCourse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { StudyAside } from "./StudyAside.tsx";
 
 const lesson = (id: string, title: string) => ({ id, title, summary: "s", minutes: 10, hasCheck: false, written: true as const });
@@ -44,5 +45,27 @@ describe("StudyAside", () => {
     expect(links).toEqual(["#/trilha/sd", "#/aula/sd/01-intro", "#/aula/sd/02-filas"]);
     // Ícone e título ficam dentro do link: o clique pega a linha toda.
     expect(html).toMatch(/<a href="#\/aula\/sd\/01-intro" class="[^"]*"><svg[^>]*>.*?<\/svg>Intro<\/a>/);
+  });
+
+  it("em inglês, traduz estudo, aulas, trilha, progresso e aula planejada", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext.Provider value="en">
+        <StudyAside course={course} />
+      </LanguageContext.Provider>,
+    );
+    expect(html).toContain('aria-label="Course"');
+    expect(html).toContain("Lessons");
+    expect(html).toContain(">Learning path</a>");
+    expect(html).toContain("1 of 3");
+    expect(html).toContain("planned");
+    expect(html).not.toContain("planejada");
+    expect(html).not.toContain("Aulas");
+    const empty = renderToStaticMarkup(
+      <LanguageContext.Provider value="en">
+        <StudyAside course={{ ...course, lessons: [], planned: [], total: 0, done: 0 }} />
+      </LanguageContext.Provider>,
+    );
+    expect(empty).toContain("There are no lessons in the plan yet. Ask the tutor for the first lesson of this course.");
+    expect(empty).toContain("Write request");
   });
 });

@@ -59,6 +59,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
   const localData = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Tino");
   const dataDir = resolve(cwd, flags["data-dir"] ?? env.TINO_DATA_DIR ?? join(homedir(), "Documents", "Tino"));
   const webDist = flags["web-dist"];
+  const preferenceDir = flags["engine-preference-dir"] ?? env.TINO_ENGINE_PREFERENCE_DIR ?? localData;
 
   const parsed = serverConfigSchema.safeParse({
     port: Number(flags.port ?? env.TINO_PORT ?? DEFAULT_PORT),
@@ -67,7 +68,9 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     tutor: flags.tutor ?? "claude",
     parent: flags.parent ?? "none",
     enginePicker: env.VITE_TINO_ENGINE_PICKER === "1",
-    enginePreferenceFile: resolve(cwd, flags["engine-preference-dir"] ?? env.TINO_ENGINE_PREFERENCE_DIR ?? localData, "engine-preference.json"),
+    enginePreferenceFile: resolve(cwd, preferenceDir, "engine-preference.json"),
+    languageChoice: env.TINO_LANGUAGE_CHOICE === "1",
+    languageFile: resolve(cwd, preferenceDir, "language.json"),
     logDir: resolve(cwd, flags["log-dir"] ?? env.TINO_LOG_DIR ?? join(localData, "logs")),
     indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash(dataDir)}.sqlite`)),
     rebuildIndex: flags["rebuild-index"] ?? false,

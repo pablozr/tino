@@ -2,6 +2,7 @@ import type { Confidence, PublicLesson, SubmitExerciseResponse } from "@tino/cor
 import { useEffect, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
+import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -11,6 +12,7 @@ import styles from "./Exercise.module.css";
 import { ExerciseResult } from "./ExerciseResult.tsx";
 import { FollowUpQuestion } from "./FollowUpQuestion.tsx";
 import { exerciseKinds } from "./kinds.ts";
+import { lessonMessages } from "./messages.ts";
 import { ReasoningSteps } from "./ReasoningSteps.tsx";
 import { useAnswerFollowUp } from "./useAnswerFollowUp.ts";
 import { useSubmitExercise } from "./useSubmitExercise.ts";
@@ -26,6 +28,7 @@ export function Exercise({
   exercise: PublicLesson["exercise"];
   result: SubmitExerciseResponse | null;
 }) {
+  const t = useMessages(lessonMessages);
   const { options, answerLabel } = exercise;
   const kind = exerciseKinds[exercise.kind];
   const [option, setOption] = useState<number>();
@@ -79,10 +82,10 @@ export function Exercise({
   });
 
   return (
-    <section id="exercicio" aria-label="Exercício" className={styles.exercise}>
+    <section id="exercicio" aria-label={t.exercise.title} className={styles.exercise}>
       <div className={styles.kind}>
         <Icon name={kind.icon} />
-        <span>{kind.label}</span>
+        <span>{t.kinds[exercise.kind]}</span>
       </div>
       <h2 className={styles.prompt}>{exercise.prompt}</h2>
       {exercise.context ? (
@@ -105,7 +108,7 @@ export function Exercise({
               answerFollowUp.mutate({ skip: true });
             }}
           />
-          {answerFollowUp.isError ? <p className={styles.note}>Não foi possível enviar a resposta. Tente de novo.</p> : null}
+          {answerFollowUp.isError ? <p className={styles.note}>{t.sendError}</p> : null}
         </>
       ) : null}
       {reveal ? (
@@ -118,7 +121,7 @@ export function Exercise({
         <div
           ref={optionsRef}
           role="radiogroup"
-          aria-label="Opções"
+          aria-label={t.exercise.options}
           className={styles.options}
           onKeyDown={(event) => {
             if (!locked) onRadioKeyDown(event, option, options.length, setOption);
@@ -129,7 +132,7 @@ export function Exercise({
             const isExpected = reveal && rubric?.expectedOption === number;
             const isChosen = reveal && graded?.option?.chosen === number;
             const mark = isChosen && !isExpected ? "miss" : isExpected ? "ok" : null;
-            const tag = isChosen ? (isExpected ? "Sua escolha · certa" : "Sua escolha") : isExpected ? "Certa" : null;
+            const tag = isChosen ? (isExpected ? t.exercise.yourChoiceCorrect : t.exercise.yourChoice) : isExpected ? t.exercise.correct : null;
             return (
               <button
                 key={label}
@@ -153,7 +156,7 @@ export function Exercise({
       ) : null}
       {hasField && !(reveal && hasCriteria) ? (
         <label className={styles.field}>
-          <span className={styles.fieldLabel}>{answerLabel ?? "Sua resposta"}</span>
+          <span className={styles.fieldLabel}>{answerLabel ?? t.exercise.yourAnswer}</span>
           {options ? (
             <input type="text" className={styles.input} value={shownText} readOnly={locked} onChange={(e) => setText(e.target.value)} />
           ) : (
@@ -166,7 +169,7 @@ export function Exercise({
         <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
           <summary className={styles.rubricSummary} aria-keyshortcuts="R">
             <Icon name="lesson" />
-            Resposta esperada
+            {t.exercise.expectedAnswer}
             <Kbd hidden>R</Kbd>
           </summary>
           <div className={styles.rubricBody}>
@@ -187,7 +190,7 @@ export function Exercise({
           <ConfidenceButtons disabled={submitExercise.isPending} onPick={submit} />
         </div>
       )}
-      {submitExercise.isError ? <p className={styles.note}>Não foi possível enviar a resposta. Tente de novo.</p> : null}
+      {submitExercise.isError ? <p className={styles.note}>{t.sendError}</p> : null}
     </section>
   );
 }

@@ -40,6 +40,14 @@ Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O 
 A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora do cofre. O servidor lê e grava `engine-preference.json` nessa pasta.
 Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
 
+### Idioma
+
+O Tino ainda abre só em português. A base do inglês já existe, mas a opção não aparece nas telas.
+
+Para ver o que já foi traduzido durante o desenvolvimento, ligue o servidor com `TINO_LANGUAGE_CHOICE=1`. Nesse modo, a primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Sem a variável, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
+
+A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. Os termos em inglês estão no [glossário em inglês](glossary.md).
+
 ## Atualizar e desinstalar
 
 **Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.

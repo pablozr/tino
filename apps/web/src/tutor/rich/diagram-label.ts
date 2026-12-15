@@ -43,6 +43,6 @@ export function svgText(svg: string): string | undefined {
 }
 
 /** "Diagrama: Fluxo da escrita. O líder grava e copia." ou só "Diagrama" sem texto. */
-export function diagramAlt(kind: "Diagrama" | "Ilustração", text: string | undefined): string {
+export function diagramAlt(kind: string, text: string | undefined): string {
   return text ? `${kind}: ${text}` : kind;
 }

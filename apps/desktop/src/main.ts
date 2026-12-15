@@ -1,6 +1,6 @@
-import { app, ipcMain, utilityProcess, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
+import { app, autoUpdater as nativeUpdater, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
@@ -9,6 +9,7 @@ import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { canInstallFrom, createUpdateService } from "./update/update-service";
 import { APP_URL, handleAppProtocol, registerAppScheme } from "./window/app-protocol";
+import { folderHandler, isAppSender } from "./window/folders";
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
@@ -31,7 +32,7 @@ if (!config.ok) {
   run(config.value);
 }
 
-function run(settings: { port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; smokeDir?: string }): void {
+function run(settings: { dataDir: string; port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; smokeDir?: string }): void {
   const paths = resolveShellPaths(__dirname, app.isPackaged ? process.resourcesPath : null);
   let quitting = false;
   let exitCode = 0;
@@ -98,6 +99,7 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
+      webMissing,
       firstUrl,
       handleNavigation: startup?.handleNavigation,
       icon: paths.windowIcon,
@@ -112,24 +114,26 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
     const installed = existsSync(join(dirname(process.execPath), "Uninstall Tino.exe"));
     const updates = updatesEnabled ? startUpdates() : undefined;
     if (updates) {
+      ipcMain.handle("folders:studies", folderHandler(win, settings.dataDir, shell.openPath));
+      ipcMain.handle("folders:logs", folderHandler(win, logDir, shell.openPath));
       ipcMain.handle("update:get-info", (event) => {
-        if (!isUpdateSender(event)) throw new Error("Origem inválida.");
+        if (!isAppSender(win, event)) throw new Error("Origem inválida.");
         return { version: app.getVersion(), portable: !installed };
       });
       ipcMain.handle("update:check", async (event) => {
-        if (!isUpdateSender(event)) return { state: "error" };
+        if (!isAppSender(win, event)) return { state: "error" };
         const result = await updates.checkForUpdates();
         return result.state === "ready" ? { state: "ready", canRestart: canRestartForUpdate() } : result;
       });
       ipcMain.handle("update:get-status", (event) => {
-        if (!isUpdateSender(event)) return { state: "idle" };
+        if (!isAppSender(win, event)) return { state: "idle" };
         const updateStatus = updates.getStatus();
         return updateStatus.state === "ready"
           ? { state: "ready", canRestart: canRestartForUpdate() }
           : updateStatus;
       });
       ipcMain.handle("update:restart", (event) => {
-        if (!isUpdateSender(event) || !canRestartForUpdate()) return false;
+        if (!isAppSender(win, event) || !canRestartForUpdate()) return false;
         restartRequested = true;
         app.quit();
         return true;
@@ -143,13 +147,6 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       requests.onCompleted(filter, ({ id }) => finishRequest(id));
       requests.onErrorOccurred(filter, ({ id }) => finishRequest(id));
       if (updateSmoke) win.webContents.on("did-finish-load", finishUpdateSmoke);
-    }
-
-    function isUpdateSender(event: IpcMainInvokeEvent): boolean {
-      const frame = event.senderFrame;
-      if (win.isDestroyed() || event.sender !== win.webContents || !frame || frame !== event.sender.mainFrame) return false;
-      const url = URL.parse(frame.url);
-      return url?.protocol === "app:" && url.host === "tino" && url.pathname === "/index.html";
     }
 
     function canRestartForUpdate(): boolean {
@@ -176,6 +173,14 @@ function run(settings: { port: number; webUrl: string | null; hidden: boolean; s
       autoUpdater.disableWebInstaller = true;
       // O feed local do ensaio serve arquivos completos.
       autoUpdater.disableDifferentialDownload = updateSmoke;
+      if (updateSmoke) {
+        // O ensaio inicia o app em uma pasta temporária exclusiva e lê a sequência após a saída.
+        const record = (event: string) => appendFileSync("update-events.log", event + "\n");
+        autoUpdater.on("update-available", ({ version }) => record(`available ${version}`));
+        autoUpdater.on("update-downloaded", ({ version }) => record(`downloaded ${version}`));
+        app.once("before-quit", () => record("quitting"));
+        nativeUpdater.once("before-quit-for-update", () => record("installing"));
+      }
       autoUpdater.on("error", (error) => {
         console.error("Atualização:", error.message);
         if (quitting) app.exit(1);

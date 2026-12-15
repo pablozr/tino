@@ -34,7 +34,7 @@ function render(today: TodayResponse) {
 describe("TodayScreen com a sessão do dia", () => {
   it("mostra o título pelos minutos, o motivo, os itens e o Começar", () => {
     const html = render({ session, needsInterview: false, andamento });
-    expect(html).toContain(sessionTitle(20));
+    expect(html).toContain(sessionTitle(20, "pt"));
     expect(html).toContain("Primeiro a revisão, depois a aula nova.");
     expect(html).toContain("Filas e idempotência");
     expect(html).toContain("Começar");
@@ -98,7 +98,7 @@ describe("TodayScreen com a sessão do dia", () => {
       expect(html).toContain("Nenhuma aula nova hoje. Revise 2 cartões em 3 minutos para firmar o que já estudou.");
       expect(html).toContain("Começar a revisão");
       expect(html).toContain("Revisão: Replicação com líder");
-      expect(html).not.toContain(sessionTitle(3));
+      expect(html).not.toContain(sessionTitle(3, "pt"));
     });
 
     it("com lembrete e revisão, mas sem aula, continua sendo dia de revisão", () => {
@@ -109,7 +109,7 @@ describe("TodayScreen com a sessão do dia", () => {
 
     it("com aula no dia, mantém o título pelos minutos e o Começar de sempre", () => {
       const html = render({ session: { ...session, items: [review, ...session.items] }, needsInterview: false, andamento });
-      expect(html).toContain(sessionTitle(23));
+      expect(html).toContain(sessionTitle(23, "pt"));
       expect(html).not.toContain("Hoje é dia de revisão");
       expect(html).not.toContain("Começar a revisão");
     });

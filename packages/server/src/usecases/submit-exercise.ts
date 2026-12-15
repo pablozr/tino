@@ -1,6 +1,8 @@
+import type { LanguagePreference } from "@tino/core";
 import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseAssessment, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
 import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
+import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 
@@ -11,13 +13,15 @@ import { readOutlineLessons } from "./read-outline-lessons.ts";
  * Não chamar de dentro da fila: trava.
  */
 export async function submitExercise(
-  deps: { vault: VaultPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T> },
+  deps: { vault: VaultPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference },
   ref: LessonRef,
   body: SubmitExerciseRequest,
 ): Promise<SubmitExerciseResponse> {
   const { vault, grader, now, serialize } = deps;
+  const language = await currentLanguage(deps.language);
+  const t = serverMessages[language];
   const found = await vault.readLesson(ref);
-  if (!found.ok) throw new HttpError(404, "not_found", found.error.message);
+  if (!found.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
   const lesson = found.value;
   const rubric = revealRubric(lesson);
 
@@ -28,7 +32,7 @@ export async function submitExercise(
 
     const options = lesson.exercise.options;
     if (body.option !== undefined && (options === undefined || body.option > options.length)) {
-      throw new HttpError(400, "invalid_input", "Opção fora do intervalo do exercício.");
+      throw new HttpError(400, "invalid_input", t.exerciseOptionOutOfRange);
     }
 
     const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim(), confidence: body.confidence };
