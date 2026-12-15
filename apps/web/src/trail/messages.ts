@@ -17,6 +17,7 @@ const pt = {
   partialText: "Algumas aulas ainda estão fora do mapa.",
   lockedHint: (label: string, missing: string) => `${label} precisa de: ${missing}`,
   balloon: "Começar",
+  reviewSuffix: "revisar",
   trailLabel: (title: string) => `Trilha de ${title}`,
   unitLabel: (index: number, title: string, firm: number, total: number) =>
     `Unidade ${index}: ${title}, ${firm} de ${total} firmes`,
@@ -59,6 +60,7 @@ const en: typeof pt = {
   partialText: "Some lessons are still missing from the map.",
   lockedHint: (label, missing) => `${label} needs: ${missing}`,
   balloon: "Start",
+  reviewSuffix: "review",
   trailLabel: (title) => `Trail for ${title}`,
   unitLabel: (index, title, firm, total) => `Unit ${index}: ${title}, ${firm} of ${total} solid`,
   unitEyebrow: "UNIT",

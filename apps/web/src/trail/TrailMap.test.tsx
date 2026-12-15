@@ -96,6 +96,7 @@ describe("TrailMap", () => {
     expect(english).toContain('aria-label="backpressure, locked"');
     expect(english).toContain('aria-label="rede, solid"');
     expect(english).toContain('aria-label="latência, review"');
+    expect(english).toContain("latência · review");
     expect(english).toContain('aria-label="fila, next step"');
     expect(spokenLabel("latência", "fragil", true, "en")).toBe("latência, review, next step");
     expect(english).not.toContain("UNIDADE");

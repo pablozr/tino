@@ -109,7 +109,7 @@ export function TrailMap({
 }) {
   const language = useLanguage();
   const text = trailMessages[language];
-  const layout = layoutTrail(trail);
+  const layout = layoutTrail(trail, language);
   const nextRef = useRef<SVGGElement>(null);
   useEffect(() => {
     nextRef.current?.scrollIntoView({ block: "center" });
