@@ -147,6 +147,9 @@ describe("mensagens do servidor nos dois idiomas", () => {
         { verb: "resolved", target: "saved", label: "Cursos", detail: "virou curso" },
         { verb: "changed", target: "plan", label: "Plano de estudo" },
         { verb: "changed", target: "profile", label: "Perfil" },
+        { verb: "created", target: "lesson", label: "Perfil" },
+        { verb: "created", target: "course", label: "Plano de estudo" },
+        { verb: "changed", target: "saved", label: "Plano de estudo" },
       ] as const;
       const tutor = createScriptedTutor({ chat: [...actions.map((action) => ({ type: "action" as const, action: structuredClone(action) })), { type: "text", text: "ok" }] });
       const sent: ChatStreamEvent[] = [];
@@ -159,13 +162,19 @@ describe("mensagens do servidor nos dois idiomas", () => {
         { label: "Cursos", detail: "became a course" },
         { label: "Study plan" },
         { label: "Profile" },
+        { label: "Perfil" },
+        { label: "Plano de estudo" },
+        { label: "Plano de estudo" },
       ];
       const sentActions = sent.filter((event) => event.type === "action").map((event) => event.action);
       expect(sentActions).toMatchObject(expectedEnglish);
       const done = sent.find((event) => event.type === "done");
       expect(done).toMatchObject({ entry: { actions: expectedEnglish } });
       const outbound = JSON.stringify({ sentActions, done });
-      for (const portuguese of ["sem assunto", "virou aula", "virou curso", "Plano de estudo"]) expect(outbound).not.toContain(portuguese);
+      for (const portuguese of ["sem assunto", "virou aula", "virou curso"]) expect(outbound).not.toContain(portuguese);
+      expect(sentActions[5]).toMatchObject({ target: "lesson", label: "Perfil" });
+      expect(sentActions[6]).toMatchObject({ target: "course", label: "Plano de estudo" });
+      expect(sentActions[7]).toMatchObject({ target: "saved", label: "Plano de estudo" });
 
       const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
       try {

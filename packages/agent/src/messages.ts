@@ -94,18 +94,19 @@ export function localizeToolStepLabel(label: string, language: Language): string
 /** Traduz só a ação enviada à tela; o título de curso/aula ou guardado continua como veio do conteúdo. */
 export function localizeAgentAction(action: AgentAction, language: Language): AgentAction {
   if (language === "pt") return action;
-  const labels: Record<string, string> = {
-    [agentMessages.pt.actions.studyPlan]: agentMessages[language].actions.studyPlan,
-    [agentMessages.pt.actions.profile]: agentMessages[language].actions.profile,
-  };
-  const details: Record<string, string> = {
-    [agentMessages.pt.actions.noSubject]: agentMessages[language].actions.noSubject,
-    [agentMessages.pt.actions.becameLesson]: agentMessages[language].actions.becameLesson,
-    [agentMessages.pt.actions.becameCourse]: agentMessages[language].actions.becameCourse,
-  };
-  return {
-    ...action,
-    label: labels[action.label] ?? action.label,
-    ...(action.detail !== undefined ? { detail: details[action.detail] ?? action.detail } : {}),
-  };
+  const ptActions = agentMessages.pt.actions;
+  const enActions = agentMessages[language].actions;
+  let label = action.label;
+  if (action.target === "plan" && (action.verb === "created" || action.verb === "changed") && label === ptActions.studyPlan) {
+    label = enActions.studyPlan;
+  } else if (action.target === "profile" && (action.verb === "created" || action.verb === "changed") && label === ptActions.profile) {
+    label = enActions.profile;
+  }
+  let detail = action.detail;
+  if (detail !== undefined && action.target === "saved") {
+    if (action.verb === "saved" && detail === ptActions.noSubject) detail = enActions.noSubject;
+    else if (action.verb === "resolved" && detail === ptActions.becameLesson) detail = enActions.becameLesson;
+    else if (action.verb === "resolved" && detail === ptActions.becameCourse) detail = enActions.becameCourse;
+  }
+  return { ...action, label, ...(action.detail !== undefined ? { detail } : {}) };
 }

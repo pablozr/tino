@@ -55,5 +55,10 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(localizeAgentAction({ ...base, verb: "changed", target: "plan", label: "Plano de estudo" }, "en").label).toBe("Study plan");
     expect(localizeAgentAction({ ...base, verb: "changed", target: "profile", label: "Perfil" }, "en").label).toBe("Profile");
     expect(localizeAgentAction({ ...base, label: "Meu perfil de estudos", detail: "assunto livre" }, "en")).toEqual({ ...base, label: "Meu perfil de estudos", detail: "assunto livre" });
+    // Título de conteúdo com o mesmo texto de um rótulo fixo não vira rótulo.
+    expect(localizeAgentAction({ verb: "created", target: "lesson", label: "Perfil" }, "en")).toEqual({ verb: "created", target: "lesson", label: "Perfil" });
+    expect(localizeAgentAction({ verb: "created", target: "course", label: "Plano de estudo" }, "en")).toEqual({ verb: "created", target: "course", label: "Plano de estudo" });
+    expect(localizeAgentAction({ verb: "changed", target: "saved", label: "Plano de estudo" }, "en")).toEqual({ verb: "changed", target: "saved", label: "Plano de estudo" });
+    expect(localizeAgentAction({ verb: "changed", target: "saved", label: "Perfil", detail: "sem assunto" }, "en")).toEqual({ verb: "changed", target: "saved", label: "Perfil", detail: "sem assunto" });
   });
 });
