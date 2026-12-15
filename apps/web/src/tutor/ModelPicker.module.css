@@ -88,6 +88,8 @@
   box-shadow: var(--shadow);
   /* A altura máxima vem do componente, que mede o espaço acima do botão. A folga mostra o título e a nota do grupo com foco. */
   overflow-y: auto;
+  /* Card 359: a roda que passa do fim do painel não rola a página atrás, que levaria o painel junto. */
+  overscroll-behavior-y: contain;
   scroll-padding-block: 40px 72px;
 }
 
