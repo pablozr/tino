@@ -3,6 +3,7 @@ import type { LessonResponse, TodayResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { LessonScreen } from "./LessonScreen.tsx";
 
 const ref = { courseId: "sd", lessonId: "03-filas" };
@@ -43,14 +44,16 @@ const today: TodayResponse = {
   },
 };
 
-function render(fromToday: boolean) {
+function render(fromToday: boolean, language: "pt" | "en" = "pt") {
   const client = new QueryClient();
   client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], lesson);
   client.setQueryData(queryKeys.today, today);
   return renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <LessonScreen courseId={ref.courseId} lessonId={ref.lessonId} fromToday={fromToday} />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={client}>
+        <LessonScreen courseId={ref.courseId} lessonId={ref.lessonId} fromToday={fromToday} />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 }
 
@@ -81,5 +84,17 @@ describe("LessonScreen com a aula carregada", () => {
 
   it("antes de responder o exercício, não oferece concluir a aula", () => {
     expect(render(false)).not.toContain("Concluir aula");
+  });
+
+  it("em inglês mostra passos, índice, tipo de exercício e rótulos da aula em inglês", () => {
+    const html = render(true, "en");
+    expect(html).toContain("Step 2 of 2");
+    expect(html).toContain('aria-label="Session progress"');
+    expect(html).toContain("In this lesson");
+    expect(html).toContain("Ask about this lesson");
+    expect(html).toContain("Exercise: Decide");
+    expect(html).toContain("Example");
+    expect(html).toContain("Check");
+    expect(html).not.toContain("Passo 2 de 2");
   });
 });

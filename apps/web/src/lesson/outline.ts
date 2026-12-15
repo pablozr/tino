@@ -1,7 +1,8 @@
 import type { ExerciseKind } from "@tino/core";
-import { exerciseKinds } from "./kinds.ts";
+import { lessonMessages } from "./messages.ts";
 
 type OutlineEntry = { anchor: string; label: string; line?: number };
+type OutlineMessages = (typeof lessonMessages)["pt"];
 
 function headingAnchor(text: string): string {
   const slug = text
@@ -14,7 +15,7 @@ function headingAnchor(text: string): string {
 }
 
 // `line` é a linha (1-based) do `###` na explicação, para o markdown achar a própria âncora.
-export function lessonOutline(explanation: string, kind: ExerciseKind, hasCheck: boolean): OutlineEntry[] {
+export function lessonOutline(explanation: string, kind: ExerciseKind, hasCheck: boolean, t: OutlineMessages = lessonMessages.pt): OutlineEntry[] {
   const used = new Set(["exemplo", "exercicio", "checagem"]);
   const entries: OutlineEntry[] = [];
   let fence: string | null = null;
@@ -30,8 +31,8 @@ export function lessonOutline(explanation: string, kind: ExerciseKind, hasCheck:
     used.add(anchor);
     entries.push({ anchor, label, line: index + 1 });
   });
-  entries.push({ anchor: "exemplo", label: "Exemplo" });
-  entries.push({ anchor: "exercicio", label: `Exercício: ${exerciseKinds[kind].label}` });
-  if (hasCheck) entries.push({ anchor: "checagem", label: "Checagem" });
+  entries.push({ anchor: "exemplo", label: t.outline.example });
+  entries.push({ anchor: "exercicio", label: t.outline.exercise(t.kinds[kind]) });
+  if (hasCheck) entries.push({ anchor: "checagem", label: t.outline.check });
   return entries;
 }

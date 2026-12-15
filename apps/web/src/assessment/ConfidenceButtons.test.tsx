@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { ConfidenceButtons } from "./ConfidenceButtons.tsx";
 
 describe("ConfidenceButtons", () => {
@@ -23,5 +24,17 @@ describe("ConfidenceButtons", () => {
   it("desabilita os três botões quando está desabilitado", () => {
     const html = renderToStaticMarkup(<ConfidenceButtons disabled onPick={() => {}} />);
     expect(html.match(/disabled=""/g)).toHaveLength(3);
+  });
+
+  it("em inglês mostra o grupo e os três níveis em inglês", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <ConfidenceButtons disabled={false} onPick={() => {}} />
+      </LanguageContext>,
+    );
+    expect(html).toContain('aria-label="How sure are you?"');
+    expect(html).toContain("Guessing");
+    expect(html).toContain("I think I know");
+    expect(html).not.toContain("Chutando");
   });
 });

@@ -1,6 +1,7 @@
 import type { Assessment, CriterionResult } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../language/language.ts";
 import { ExerciseResult } from "./ExerciseResult.tsx";
 
 function criterion(verdict: CriterionResult["verdict"]): CriterionResult {
@@ -41,5 +42,21 @@ describe("ExerciseResult", () => {
 
   it("a nota pode receber o foco depois do envio, fora da ordem do Tab", () => {
     expect(renderToStaticMarkup(<ExerciseResult assessment={base} />)).toContain('tabindex="-1" aria-label="Nota"');
+  });
+
+  it("em inglês mostra título, média, contagem e rótulo de acessibilidade em inglês", () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <ExerciseResult assessment={base} />
+      </LanguageContext>,
+    );
+    expect(html).toContain("Graded · correct option, text 63");
+    expect(html).toContain("average 82");
+    expect(html).toContain('aria-label="Grade 82 out of 100"');
+    expect(html).toContain("</b> met");
+    expect(html).toContain("</b> partial");
+    expect(html).toContain("</b> not met");
+    expect(html).toContain("graded by a separate grader");
+    expect(html).not.toContain("Corrigida");
   });
 });
