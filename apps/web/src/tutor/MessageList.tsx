@@ -96,7 +96,7 @@ function LoginSteps() {
   const { copied, copy } = useCopy(loginCommand);
   return (
     <div className={styles.login}>
-      <p>Conecte sua conta do Claude Code para continuar.</p>
+      <p>Entre na sua conta do Claude Code para continuar.</p>
       <Markdown>{loginSteps}</Markdown>
       <div>
         <button type="button" className={styles.metaButton} onClick={copy}>

@@ -39,7 +39,7 @@ describe("MessageList", () => {
     );
     expect(html).not.toContain(diagnostic);
     expect(html).not.toMatch(/sessão|O orientador não respondeu|A resposta parou no meio/);
-    expect(html.match(/Conecte sua conta do Claude Code/g)).toHaveLength(1);
+    expect(html.match(/Entre na sua conta do Claude Code/g)).toHaveLength(1);
     expect(html).toContain("<ol>");
     expect(html).toContain("Abra o Terminal.");
     expect(html).toContain("<code>claude auth login</code>");

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { scrollToAnchor } from "../ui/motion.ts";
 import styles from "./LessonAside.module.css";
+import { lessonMessages } from "./messages.ts";
 import type { lessonOutline } from "./outline.ts";
 
 // A seção atual é a última cujo topo já passou da barra de topo.
@@ -34,10 +36,11 @@ export function LessonAside({
   courseId: string;
   lessonId: string;
 }) {
+  const t = useMessages(lessonMessages);
   const active = useActiveIndex(outline.map((entry) => entry.anchor));
   return (
-    <aside aria-label="Nesta aula" className={styles.aside}>
-      <span className={styles.heading}>Nesta aula</span>
+    <aside aria-label={t.aside.title} className={styles.aside}>
+      <span className={styles.heading}>{t.aside.title}</span>
       {outline.map((entry, index) => (
         <button
           key={entry.anchor}
@@ -57,7 +60,7 @@ export function LessonAside({
       </span>
       <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.item}>
         <Icon name="tutor" />
-        Perguntar sobre esta aula
+        {t.aside.ask}
       </a>
     </aside>
   );
@@ -73,9 +76,10 @@ export function LessonOutlineLine({
   courseId: string;
   lessonId: string;
 }) {
+  const t = useMessages(lessonMessages);
   return (
-    <nav aria-label="Nesta aula" className={styles.line}>
-      <span className={styles.lineHeading}>Nesta aula</span>
+    <nav aria-label={t.aside.title} className={styles.line}>
+      <span className={styles.lineHeading}>{t.aside.title}</span>
       {outline.map((entry) => (
         <button
           key={entry.anchor}
@@ -87,7 +91,7 @@ export function LessonOutlineLine({
         </button>
       ))}
       <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.lineItem}>
-        Perguntar sobre esta aula
+        {t.aside.ask}
       </a>
     </nav>
   );

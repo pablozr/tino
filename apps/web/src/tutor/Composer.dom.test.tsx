@@ -37,7 +37,7 @@ it("mostra o aviso antes de enviar e preserva o texto ao voltar das configuraç�
     setLogin("not_logged_in");
     await act(async () => root.render(composer));
     const notice = document.getElementById(box().getAttribute("aria-describedby") ?? "");
-    expect(notice?.textContent).toBe("O Claude ainda não está conectado. Conecte para enviar.");
+    expect(notice?.textContent).toBe("O Claude ainda não está conectado. Entre na sua conta para enviar.");
     expect(host.querySelector("a")?.getAttribute("href")).toBe("#/configuracoes?provedor=claude");
 
     await act(async () => {

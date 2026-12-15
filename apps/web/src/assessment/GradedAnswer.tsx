@@ -1,22 +1,25 @@
 import type { CriterionResult } from "@tino/core";
 import { useState } from "react";
+import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { markEvidence } from "./evidence.ts";
 import styles from "./GradedAnswer.module.css";
+import { assessmentMessages } from "./messages.ts";
 
-const verdictView = {
-  atendido: { tone: "ok", label: "Atendido" },
-  parcial: { tone: "partial", label: "Parcial" },
-  nao_atendido: { tone: "miss", label: "Não atendido" },
+const verdictTone = {
+  atendido: "ok",
+  parcial: "partial",
+  nao_atendido: "miss",
 } as const;
 
 /** A resposta com a evidência marcada e a lista de critérios; passar o mouse liga o trecho ao critério. */
 export function GradedAnswer({ text, criteria }: { text: string; criteria: CriterionResult[] }) {
+  const t = useMessages(assessmentMessages);
   const [hl, setHl] = useState<number | null>(null);
   return (
     <>
       <div className={styles.block}>
-        <span className={styles.label}>Sua resposta · os trechos marcados são a evidência que o avaliador usou</span>
+        <span className={styles.label}>{t.graded.answerLabel}</span>
         <div className={styles.answer}>
           {markEvidence(text, criteria).map((segment, index) => {
             const i = segment.criterion;
@@ -24,7 +27,7 @@ export function GradedAnswer({ text, criteria }: { text: string; criteria: Crite
             return (
               <mark
                 key={index}
-                className={styles[verdictView[criteria[i]!.verdict].tone]}
+                className={styles[verdictTone[criteria[i]!.verdict]]}
                 data-hl={hl === i}
                 onMouseEnter={() => setHl(i)}
                 onMouseLeave={() => setHl(null)}
@@ -37,20 +40,20 @@ export function GradedAnswer({ text, criteria }: { text: string; criteria: Crite
         </div>
       </div>
       <div className={styles.block}>
-        <span className={styles.label}>Critérios</span>
+        <span className={styles.label}>{t.graded.criteria}</span>
         <div className={styles.criteria}>
           {criteria.map((result, i) => {
-            const view = verdictView[result.verdict];
+            const tone = verdictTone[result.verdict];
             return (
               <div key={result.criterion} className={styles.crit} data-hl={hl === i} onMouseEnter={() => setHl(i)} onMouseLeave={() => setHl(null)}>
-                <Icon name={view.tone}className={styles.critIcon} />
+                <Icon name={tone} className={styles.critIcon} />
                 <span className={styles.name}>{result.criterion}</span>
-                <span className={`${styles.verdict} ${styles[view.tone]}`}>{view.label}</span>
+                <span className={`${styles.verdict} ${styles[tone]}`}>{t.graded.verdict[result.verdict]}</span>
                 {result.verdict !== "atendido" ? <span className={styles.why}>{result.justification}</span> : null}
                 {result.evidence.trim() !== "" ? (
                   <span className={styles.ev}>"{result.evidence}"</span>
                 ) : (
-                  <span className={`${styles.ev} ${styles.none}`}>Sem trecho na resposta</span>
+                  <span className={`${styles.ev} ${styles.none}`}>{t.graded.noEvidence}</span>
                 )}
               </div>
             );
