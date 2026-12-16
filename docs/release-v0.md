@@ -31,7 +31,7 @@
 
 ## Conferir o instalador
 
-- Em um Windows 11 x64 limpo, de preferência uma máquina virtual ou o Windows Sandbox, instale `Tino-Setup-0.1.0.exe`. Use uma área de teste com dados fictícios, sem apontar para o cofre ou para as preferências do perfil real.
+- Em um Windows 11 x64 limpo, de preferência uma máquina virtual ou o Windows Sandbox, instale `Tino-Setup-0.1.0.exe`. Use uma área de teste com dados fictícios, sem apontar para a pasta dos estudos ou para as preferências do perfil real.
 - Abra o Tino e confira se a janela carrega, se o ícone aparece na bandeja e se a tela **Hoje** abre. Encerre pela bandeja e abra de novo. Essas checagens não exigem enviar mensagens ao tutor.
 - Se o Windows bloquear a execução, registre o aviso e deixe a publicação pendente até a conferência do instalador. Veja o [ADR de empacotamento](adr/0015-empacotamento-windows.md).
 - Com o Smart App Control ligado, o instalador é bloqueado. Nesse caso, confira o zip portátil: extraia para uma pasta gravável, abra `Tino.exe` e repita as checagens acima.
