@@ -4,10 +4,12 @@ import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { ServerNotice } from "../layout/ServerNotice.tsx";
+import { ProviderNotice } from "../settings/ProviderNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
 import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { UpdateNotice } from "../layout/UpdateNotice.tsx";
 import { useOverview } from "../layout/useOverview.ts";
+import { VaultIssuesNotice } from "../layout/VaultIssuesNotice.tsx";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
 import { SettingsScreen } from "../settings/SettingsScreen.tsx";
@@ -41,7 +43,9 @@ export function App() {
       <Sidebar connected={connected} />
       <main id={contentId} tabIndex={-1} className={styles.main}>
         {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
+        {overview ? <VaultIssuesNotice issues={overview.issues} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
+        {route.screen !== "tutor" && route.screen !== "study" && route.screen !== "settings" ? <ProviderNotice /> : null}
         <UpdateNotice />
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
