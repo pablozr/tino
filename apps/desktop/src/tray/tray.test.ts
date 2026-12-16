@@ -64,7 +64,10 @@ it("sem language.json, instalação nova com Windows em inglês deixa bandeja e 
   const actions = { onOpen: vi.fn(), onRetry: vi.fn(), onQuit: vi.fn() };
   const tray = createTray({ icon: "tray.png", language: currentLanguage, ...actions });
   const ask = vi.fn(async () => ({ response: 0 }));
-  const fail = rendererFailure({ logFile: join(dir, "server.log"), language: currentLanguage, stopped: () => false, ask, reload: vi.fn(), quit: vi.fn() });
+  const { fail } = rendererFailure({
+    logFile: join(dir, "server.log"), language: currentLanguage, stopped: () => false, ask,
+    forceCrash: vi.fn(), reload: vi.fn(), quit: vi.fn(),
+  });
 
   tray.setServerState("crashed");
   await fail("crashed");

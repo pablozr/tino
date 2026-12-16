@@ -18,8 +18,10 @@ export function ActionRows({ actions }: { actions: AgentAction[] }) {
           <>
             <Icon name={action.verb === "saved" || action.verb === "resolved" ? verbIcons[action.verb] : targetIcons[action.target]} className={styles.secondary} />
             <span className={`${styles.verb} ${styles.secondary}`}>{t.verbs[action.verb]}</span>
-            <span className={styles.label}>{action.label}</span>
-            {action.detail ? <span className={`${styles.detail} ${styles.secondary}`}>{action.detail}</span> : null}
+            <span className={styles.text}>
+              <span className={styles.label}>{action.label}</span>
+              {action.detail ? <span className={`${styles.detail} ${styles.secondary}`}>{action.detail}</span> : null}
+            </span>
           </>
         );
         return (

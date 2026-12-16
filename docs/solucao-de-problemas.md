@@ -1,5 +1,7 @@
 # Solução de problemas
 
+[English](troubleshooting.md)
+
 A maior parte dos problemas tem uma causa simples. Veja abaixo o que fazer em cada caso. Se a sua dúvida não for um problema, veja as [perguntas frequentes](perguntas-frequentes.md).
 
 ## O Windows avisa ou bloqueia o app

@@ -66,7 +66,7 @@ describe("StudyScreen", () => {
         </LanguageContext.Provider>
       </QueryClientProvider>,
     );
-    expect(notFound).toContain("Course not found. This link does not match a course in your vault.");
+    expect(notFound).toContain("Course not found. This link does not match any course in the courses folder.");
     expect(notFound).toContain("Back to Today");
     const loading = renderToStaticMarkup(
       <QueryClientProvider client={new QueryClient()}>
