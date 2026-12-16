@@ -15,21 +15,22 @@ const pt = {
   buildMap: "Montar o mapa",
   partialLabel: "Mapa incompleto",
   partialText: "Algumas aulas ainda estão fora do mapa.",
-  lockedHint: (label: string, missing: string) => `${label} precisa de: ${missing}`,
+  needs: "precisa de:",
   balloon: "Começar",
   reviewSuffix: "revisar",
-  trailLabel: (title: string) => `Trilha de ${title}`,
-  unitLabel: (index: number, title: string, firm: number, total: number) =>
-    `Unidade ${index}: ${title}, ${firm} de ${total} firmes`,
+  // Os nomes lidos juntam partes da interface com o conteúdo, cada uma com o seu idioma (card 397).
+  trailOf: "Trilha de",
+  unit: (index: number) => `Unidade ${index}:`,
+  unitFirm: (firm: number, total: number) => `${firm} de ${total} firmes`,
   unitEyebrow: "UNIDADE",
   firmOf: (firm: number, total: number) => `${firm} de ${total}`,
-  locked: (label: string) => `${label}, trancado`,
-  spoken: (label: string, state: TrailNodeState, next: boolean) => {
-    if (next) return state === "fragil" ? `${label}, revisar, próximo passo` : `${label}, próximo passo`;
-    if (state === "firme") return `${label}, firme`;
-    if (state === "fragil") return `${label}, revisar`;
-    if (state === "andamento") return `${label}, em andamento`;
-    return label;
+  locked: "trancado",
+  nodeState: (state: TrailNodeState, next: boolean): string => {
+    if (next) return state === "fragil" ? "revisar, próximo passo" : "próximo passo";
+    if (state === "firme") return "firme";
+    if (state === "fragil") return "revisar";
+    if (state === "andamento") return "em andamento";
+    return "";
   },
   calibrationLabel: "Certeza x acerto",
   calibrationTitle: "Certeza x acerto",
@@ -58,20 +59,21 @@ const en: typeof pt = {
   buildMap: "Build the map",
   partialLabel: "Incomplete map",
   partialText: "Some lessons are still missing from the map.",
-  lockedHint: (label, missing) => `${label} needs: ${missing}`,
+  needs: "needs:",
   balloon: "Start",
   reviewSuffix: "review",
-  trailLabel: (title) => `Learning path for ${title}`,
-  unitLabel: (index, title, firm, total) => `Unit ${index}: ${title}, ${firm} of ${total} solid`,
+  trailOf: "Learning path for",
+  unit: (index) => `Unit ${index}:`,
+  unitFirm: (firm, total) => `${firm} of ${total} solid`,
   unitEyebrow: "UNIT",
   firmOf: (firm, total) => `${firm} of ${total}`,
-  locked: (label) => `${label}, locked`,
-  spoken: (label, state, next) => {
-    if (next) return state === "fragil" ? `${label}, review, next step` : `${label}, next step`;
-    if (state === "firme") return `${label}, solid`;
-    if (state === "fragil") return `${label}, review`;
-    if (state === "andamento") return `${label}, in progress`;
-    return label;
+  locked: "locked",
+  nodeState: (state, next) => {
+    if (next) return state === "fragil" ? "review, next step" : "next step";
+    if (state === "firme") return "solid";
+    if (state === "fragil") return "review";
+    if (state === "andamento") return "in progress";
+    return "";
   },
   calibrationLabel: "Confidence x accuracy",
   calibrationTitle: "Confidence x accuracy",

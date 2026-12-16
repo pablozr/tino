@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -17,10 +18,10 @@ export function RecallPanel({ question, answer, onNext }: { question: string; an
 
   return (
     <section aria-label={text.recallLabel} className={styles.panel}>
-      <p className={styles.question}>{question}</p>
+      <p className={styles.question} lang={contentLang(question, answer)}>{question}</p>
       {revealed ? (
         <>
-          <p className={styles.answer}>{answer}</p>
+          <p className={styles.answer} lang={contentLang(answer, question)}>{answer}</p>
           <div>
             <Button variant="outline" onClick={onNext}>
               {text.next}

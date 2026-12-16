@@ -1,6 +1,7 @@
 import type { AnswerCardResponse, Confidence, ReviewItem } from "@tino/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -31,6 +32,8 @@ export function ReviewCardView({
   onNext: () => void;
 }) {
   const t = useMessages(reviewMessages);
+  const { language, lang } = useContentTags();
+  const promptId = useId();
   const [text, setText] = useState("");
   const [option, setOption] = useState<number>();
   const startedAt = useRef(Date.now());
@@ -102,7 +105,7 @@ export function ReviewCardView({
         <Icon name={card.kind === "selecao" ? "circleDot" : "lesson"} />
         {card.kind === "selecao" ? t.card.choiceChip : t.card.textChip}
       </span>
-      <h2 ref={promptRef} tabIndex={card.kind === "selecao" ? -1 : undefined} className={styles.prompt}>
+      <h2 ref={promptRef} id={promptId} lang={lang(card.prompt)} tabIndex={card.kind === "selecao" ? -1 : undefined} className={styles.prompt}>
         {card.prompt}
       </h2>
       {card.kind === "selecao" ? (
@@ -136,7 +139,7 @@ export function ReviewCardView({
                 }}
               >
                 <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
-                <span className={styles.optionLabel}>{label}</span>
+                <span className={styles.optionLabel} lang={lang(label)}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {result ? null : <Kbd hidden>{number}</Kbd>}
               </button>
@@ -146,6 +149,7 @@ export function ReviewCardView({
       ) : (
         <textarea
           autoFocus
+          aria-labelledby={promptId}
           className={styles.textarea}
           placeholder={t.card.placeholder}
           value={text}
@@ -154,7 +158,7 @@ export function ReviewCardView({
       )}
       {result?.rubric.explanation ? (
         <div className={styles.explain}>
-          <b>{t.card.why}</b> <Markdown>{result.rubric.explanation}</Markdown>
+          <b>{t.card.why}</b> <Markdown contentLanguage={language(result.rubric.explanation)}>{result.rubric.explanation}</Markdown>
         </div>
       ) : null}
       {card.kind === "selecao" && !result ? (

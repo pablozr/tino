@@ -1,4 +1,6 @@
 import { routeHref } from "../app/routes.ts";
+import { detectContentLanguage } from "../language/content-language.ts";
+import { contentTags, CourseLanguage } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -55,14 +57,17 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const questionOpen = data.exerciseResult?.assessment.status === "corrigida" && followUp?.reply === undefined && followUp?.skipped !== true && (followUp?.question ?? null) !== null;
   const revealed = data.exerciseResult !== null && !questionOpen;
   const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined, t);
+  // O idioma do estudo vem do texto inteiro da aula; título e opções curtas o usam quando sozinhos não decidem.
+  const courseLanguage = detectContentLanguage([lesson.title, lesson.objective, lesson.explanation, lesson.example, lesson.exercise.prompt].join("\n"));
+  const { lang } = contentTags(courseLanguage);
 
   return (
-    <>
+    <CourseLanguage language={courseLanguage}>
       <header className={styles.bar}>
         <div className={styles.crumbs}>
-          <span className={styles.course}>{data.courseTitle}</span>
+          <span className={styles.course} lang={lang(data.courseTitle)}>{data.courseTitle}</span>
           <Icon name="forward" className={styles.separator} />
-          <span className={styles.lessonTitle}>
+          <span className={styles.lessonTitle} lang={lang(lesson.title)}>
             {lessonId.split("-")[0]} · {lesson.title}
           </span>
         </div>
@@ -100,8 +105,8 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
           <div className={styles.content}>
             <LessonOutlineLine outline={outline} courseId={courseId} lessonId={lessonId} />
             <header className={styles.heading}>
-              <ScreenHeading title={lesson.title} className={styles.title} />
-              <p className={styles.objective}>{lesson.objective}</p>
+              <ScreenHeading title={lesson.title} className={styles.title} lang={lang(lesson.title)} />
+              <p className={styles.objective} lang={lang(lesson.objective)}>{lesson.objective}</p>
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />
             <ExampleCallout example={lesson.example} />
@@ -129,6 +134,6 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
         </article>
         <LessonAside outline={outline} fileName={data.fileName} filePath={data.filePath} courseId={courseId} lessonId={lessonId} />
       </div>
-    </>
+    </CourseLanguage>
   );
 }

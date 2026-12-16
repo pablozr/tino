@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { scrollToAnchor } from "../ui/motion.ts";
@@ -37,6 +38,7 @@ export function LessonAside({
   lessonId: string;
 }) {
   const t = useMessages(lessonMessages);
+  const { lang } = useContentTags();
   const active = useActiveIndex(outline.map((entry) => entry.anchor));
   return (
     <aside aria-label={t.aside.title} className={styles.aside}>
@@ -50,7 +52,8 @@ export function LessonAside({
           onClick={() => scrollToAnchor(entry.anchor)}
         >
           <Icon name={index < active ? "check" : index === active ? "circleProgress" : "circle"} />
-          <span className={styles.label}>{entry.label}</span>
+          {/* Só as seções da explicação são conteúdo; Exemplo, Exercício e Checagem são da interface. */}
+          <span className={styles.label} lang={entry.line ? lang(entry.label) : undefined}>{entry.label}</span>
         </button>
       ))}
       <div className={styles.spacer} />
@@ -77,6 +80,7 @@ export function LessonOutlineLine({
   lessonId: string;
 }) {
   const t = useMessages(lessonMessages);
+  const { lang } = useContentTags();
   return (
     <nav aria-label={t.aside.title} className={styles.line}>
       <span className={styles.lineHeading}>{t.aside.title}</span>
@@ -85,6 +89,7 @@ export function LessonOutlineLine({
           key={entry.anchor}
           type="button"
           className={styles.lineItem}
+          lang={entry.line ? lang(entry.label) : undefined}
           onClick={() => scrollToAnchor(entry.anchor)}
         >
           {entry.label}

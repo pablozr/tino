@@ -1,5 +1,6 @@
 import type { CriterionResult } from "@tino/core";
 import { useState } from "react";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { markEvidence } from "./evidence.ts";
@@ -15,12 +16,15 @@ const verdictTone = {
 /** A resposta com a evidência marcada e a lista de critérios; passar o mouse liga o trecho ao critério. */
 export function GradedAnswer({ text, criteria }: { text: string; criteria: CriterionResult[] }) {
   const t = useMessages(assessmentMessages);
+  const { lang } = useContentTags();
+  // O trecho de evidência é um pedaço da resposta: usa o idioma dela inteira.
+  const answerLang = lang(text);
   const [hl, setHl] = useState<number | null>(null);
   return (
     <>
       <div className={styles.block}>
         <span className={styles.label}>{t.graded.answerLabel}</span>
-        <div className={styles.answer}>
+        <div className={styles.answer} lang={answerLang}>
           {markEvidence(text, criteria).map((segment, index) => {
             const i = segment.criterion;
             if (i === null) return segment.text;
@@ -47,11 +51,11 @@ export function GradedAnswer({ text, criteria }: { text: string; criteria: Crite
             return (
               <div key={result.criterion} className={styles.crit} data-hl={hl === i} onMouseEnter={() => setHl(i)} onMouseLeave={() => setHl(null)}>
                 <Icon name={tone} className={styles.critIcon} />
-                <span className={styles.name}>{result.criterion}</span>
+                <span className={styles.name} lang={lang(result.criterion)}>{result.criterion}</span>
                 <span className={`${styles.verdict} ${styles[tone]}`}>{t.graded.verdict[result.verdict]}</span>
-                {result.verdict !== "atendido" ? <span className={styles.why}>{result.justification}</span> : null}
+                {result.verdict !== "atendido" ? <span className={styles.why} lang={lang(result.justification)}>{result.justification}</span> : null}
                 {result.evidence.trim() !== "" ? (
-                  <span className={styles.ev}>"{result.evidence}"</span>
+                  <span className={styles.ev} lang={answerLang}>"{result.evidence}"</span>
                 ) : (
                   <span className={`${styles.ev} ${styles.none}`}>{t.graded.noEvidence}</span>
                 )}

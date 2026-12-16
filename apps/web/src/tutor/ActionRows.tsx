@@ -1,5 +1,6 @@
 import type { AgentAction } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { ListRow } from "../ui/ListRow.tsx";
@@ -19,8 +20,8 @@ export function ActionRows({ actions }: { actions: AgentAction[] }) {
             <Icon name={action.verb === "saved" || action.verb === "resolved" ? verbIcons[action.verb] : targetIcons[action.target]} className={styles.secondary} />
             <span className={`${styles.verb} ${styles.secondary}`}>{t.verbs[action.verb]}</span>
             <span className={styles.text}>
-              <span className={styles.label}>{action.label}</span>
-              {action.detail ? <span className={`${styles.detail} ${styles.secondary}`}>{action.detail}</span> : null}
+              <span className={styles.label} lang={contentLang(action.label)}>{action.label}</span>
+              {action.detail ? <span className={`${styles.detail} ${styles.secondary}`} lang={contentLang(action.detail)}>{action.detail}</span> : null}
             </span>
           </>
         );
