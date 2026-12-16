@@ -3,6 +3,7 @@ import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
+import { focusScreenHeading } from "../layout/heading.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -87,7 +88,13 @@ export function TrailScreen({ courseId }: { courseId: string }) {
     : [];
 
   const buildButton = (variant: "primary" | "outline", label: string) => (
-    <Button variant={variant} onClick={() => build.mutate()}>
+    <Button
+      variant={variant}
+      onClick={() => {
+        build.mutate();
+        focusScreenHeading();
+      }}
+    >
       {label}
     </Button>
   );

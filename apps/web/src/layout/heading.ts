@@ -36,6 +36,12 @@ function activeFocus(main: Element | null): ActiveFocus {
   return main?.contains(active) ? "inside" : "outside";
 }
 
+/** "Tentar de novo" some ao ser usado: o foco vai para o h1 da tela e, se a tela for trocada quando carregar, para o h1 novo. */
+export function focusScreenHeading() {
+  pending = true;
+  document.querySelector<HTMLElement>("main h1")?.focus();
+}
+
 export function useScreenHeading(title: string, ref: RefObject<HTMLHeadingElement | null>) {
   useEffect(() => {
     document.title = documentTitle(title);

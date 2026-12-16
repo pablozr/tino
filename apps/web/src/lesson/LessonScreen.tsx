@@ -113,14 +113,15 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
               <div className={styles.finish}>
                 <Button
                   variant="primary"
-                  disabled={complete.isPending}
-                  onClick={() =>
+                  aria-disabled={complete.isPending}
+                  onClick={() => {
+                    if (complete.isPending) return;
                     complete.mutate(ref, {
                       onSuccess: () => {
                         location.hash = fromToday ? nextPendingHref(items, ref) : routeHref({ screen: "today" });
                       },
-                    })
-                  }
+                    });
+                  }}
                 >
                   {t.completeLesson}
                 </Button>

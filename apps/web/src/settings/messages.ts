@@ -23,8 +23,9 @@ const pt = {
       claude: "Instale o Claude Code no computador.",
       codex: "Instale o Codex CLI no computador.",
     },
-    openTerminal: "Abra o Terminal.",
-    // O comando de login aparece entre as duas partes: "Execute `codex login` e entre com a sua conta do ChatGPT."
+    // O comando do Codex que o servidor informa é de PowerShell (card 382).
+    openTerminal: { claude: "Abra o Terminal.", codex: "Abra o PowerShell." },
+    // O comando de login aparece entre as duas partes: "Execute `claude auth login` e entre com a conta da sua assinatura do Claude."
     run: "Execute",
     signIn: {
       claude: "e entre com a conta da sua assinatura do Claude.",
@@ -32,6 +33,8 @@ const pt = {
     },
     comeBack: "Volte aqui e confira o login.",
     unknownNote: "Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.",
+    copyCommand: "Copiar o comando",
+    commandCopied: "Comando copiado",
     check: "Conferir login",
     checking: "Conferindo…",
     // O que o leitor de tela ouve depois de conferir o login.
@@ -87,7 +90,7 @@ const en: typeof pt = {
       claude: "Install Claude Code on your computer.",
       codex: "Install the Codex CLI on your computer.",
     },
-    openTerminal: "Open Terminal.",
+    openTerminal: { claude: "Open Terminal.", codex: "Open PowerShell." },
     run: "Run",
     signIn: {
       claude: "and sign in with your Claude subscription account.",
@@ -95,6 +98,8 @@ const en: typeof pt = {
     },
     comeBack: "Come back here and check your sign-in.",
     unknownNote: "Couldn't check your sign-in right now. You can send; if the reply fails, check your sign-in.",
+    copyCommand: "Copy the command",
+    commandCopied: "Command copied",
     check: "Check sign-in",
     checking: "Checking…",
     checkResult: {
