@@ -67,6 +67,17 @@ const pt = {
     fullMap: "Ver o mapa completo",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/mapa-privacidade.md",
   },
+  vaultIssues: {
+    title: "Alguns arquivos dos seus estudos não puderam ser lidos",
+    body: (count: number) =>
+      count === 1
+        ? "O Tino encontrou 1 arquivo com problema na pasta dos estudos e continuou com o restante, sem apagar nada. O original foi preservado; arquivos quebrados podem ter sido renomeados com .invalid- no nome."
+        : `O Tino encontrou ${count} arquivos com problema na pasta dos estudos e continuou com o restante, sem apagar nada. Os originais foram preservados; arquivos quebrados podem ter sido renomeados com .invalid- no nome.`,
+    hint: "Para recuperar o conteúdo, abra a pasta dos estudos e corrija ou troque o arquivo. Se preferir, é só continuar.",
+    filesLabel: "Arquivos com problema",
+    openStudies: "Abrir pasta dos estudos",
+    dismiss: "Continuar",
+  },
   now: "agora",
   yesterday: "ontem",
   // Forma curta da barra lateral, com as unidades abreviadas para não cortar o nome do curso.
@@ -147,6 +158,17 @@ const en: typeof pt = {
     web: "Research and the titles of saved links use the web.",
     fullMap: "See the full map",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/privacy-map.md",
+  },
+  vaultIssues: {
+    title: "Some files in your courses folder could not be read",
+    body: (count: number) =>
+      count === 1
+        ? "Tino found 1 file with a problem in the courses folder and continued with the rest, without deleting anything. The original was kept; broken files may have been renamed with .invalid- in the name."
+        : `Tino found ${count} files with problems in the courses folder and continued with the rest, without deleting anything. The originals were kept; broken files may have been renamed with .invalid- in the name.`,
+    hint: "To recover the content, open the courses folder and fix or replace the file. If you prefer, just continue.",
+    filesLabel: "Files with problems",
+    openStudies: "Open courses folder",
+    dismiss: "Continue",
   },
   now: "just now",
   yesterday: "yesterday",

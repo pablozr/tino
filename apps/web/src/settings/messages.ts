@@ -20,18 +20,27 @@ const pt = {
       codex: "Conectado, pela sua assinatura do ChatGPT",
     },
     install: {
-      claude: "Instale o Claude Code no computador.",
+      claude: "Instale o Claude Code no computador. No PowerShell, execute irm https://claude.ai/install.ps1 | iex.",
       codex: "Instale o Codex CLI no computador.",
     },
-    openTerminal: "Abra o Terminal.",
-    // O comando de login aparece entre as duas partes: "Execute `codex login` e entre com a sua conta do ChatGPT."
+    // O comando do Codex que o servidor informa é de PowerShell (card 382).
+    openTerminal: { claude: "Abra o Terminal.", codex: "Abra o PowerShell." },
+    // O comando de login aparece entre as duas partes: "Execute `claude auth login` e entre com a conta da sua assinatura do Claude."
     run: "Execute",
     signIn: {
       claude: "e entre com a conta da sua assinatura do Claude.",
       codex: "e entre com a sua conta do ChatGPT.",
     },
     comeBack: "Volte aqui e confira o login.",
+    // Aviso das telas que dependem do orientador quando o Claude Code ainda não está pronto (card 395).
+    notice: {
+      install: "O Claude Code não está instalado neste computador. Para instalar, execute no PowerShell irm https://claude.ai/install.ps1 | iex, rode claude auth login e entre na sua conta para usar o orientador.",
+      connect: "O Claude ainda não está conectado. Entre na sua conta para usar o orientador.",
+      action: "Ver como conectar",
+    },
     unknownNote: "Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.",
+    copyCommand: "Copiar o comando",
+    commandCopied: "Comando copiado",
     check: "Conferir login",
     checking: "Conferindo…",
     // O que o leitor de tela ouve depois de conferir o login.
@@ -84,17 +93,24 @@ const en: typeof pt = {
       codex: "Connected with your ChatGPT subscription",
     },
     install: {
-      claude: "Install Claude Code on your computer.",
+      claude: "Install Claude Code on your computer. In PowerShell, run irm https://claude.ai/install.ps1 | iex.",
       codex: "Install the Codex CLI on your computer.",
     },
-    openTerminal: "Open Terminal.",
+    openTerminal: { claude: "Open Terminal.", codex: "Open PowerShell." },
     run: "Run",
     signIn: {
       claude: "and sign in with your Claude subscription account.",
       codex: "and sign in with your ChatGPT account.",
     },
     comeBack: "Come back here and check your sign-in.",
+    notice: {
+      install: "Claude Code isn't installed on this computer. To install it, run irm https://claude.ai/install.ps1 | iex in PowerShell, run claude auth login and sign in to your account to use the tutor.",
+      connect: "Claude isn't connected yet. Sign in to your account to use the tutor.",
+      action: "See how to connect",
+    },
     unknownNote: "Couldn't check your sign-in right now. You can send; if the reply fails, check your sign-in.",
+    copyCommand: "Copy the command",
+    commandCopied: "Command copied",
     check: "Check sign-in",
     checking: "Checking…",
     checkResult: {

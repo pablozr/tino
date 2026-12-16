@@ -1,5 +1,5 @@
 import type { SelectorEngineId } from "@tino/core";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
 import { useMessages } from "../language/language.ts";
@@ -36,7 +36,11 @@ export function Composer(props: ComposerProps) {
 
 function ClaudeComposer(props: ComposerProps) {
   const { state } = useProviderLogin("claude", true);
-  const notice = state === "desconectado" ? { provider: "Claude", kind: "blocked", other: null } as const : null;
+  const notice = state === "desconectado"
+    ? { provider: "Claude", kind: "blocked", other: null } as const
+    : state === "naoInstalado"
+      ? { provider: "Claude", kind: "missing", other: null } as const
+      : null;
   return <ComposerView {...props} picker={false} notice={notice} />;
 }
 
@@ -88,6 +92,12 @@ function ComposerView({
     const input = inputRef.current;
     if (draftKey && input?.value) input.setSelectionRange(input.value.length, input.value.length);
   }, []);
+  const sendRef = useRef<HTMLButtonElement>(null);
+  // Parou ou terminou com o foco no botão Parar: ele vira Enviar, desligado sem texto, e o foco volta para a caixa.
+  useLayoutEffect(() => {
+    const button = sendRef.current;
+    if (!running && button?.disabled && document.activeElement === button) inputRef.current?.focus();
+  }, [running]);
   // Ao sair do bloqueio (login feito ou volta ao Claude), o leitor de tela ouve que o envio voltou.
   const [wasBlocked, setWasBlocked] = useState(false);
   if (blocked && !wasBlocked) setWasBlocked(true);
@@ -113,11 +123,13 @@ function ComposerView({
           <p id={noticeId}>
             {notice.kind === "blocked"
               ? blockedText(t, notice.provider, notice.other)
-              : t.loginUnknown(notice.provider)}
+              : notice.kind === "missing"
+                ? t.notInstalled
+                : t.loginUnknown(notice.provider)}
           </p>
           <span className={styles.blockedActions}>
             <a href={routeHref({ screen: "settings", provider: notice.provider === "Claude" ? "claude" : "codex" })} className={styles.blockedAction}>
-              {notice.kind === "blocked" ? t.howToConnect : t.checkLogin}
+              {notice.kind === "unknown" ? t.checkLogin : t.howToConnect}
             </a>
             {notice.other ? (
               /* Link leva a outra tela; botão faz uma ação aqui (card 235): cada um com a aparência do seu papel. */
@@ -162,6 +174,7 @@ function ComposerView({
         <div className={styles.tools}>
           {picker ? <ModelPicker /> : null}
           <button
+            ref={sendRef}
             type="submit"
             aria-label={running ? t.stop : t.send}
             className={running ? `${styles.send} ${styles.stop}` : styles.send}

@@ -247,6 +247,56 @@ describe("o atalho só oferece um provedor que o seletor aceita (card 373)", () 
   });
 });
 
+describe("Claude Code ausente (card 395)", () => {
+  const absent = (codexLogin: Login = "logged_in", pilot = true): EnginesResponse["engines"] => [
+    { id: "claude", name: "Claude", status: "not_installed", loginStatus: "unknown", models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
+    { id: "codex", name: "Codex", status: "not_installed", loginStatus: codexLogin, pilot, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
+  ];
+
+  it("em português diz que o Claude Code não está instalado, como resolver e deixa tentar enviar", () => {
+    const html = render({ engines: absent("unknown", false) });
+    expect(html).toContain("O Claude Code não está instalado neste computador. Para instalar, execute no PowerShell irm https://claude.ai/install.ps1 | iex, rode claude auth login e tente de novo; você ainda pode enviar.");
+    expect(html).toContain('href="#/configuracoes?provedor=claude"');
+    expect(html).toContain(">Ver como conectar</a>");
+    expect(html).not.toContain("Não deu para confirmar o login");
+    expect(html).not.toContain("Envio pausado");
+    expect(sendButton(html)).not.toContain("disabled");
+    const [, noticeId] = html.match(/<p id="([^"]+)">O Claude Code/) ?? [];
+    expect(html).toMatch(new RegExp(`<textarea[^>]*aria-describedby="${noticeId}"`));
+  });
+
+  it("em inglês explica o que falta e como conectar", () => {
+    const html = render({ engines: absent("unknown", false), language: "en" }).replaceAll("&#x27;", "'");
+    expect(html).toContain("Claude Code isn't installed on this computer. To install it, run irm https://claude.ai/install.ps1 | iex in PowerShell, run claude auth login and try again; you can still send.");
+    expect(html).toContain(">See how to connect</a>");
+    expect(html).toContain('href="#/configuracoes?provedor=claude"');
+    expect(html).not.toContain("Couldn't confirm your Claude sign-in");
+    expect(sendButton(html)).not.toContain("disabled");
+  });
+
+  it("com o seletor desligado também avisa que falta instalar", () => {
+    flagState.enginePicker = false;
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.engines, { engines: absent("unknown", false) });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <Composer initialDraft="oi" running={false} onSend={() => {}} onStop={() => {}} />
+      </QueryClientProvider>,
+    );
+    expect(html).toContain("O Claude Code não está instalado neste computador.");
+    expect(html).toContain('href="#/configuracoes?provedor=claude"');
+    expect(html).not.toContain("Não deu para confirmar o login");
+    expect(sendButton(html)).not.toContain("disabled");
+  });
+
+  it("com o Claude ausente e o Codex conectado e liberado, oferece o atalho para o Codex", () => {
+    const engines = absent("logged_in", true).map((engine) => engine.id === "codex" ? { ...engine, status: "installed" as const } : engine);
+    const html = render({ engines });
+    expect(html).toContain("O Claude Code não está instalado neste computador.");
+    expect(html).toContain(">Usar o Codex</button>");
+  });
+});
+
 describe("aviso de provedor desconectado em inglês", () => {
   it("explica o bloqueio, o caminho para conectar e o atalho em inglês", () => {
     choose({ provider: "codex" });

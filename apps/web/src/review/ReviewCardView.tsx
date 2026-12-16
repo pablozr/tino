@@ -68,7 +68,7 @@ export function ReviewCardView({
   useHotkey(
     card.kind === "selecao" ? options.map((_, index) => String(index + 1)) : [],
     (event) => {
-      if (result) return;
+      if (result || answerCard.isPending) return;
       setOption(Number(event.key));
       focusRadio(optionsRef.current, Number(event.key));
     },
@@ -129,10 +129,11 @@ export function ReviewCardView({
                 aria-checked={result ? isChosen : option === number}
                 aria-keyshortcuts={result ? undefined : String(number)}
                 tabIndex={radioTabIndex(number, option)}
-                disabled={result !== undefined || answerCard.isPending}
+                disabled={result !== undefined}
+                aria-disabled={answerCard.isPending}
                 className={`${styles.option} ${mark === "miss" ? styles.wrong : ""} ${mark === "ok" ? styles.right : ""}`}
                 onClick={() => {
-                  if (!result) setOption(number);
+                  if (!result && !answerCard.isPending) setOption(number);
                 }}
               >
                 <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
@@ -159,7 +160,7 @@ export function ReviewCardView({
       ) : null}
       {card.kind === "selecao" && !result ? (
         <div className={styles.row}>
-          <ConfidenceButtons disabled={answerCard.isPending || option === undefined} onPick={(confidence) => option !== undefined && answer({ option }, confidence)} />
+          <ConfidenceButtons disabled={option === undefined} pending={answerCard.isPending} onPick={(confidence) => option !== undefined && answer({ option }, confidence)} />
         </div>
       ) : null}
       {card.kind === "selecao" && result ? (
@@ -172,8 +173,8 @@ export function ReviewCardView({
       ) : null}
       {card.kind === "texto" ? (
         <div className={styles.row}>
-          <ConfidenceButtons disabled={answerCard.isPending} onPick={(confidence) => answer({ text: text.trim() }, confidence)} />
-          <Button aria-keyshortcuts="Control+." onClick={() => answer({ text: "" }, "chute")} disabled={answerCard.isPending}>
+          <ConfidenceButtons pending={answerCard.isPending} onPick={(confidence) => answer({ text: text.trim() }, confidence)} />
+          <Button aria-keyshortcuts="Control+." onClick={() => answer({ text: "" }, "chute")} aria-disabled={answerCard.isPending}>
             {t.card.dontKnow} <Kbd hidden>Ctrl .</Kbd>
           </Button>
         </div>

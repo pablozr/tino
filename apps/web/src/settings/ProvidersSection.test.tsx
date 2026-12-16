@@ -12,6 +12,10 @@ import { loginState } from "./providers.ts";
 vi.mock("../app/useRoute.ts", () => ({ useRoute: () => ({ screen: "settings" }) }));
 
 type Login = "logged_in" | "not_logged_in" | "unknown";
+/** Comando fictício do perfil do piloto, no formato que o servidor informa (card 382). */
+const pilotLogin = "$env:CODEX_HOME = 'C:\\Estudos\\Tino\\codex-pilot'; codex login";
+// O React escapa o apóstrofo no HTML.
+const pilotLoginHtml = pilotLogin.replaceAll("'", "&#x27;");
 const sol = [{ id: "gpt-6.2-sol", efforts: ["default" as const] }];
 /** Catálogo fictício de GET /api/engines com o login como o servidor informa (cards 223 e 227). */
 const engines = (
@@ -27,7 +31,7 @@ const engines = (
     loginStatus: claude,
     models: [{ id: "claude-sonnet-5-5", efforts: ["default" as const] }],
   },
-  { id: "codex" as const, name: "Codex" as const, status, loginStatus, models: sol },
+  { id: "codex" as const, name: "Codex" as const, status, loginStatus, loginCommand: pilotLogin, models: sol },
 ];
 
 /** Renderiza a seção com o catálogo pedido; sem catálogo, a consulta ainda está em curso. */
@@ -107,7 +111,7 @@ describe("Configurações > Provedores (card 215)", () => {
     const codex = card(withCodex("not_logged_in"), "Codex");
     expect(codex).toContain('data-tone="off"');
     expect(codex).toContain("Não conectado</span>");
-    expect(codex).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Abra o Terminal.<\/li><li>Execute <code>codex login<\/code> e entre com a sua conta do ChatGPT.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
+    expect(codex).toContain(`"><li>Abra o PowerShell.</li><li>Execute <code>${pilotLoginHtml}</code> e entre com a sua conta do ChatGPT.</li><li>Volte aqui e confira o login.</li></ol>`);
     // Com a CLI presente, não manda instalar de novo (card 248).
     expect(codex).not.toContain("Instale");
     const steps = codex.match(/<ol id="([^"]+)"/)?.[1];
@@ -133,7 +137,7 @@ describe("Configurações > Provedores (card 215)", () => {
   it("flag ligada, Codex não instalado: selo e passo a passo, sem prometer o envio", () => {
     const codex = card(withCodex("unknown", "not_installed"), "Codex");
     expect(codex).toContain("Não instalado</span>");
-    expect(codex).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Instale o Codex CLI no computador.<\/li><li>Abra o Terminal.<\/li><li>Execute <code>codex login<\/code> e entre com a sua conta do ChatGPT.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
+    expect(codex).toContain(`"><li>Instale o Codex CLI no computador.</li><li>Abra o PowerShell.</li><li>Execute <code>${pilotLoginHtml}</code> e entre com a sua conta do ChatGPT.</li><li>Volte aqui e confira o login.</li></ol>`);
     expect(codex).not.toContain("Você ainda pode enviar");
   });
 
@@ -163,6 +167,16 @@ describe("Configurações > Provedores (card 215)", () => {
     expect(loginState(engines("unknown"), "codex")).toBe("desconhecido");
     expect(loginState(engines("logged_in", "not_installed"), "codex")).toBe("naoInstalado");
   });
+});
+
+it("sem o comando do servidor, o Codex não mostra um login de outro perfil, só o botão de conferir (card 383)", () => {
+  const list = engines("not_logged_in").map((engine) => (engine.id === "codex" ? { ...engine, loginCommand: undefined } : engine));
+  const codex = card(renderProviders(true, list as ReturnType<typeof engines>), "Codex");
+  expect(codex).not.toContain("codex login");
+  expect(codex).not.toContain("<ol");
+  expect(codex).not.toContain("Copiar o comando");
+  expect(codex).not.toContain("aria-describedby=\"undefined");
+  expect(codex).toMatch(/<button type="button" class="[^"]*" data-provider-login="">Conferir login<\/button>/);
 });
 
 describe("foco no cartão vindo do aviso (card 235)", () => {
@@ -258,9 +272,25 @@ describe("Configurações > Provedores, CLI ausente e passos certos (card 248)",
     const claude = card(withCodex("logged_in", "installed", "unknown", "not_installed"), "Claude");
     expect(claude).toContain('data-tone="off"');
     expect(claude).toContain("Não instalado</span>");
-    expect(claude).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Instale o Claude Code no computador.<\/li><li>Abra o Terminal.<\/li><li>Execute <code>claude auth login<\/code> e entre com a conta da sua assinatura do Claude.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
+    expect(claude).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Instale o Claude Code no computador. No PowerShell, execute irm https:\/\/claude\.ai\/install\.ps1 \| iex\.<\/li><li>Abra o Terminal.<\/li><li>Execute <code>claude auth login<\/code> e entre com a conta da sua assinatura do Claude.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
     expect(claude).toContain(">Conferir login</button>");
     expect(claude).not.toContain("Você ainda pode enviar");
+  });
+
+  it("Claude sem a CLI em inglês: diz como instalar pelo PowerShell antes de entrar", () => {
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.engines, { engines: engines("logged_in", "installed", "unknown", "not_installed") });
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <QueryClientProvider client={client}>
+          <ProvidersSection picker />
+        </QueryClientProvider>
+      </LanguageContext>,
+    );
+    const claude = card(html, "Claude");
+    expect(claude).toContain("Not installed</span>");
+    expect(claude).toContain("<li>Install Claude Code on your computer. In PowerShell, run irm https://claude.ai/install.ps1 | iex.</li>");
+    expect(claude).toContain("<li>Run <code>claude auth login</code> and sign in with your Claude subscription account.</li>");
   });
 
   it("Claude com a CLI e sem login: só o comando de login, sem mandar instalar", () => {
@@ -295,6 +325,6 @@ it("em inglês, traduz o título, os selos e os passos de login dos dois provedo
   expect(card(html, "Claude")).toContain("<li>Open Terminal.</li><li>Run <code>claude auth login</code> and sign in with your Claude subscription account.</li><li>Come back here and check your sign-in.</li>");
   expect(card(html, "Claude")).toContain(">Check sign-in</button>");
   expect(card(html, "Codex")).toContain("Not installed</span>");
-  expect(card(html, "Codex")).toContain("<li>Install the Codex CLI on your computer.</li>");
-  expect(card(html, "Codex")).toContain("Run <code>codex login</code> and sign in with your ChatGPT account.");
+  expect(card(html, "Codex")).toContain("<li>Install the Codex CLI on your computer.</li><li>Open PowerShell.</li>");
+  expect(card(html, "Codex")).toContain(`Run <code>${pilotLoginHtml}</code> and sign in with your ChatGPT account.`);
 });

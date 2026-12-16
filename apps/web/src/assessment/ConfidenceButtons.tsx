@@ -8,14 +8,23 @@ import styles from "./ConfidenceButtons.module.css";
 import { assessmentMessages } from "./messages.ts";
 
 /** Os botões que enviam a resposta: cada um já carrega a certeza. Atalhos Alt+1, Alt+2 e Alt+3. */
-export function ConfidenceButtons({ disabled, onPick }: { disabled: boolean; onPick: (confidence: Confidence) => void }) {
+export function ConfidenceButtons({
+  disabled = false,
+  pending = false,
+  onPick,
+}: {
+  disabled?: boolean;
+  /** Enviando: os botões não respondem, mas guardam o foco para o caso de o envio falhar. */
+  pending?: boolean;
+  onPick: (confidence: Confidence) => void;
+}) {
   const t = useMessages(assessmentMessages);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const confidence = event.altKey && event.code.startsWith("Digit") ? confidenceSchema.options[Number(event.code.slice(5)) - 1] : undefined;
       if (confidence === undefined) return;
       event.preventDefault();
-      if (!disabled) onPick(confidence);
+      if (!disabled && !pending) onPick(confidence);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -24,7 +33,16 @@ export function ConfidenceButtons({ disabled, onPick }: { disabled: boolean; onP
   return (
     <div role="group" aria-label={t.confidence.group} className={styles.group}>
       {confidenceSchema.options.map((confidence, index) => (
-        <Button key={confidence} variant="outline" disabled={disabled} aria-keyshortcuts={`Alt+${index + 1}`} onClick={() => onPick(confidence)}>
+        <Button
+          key={confidence}
+          variant="outline"
+          disabled={disabled}
+          aria-disabled={pending}
+          aria-keyshortcuts={`Alt+${index + 1}`}
+          onClick={() => {
+            if (!pending) onPick(confidence);
+          }}
+        >
           {t.confidence.labels[confidence]} <Kbd hidden>Alt {index + 1}</Kbd>
         </Button>
       ))}

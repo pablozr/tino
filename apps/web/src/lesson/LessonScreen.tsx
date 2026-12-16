@@ -1,3 +1,4 @@
+import { ApiError } from "../api/client.ts";
 import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
@@ -32,14 +33,15 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const data = lessonQuery.data;
 
   if (!data) {
+    const missing = lessonQuery.error instanceof ApiError && lessonQuery.error.status === 404;
     return (
       <>
         <TopBar title={t.topBar} />
         {lessonQuery.isError ? (
           <ErrorState
             className={styles.message}
-            message={t.openError}
-            onRetry={() => void lessonQuery.refetch()}
+            message={missing ? t.notFound : t.openError}
+            onRetry={missing ? undefined : () => void lessonQuery.refetch()}
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
@@ -111,14 +113,15 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
               <div className={styles.finish}>
                 <Button
                   variant="primary"
-                  disabled={complete.isPending}
-                  onClick={() =>
+                  aria-disabled={complete.isPending}
+                  onClick={() => {
+                    if (complete.isPending) return;
                     complete.mutate(ref, {
                       onSuccess: () => {
                         location.hash = fromToday ? nextPendingHref(items, ref) : routeHref({ screen: "today" });
                       },
-                    })
-                  }
+                    });
+                  }}
                 >
                   {t.completeLesson}
                 </Button>

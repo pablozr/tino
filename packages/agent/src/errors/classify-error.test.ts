@@ -12,6 +12,8 @@ describe("classifyError", () => {
     [{ subtype: "error_max_structured_output_retries" }, "invalid"],
     [{ message: "fetch failed: ENOTFOUND api.anthropic.com" }, "network"],
     [{ message: "Not logged in · Please run /login" }, "auth"],
+    [{ message: "OAuth token has expired" }, "auth"],
+    [{ message: "Your session expired. Sign in again." }, "auth"],
     [{ message: "429 rate limit" }, "limit"],
     [{ message: "algo estranho" }, "unknown"],
     [{}, "unknown"],
