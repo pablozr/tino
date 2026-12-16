@@ -1,11 +1,11 @@
 import { createServer } from "node:http";
-import { dirname, join } from "node:path";
 import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTutor, createCodexRuntime } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
+import { codexPilotProfile, ensureCodexPilotHome } from "./config/codex-pilot.ts";
 import { enginePreferenceStore } from "./config/engine-preference.ts";
 import { createLanguagePreference } from "./config/language-preference.ts";
 import { vaultHash } from "./config/load-config.ts";
@@ -16,7 +16,7 @@ import { createFakeGrader } from "./dev/fake-grader.ts";
 import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
 import { createMcpHttp } from "./mcp/read-only-http.ts";
-import { codexCli, resolveCodexPilotHome } from "./mcp/run-codex-cli.ts";
+import { codexCli } from "./mcp/run-codex-cli.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
@@ -59,8 +59,8 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const chatPreference = config.enginePicker && config.tutor === "claude"
     ? { store: preferences, catalog }
     : undefined;
-  const pilotProfile = join(dirname(config.enginePreferenceFile), "codex-pilot");
-  const resolvePilotHome = () => resolveCodexPilotHome(pilotProfile, config.dataDir);
+  const pilotProfile = codexPilotProfile(config.enginePreferenceFile);
+  const resolvePilotHome = () => ensureCodexPilotHome(pilotProfile, config.dataDir);
   const selectChatRuntime: NonNullable<Parameters<typeof createClaudeTutor>[0]["selectChatRuntime"]> = async () => {
     const preference = await preferences.read();
     if (preference?.engineId !== "codex") return null;
@@ -110,7 +110,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     language,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models, engineStorage, undefined, mcp && config.tutor !== "fake" ? resolvePilotHome : undefined, language),
+      engineRoutes(config.models, engineStorage, undefined, resolvePilotHome, language),
       languageRoutes(language),
       overviewRoutes({ vault, tutor, now, language }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),
