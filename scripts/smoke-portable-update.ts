@@ -34,13 +34,27 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-function parseConfig(text: string): Record<string, string> {
-  return Object.fromEntries(text.split(/\r?\n/).filter((line) => line.trim() && !line.trimStart().startsWith("#"))
+const updateConfigSchema = z.object({
+  provider: z.literal("github"),
+  owner: z.literal("pablozr"),
+  repo: z.literal("tino"),
+  private: z.literal("false"),
+  updaterCacheDirName: z.literal("tino-updater"),
+}).strict();
+const manualStatusSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("portable"), version: z.string(), releaseUrl: z.string() }).strict(),
+  z.object({ state: z.literal("idle") }).strict(),
+  z.object({ state: z.literal("error") }).strict(),
+]);
+
+function parseConfig(text: string): z.infer<typeof updateConfigSchema> {
+  const entries = text.split(/\r?\n/).filter((line) => line.trim() && !line.trimStart().startsWith("#"))
     .map((line) => {
       const separator = line.indexOf(":");
       assert.ok(separator > 0, `Linha inválida em app-update.yml: ${line}`);
-      return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()];
-    }));
+      return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()] as const;
+    });
+  return updateConfigSchema.parse(Object.fromEntries(entries));
 }
 
 async function fillFeed(port: number) {
@@ -141,11 +155,11 @@ async function sendCommand(dir: string, command: "check" | "quit") {
   await writeSmokeCommand(dir, command);
 }
 
-async function checkManually(app: ReturnType<typeof startApp>, dir: string): Promise<unknown> {
+async function checkManually(app: ReturnType<typeof startApp>, dir: string) {
   await sendCommand(dir, "check");
   const lines = await waitTrace(app, dir, (current) => current.some((line) => line.startsWith("check ")), "consulta manual");
   const line = lines.find((item) => item.startsWith("check "))!;
-  return JSON.parse(line.slice("check ".length));
+  return manualStatusSchema.parse(JSON.parse(line.slice("check ".length)));
 }
 
 async function quit(app: ReturnType<typeof startApp>, dir: string, label: string) {
