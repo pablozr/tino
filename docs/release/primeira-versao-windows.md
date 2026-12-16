@@ -17,17 +17,17 @@ O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a se
 
 ## Capturas
 
-![Primeira abertura em Conversa, com o convite para contar o assunto e o aviso de login](capturas-primeira-versao/01-tela-inicial.png)
+![Primeira abertura em Conversa, com o convite para contar o que quer estudar e quanto tempo tem por dia, a orientação para entrar no Claude Code e o aviso de que o Claude ainda não está conectado](capturas-primeira-versao/01-tela-inicial.png)
 
 *Primeira abertura em Conversa: conte o que quer estudar e o tempo por dia.*
 
-![Conversa sobre replicação, com o estudo e a primeira aula criados](capturas-primeira-versao/02-conversa.png)
+![Conversa sobre replicação, com o estudo Sistemas distribuídos e a primeira aula, Replicação, criados](capturas-primeira-versao/02-conversa.png)
 
 *Conversa sobre replicação, com a criação do estudo e da primeira aula.*
 
-![Configurações com os provedores e a versão 0.1.0](capturas-primeira-versao/03-configuracoes.png)
+![Configurações com o idioma em Português, Claude conectado pela assinatura, Codex não conectado e o Sobre com o Tino 0.1.0, o selo Instalador, Procurar atualização e os botões para abrir as pastas dos estudos e de logs](capturas-primeira-versao/03-configuracoes.png)
 
-*Configurações com os provedores e a versão instalada.*
+*Configurações com o idioma, os provedores e o Sobre com a versão instalada e a conferência de atualização.*
 
 ## Como instalar
 
@@ -45,7 +45,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que vem nesta versão
 
-- **Instalador em português, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control. O inglês do instalador entra na primeira versão, quando a opção de idioma for ligada (veja o que ainda não entrou).
+- **Instalador em português, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
 - **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
 - **Barra de título integrada**: o título e a data da tela ficam na barra da janela, com os botões nativos do Windows.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
@@ -65,7 +65,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
 - **Aviso de tela caída**: se a tela do Tino cair, o app mostra um aviso nativo com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino).
 - **Uso sem internet**: sem conexão, o app abre, Hoje e as aulas locais continuam disponíveis, e a Conversa avisa "Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar." O envio acontece quando você manda a mensagem com a conexão de volta.
-- **Documentação em português**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md). A versão em inglês entra na primeira versão, quando a opção de idioma for ligada (veja o que ainda não entrou).
+- **Documentação em português**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md). Os guias Primeiros passos e Perguntas frequentes também terão versão em inglês; as demais páginas seguem em português.
 
 ## Limites conhecidos
 
@@ -78,8 +78,10 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- Tradução para o inglês das telas, do instalador e das respostas da IA, quando a opção de idioma for ligada. É requisito para publicar a primeira versão.
-- Conferência da integridade dos arquivos baixados e publicação automática das notas em português.
+- **Interface em inglês:** telas, seletor de idioma e dois guias em inglês (Primeiros passos e Perguntas frequentes); Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
+- **Respostas da IA em inglês:** orientador, correção e pesquisa no idioma do app.
+- **Bandeja, páginas do desktop e instalador em inglês:** tradução em revisão.
+- **Publicação das somas SHA256:** o atualizador já confere a integridade dos downloads (sha512) e recusa arquivo corrompido; falta publicar o `SHA256SUMS.txt` para a pessoa conferir os arquivos baixados e a publicação automática das notas em português.
 
 ## Decisões para o Pablo antes de publicar
 
