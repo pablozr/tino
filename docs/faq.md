@@ -14,11 +14,11 @@ No. Tino is free and open source, under the MIT license. It has no account, subs
 
 ## Does Tino work offline?
 
-Partly. Your courses stay on your computer, so without a connection you can still open Tino, see **Today** and read your lessons. Multiple-choice answers are also checked on your computer. The tutor, the grading of written answers, research and updates need a connection. In the chat, you can keep writing: your draft is kept, and you send it yourself when the connection is back. Tino looks for updates again at the next check. [Troubleshooting updates (in Portuguese)](solucao-de-problemas.md#a-atualização-falhou)
+Partly. Your courses stay on your computer, so without a connection you can still open Tino, see **Today** and read your lessons. Multiple-choice answers are also checked on your computer. The tutor, the grading of written answers, research and updates need a connection. In the chat, you can keep writing: your draft is kept, and you send it yourself when the connection is back. Tino looks for updates again at the next check. [Troubleshooting updates](troubleshooting.md#the-update-failed)
 
 ## Where are my courses stored?
 
-In `C:\Users\<your user name>\Documents\Tino`, outside the program folder. The index, the usage logs, the provider choice and the language are in `%LOCALAPPDATA%\Tino`. The app diagnostics are in `%APPDATA%\Tino\diagnostics`. [Privacy (in Portuguese)](privacidade.md#o-que-fica-só-no-computador)
+In `C:\Users\<your user name>\Documents\Tino`, outside the program folder. The index, the usage logs, the provider choice and the language are in `%LOCALAPPDATA%\Tino`. The app diagnostics are in `%APPDATA%\Tino\diagnostics`. [Privacy](privacy.md#what-stays-only-on-your-computer)
 
 ## How do I change the language?
 
@@ -34,15 +34,15 @@ In a version with the updater, the installed app checks when it opens and every 
 
 ## Windows says the app isn't safe. What now?
 
-Tino isn't digitally signed, so SmartScreen may show a warning. If you downloaded it from the official repository, you can continue. With Smart App Control on, the installer is blocked: use the portable zip. [Troubleshooting (in Portuguese)](solucao-de-problemas.md#o-windows-avisa-ou-bloqueia-o-app)
+Tino isn't digitally signed, so SmartScreen may show a warning. If you downloaded it from the official repository, you can continue. With Smart App Control on, the installer is blocked: use the portable zip. [Troubleshooting](troubleshooting.md#windows-warns-about-the-app-or-blocks-it)
 
 ## The app doesn't open or says the port is in use
 
-Close the program that uses the port and choose **Try again**. If the server stops or the port is in use, the Tino icon near the clock also offers **Try to reconnect the server**. If Tino failed to start, leave through **Quit** on the icon near the clock and open Tino again. [Troubleshooting (in Portuguese)](solucao-de-problemas.md#o-app-não-abre-ou-avisa-que-a-porta-está-ocupada)
+Close the program that uses the port and choose **Try again**. If the server stops or the port is in use, the Tino icon near the clock also offers **Try to reconnect the server**. If Tino failed to start, leave through **Quit** on the icon near the clock and open Tino again. [Troubleshooting](troubleshooting.md#the-app-doesnt-open-or-says-the-port-is-in-use)
 
 ## Is my data sent over the internet?
 
-Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole courses folder is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
+Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole courses folder is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy](privacy.md)
 
 ## What are a course, a lesson and a session?
 
@@ -58,7 +58,7 @@ Formulas are drawn in MathML, and Narrator reads the structure, not the LaTeX. [
 
 ## Where are the logs?
 
-The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the app diagnostics, which record the state of the local server and why a window stopped responding or closed, are in `%APPDATA%\Tino\diagnostics`. Both hold only technical data, without the text of your courses. The rotating diagnostic log exists only in versions that include it. In the installed app, **Open logs folder** in **Settings → About** opens the diagnostics folder. [Privacy (in Portuguese)](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) and [Troubleshooting (in Portuguese)](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
+The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the app diagnostics, which record the state of the local server and why a window stopped responding or closed, are in `%APPDATA%\Tino\diagnostics`. Both hold only technical data, without the text of your courses. The rotating diagnostic log exists only in versions that include it. In the installed app, **Open logs folder** in **Settings → About** opens the diagnostics folder. [Privacy](privacy.md#the-logs-have-no-course-content) and [Troubleshooting](troubleshooting.md#where-your-courses-and-logs-are)
 
 ## How do I begin?
 

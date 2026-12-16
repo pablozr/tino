@@ -49,7 +49,7 @@ Tino speaks English and Brazilian Portuguese. You can switch in **Settings → L
 
 For the live tutor, [connect your account](#providers-and-models). The [demo (pt-BR)](docs/demo-cofre-exemplo.md) works without one.
 
-[First steps](docs/getting-started.md) ([pt-BR](docs/primeiros-passos.md)) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
+[First steps](docs/getting-started.md) ([pt-BR](docs/primeiros-passos.md)) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting](docs/troubleshooting.md) ([pt-BR](docs/solucao-de-problemas.md)); for what leaves your computer, see [Privacy](docs/privacy.md) ([pt-BR](docs/privacidade.md)). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
 
 ### Update and uninstall
 
@@ -61,12 +61,14 @@ For the live tutor, [connect your account](#providers-and-models). The [demo (pt
 
 **Claude is the default.** Codex is a [chat-only pilot (pt-BR)](docs/adr/0027-provedores-de-modelo.md), off by default. Signing in to Codex alone won’t enable the pilot.
 
-Open **Settings → Providers** to check your connection. If you need to sign in, install the tool for your provider and run its command in a terminal. Tino uses that account login and never asks for your password.
+Open **Settings → Providers** to check your connection. If you need to sign in, install the tool for your provider and run its command in PowerShell; Tino shows the exact command for Codex, pointing to the isolated pilot profile. Tino uses that account login and never asks for your password.
 
 | Provider | Install | Run | Sign in with |
 | :--- | :--- | :--- | :--- |
 | Claude | [Claude Code](https://claude.com/claude-code) | `claude auth login` | Your Claude account |
-| Codex (pilot) | Codex CLI | `codex login` | Your ChatGPT account |
+| Codex (pilot) | Codex CLI | `$env:CODEX_HOME = "$env:LOCALAPPDATA\Tino\codex-pilot"; codex login` | Your ChatGPT account |
+
+Codex uses the isolated profile `%LOCALAPPDATA%\Tino\codex-pilot`, and the command in **Providers** always points to it, even if you change the preference folder. Plain `codex login` signs in to the default Codex profile and doesn't sign in the pilot.
 
 Back in **Providers**, select **Check sign-in**. In **Chat**, the picker next to the message box saves your preferred provider, model and effort level. The options depend on the provider and model.
 
@@ -104,7 +106,7 @@ flowchart LR
 
 Courses, answers and conversations live on your computer. The index, logs, provider preference and language live under `%LOCALAPPDATA%\Tino` by default. You can open the study files in a text editor.
 
-**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map (pt-BR)](docs/mapa-privacidade.md).
+**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map](docs/privacy-map.md) ([pt-BR](docs/mapa-privacidade.md)).
 
 Short answers to common questions about accounts, offline use, updates and your data are in the [FAQ](docs/faq.md) ([pt-BR](docs/perguntas-frequentes.md)).
 

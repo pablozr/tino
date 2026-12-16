@@ -79,18 +79,20 @@ describe("SessionList", () => {
     const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
     expect(describedBy).toBeTruthy();
     // O subtítulo é a descrição da linha e fica fora do nome (aria-hidden), inteiro no texto para o corte visual.
-    const subtitle = html.match(/<span id="([^"]+)" class="[^"]*subtitle[^"]*" aria-hidden="true">([^<]*)<\/span>/);
-    expect(subtitle?.[1]).toBe(describedBy);
-    expect(subtitle?.[2]).toBe(long);
+    // O rótulo "Aula 04 · " é da interface e o resumo leva o idioma do próprio texto (card 364).
+    const button = html.slice(html.indexOf("<button"), html.indexOf("</button>"));
+    const subtitleId = button.match(/id="([^"]+)" class="[^"]*subtitle/)?.[1];
+    expect(subtitleId).toBe(describedBy);
+    // O subtítulo inteiro fica no texto para o corte visual: prefixo da interface e resumo com o idioma do texto.
+    expect(button).toContain('<span>Aula 04 · </span><span lang="pt-BR">como o líder confirma escritas e como as réplicas podem atrasar quando a rede fica lenta</span>');
     // Os minutos vêm antes do subtítulo: ficam na linha do título.
-    expect(html.indexOf("20 min")).toBeLessThan(html.indexOf(long));
-    // O que sobra para o nome: título, estado e minutos.
-    const name = html
-      .replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    expect(name).toBe("Replicação com líder , próximo item 20 min");
+    expect(html.indexOf("20 min")).toBeLessThan(html.indexOf("como o líder"));
+    // O nome lido é só título, estado e minutos; o subtítulo (aria-hidden) vem depois e fica fora dele.
+    expect(button).toContain('<span lang="pt-BR">Replicação com líder</span>');
+    expect(button).toContain(", próximo item");
+    expect(button.indexOf("Replicação com líder")).toBeLessThan(button.indexOf(", próximo item"));
+    expect(button.indexOf(", próximo item")).toBeLessThan(button.indexOf("20 min"));
+    expect(button.indexOf("20 min")).toBeLessThan(button.indexOf("Aula 04 · "));
   });
 
   it("item sem subtítulo não aponta descrição", () => {

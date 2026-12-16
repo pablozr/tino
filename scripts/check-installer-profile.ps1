@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) { throw "Could not build the upgrade installer ($upgrad
 
 Copy-Item -LiteralPath "apps/desktop/out/installer/Tino-Setup-$version.exe" -Destination $stage
 Copy-Item -LiteralPath (Get-Command node.exe).Source -Destination $stage
-Copy-Item -LiteralPath "scripts/check-installer-data.ps1","scripts/smoke-installer-update.ts","scripts/smoke-installer-command.ts","scripts/smoke-update-language.ts","scripts/smoke-packaged.ts" -Destination $stage
+Copy-Item -LiteralPath "scripts/check-installer-data.ps1","scripts/smoke-installer-update.ts","scripts/smoke-installer-command.ts","scripts/smoke-update-language.ts","scripts/smoke-packaged.ts","scripts/temp-dir.ts" -Destination $stage
 Copy-Item -Recurse -LiteralPath "packages/server/scripts/fixtures/vault/cursos" -Destination $stage
 $modules = New-Item -ItemType Directory -Path (Join-Path $stage "node_modules")
 Copy-Item -Recurse -LiteralPath "node_modules/zod" -Destination $modules.FullName

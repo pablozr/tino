@@ -19,6 +19,8 @@ files:
   - assets/**
   - package.json
 # Fora do asar: o utilityProcess precisa de arquivo real e o claude.exe não roda de dentro de um asar.
+# O electron-builder só gera app-update.yml no NSIS; o zip portátil recebe o mesmo arquivo (card 374),
+# para o electron-updater consultar as releases e mostrar o aviso com o link.
 extraResources:
   - from: out/server
     to: server
@@ -26,6 +28,8 @@ extraResources:
     to: web
   - from: ../../node_modules/@anthropic-ai/claude-agent-sdk-win32-x64
     to: server/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64
+  - from: app-update.yml
+    to: app-update.yml
 win:
   target:
     - target: nsis

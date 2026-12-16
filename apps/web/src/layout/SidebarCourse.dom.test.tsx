@@ -49,9 +49,11 @@ afterEach(() => {
 it.each([[0, 8], [1, 5], [2, 2], [3, 0]])("com %i de 3 aulas, só o trecho restante recebe pontos", (done, dots) => {
   act(() => root.render(<SidebarCourse course={{ ...course, done, total: 3 }} current now={new Date()} onArchive={() => {}} />));
   const link = host.querySelector("a");
-  expect(link?.getAttribute("aria-label")).toContain(`${done} de 3 aulas`);
+  const label = (link?.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+  expect(label).toContain(`${done} de 3 aulas`);
   expect(link?.querySelectorAll("svg g circle")).toHaveLength(dots);
-  expect(link?.textContent).toBe(course.title);
+  // A vírgula e o progresso visualmente escondidos completam o nome lido pelo leitor de tela.
+  expect(link?.textContent).toBe(`${course.title},${done} de 3 aulas`);
 });
 
 it.each([1, 99])("mostra a contagem quando o arco ou a abertura é menor que 2 px (%i de 100)", (done) => {
@@ -59,7 +61,7 @@ it.each([1, 99])("mostra a contagem quando o arco ou a abertura é menor que 2 p
   expect(host.querySelector("a")?.textContent).toContain(`(${done} de 100)`);
 });
 
-const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-label^='Opções de']") as HTMLButtonElement;
+const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-labelledby]") as HTMLButtonElement;
 const menu = () => {
   const id = trigger().getAttribute("aria-controls");
   return id ? document.getElementById(id) : null;

@@ -150,11 +150,13 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       language: currentLanguage,
       stopped: () => quitting || win.isDestroyed(),
       ask: (options) => rendererSmoke ? Promise.resolve(answerRendererWarning(rendererSmoke, options)) : dialog.showMessageBox(win, options),
+      forceCrash: () => win.webContents.forcefullyCrashRenderer(),
       reload: () => win.reload(),
       quit: () => app.quit(),
     });
-    win.webContents.on("render-process-gone", (_, details) => void onFailure(details.reason));
-    win.on("unresponsive", () => void onFailure("unresponsive"));
+    win.webContents.on("render-process-gone", (_, details) => void onFailure.fail(details.reason));
+    win.webContents.on("unresponsive", () => void onFailure.fail("unresponsive"));
+    win.webContents.on("responsive", () => onFailure.responsive());
     if (!settings.hidden) win.once("ready-to-show", showWindow);
 
     const writing = new Set<number>();
@@ -220,9 +222,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       autoUpdater.disableWebInstaller = true;
       // O feed local do ensaio serve arquivos completos.
       autoUpdater.disableDifferentialDownload = updateSmoke;
+      // O ensaio inicia o app em uma pasta temporária exclusiva e lê a sequência após a saída.
+      const record = (event: string) => appendFileSync("update-events.log", event + "\n");
       if (updateSmoke) {
-        // O ensaio inicia o app em uma pasta temporária exclusiva e lê a sequência após a saída.
-        const record = (event: string) => appendFileSync("update-events.log", event + "\n");
         autoUpdater.on("update-available", ({ version }) => record(`available ${version}`));
         autoUpdater.on("update-downloaded", ({ version }) => record(`downloaded ${version}`));
         app.once("before-quit", () => record("quitting"));
@@ -235,7 +237,13 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       const service = createUpdateService({
         feed: autoUpdater,
         installed,
-        onState: finishUpdateSmoke,
+        onState: (state) => {
+          // O instalador mantém a sequência original; o portátil também registra os estados visíveis.
+          if (updateSmoke && !installed && (state.state === "portable" || state.state === "idle" || state.state === "error")) {
+            record(state.state === "portable" ? `portable ${state.version} ${state.releaseUrl}` : `state ${state.state}`);
+          }
+          finishUpdateSmoke();
+        },
         onError: (error) => console.error("Falha na atualização:", error),
       });
       if (updateSmoke) {
@@ -250,7 +258,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
           } catch {
             return;
           }
-          if (command === "check") void service.checkForUpdates();
+          if (command === "check") void service.checkForUpdates().then((result) => {
+            if (!installed) record(`check ${JSON.stringify(result)}`);
+          });
           if (command === "quit") app.quit();
         }, 200);
         timer.unref();

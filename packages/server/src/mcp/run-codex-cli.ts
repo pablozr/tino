@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, realpath, rm, stat } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { createInterface } from "node:readline";
@@ -13,15 +13,6 @@ const exec = promisify(execFile);
 function inside(root: string, path: string): boolean {
   const rel = relative(root, path);
   return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
-}
-
-export async function resolveCodexPilotHome(profile: string, vaultDir: string): Promise<string | null> {
-  try {
-    const [vault, directory] = await Promise.all([realpath(vaultDir), realpath(profile)]);
-    return !inside(vault, directory) && (await stat(directory)).isDirectory() ? directory : null;
-  } catch {
-    return null;
-  }
 }
 
 export function codexCli(executable: string, resolveHome: () => Promise<string | null>, vaultDir: string): CodexCli {

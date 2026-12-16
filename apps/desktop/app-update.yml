@@ -1,0 +1,5 @@
+owner: pablozr
+repo: tino
+provider: github
+private: false
+updaterCacheDirName: tino-updater

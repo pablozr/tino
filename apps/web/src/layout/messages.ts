@@ -33,7 +33,8 @@ const pt = {
     // O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias".
     lessonsDone: (done: number, total: number) => `${done} de ${total} ${total === 1 ? "aula" : "aulas"}`,
     ringCount: (done: number, total: number) => `(${done} de ${total})`,
-    options: (title: string) => `Opções de ${title}`,
+    // O título do curso entra ao lado, com o próprio idioma (card 364).
+    optionsPrefix: "Opções de",
     archive: "Arquivar",
     unarchive: "Desarquivar",
   },
@@ -61,9 +62,10 @@ const pt = {
   privacy: {
     title: "Privacidade",
     local: "Seus estudos ficam neste computador, na pasta dos estudos.",
-    sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas.",
+    sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas. No piloto, se você escolher o Codex, o chat envia isso ao Codex, e não ao Claude.",
     web: "A pesquisa e o título dos links guardados acessam a web.",
     fullMap: "Ver o mapa completo",
+    fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/mapa-privacidade.md",
   },
   now: "agora",
   yesterday: "ontem",
@@ -114,7 +116,7 @@ const en: typeof pt = {
   course: {
     lessonsDone: (done, total) => `${done} of ${total} ${total === 1 ? "lesson" : "lessons"}`,
     ringCount: (done, total) => `(${done} of ${total})`,
-    options: (title) => `Options for ${title}`,
+    optionsPrefix: "Options for",
     archive: "Archive",
     unarchive: "Unarchive",
   },
@@ -141,10 +143,10 @@ const en: typeof pt = {
   privacy: {
     title: "Privacy",
     local: "Your courses stay on this computer, in the courses folder.",
-    sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers.",
+    sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers. In the pilot, if you choose Codex, the chat sends this to Codex instead of Claude.",
     web: "Research and the titles of saved links use the web.",
-    // O documento ainda só existe em português.
-    fullMap: "See the full map (in Portuguese)",
+    fullMap: "See the full map",
+    fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/privacy-map.md",
   },
   now: "just now",
   yesterday: "yesterday",

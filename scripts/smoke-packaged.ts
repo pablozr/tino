@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
-import { access, cp, mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { withTempDir } from "./temp-dir.ts";
 
 const executable = resolve(process.argv[2] ?? "apps/desktop/out/installer/win-unpacked/Tino.exe");
 const warningSchema = z.object({
@@ -19,6 +19,10 @@ const warningSchema = z.object({
   response: z.number(),
 });
 const reloadedSchema = z.object({ pid: z.number(), startedAt: z.string() });
+const hungRendererSchema = z.object({
+  oldPid: z.number().int(), pid: z.number().int(), serverPid: z.number().int(), startedAt: z.string(),
+});
+const unresponsiveSchema = z.object({ pt: hungRendererSchema, en: hungRendererSchema });
 
 async function seedOfflineVault(root: string) {
   const vault = join(root, "vault");
@@ -78,16 +82,19 @@ function processAlive(pid: number): boolean {
 
 async function smoke() {
   await access(executable).catch(() => { throw new Error("Tino.exe não encontrado: " + executable); });
-  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-packaged-smoke-"));
-  const appData = join(fixture.path, "appdata");
-  await Promise.all([mkdir(appData), mkdir(join(fixture.path, "vault"))]);
+  await withTempDir("tino-packaged-smoke-", runSmoke);
+}
+
+async function runSmoke(fixture: string) {
+  const appData = join(fixture, "appdata");
+  await Promise.all([mkdir(appData), mkdir(join(fixture, "vault"))]);
 
   const offline = process.argv[3] === "--offline";
   const renderer = process.argv[3] === "--renderer";
   if (offline || renderer) {
-    await seedOfflineVault(fixture.path);
-    await mkdir(join(fixture.path, "preferences"), { recursive: true });
-    await writeFile(join(fixture.path, "preferences", "language.json"), JSON.stringify({ language: "pt" }) + "\n");
+    await seedOfflineVault(fixture);
+    await mkdir(join(fixture, "preferences"), { recursive: true });
+    await writeFile(join(fixture, "preferences", "language.json"), JSON.stringify({ language: "pt" }) + "\n");
   }
 
   const listener = createServer();
@@ -98,9 +105,9 @@ async function smoke() {
   if (!address || typeof address === "string") throw new Error("Porta local de teste indisponível.");
 
   const child = spawn(executable, [
-    "--hidden", "--port", String(address.port), "--packaged-smoke=" + fixture.path,
+    "--hidden", "--port", String(address.port), "--packaged-smoke=" + fixture,
   ], {
-    cwd: fixture.path,
+    cwd: fixture,
     env: {
       ...process.env,
       APPDATA: appData,
@@ -114,13 +121,14 @@ async function smoke() {
     windowsHide: true,
   });
   const exited = once(child, "exit");
-  const readOutput = (name: string) => readFile(join(fixture.path, name), "utf8").catch(() => "");
+  const readOutput = (name: string) => readFile(join(fixture, name), "utf8").catch(() => "");
   try {
-    const server = offline || renderer ? await prepareToday(fixture.path, address.port, child) : undefined;
-    const code = await Promise.race([exited.then(([status]) => status), delay(45_000, "timeout", { ref: false })]);
-    const [ready, failure, serverLog, offlineOk, reloadedRaw, warningsRaw] = await Promise.all([
+    const server = offline || renderer ? await prepareToday(fixture, address.port, child) : undefined;
+    const limit = renderer ? 150_000 : 45_000;
+    const code = await Promise.race([exited.then(([status]) => status), delay(limit, "timeout", { ref: false })]);
+    const [ready, failure, serverLog, offlineOk, reloadedRaw, unresponsiveRaw, warningsRaw] = await Promise.all([
       readOutput("server-ready"), readOutput("server-failed"), readOutput("server.log"), readOutput("offline-ok"),
-      readOutput("renderer-reloaded"), readOutput("renderer-warnings.jsonl"),
+      readOutput("renderer-reloaded"), readOutput("renderer-unresponsive-reloaded"), readOutput("renderer-warnings.jsonl"),
     ]);
     if (code !== 0 || ready !== "ready" || (offline && offlineOk !== "ok")) {
       const reason = failure || "Servidor empacotado não confirmou /health (saída " + code + ").";
@@ -132,6 +140,13 @@ async function smoke() {
       if (reloaded.pid !== server.pid || reloaded.startedAt !== server.startedAt) {
         throw new Error("Recarregar a tela não manteve o mesmo servidor.");
       }
+      const hung = unresponsiveSchema.parse(JSON.parse(unresponsiveRaw));
+      for (const [language, record] of Object.entries(hung)) {
+        if (record.pid === record.oldPid) throw new Error(`Recarregar a tela travada não trocou o renderer (${language}).`);
+        if (record.serverPid !== server.pid || record.startedAt !== server.startedAt) {
+          throw new Error(`Recarregar a tela travada não manteve o mesmo servidor (${language}).`);
+        }
+      }
       const warnings = warningsRaw.trim().split("\n").filter(Boolean).map((line) => warningSchema.parse(JSON.parse(line)));
       assert.deepEqual(warnings, [
         { options: {
@@ -140,14 +155,24 @@ async function smoke() {
           buttons: ["Recarregar", "Fechar"], defaultId: 0, cancelId: 1,
         }, response: 0 },
         { options: {
+          type: "warning", title: "Tino", message: "A tela do Tino não está respondendo.",
+          detail: "Você pode recarregar a tela ou fechar o Tino. Alterações não salvas podem ser perdidas.",
+          buttons: ["Recarregar", "Fechar"], defaultId: 0, cancelId: 1,
+        }, response: 0 },
+        { options: {
+          type: "warning", title: "Tino", message: "The Tino screen isn't responding.",
+          detail: "You can reload the screen or close Tino. Unsaved changes may be lost.",
+          buttons: ["Reload", "Close"], defaultId: 0, cancelId: 1,
+        }, response: 0 },
+        { options: {
           type: "warning", title: "Tino", message: "The Tino screen stopped working.",
           detail: "You can reload the screen or close Tino. Unsaved changes may be lost.",
           buttons: ["Reload", "Close"], defaultId: 0, cancelId: 1,
         }, response: 1 },
       ]);
-      const diagnostics = serverLog.split(/\r?\n/).filter((line) =>
-        /^\S+ renderer (unresponsive|abnormal-exit|killed|crashed|oom|launch-failed|integrity-failure|memory-eviction)$/.test(line));
-      if (diagnostics.length !== 2) throw new Error("O log de diagnóstico não registrou as duas quedas da tela.");
+      const diagnostics = serverLog.split(/\r?\n/).map((line) =>
+        /^\S+ renderer (unresponsive|abnormal-exit|killed|crashed|oom|launch-failed|integrity-failure|memory-eviction)$/.exec(line)?.[1]).filter(Boolean);
+      assert.deepEqual(diagnostics, ["crashed", "unresponsive", "unresponsive", "crashed"]);
       if (processAlive(server.pid)) throw new Error("O processo do servidor continuou ativo depois que o app fechou.");
       const tasklist = join(process.env.SystemRoot ?? "C:/Windows", "System32", "tasklist.exe");
       let leftover = "";
@@ -165,7 +190,7 @@ async function smoke() {
       .then(() => true, () => false);
     if (running) throw new Error("O servidor empacotado continuou ativo depois que o app fechou.");
     if (offline) console.log("PASS: Hoje, aula local e aviso de conexão na Conversa sem internet, em português e inglês.");
-    if (renderer) console.log("PASS: aviso de tela caída em português e inglês, Recarregar manteve o mesmo servidor e Fechar encerrou o Tino sem processos.");
+    if (renderer) console.log("PASS: aviso de tela caída e travada em português e inglês, Recarregar manteve o mesmo servidor, o travamento trocou o renderer e Fechar encerrou o Tino sem processos.");
     console.log("Smoke empacotado ok: /health respondeu e o app encerrou o servidor.");
   } finally {
     if (child.pid && child.exitCode === null && child.signalCode === null) {
