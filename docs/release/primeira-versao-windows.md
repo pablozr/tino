@@ -66,9 +66,9 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local e o motivo técnico de falha da tela (por exemplo, `renderer crashed` ou `renderer unresponsive`) em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva. Com zoom de 200%, o seletor cabe na janela, recalcula a altura quando a janela muda ou chega um aviso no topo e mantém a opção com foco visível.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
-- **Aviso de tela caída**: se a tela do Tino cair, o app mostra um aviso nativo com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino). Conferido no app instalado em português e inglês: **Recarregar** mantém o mesmo servidor e **Fechar** encerra o Tino (#282).
+- **Aviso de tela caída ou travada**: se a tela do Tino cair ou parar de responder, o app mostra um aviso nativo com **Recarregar** e **Fechar** (encerra o Tino). Em queda, **Recarregar** recarrega a tela no mesmo servidor, sem reiniciá-lo; em travamento, derruba a tela presa e a recarrega num processo de tela novo, também sem reiniciar o servidor. Alterações não salvas podem ser perdidas. Conferido no app instalado em português e inglês (#282, #283): **Recarregar** manteve o mesmo servidor, a tela voltou a responder, e **Fechar** encerrou o Tino sem processos.
 - **Uso sem internet**: sem conexão, o app abre, Hoje e as aulas locais continuam disponíveis, e a Conversa avisa "Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar." O envio acontece quando você manda a mensagem com a conexão de volta.
-- **Documentação em português e inglês**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md) em português; [Getting started](../getting-started.md) e [FAQ](../faq.md) também em inglês. As demais páginas seguem em português.
+- **Documentação em português e inglês**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md) em português; [Getting started](../getting-started.md), [FAQ](../faq.md), [Privacy](../privacy.md), [Troubleshooting](../troubleshooting.md), [Privacy map](../privacy-map.md) e [Glossary](../glossary.md) também em inglês. Uso, Acessibilidade, Glossário e as demais páginas seguem em português.
 
 ## Limites conhecidos
 
@@ -81,7 +81,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- **Ensaio da publicação e tela travada (#280 e #283):** o ensaio dos arquivos e das notas da release e a correção da tela travada ainda estão em revisão; nesta versão, o aviso cobre a queda da tela, com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino). Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário seguem em português.
+- **Ensaio da publicação (#280):** o ensaio dos arquivos e das notas da release ainda está em revisão.
 
 ## Decisões para o Pablo antes de publicar
 
@@ -90,4 +90,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #281 e #282.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #281, #282, #283, #292 e #294.
