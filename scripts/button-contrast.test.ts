@@ -1,12 +1,15 @@
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { test } from "node:test";
 
 // Card 365: o kbd dentro do botão principal (Começar, Guardar, Revisão) herda o fundo do botão
 // em vez de ganhar uma placa escura. Sem CSS carregado no happy-dom, o contraste é conferido aqui
 // pelos tokens e declarações reais de Button.module.css, como o axe confere no navegador.
-const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
-const buttonCss = read("./Button.module.css");
-const tokensCss = read("./tokens.css");
+// Fica em scripts/ porque apps/web não pode importar módulos nativos (regra web-sem-nativos).
+const dir = join(import.meta.dirname, "../apps/web/src/ui");
+const buttonCss = readFileSync(join(dir, "Button.module.css"), "utf8");
+const tokensCss = readFileSync(join(dir, "tokens.css"), "utf8");
 
 type Rgba = { r: number; g: number; b: number; a: number };
 
@@ -109,44 +112,43 @@ function mediaBlock(css: string, marker: string) {
   throw new Error(`bloco sem fechamento: ${marker}`);
 }
 
-describe("contraste do kbd dentro do botão principal (card 365)", () => {
-  const palette = tokens(/:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "");
-  const base = buttonCss.slice(0, buttonCss.indexOf("@media"));
-  const primary = rule(base, ".primary");
-  const hover = rule(base, ".primary:hover");
-  const kbd = rule(base, ".primary kbd");
+const palette = tokens(/:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "");
+const base = buttonCss.slice(0, buttonCss.indexOf("@media"));
+const primary = rule(base, ".primary");
+const hover = rule(base, ".primary:hover");
+const kbd = rule(base, ".primary kbd");
 
-  it("o kbd usa só tokens do projeto e não escurece o fundo do botão", () => {
-    expect(get(kbd, "color")).toMatch(/^var\(--[a-z0-9-]+\)$/i);
-    expect(get(kbd, "background")).toMatch(/^(transparent|var\(--[a-z0-9-]+\))$/i);
-    expect(get(primary, "background")).toBe("var(--accent)");
-    expect(get(primary, "color")).toBe("var(--on-accent)");
-  });
+test("contraste do kbd no botão principal: usa só tokens do projeto e não escurece o fundo", () => {
+  assert.match(get(kbd, "color"), /^var\(--[a-z0-9-]+\)$/i);
+  assert.match(get(kbd, "background"), /^(transparent|var\(--[a-z0-9-]+\))$/i);
+  assert.equal(get(primary, "background"), "var(--accent)");
+  assert.equal(get(primary, "color"), "var(--on-accent)");
+});
 
-  it("fica em pelo menos 4,5:1 no estado normal e no hover", () => {
-    const parentBg = color(get(primary, "background"), palette);
-    const parentFg = color(get(primary, "color"), palette);
-    const kbdColor = get(kbd, "color");
-    const kbdFg = kbdColor === "inherit" ? parentFg : color(kbdColor, palette);
-    const kbdBackground = kbd.background;
-    const kbdBg = kbdBackground ? color(kbdBackground, palette) : { r: 0, g: 0, b: 0, a: 0 };
-    const normalBg = composite(kbdBg, parentBg);
+test("contraste do kbd no botão principal: pelo menos 4,5:1 no normal e no hover", () => {
+  const parentBg = color(get(primary, "background"), palette);
+  const parentFg = color(get(primary, "color"), palette);
+  const kbdColor = get(kbd, "color");
+  const kbdFg = kbdColor === "inherit" ? parentFg : color(kbdColor, palette);
+  const kbdBackground = kbd.background;
+  const kbdBg = kbdBackground ? color(kbdBackground, palette) : { r: 0, g: 0, b: 0, a: 0 };
+  const normalBg = composite(kbdBg, parentBg);
 
-    expect(contrast(kbdFg, normalBg)).toBeGreaterThanOrEqual(4.5);
+  assert.ok(contrast(kbdFg, normalBg) >= 4.5, `normal: ${contrast(kbdFg, normalBg)}:1`);
 
-    const factor = Number(/brightness\(([\d.]+)\)/.exec(get(hover, "filter"))?.[1] ?? 1);
-    expect(factor).toBeGreaterThan(1);
-    expect(contrast(brightness(kbdFg, factor), brightness(normalBg, factor))).toBeGreaterThanOrEqual(4.5);
-  });
+  const factor = Number(/brightness\(([\d.]+)\)/.exec(get(hover, "filter"))?.[1] ?? 1);
+  assert.ok(factor > 1);
+  const hoverContrast = contrast(brightness(kbdFg, factor), brightness(normalBg, factor));
+  assert.ok(hoverContrast >= 4.5, `hover: ${hoverContrast}:1`);
+});
 
-  it("no alto contraste do Windows mantém as cores do sistema", () => {
-    const forcedTokens = mediaBlock(tokensCss, "@media (forced-colors: active)");
-    expect(forcedTokens).toMatch(/--accent\s*:\s*Highlight;/);
-    expect(forcedTokens).toMatch(/--on-accent\s*:\s*HighlightText;/);
+test("contraste do kbd no botão principal: no alto contraste do Windows mantém as cores do sistema", () => {
+  const forcedTokens = mediaBlock(tokensCss, "@media (forced-colors: active)");
+  assert.match(forcedTokens, /--accent\s*:\s*Highlight;/);
+  assert.match(forcedTokens, /--on-accent\s*:\s*HighlightText;/);
 
-    const forcedButton = mediaBlock(buttonCss, "@media (forced-colors: active)");
-    const forcedKbd = rule(forcedButton, ".primary kbd");
-    expect(get(forcedKbd, "background")).toBe("transparent");
-    expect(get(forcedKbd, "border")).toBe("1px solid HighlightText");
-  });
+  const forcedButton = mediaBlock(buttonCss, "@media (forced-colors: active)");
+  const forcedKbd = rule(forcedButton, ".primary kbd");
+  assert.equal(get(forcedKbd, "background"), "transparent");
+  assert.equal(get(forcedKbd, "border"), "1px solid HighlightText");
 });
