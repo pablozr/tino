@@ -18,6 +18,20 @@ The zip passes Smart App Control because it carries the original `electron.exe`,
 
 The NSIS installer works on computers where Smart App Control is off. With the protection on, Windows blocks the installer and the app it installs.
 
+## Check the download
+
+1. On the [official releases page](https://github.com/pablozr/tino/releases), download `SHA256SUMS.txt` from the **Assets** section of the same version as your installer or zip. Open the text in Notepad.
+2. In the download folder, open PowerShell and run only the command for the file you downloaded. Replace the name in the example with the exact file name. For the zip, do this before extracting it.
+
+   ```powershell
+   Get-FileHash -Algorithm SHA256 -LiteralPath '.\Tino-Setup-0.1.0.exe' | Select-Object -ExpandProperty Hash
+   Get-FileHash -Algorithm SHA256 -LiteralPath '.\Tino-0.1.0-win.zip' | Select-Object -ExpandProperty Hash
+   ```
+
+3. Compare the 64 characters with the line for the same file in `SHA256SUMS.txt`. Uppercase and lowercase letters are equivalent. If there is any difference, don't run or extract the file. Download it again from the official page and repeat the check.
+
+The SHA-256 checksum helps detect a download that was changed or is incomplete. It doesn't replace a digital signature.
+
 ## The Claude sign-in doesn't work
 
 Tino uses the Claude Code sign-in, with your subscription account. The first time, or if your sign-in has expired:

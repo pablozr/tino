@@ -56,6 +56,14 @@ describe("discover_topics", () => {
     expect(runs[0]?.toolCalls.filter((c) => c.name === "WebFetch")).toHaveLength(4);
   });
 
+  it("usa o idioma do app no prompt da pesquisa", async () => {
+    const fake = createFakeQuery([[initMessage(), ...fetches(URLS), resultMessage({ structured: discovery })]]);
+    const { ctx } = createTestContext({ queryFn: fake.queryFn });
+    ctx.language = async () => "en";
+    await discoverTopicsTool.call(input, ctx);
+    expect(String(fake.calls[0]?.options.systemPrompt)).toContain("Escreva em inglês.");
+  });
+
   it("repara na mesma sessão quando cita uma URL que não leu", async () => {
     const unread = { ...discovery, proposals: [proposal("Evals de agentes", [URLS[0]!, "https://example.org/nao-lida"], "anchor"), discovery.proposals[1]!] };
     const fake = createFakeQuery([[...fetches(URLS), resultMessage({ structured: unread })], [resultMessage({ structured: discovery })]]);

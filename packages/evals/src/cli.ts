@@ -1,10 +1,10 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { DEFAULT_MODELS, defaultQueryFn, PROMPT_FILES, resolveModels } from "@tino/agent";
+import { DEFAULT_MODELS, defaultQueryFn, localizePromptText, PROMPT_FILES, resolveModels } from "@tino/agent";
 import type { QueryFn } from "@tino/agent";
 import { evalBaselineSchema, modelConfigSchema, subagentRecordingSchema } from "@tino/core";
-import type { EvalBaseline, SubagentRecording } from "@tino/core";
+import type { EvalBaseline, Language, SubagentPrompt, SubagentRecording } from "@tino/core";
 import { selectCases, planBudget } from "./cli/budget.ts";
 import { parseConfig } from "./cli/config.ts";
 import { loadCases } from "./cases/load-cases.ts";
@@ -63,17 +63,17 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
 
   // Saídas gravadas do autor e da pesquisa: valem enquanto o fingerprint do papel e o modelo forem os mesmos.
   let fingerprints = { author: "", research: "" };
-  const systemPrompts = { "author-course": "", "author-lesson": "", "discover-topics": "" };
   const recordings: Record<string, SubagentRecording> = {};
   // Texto de cada prompt, com a mesma normalização e a mesma chave do `loadPrompt` do agente.
   const promptsDir = join(deps.repoRoot, "packages", "agent", "src", "agents");
   const promptTexts: Record<string, string> = {};
+  const systemPromptsFor = (language: Language) =>
+    Object.fromEntries(SUBAGENT_PROMPTS.map((name) => [name, localizePromptText(promptTexts[`${name}.system`] ?? "", language)])) as Record<SubagentPrompt, string>;
   if (!calibrating) {
     for (const [name, file] of Object.entries(PROMPT_FILES)) {
       promptTexts[name] = (await readFile(join(promptsDir, file), "utf8")).replace(/\r\n/g, "\n").trimEnd();
     }
     fingerprints = { author: (await computeFingerprint(deps.repoRoot, AUTHOR_INPUTS)).combined, research: (await computeFingerprint(deps.repoRoot, RESEARCH_INPUTS)).combined };
-    for (const name of SUBAGENT_PROMPTS) systemPrompts[name] = promptTexts[`${name}.system`] ?? "";
     const wanted = new Set(cases.map((kase) => kase.id));
     const recordingsDir = join(deps.root, "recordings", "subagents");
     for (const file of (await readdir(recordingsDir).catch(() => [])).filter((name) => name.endsWith(".json") && wanted.has(name.slice(0, -".json".length))).sort()) {
@@ -157,7 +157,7 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     models: models.value,
     queryFnFor: (kase, trialIndex) => {
       if (kase.critical) return config.record && trialIndex === 0 ? recordQueryFn(deps.queryFn, (sinks[kase.id] = [])) : deps.queryFn;
-      const wrapper = withSubagentRecording(deps.queryFn, { recording: replayAllowed ? (recordings[kase.id] ?? null) : null, systemPrompts, fingerprints, models: models.value });
+      const wrapper = withSubagentRecording(deps.queryFn, { recording: replayAllowed ? (recordings[kase.id] ?? null) : null, systemPrompts: systemPromptsFor(kase.language), fingerprints, models: models.value });
       (wrappers[kase.id] ??= [])[trialIndex] = wrapper;
       return config.record && trialIndex === 0 ? recordQueryFn(wrapper.queryFn, (sinks[kase.id] = [])) : wrapper.queryFn;
     },
@@ -185,8 +185,8 @@ export async function main(argv: string[], overrides: Partial<Deps> = {}): Promi
     out(`Gravação de subagentes: recordings/subagents/${kase.id}.json`);
   }
 
-  // A versão bate com a do RunRecord porque o texto foi normalizado como no `loadPrompt`.
-  const prompts = Object.fromEntries(Object.entries(promptTexts).map(([name, text]) => [name, versionOf(text)]));
+  // O relatório lista a versão do texto em português; cada RunRecord guarda a versão do idioma usado no caso.
+  const prompts = Object.fromEntries(Object.entries(promptTexts).map(([name, text]) => [name, versionOf(localizePromptText(text, "pt"))]));
   const sdk = await readSdkVersion(deps.repoRoot);
   const report = buildReport({
     runId: makeRunId(startedAt, config.suite),

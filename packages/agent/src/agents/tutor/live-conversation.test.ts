@@ -14,7 +14,7 @@ import { createLiveConversation } from "./live-conversation.ts";
 
 const normal: TutorContext = { mode: "normal", recent: [] };
 
-function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typeof DEFAULT_LIMITS) => void = () => {}, index = createMemoryIndex()) {
+function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typeof DEFAULT_LIMITS) => void = () => {}, index = createMemoryIndex(), extra: Partial<Parameters<typeof createLiveConversation>[0]> = {}) {
   const fake = createFakeQuery(turns);
   const limits = structuredClone(DEFAULT_LIMITS);
   tweak(limits);
@@ -34,6 +34,7 @@ function setup(turns: Parameters<typeof createFakeQuery>[0], tweak: (limits: typ
     fetchTitle: async () => null,
     onRun: (r) => void runs.push(r),
     onApiKeySource: (s) => void sources.push(s),
+    ...extra,
   });
   const send = async (message: string, context: TutorContext = normal, signal: AbortSignal = new AbortController().signal) => {
     const events: TutorEvent[] = [];
@@ -73,6 +74,23 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.allowedTools).toEqual(expect.arrayContaining(["WebSearch", "WebFetch"]));
     expect(fake.calls[0]?.options.model).toBe("claude-sonnet-5-5");
     expect(fake.calls[0]?.options.effort).toBeUndefined();
+  });
+
+  it("usa o idioma do app no prompt e reabre a conversa quando ele muda", async () => {
+    let language: "pt" | "en" = "pt";
+    const { fake, send, runs } = setup(
+      Array.from({ length: 2 }, () => [assistantText("Oi"), resultMessage()]),
+      () => {},
+      createMemoryIndex(),
+      { language: async () => language },
+    );
+    expect(await send("olá")).toEqual([{ type: "text", text: "Oi" }]);
+    expect(String(fake.calls[0]?.options.systemPrompt)).toContain("Responda em português do Brasil, com tom direto e acolhedor.");
+    language = "en";
+    expect(await send("hi")).toEqual([{ type: "text", text: "Oi" }]);
+    expect(fake.calls).toHaveLength(2);
+    expect(String(fake.calls[1]?.options.systemPrompt)).toContain("Responda em inglês, com tom direto e acolhedor.");
+    expect(runs.map((r) => r.session)).toEqual(["new", "reopened"]);
   });
 
   it("reabre a sessao quando muda o esforco ou o modelo", async () => {
