@@ -129,6 +129,17 @@
   padding-left: 18px;
 }
 
+/* Um comando longo, com caminho de pasta, quebra dentro do cartão. */
+.steps code {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .note {
   margin: 0;
   color: var(--text-secondary);

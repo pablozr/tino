@@ -32,6 +32,8 @@ const pt = {
     },
     comeBack: "Volte aqui e confira o login.",
     unknownNote: "Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.",
+    copyCommand: "Copiar o comando",
+    commandCopied: "Comando copiado",
     check: "Conferir login",
     checking: "Conferindo…",
     // O que o leitor de tela ouve depois de conferir o login.
@@ -95,6 +97,8 @@ const en: typeof pt = {
     },
     comeBack: "Come back here and check your sign-in.",
     unknownNote: "Couldn't check your sign-in right now. You can send; if the reply fails, check your sign-in.",
+    copyCommand: "Copy the command",
+    commandCopied: "Command copied",
     check: "Check sign-in",
     checking: "Checking…",
     checkResult: {

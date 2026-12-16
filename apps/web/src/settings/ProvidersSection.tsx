@@ -2,6 +2,7 @@ import type { SelectorEngineId } from "@tino/core";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { flags } from "../flags.ts";
 import { useMessages } from "../language/language.ts";
+import { useCopy } from "../tutor/useCopy.ts";
 import { Button } from "../ui/Button.tsx";
 import { settingsMessages } from "./messages.ts";
 import { ProviderCard } from "./ProviderCard.tsx";
@@ -113,6 +114,7 @@ function LoginCard({
 }: Provider & { id: string; heading: RefObject<HTMLHeadingElement | null>; showLogo: boolean }) {
   const text = useMessages(settingsMessages).providers;
   const login = useProviderLogin(provider, true);
+  const { copied, copy } = useCopy(command);
   const [checkState, setCheckState] = useState<"pending" | "failed" | null>(null);
   const [said, setSaid] = useState("");
   const asking = checkState === "pending";
@@ -143,16 +145,24 @@ function LoginCard({
           {state === "desconhecido" ? (
             <p className={styles.note}>{text.unknownNote}</p>
           ) : null}
-          {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
-          <Button
-            variant="outline"
-            data-provider-login=""
-            aria-describedby={`${id}-steps`}
-            aria-disabled={asking || undefined}
-            onClick={asking ? undefined : () => void check()}
-          >
-            {asking ? text.checking : text.check}
-          </Button>
+          <div className={styles.actions}>
+            <Button variant="outline" data-copy-command="" aria-describedby={`${id}-steps`} onClick={copy}>
+              {copied ? text.commandCopied : text.copyCommand}
+            </Button>
+            {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
+            <Button
+              variant="outline"
+              data-provider-login=""
+              aria-describedby={`${id}-steps`}
+              aria-disabled={asking || undefined}
+              onClick={asking ? undefined : () => void check()}
+            >
+              {asking ? text.checking : text.check}
+            </Button>
+          </div>
+          <span role="status" className="sr-only">
+            {copied ? text.commandCopied : ""}
+          </span>
         </>
       ) : null}
       {/* O selo já mostra o estado; este aviso só existe para o leitor de tela ouvir o resultado da conferência. */}

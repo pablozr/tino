@@ -34,7 +34,7 @@ it.each(["Hoje", "Configurações"])("%s mantém todos os botões na ordem visua
     ));
     const controls = [...host.querySelectorAll<HTMLElement>("button, a[href]")];
     expect(controls.map((control) => control.dataset.sessionRow ?? control.closest("li")?.querySelector("h3")?.textContent ?? control.textContent?.trim()))
-      .toEqual(today ? ["a", "b", "c", expect.stringContaining("Começar"), "Por que essa ordem?"] : ["Claude", "Codex", "Procurar atualização"]);
+      .toEqual(today ? ["a", "b", "c", expect.stringContaining("Começar"), "Por que essa ordem?"] : ["Claude", "Claude", "Codex", "Codex", "Procurar atualização"]);
     for (const control of controls) {
       expect(control.tabIndex).toBe(0);
       act(() => control.focus());
