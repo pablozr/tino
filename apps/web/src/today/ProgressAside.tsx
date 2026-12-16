@@ -1,6 +1,7 @@
 import type { TodayAndamento } from "@tino/core";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { sessionCount } from "./format.ts";
@@ -27,7 +28,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
         {course ? (
           <>
             <dt>{text.course}</dt>
-            <dd>{course.title}</dd>
+            <dd lang={contentLang(course.title, trail?.courseTitle, trail?.label)}>{course.title}</dd>
             <dt>{text.lessons}</dt>
             <dd className={styles.number}>
               {text.lessonsProgress(course.done, course.total)}
@@ -39,7 +40,10 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
         <a href={routeHref({ screen: "trail", courseId: trail.courseId })} className={styles.trail}>
           <Icon name="play" className={styles.trailIcon} />
           <span>
-            {text.nextTrail(trail.label, trail.courseTitle)}
+            {text.nextTrailPrefix}{" "}
+            <span lang={contentLang(trail.label, trail.courseTitle)}>{trail.label}</span>
+            {" · "}
+            <span lang={contentLang(trail.courseTitle, trail.label)}>{trail.courseTitle}</span>
           </span>
         </a>
       ) : null}

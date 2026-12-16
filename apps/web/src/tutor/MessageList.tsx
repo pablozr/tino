@@ -1,6 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
-import type { ConversationEntry } from "@tino/core";
+import type { ConversationEntry, Language } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { contentLang, stickyContentLanguage } from "../language/content-language.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
@@ -135,6 +136,10 @@ function Assistant({
 }) {
   const language = useLanguage();
   const t = tutorMessages[language].reply;
+  // O idioma do texto fica fixo no primeiro reconhecimento: durante o streaming o texto cresce e não pode alternar.
+  const [locked, setLocked] = useState<Language>();
+  const textLanguage = stickyContentLanguage(locked, text);
+  if (!locked && textLanguage) setLocked(textLanguage);
   // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
   const loginRequired = !interrupted && error?.kind === "auth";
   const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
@@ -147,7 +152,7 @@ function Assistant({
       {activity}
       {!loginRequired && text ? (
         <div className={streaming ? styles.streaming : undefined}>
-          <Markdown components={components}>{text}</Markdown>
+          <Markdown components={components} contentLanguage={textLanguage}>{text}</Markdown>
         </div>
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
@@ -216,7 +221,7 @@ export function MessageList({
       ) : null}
       {saved.map((entry, index) =>
         entry.role === "user" ? (
-          <div key={`${entry.at}-user`} className={styles.user}>
+          <div key={`${entry.at}-user`} className={styles.user} lang={contentLang(entry.text)}>
             {entry.text}
           </div>
         ) : (
@@ -230,7 +235,7 @@ export function MessageList({
       )}
       {turn ? (
         <>
-          <div className={styles.user}>{turn.user}</div>
+          <div className={styles.user} lang={contentLang(turn.user)}>{turn.user}</div>
           <Assistant
             text={turnText(turn)}
             actions={turn.actions}

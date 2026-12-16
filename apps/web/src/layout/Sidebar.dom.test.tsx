@@ -78,10 +78,24 @@ function render(courses: Course[], language: Language = "pt", counts = { todayRe
 
 const link = (id: string) => host.querySelector<HTMLAnchorElement>(`nav a[href="#/estudo/${id}"]`);
 
+/** Nome lido pelo leitor de tela a partir de `aria-labelledby` (card 364: interface e conteúdo têm idiomas próprios). */
+function accessibleName(element: Element | null): string {
+  const ids = element?.getAttribute("aria-labelledby")?.split(/\s+/).filter(Boolean) ?? [];
+  return ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+}
+
+function optionsButton(title: string, prefix = "Opções de"): HTMLButtonElement {
+  const button = [...host.querySelectorAll<HTMLButtonElement>("button[aria-labelledby]")].find(
+    (item) => accessibleName(item) === `${prefix} ${title}`,
+  );
+  expect(button).toBeDefined();
+  return button as HTMLButtonElement;
+}
+
 it("Esc fecha primeiro as opções e depois a lateral, sem chegar à conversa", () => {
   render([redes]);
   const toggle = host.querySelector("button")!;
-  const more = host.querySelector<HTMLButtonElement>("button[aria-label^='Opções']")!;
+  const more = optionsButton("Redes");
   const outside = vi.fn();
   window.addEventListener("keydown", outside);
   try {
@@ -106,7 +120,7 @@ it("Esc fecha primeiro as opções e depois a lateral, sem chegar à conversa", 
 
 /** Teclado: foco no botão Opções do estudo, Enter abre o menu, Tab vai ao item e Enter escolhe. */
 function chooseFromKeyboard(title: string) {
-  const more = host.querySelector<HTMLButtonElement>(`button[aria-label="Opções de ${title}"]`) as HTMLButtonElement;
+  const more = optionsButton(title);
   act(() => more.focus());
   act(() => more.click());
   const panel = document.getElementById(more.getAttribute("aria-controls") ?? "") as HTMLElement;
@@ -151,12 +165,12 @@ describe("lateral em inglês", () => {
     expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
     const links = [...host.querySelectorAll("nav > a")].map((item) => item.textContent);
     expect(links).toEqual(["Chat", "Today2, 2 left", "Board1, 1 pending", "Settings"]);
-    expect(link("redes")?.getAttribute("aria-label")).toMatch(/^Redes, 0 of 1 lesson, .*(ago|yesterday|just now)$/);
+    expect(accessibleName(link("redes"))).toMatch(/^Redes, 0 of 1 lesson, .*(ago|yesterday|just now)$/);
     expect(host.textContent).toContain("Courses");
     expect(host.textContent).toContain("Archived · 1");
     expect(host.textContent).toContain("Reconnecting to the server");
     expect(host.textContent).toContain("Your courses stay on this computer, in the vault folder.");
-    const more = host.querySelector<HTMLButtonElement>('button[aria-label="Options for Redes"]');
+    const more = optionsButton("Redes", "Options for");
     act(() => more?.click());
     expect(document.getElementById(more?.getAttribute("aria-controls") ?? "")?.textContent).toBe("Archive");
   });

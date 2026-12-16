@@ -79,14 +79,18 @@ describe("SessionList", () => {
     const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
     expect(describedBy).toBeTruthy();
     // O subtítulo é a descrição da linha e fica fora do nome (aria-hidden), inteiro no texto para o corte visual.
-    const subtitle = html.match(/<span id="([^"]+)" class="[^"]*subtitle[^"]*" aria-hidden="true">([^<]*)<\/span>/);
-    expect(subtitle?.[1]).toBe(describedBy);
-    expect(subtitle?.[2]).toBe(long);
+    // O rótulo "Aula 04 · " é da interface e o resumo leva o idioma do próprio texto (card 364).
+    const subtitleId = html.slice(html.indexOf("data-session-row"), html.indexOf("</button>")).match(/id="([^"]+)" class="[^"]*subtitle/)?.[1];
+    expect(subtitleId).toBe(describedBy);
+    const subtitle = html.slice(html.indexOf(`<span id="${subtitleId}"`), html.indexOf("</button>"));
+    expect(subtitle.replace(/<[^>]+>/g, "")).toBe(long);
+    expect(subtitle).toContain('<span lang="pt-BR">como o líder');
     // Os minutos vêm antes do subtítulo: ficam na linha do título.
-    expect(html.indexOf("20 min")).toBeLessThan(html.indexOf(long));
+    expect(html.indexOf("20 min")).toBeLessThan(html.indexOf("como o líder"));
     // O que sobra para o nome: título, estado e minutos.
     const name = html
-      .replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "")
+      .slice(html.indexOf("<button"), html.indexOf("</button>"))
+      .replace(/<span id="[^"]+" class="[^"]*subtitle[^"]*" aria-hidden="true">[\s\S]*$/, "")
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
       .trim();

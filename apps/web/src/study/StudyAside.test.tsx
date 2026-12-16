@@ -44,7 +44,7 @@ describe("StudyAside", () => {
     const links = [...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
     expect(links).toEqual(["#/trilha/sd", "#/aula/sd/01-intro", "#/aula/sd/02-filas"]);
     // Ícone e título ficam dentro do link: o clique pega a linha toda.
-    expect(html).toMatch(/<a href="#\/aula\/sd\/01-intro" class="[^"]*"><svg[^>]*>.*?<\/svg>Intro<\/a>/);
+    expect(html).toMatch(/<a href="#\/aula\/sd\/01-intro" class="[^"]*" lang="pt-BR"><svg[^>]*>.*?<\/svg>Intro<\/a>/);
   });
 
   it("em inglês, traduz estudo, aulas, trilha, progresso e aula planejada", () => {

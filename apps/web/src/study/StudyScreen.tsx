@@ -1,4 +1,5 @@
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -23,6 +24,8 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   const course = overview.data?.courses.find((c) => c.id === courseId);
   const entries = conversation.data?.entries;
   const context = { courseId, ...(lesson ? { lessonRef: { courseId, lessonId: lesson } } : {}) };
+  const courseText = course ? [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)] : [];
+  const courseLang = course ? contentLang(course.title, ...courseText) : undefined;
 
   if (overview.data && !course) {
     return (
@@ -40,7 +43,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   if (!entries || !course) {
     return (
       <div className={styles.card}>
-        <TopBar title={course?.title ?? courseId} />
+        <TopBar title={course?.title ?? courseId} titleLang={courseLang} />
         {conversation.isError || overview.isError ? (
           <ErrorState
             className={styles.message}
@@ -62,7 +65,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
     <div className={styles.frame}>
       <div className={styles.body}>
         <div className={styles.card}>
-          <TopBar title={course.title}>
+          <TopBar title={course.title} titleLang={courseLang}>
             <ContextChips lessonTitle={lesson ? course.lessons.find((l) => l.id === lesson)?.title : undefined} />
           </TopBar>
           <div className={styles.scroll} ref={scrollRef}>

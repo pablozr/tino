@@ -1,6 +1,7 @@
 import type { SessionItem } from "@tino/core";
 import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -90,7 +91,7 @@ export function TodayScreen() {
                 <div className={styles.heading}>
                   <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : sessionTitle(minutes, language)}</h2>
                   {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
-                  <p className={styles.rationale}>{session.rationale}</p>
+                  <p className={styles.rationale} lang={contentLang(session.rationale)}>{session.rationale}</p>
                   {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
                   {session.generation.state === "running" ? (
                     <p className={styles.notice}>{text.adjusting}</p>

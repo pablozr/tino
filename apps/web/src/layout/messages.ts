@@ -33,7 +33,8 @@ const pt = {
     // O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias".
     lessonsDone: (done: number, total: number) => `${done} de ${total} ${total === 1 ? "aula" : "aulas"}`,
     ringCount: (done: number, total: number) => `(${done} de ${total})`,
-    options: (title: string) => `Opções de ${title}`,
+    // O título do curso entra ao lado, com o próprio idioma (card 364).
+    optionsPrefix: "Opções de",
     archive: "Arquivar",
     unarchive: "Desarquivar",
   },
@@ -114,7 +115,7 @@ const en: typeof pt = {
   course: {
     lessonsDone: (done, total) => `${done} of ${total} ${total === 1 ? "lesson" : "lessons"}`,
     ringCount: (done, total) => `(${done} of ${total})`,
-    options: (title) => `Options for ${title}`,
+    optionsPrefix: "Options for",
     archive: "Archive",
     unarchive: "Unarchive",
   },

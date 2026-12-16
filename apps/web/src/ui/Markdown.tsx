@@ -1,10 +1,11 @@
-import type { ComponentProps, MouseEvent } from "react";
-import ReactMarkdown, { type ExtraProps } from "react-markdown";
+import type { Language } from "@tino/core";
+import type { ComponentProps, ElementType, MouseEvent } from "react";
+import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { useMessages } from "../language/language.ts";
+import { locales, useLanguage, useMessages } from "../language/language.ts";
 import styles from "./Markdown.module.css";
 import { MATH_ERROR_COLOR, rehypeMathFallback } from "./math-fallback.ts";
 import { uiMessages } from "./messages.ts";
@@ -24,18 +25,49 @@ const highlightPlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = 
   [rehypeHighlight, { plainText: ["svg", "mermaid"] }],
 ];
 
+type TagName = "p" | "li" | "td" | "th" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+
+/** O texto do Markdown recebe o idioma do conteudo; os rotulos da interface (notas, botoes das figuras) ficam de fora. */
+function contentTag<K extends TagName>(tag: K, lang: string, skipId?: string) {
+  return function ContentTag({ node: _node, id, ...props }: ComponentProps<K> & ExtraProps) {
+    const Element = tag as ElementType;
+    return <Element lang={skipId !== undefined && id === skipId ? undefined : lang} id={id} {...props} />;
+  };
+}
+
+function contentComponents(lang: string): Components {
+  return {
+    p: contentTag("p", lang),
+    li: contentTag("li", lang),
+    td: contentTag("td", lang),
+    th: contentTag("th", lang),
+    h1: contentTag("h1", lang),
+    // "Notas" nasce do proprio Markdown, no idioma da interface, e nao do conteudo.
+    h2: contentTag("h2", lang, "footnote-label"),
+    h3: contentTag("h3", lang),
+    h4: contentTag("h4", lang),
+    h5: contentTag("h5", lang),
+    h6: contentTag("h6", lang),
+  };
+}
+
 // `highlight` marca o texto da aula: ele também fixa o tamanho do código em bloco (12,5 px), igual em toda a aula.
 // O conteúdo vem de arquivos que o orientador escreve: HTML embutido é descartado, nunca renderizado.
+// `contentLanguage` é o idioma do próprio texto (card 364); sem ele, os blocos herdam o da página. O idioma fica nos
+// blocos de texto, e não num invólucro em volta, para não contaminar os botões e rótulos das figuras e tabelas.
 export function Markdown({
   children,
   components,
   highlight = false,
+  contentLanguage,
 }: {
   children: string;
   components?: ComponentProps<typeof ReactMarkdown>["components"];
   highlight?: boolean;
+  contentLanguage?: Language | undefined;
 }) {
   const text = useMessages(uiMessages);
+  const tagged = contentLanguage ? contentComponents(locales[contentLanguage]) : undefined;
   return (
     <div className={highlight ? `${styles.markdown} ${styles.lesson}` : styles.markdown}>
       <ReactMarkdown
@@ -46,7 +78,7 @@ export function Markdown({
           footnoteBackLabel: (referenceIndex) => text.backToReference(referenceIndex + 1),
         }}
         skipHtml
-        components={{ a: Link, img: MarkdownImage, ...components }}
+        components={{ ...tagged, a: Link, img: MarkdownImage, ...components }}
       >
         {children}
       </ReactMarkdown>
@@ -58,6 +90,7 @@ export function Markdown({
 // junto (a nota ganha tabindex -1), para o leitor de tela ler a nota e o próximo Tab seguir dali.
 // Os demais atributos (id, aria-label, data-footnote-*) seguem no link: a nota volta à referência pelo id.
 function Link({ node, href, children, ...rest }: ComponentProps<"a"> & ExtraProps) {
+  const uiLanguage = useLanguage();
   if (href?.startsWith("#")) {
     const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
@@ -67,8 +100,10 @@ function Link({ node, href, children, ...rest }: ComponentProps<"a"> & ExtraProp
       if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
     };
+    // A seta de volta da nota traz o rotulo da interface ("Voltar a referencia 1"), que nao e conteudo.
+    const footnoteBack = "data-footnote-backref" in rest;
     return (
-      <a {...rest} href={href} onClick={onClick}>
+      <a {...rest} lang={footnoteBack ? locales[uiLanguage] : undefined} href={href} onClick={onClick}>
         {children}
       </a>
     );

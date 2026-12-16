@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { contentLang, contentLanguage, detectContentLanguage, stickyContentLanguage } from "./content-language.ts";
+
+describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
+  it.each([
+    "Sistemas distribuídos",
+    "Introdução",
+    "Consistência",
+    "Filas e idempotência",
+    "Replicação com líder",
+    "Idempotência",
+    "Sessão de teste: próxima aula.",
+    "Sessão montada pelo app: revisão do dia e a próxima aula de Sistemas distribuídos.",
+    "Modo de teste. Esta resposta mostra os blocos ricos do chat.",
+    "Função pura",
+    "Mesma entrada, mesma saída",
+    "Algo além do valor devolvido",
+    "Ação de exemplo (modo de teste)",
+    "Ideia-chave: separe o que calcula do que age no mundo.",
+    "funções puras",
+    "Leu a aula",
+    "Buscou nas suas notas",
+    "Quero estudar filas",
+    "Vamos começar pela entrega pelo menos uma vez.",
+    "O que é idempotência?",
+    "Você faltou 3 dias seguidos na semana retrasada.",
+    "Revisão: Replicação com líder",
+    "Aula 04 · como o líder confirma escritas e como as réplicas podem atrasar",
+    "Próximo na trilha: Quórum · Sistemas distribuídos",
+    "Arquitetura hexagonal",
+    "Explicação do conceito de consenso e de eleição de líder.",
+    "O leader grava o log e envia ao follower.",
+  ])("português: %s", (text) => {
+    expect(detectContentLanguage(text)).toBe("pt");
+  });
+
+  it.each([
+    "Distributed systems",
+    "Introduction",
+    "Consistency",
+    "Queues and idempotency",
+    "Leader replication",
+    "Pure function",
+    "Same input, same output",
+    "Something beyond the returned value",
+    "Key idea: separate what computes from what acts on the world.",
+    "test functions",
+    "Read the lesson",
+    "Searched your notes",
+    "I want to study queues",
+    "Let's start with at least once delivery.",
+    "What is idempotency?",
+    "Repeat without changing the result.",
+    "You missed 3 days in a row in the last 14 days.",
+    "Review: Leader replication",
+    "Lesson 04 · how the leader confirms writes and how replicas can lag",
+    "Session put together by the app: today's review and the next lesson from Sistemas distribuídos.",
+    "Next on the learning path: Quorum · Sistemas distribuídos",
+    "Hexagonal architecture",
+    "Explanation of consensus and leader election.",
+    "Write the lesson \"Saga\" for the course Sistemas distribuídos",
+  ])("inglês: %s", (text) => {
+    expect(detectContentLanguage(text)).toBe("en");
+  });
+
+  it.each([
+    "",
+    "SQL",
+    "Kafka",
+    "Backpressure",
+    "Cache",
+    "Outbox",
+    "Saga",
+    "Hexagonal",
+    "Consenso",
+    "Consensus",
+    "Quorum",
+    "Aula 03",
+  ])("curto, nome próprio ou termo técnico fica sem marca: %s", (text) => {
+    expect(detectContentLanguage(text)).toBeUndefined();
+    expect(contentLang(text)).toBeUndefined();
+  });
+
+  it("título curto usa o texto maior do mesmo curso como pista", () => {
+    const portuguese = ["Sistemas distribuídos", "Introdução", "Consistência", "Filas e idempotência"];
+    const english = ["Distributed systems", "Introduction", "Consistency", "Queues and idempotency"];
+    expect(contentLanguage("Consenso", ...portuguese)).toBe("pt");
+    expect(contentLanguage("Consenso", ...english)).toBe("en");
+    // Um título que já tem idioma próprio não muda pela pista do curso.
+    expect(contentLanguage("Introduction", ...portuguese)).toBe("en");
+    expect(contentLanguage("Introdução", ...english)).toBe("pt");
+  });
+
+  it("devolve a tag de idioma ou nada para herdar", () => {
+    expect(contentLang("Sistemas distribuídos")).toBe("pt-BR");
+    expect(contentLang("Distributed systems")).toBe("en-US");
+    expect(contentLang("Kafka")).toBeUndefined();
+  });
+
+  it("no streaming o primeiro idioma reconhecido fica fixo enquanto o texto cresce", () => {
+    // Um começo em português e um final com mais palavras em inglês: sem a trava, o idioma alternaria.
+    const start = "Sistemas distribuídos";
+    const end = `${start}. This is the lesson and the review for your course with all the examples.`;
+    expect(detectContentLanguage(start)).toBe("pt");
+    expect(detectContentLanguage(end)).toBe("en");
+    expect(stickyContentLanguage(undefined, "Oi")).toBeUndefined();
+    expect(stickyContentLanguage(undefined, start)).toBe("pt");
+    expect(stickyContentLanguage("pt", end)).toBe("pt");
+  });
+});

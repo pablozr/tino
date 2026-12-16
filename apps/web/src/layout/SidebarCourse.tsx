@@ -1,18 +1,12 @@
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
-import type { Language, OverviewCourse } from "@tino/core";
+import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { layoutMessages } from "./messages.ts";
 import styles from "./Sidebar.module.css";
 import { relativeTime, spokenRelativeTime } from "./studies.ts";
-
-/** O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". */
-function courseLabel(course: OverviewCourse, now: Date, language: Language): string {
-  const parts = [course.title, layoutMessages[language].course.lessonsDone(course.done, course.total)];
-  if (course.lastActivityAt) parts.push(spokenRelativeTime(course.lastActivityAt, now, language));
-  return parts.join(", ");
-}
 
 const RING_RADIUS = 5.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -123,6 +117,14 @@ export function SidebarCourse({
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  const titleId = useId();
+  const metaId = useId();
+  const optionsId = useId();
+  const optionsTitleId = useId();
+  // Texto maior do mesmo curso, para desempatar um título curto ("Consenso"); o título com idioma próprio não muda.
+  const courseText = [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)];
+  const titleLang = contentLang(course.title, ...courseText);
+  const labelTail = [text.lessonsDone(course.done, course.total), ...(course.lastActivityAt ? [spokenRelativeTime(course.lastActivityAt, now, language)] : [])].join(", ");
   const closeMenu = () => setMenuOpen(false);
   const escapeMenu = () => {
     setMenuOpen(false);
@@ -150,16 +152,19 @@ export function SidebarCourse({
         <a
           href={routeHref({ screen: "study", courseId: course.id })}
           aria-current={current ? "page" : undefined}
-          aria-label={courseLabel(course, now, language)}
+          aria-labelledby={`${titleId} ${metaId}`}
           className={styles.studyLink}
         >
           <Ring done={course.done} total={course.total} />
-          <span className={styles.courseTitle}>
-            {course.title}
+          {/* O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". O título leva o idioma do
+              próprio texto; o progresso e o tempo ficam com o idioma da interface. */}
+          <span id={titleId} className={styles.courseTitle} lang={titleLang}>
+            {course.title}<span className="sr-only">,</span>
             {needsCount(course) ? (
               <span className={styles.ringCount} aria-hidden="true"> {text.ringCount(course.done, course.total)}</span>
             ) : null}
           </span>
+          <span id={metaId} className="sr-only">{labelTail}</span>
         </a>
         {/* Fora do link (card 258): o nome do link diz o tempo por extenso, e a forma curta ("há 3 d") dentro dele
             deixaria o texto visível fora do nome (WCAG 2.5.3). Aqui ela é só visual; o leitor de tela já ouviu "há 3 dias". */}
@@ -172,11 +177,14 @@ export function SidebarCourse({
           ref={moreRef}
           type="button"
           className={styles.more}
-          aria-label={text.options(course.title)}
+          aria-labelledby={`${optionsId} ${optionsTitleId}`}
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? menuId : undefined}
           onClick={() => setMenuOpen((open) => !open)}
         >
+          {/* "Opções de" na interface e o título do curso no idioma dele (card 364). */}
+          <span id={optionsId} className="sr-only">{text.optionsPrefix}</span>{" "}
+          <span id={optionsTitleId} className="sr-only" lang={titleLang}>{course.title}</span>
           <Icon name="more" />
         </button>
         {menuOpen ? (
@@ -195,7 +203,7 @@ export function SidebarCourse({
       {current && subLessons.length > 0 ? (
         <div className={styles.sub}>
           {subLessons.map(({ lesson, on }) => (
-            <a key={lesson.id} href={routeHref({ screen: "study", courseId: course.id, lesson: lesson.id })}>
+            <a key={lesson.id} href={routeHref({ screen: "study", courseId: course.id, lesson: lesson.id })} lang={contentLang(lesson.title, ...courseText)}>
               <span className={on ? `${styles.dot} ${styles.dotOn}` : styles.dot} />
               {lesson.title}
             </a>
