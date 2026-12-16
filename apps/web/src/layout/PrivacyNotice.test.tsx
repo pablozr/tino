@@ -1,8 +1,9 @@
-import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../language/language.ts";
 import { PrivacyNotice } from "./PrivacyNotice.tsx";
+
+const docs = import.meta.glob("../../../../docs/*.md");
 
 describe("PrivacyNotice", () => {
   const html = renderToStaticMarkup(<PrivacyNotice />);
@@ -25,6 +26,6 @@ describe("PrivacyNotice", () => {
   ] as const)("em %s leva ao mapa de privacidade no mesmo idioma, fora do app", (language, file, label) => {
     const localized = renderToStaticMarkup(<LanguageContext value={language}><PrivacyNotice /></LanguageContext>);
     expect(localized).toContain(`href="https://github.com/pablozr/tino/blob/main/docs/${file}" target="_blank" rel="noopener noreferrer">${label}</a>`);
-    expect(existsSync(new URL(`../../../../docs/${file}`, import.meta.url))).toBe(true);
+    expect(Object.keys(docs)).toContain(`../../../../docs/${file}`);
   });
 });
