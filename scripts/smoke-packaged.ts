@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
@@ -10,6 +11,14 @@ import { promisify } from "node:util";
 import { z } from "zod";
 
 const executable = resolve(process.argv[2] ?? "apps/desktop/out/installer/win-unpacked/Tino.exe");
+const warningSchema = z.object({
+  options: z.object({
+    type: z.literal("warning"), title: z.string(), message: z.string(), detail: z.string(),
+    buttons: z.tuple([z.string(), z.string()]), defaultId: z.number(), cancelId: z.number(),
+  }),
+  response: z.number(),
+});
+const reloadedSchema = z.object({ pid: z.number(), startedAt: z.string() });
 
 async function seedOfflineVault(root: string) {
   const vault = join(root, "vault");
@@ -55,6 +64,16 @@ async function prepareToday(dir: string, port: number, child: ReturnType<typeof 
   if (first.pid !== after.pid || first.startedAt !== after.startedAt) throw new Error("Servidor reiniciado ao preparar Hoje.");
   console.log("Sessão de hoje pronta no mesmo processo", after.pid);
   await writeFile(join(dir, "today-ready"), "ok");
+  return { pid: after.pid, startedAt: after.startedAt };
+}
+
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function smoke() {
@@ -64,7 +83,8 @@ async function smoke() {
   await Promise.all([mkdir(appData), mkdir(join(fixture.path, "vault"))]);
 
   const offline = process.argv[3] === "--offline";
-  if (offline) {
+  const renderer = process.argv[3] === "--renderer";
+  if (offline || renderer) {
     await seedOfflineVault(fixture.path);
     await mkdir(join(fixture.path, "preferences"), { recursive: true });
     await writeFile(join(fixture.path, "preferences", "language.json"), JSON.stringify({ language: "pt" }) + "\n");
@@ -87,7 +107,8 @@ async function smoke() {
       LOCALAPPDATA: appData,
       ELECTRON_RUN_AS_NODE: undefined,
       TINO_OFFLINE_SMOKE: offline ? "1" : undefined,
-      ...(offline ? { TINO_LANGUAGE_CHOICE: "1" } : {}),
+      TINO_RENDERER_SMOKE: renderer ? "1" : undefined,
+      ...(offline || renderer ? { TINO_LANGUAGE_CHOICE: "1" } : {}),
     },
     stdio: "ignore",
     windowsHide: true,
@@ -95,19 +116,56 @@ async function smoke() {
   const exited = once(child, "exit");
   const readOutput = (name: string) => readFile(join(fixture.path, name), "utf8").catch(() => "");
   try {
-    if (offline) await prepareToday(fixture.path, address.port, child);
+    const server = offline || renderer ? await prepareToday(fixture.path, address.port, child) : undefined;
     const code = await Promise.race([exited.then(([status]) => status), delay(45_000, "timeout", { ref: false })]);
-    const [ready, failure, serverLog] = await Promise.all([
-      readOutput("server-ready"), readOutput("server-failed"), readOutput("server.log"),
+    const [ready, failure, serverLog, offlineOk, reloadedRaw, warningsRaw] = await Promise.all([
+      readOutput("server-ready"), readOutput("server-failed"), readOutput("server.log"), readOutput("offline-ok"),
+      readOutput("renderer-reloaded"), readOutput("renderer-warnings.jsonl"),
     ]);
-    if (code !== 0 || ready !== "ready" || (offline && await readOutput("offline-ok") !== "ok")) {
+    if (code !== 0 || ready !== "ready" || (offline && offlineOk !== "ok")) {
       const reason = failure || "Servidor empacotado não confirmou /health (saída " + code + ").";
       throw new Error([reason, serverLog.trim()].filter(Boolean).join("\n"));
+    }
+    if (renderer) {
+      assert.ok(server);
+      const reloaded = reloadedSchema.parse(JSON.parse(reloadedRaw));
+      if (reloaded.pid !== server.pid || reloaded.startedAt !== server.startedAt) {
+        throw new Error("Recarregar a tela não manteve o mesmo servidor.");
+      }
+      const warnings = warningsRaw.trim().split("\n").filter(Boolean).map((line) => warningSchema.parse(JSON.parse(line)));
+      assert.deepEqual(warnings, [
+        { options: {
+          type: "warning", title: "Tino", message: "A tela do Tino parou de funcionar.",
+          detail: "Você pode recarregar a tela ou fechar o Tino. Alterações não salvas podem ser perdidas.",
+          buttons: ["Recarregar", "Fechar"], defaultId: 0, cancelId: 1,
+        }, response: 0 },
+        { options: {
+          type: "warning", title: "Tino", message: "The Tino screen stopped working.",
+          detail: "You can reload the screen or close Tino. Unsaved changes may be lost.",
+          buttons: ["Reload", "Close"], defaultId: 0, cancelId: 1,
+        }, response: 1 },
+      ]);
+      const diagnostics = serverLog.split(/\r?\n/).filter((line) =>
+        /^\S+ renderer (unresponsive|abnormal-exit|killed|crashed|oom|launch-failed|integrity-failure|memory-eviction)$/.test(line));
+      if (diagnostics.length !== 2) throw new Error("O log de diagnóstico não registrou as duas quedas da tela.");
+      if (processAlive(server.pid)) throw new Error("O processo do servidor continuou ativo depois que o app fechou.");
+      const tasklist = join(process.env.SystemRoot ?? "C:/Windows", "System32", "tasklist.exe");
+      let leftover = "";
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const { stdout } = await promisify(execFile)(tasklist, ["/FI", "IMAGENAME eq Tino.exe", "/FO", "CSV", "/NH"], {
+          windowsHide: true, timeout: 5_000,
+        });
+        leftover = stdout.split(/\r?\n/).filter((line) => /^"Tino\.exe",/i.test(line)).join("\n");
+        if (!leftover) break;
+        await delay(200);
+      }
+      if (leftover) throw new Error("Processo do Tino continuou ativo depois que o app fechou:\n" + leftover);
     }
     const running = await fetch("http://127.0.0.1:" + address.port + "/health", { signal: AbortSignal.timeout(1_000) })
       .then(() => true, () => false);
     if (running) throw new Error("O servidor empacotado continuou ativo depois que o app fechou.");
     if (offline) console.log("PASS: Hoje, aula local e aviso de conexão na Conversa sem internet, em português e inglês.");
+    if (renderer) console.log("PASS: aviso de tela caída em português e inglês, Recarregar manteve o mesmo servidor e Fechar encerrou o Tino sem processos.");
     console.log("Smoke empacotado ok: /health respondeu e o app encerrou o servidor.");
   } finally {
     if (child.pid && child.exitCode === null && child.signalCode === null) {
