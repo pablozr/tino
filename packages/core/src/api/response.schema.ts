@@ -65,6 +65,8 @@ export const enginesResponseSchema = z.object({
       loginStatus: engineLoginStatusSchema,
       /** Piloto do Codex no chat ativo neste servidor (card 250). Sem `true`, o seletor mostra o Codex desativado. */
       pilot: z.boolean().optional(),
+      /** Comando PowerShell que entra no perfil isolado do piloto. O servidor sempre o envia; opcional como `pilot` nos catálogos fictícios antigos. */
+      loginCommand: z.string().min(1).optional(),
       models: z.array(selectorModelSchema).min(1),
     }),
   ])),
