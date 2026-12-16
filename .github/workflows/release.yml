@@ -64,6 +64,23 @@ jobs:
       - name: Check installer follows Windows in English and Portuguese
         shell: pwsh
         run: ./scripts/check-installer-languages.ps1
+      - name: Download published installer for the manual upgrade rehearsal
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_VERSION: "0.1.0"
+        run: |
+          $installer = "Tino-Setup-$env:PUBLISHED_VERSION.exe"
+          if (-not $env:TINO_PUBLISHED_INSTALLER_DIR) {
+            $dir = Join-Path $env:RUNNER_TEMP "tino-published-$env:PUBLISHED_VERSION"
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            gh release download "v$env:PUBLISHED_VERSION" --repo "${{ github.repository }}" --pattern $installer --pattern "SHA256SUMS.txt" --dir $dir
+            if ($LASTEXITCODE -ne 0) { throw "Could not download published v$env:PUBLISHED_VERSION files." }
+            if (-not (Test-Path -LiteralPath (Join-Path $dir $installer) -PathType Leaf)) { throw "Published installer $installer was not downloaded." }
+            "TINO_PUBLISHED_INSTALLER_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+          Write-Host "Manual upgrade rehearsal will start from published v$env:PUBLISHED_VERSION."
       - name: Check study, automatic update and uninstall under an accented Windows profile
         shell: pwsh
         run: ./scripts/check-installer-profile.ps1
