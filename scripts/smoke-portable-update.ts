@@ -44,6 +44,7 @@ const updateConfigSchema = z.object({
 const manualStatusSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("portable"), version: z.string(), releaseUrl: z.string() }).strict(),
   z.object({ state: z.literal("idle") }).strict(),
+  z.object({ state: z.literal("offline") }).strict(),
   z.object({ state: z.literal("error") }).strict(),
 ]);
 
@@ -260,9 +261,9 @@ try {
   const offlineDir = await scenario(fixture, "offline");
   const offline = startApp(offlineDir, await freePort());
   try {
-    await waitTrace(offline, offlineDir, (lines) => lines.includes("state error"), "sem internet");
+    await waitTrace(offline, offlineDir, (lines) => lines.includes("state offline"), "sem internet");
     await waitOutput(offline, (output) => output.includes("Falha na atualização:"), "erro claro");
-    assert.deepEqual(await checkManually(offline, offlineDir), { state: "error" });
+    assert.deepEqual(await checkManually(offline, offlineDir), { state: "offline" });
     await delay(500);
     assert.equal(offline.exitCode(), null, "O Tino portátil não pode fechar quando a consulta falha.");
     const lines = await readTrace(offlineDir);

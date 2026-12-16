@@ -1,9 +1,37 @@
 type UpdateState =
-  | { state: "idle" | "downloading" | "ready" | "error" }
+  | { state: "idle" | "downloading" | "ready" | "error" | "offline" }
   | { state: "portable"; version: string; releaseUrl: string };
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1_000;
 const RELEASE_URL = "https://github.com/pablozr/tino/releases/latest";
+const OFFLINE_CODES = new Set([
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ERR_INTERNET_DISCONNECTED",
+  "ERR_NAME_NOT_RESOLVED",
+  "ERR_CONNECTION_REFUSED",
+  "ERR_CONNECTION_RESET",
+  "ERR_CONNECTION_TIMED_OUT",
+]);
+
+/** Só a falta de conexão vira um aviso próprio; erro do servidor, checksum ou formato fica como falha genérica. */
+function isOfflineError(error: unknown): boolean {
+  for (let current = error, depth = 0; current && depth < 4; depth++) {
+    if (typeof current !== "object") return false;
+    const { code, message, cause } = current as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof code === "string" && OFFLINE_CODES.has(code.toUpperCase())) return true;
+    if (typeof message === "string" && /net::ERR_(?:INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_(?:REFUSED|RESET|TIMED_OUT))/i.test(message)) {
+      return true;
+    }
+    current = cause;
+  }
+  return false;
+}
 
 interface UpdateFeed {
   checkForUpdates(): Promise<{ isUpdateAvailable: boolean; updateInfo: { version: string } } | null>;
@@ -65,11 +93,12 @@ export function createUpdateService(deps: {
       readyVersion = update.updateInfo.version;
       return show({ state: "ready" });
     } catch (error) {
+      const state = isOfflineError(error) ? "offline" as const : "error" as const;
       if (!stopped) {
-        show({ state: "error" });
+        show({ state });
         deps.onError(error);
       }
-      return { state: "error" };
+      return { state };
     }
   }
 

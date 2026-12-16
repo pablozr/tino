@@ -239,7 +239,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
         installed,
         onState: (state) => {
           // O instalador mantém a sequência original; o portátil também registra os estados visíveis.
-          if (updateSmoke && !installed && (state.state === "portable" || state.state === "idle" || state.state === "error")) {
+          if (updateSmoke && !installed && (state.state === "portable" || state.state === "idle" || state.state === "error" || state.state === "offline")) {
             record(state.state === "portable" ? `portable ${state.version} ${state.releaseUrl}` : `state ${state.state}`);
           }
           finishUpdateSmoke();

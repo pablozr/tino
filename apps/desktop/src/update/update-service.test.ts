@@ -106,14 +106,15 @@ describe("atualização pela distribuição do desktop", () => {
     ["sha512 divergente", "ERR_CHECKSUM_MISMATCH"],
   ])("%s: não anuncia nem instala e tenta de novo após quatro horas", async (reason, code) => {
     const error = Object.assign(new Error(reason), { code });
-    const offline = code === "ENOTFOUND";
-    const { feed, onState, onError, updates } = fakeFeed(true, offline ? error : undefined);
-    if (!offline) feed.downloadUpdate.mockRejectedValueOnce(error);
-    expect(await updates.checkForUpdates()).toEqual({ state: "error" });
+    const failsOnCheck = code === "ENOTFOUND";
+    const expected = { state: code === "ERR_CHECKSUM_MISMATCH" ? "error" : "offline" };
+    const { feed, onState, onError, updates } = fakeFeed(true, failsOnCheck ? error : undefined);
+    if (!failsOnCheck) feed.downloadUpdate.mockRejectedValueOnce(error);
+    expect(await updates.checkForUpdates()).toEqual(expected);
     expect(onError).toHaveBeenCalledWith(error);
-    expect(onState).toHaveBeenLastCalledWith({ state: "error" });
-    expect(updates.getStatus()).toEqual({ state: "error" });
-    expect(feed.downloadUpdate).toHaveBeenCalledTimes(offline ? 0 : 1);
+    expect(onState).toHaveBeenLastCalledWith(expected);
+    expect(updates.getStatus()).toEqual(expected);
+    expect(feed.downloadUpdate).toHaveBeenCalledTimes(failsOnCheck ? 0 : 1);
     expect(updates.installOnQuit(settings, true)).toBe(false);
     expect(updates.installOnQuit(settings)).toBe(false);
     await vi.advanceTimersByTimeAsync(4 * hours - 1);
@@ -122,9 +123,30 @@ describe("atualização pela distribuição do desktop", () => {
     expect(feed.quitAndInstall).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(feed.checkForUpdates).toHaveBeenCalledTimes(2);
-    expect(feed.downloadUpdate).toHaveBeenCalledTimes(offline ? 1 : 2);
+    expect(feed.downloadUpdate).toHaveBeenCalledTimes(failsOnCheck ? 1 : 2);
     expect(onState).toHaveBeenLastCalledWith({ state: "ready" });
     expect(feed.quitAndInstall).not.toHaveBeenCalled();
+    updates.stop();
+  });
+
+  it.each([
+    ["erro do Electron sem code", new Error("net::ERR_INTERNET_DISCONNECTED")],
+    ["causa aninhada", new Error("falha ao consultar", { cause: Object.assign(new Error("rede"), { code: "EAI_AGAIN" }) })],
+  ])("%s também é tratado como sem internet", async (_reason, error) => {
+    const { feed, onState, updates } = fakeFeed(true, error);
+    expect(await updates.checkForUpdates()).toEqual({ state: "offline" });
+    expect(onState).toHaveBeenLastCalledWith({ state: "offline" });
+    expect(feed.downloadUpdate).not.toHaveBeenCalled();
+    expect(updates.installOnQuit(settings)).toBe(false);
+    updates.stop();
+  });
+
+  it("erro HTTP do servidor não vira sem internet", async () => {
+    const error = Object.assign(new Error("500 Internal Server Error"), { code: "HTTP_ERROR_500" });
+    const { feed, onState, updates } = fakeFeed(true, error);
+    expect(await updates.checkForUpdates()).toEqual({ state: "error" });
+    expect(onState).toHaveBeenLastCalledWith({ state: "error" });
+    expect(feed.downloadUpdate).not.toHaveBeenCalled();
     updates.stop();
   });
 
