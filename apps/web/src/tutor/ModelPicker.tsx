@@ -49,6 +49,16 @@ function clippingBoxes(element: HTMLElement) {
   return boxes;
 }
 
+/** A opção com foco, quando está inteira à vista na rolagem do painel. Quem rolou para longe dela não deve ser puxado de volta. */
+function visibleFocus(panel: HTMLElement) {
+  const focused = document.activeElement;
+  if (!focused || focused === panel || !panel.contains(focused)) return null;
+  const option = focused.closest("label") ?? focused;
+  const box = option.getBoundingClientRect();
+  const area = panel.getBoundingClientRect();
+  return box.top >= area.top - 1 && box.bottom <= area.bottom + 1 ? option : null;
+}
+
 /** Espaço livre acima do botão, até a borda mais baixa das áreas que cortam o painel. */
 function roomAbove(element: HTMLElement) {
   const top = Math.max(0, ...clippingBoxes(element).map((box) => box.getBoundingClientRect().top));
@@ -115,20 +125,27 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       // No Estudo com zoom a página rola: traz o botão para o fim da área visível e ganha o espaço todo acima dele.
       if (roomAbove(wrap) < panel.scrollHeight) wrap.scrollIntoView({ block: "end" });
       const before = panel.clientHeight;
+      const option = visibleFocus(panel);
       panel.style.maxHeight = `${Math.max(0, roomAbove(wrap))}px`;
-      // O painel mudou de altura já aberto: a opção com foco continua à vista.
-      const focused = document.activeElement;
-      if (panel.clientHeight !== before && focused !== panel && panel.contains(focused)) {
-        (focused?.closest("label") ?? focused)?.scrollIntoView({ block: "nearest" });
-      }
+      // O painel mudou de altura já aberto: a opção com foco que estava à vista continua à vista.
+      if (panel.clientHeight !== before) option?.scrollIntoView({ block: "nearest" });
     }
-    fit();
-    window.addEventListener("resize", fit);
     // Card 359: um aviso novo no topo encolhe essas áreas sem mudar o tamanho da janela.
     const areas = new ResizeObserver(fit);
-    if (wrapRef.current) for (const box of clippingBoxes(wrapRef.current)) areas.observe(box);
+    function watch() {
+      areas.disconnect();
+      if (wrapRef.current) for (const box of clippingBoxes(wrapRef.current)) areas.observe(box);
+    }
+    // Com a janela ou o zoom novos, outras áreas podem passar a cortar o painel.
+    function onResize() {
+      fit();
+      watch();
+    }
+    fit();
+    watch();
+    window.addEventListener("resize", onResize);
     return () => {
-      window.removeEventListener("resize", fit);
+      window.removeEventListener("resize", onResize);
       areas.disconnect();
     };
   }, [open]);
