@@ -1,6 +1,6 @@
 # Release v0 do Tino
 
-**Versão proposta: `v0.1.0`.** É a primeira tag prevista no `cliff.toml` e corresponde à versão do instalador em `apps/desktop/package.json`. A prévia do git-cliff sobre a main confirmou esse número.
+**Versão publicada: `v0.1.0`.** Foi a primeira tag do `cliff.toml` e corresponde à versão do instalador em `apps/desktop/package.json`. A página publicada é [v0.1.0](https://github.com/pablozr/tino/releases/tag/v0.1.0).
 
 ## O que entra
 
@@ -119,8 +119,8 @@ Primeiro separe texto de binário:
 O app instalado pelo NSIS consulta as releases estáveis ao abrir e a cada quatro horas, baixa a atualização em segundo plano e só instala ao escolher **Sair** na bandeja a partir de Configurações ou do Quadro. O zip portátil não baixa nem instala: ele só mostra o aviso com o link da release ([ADR 0015](adr/0015-empacotamento-windows.md)).
 
 - Rascunhos e pré-releases não são a release "latest" e não chegam ao app instalado. Uma interrupção do `gh release create` que deixou rascunho não publica atualização para ninguém.
-- Sem release publicada (primeira publicação que ainda não saiu) ou com `latest.yml` faltando na release mais recente, a checagem de atualização falha e o app continua aberto com o que já está instalado; ele não instala nada. Com `latest.yml` presente, mas sem o `.exe` ou o `.blockmap` que ele aponta, o download falha e a atualização não fica pronta.
-- Uma versão nova publicada depois corrige o feed na checagem seguinte. Apagar a release mais nova faz o GitHub voltar à release estável anterior (ou a nenhuma, na primeira publicação); o app não faz downgrade sozinho (`allowDowngrade` fica desligado), então quem já atualizou permanece na versão instalada.
+- Sem release publicada (por exemplo, se a release mais recente for apagada) ou com `latest.yml` faltando na release mais recente, a checagem de atualização falha e o app continua aberto com o que já está instalado; ele não instala nada. Com `latest.yml` presente, mas sem o `.exe` ou o `.blockmap` que ele aponta, o download falha e a atualização não fica pronta.
+- Uma versão nova publicada depois corrige o feed na checagem seguinte. Apagar a release mais nova faz o GitHub voltar à release estável anterior (ou a nenhuma, se não houver outra publicada); o app não faz downgrade sozinho (`allowDowngrade` fica desligado), então quem já atualizou permanece na versão instalada.
 - O `latest.yml` é gerado junto com o instalador e aponta para o `.exe` e o `.blockmap` com o mesmo nome e versão; por isso versão, tag e `apps/desktop/package.json` precisam bater antes de publicar, e os arquivos de execuções diferentes não podem ser misturados ([documentação de auto update do electron-builder](https://www.electron.build/docs/features/auto-update/)).
 
 ### Quando pedir o ok de Pablo
