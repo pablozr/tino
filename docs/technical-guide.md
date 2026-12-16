@@ -4,7 +4,7 @@
 
 A personal study coach for Windows that plans a daily programming session and tutors through your Claude subscription.
 
-> Phases 1 and 2 are implemented. The app runs from source or from an unsigned Windows installer built locally. See [Evals](#evals) for the status of the live baseline.
+> Phases 1 and 2 are implemented. The app runs from source or from the unsigned Windows installer published on the [v0.1.0 release page](https://github.com/pablozr/tino/releases/tag/v0.1.0). See [Evals](#evals) for the status of the live baseline.
 
 ## What it is
 
@@ -133,7 +133,7 @@ For a walkthrough with fictional data and a fake tutor, see the [demo guide](dem
 
 ### Installing on Windows
 
-`npm run dist` produces `apps/desktop/out/installer/Tino-Setup-<version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). There are no published releases yet, so the installer is built locally.
+`npm run dist` produces `apps/desktop/out/installer/Tino-Setup-<version>.exe`, a per-user NSIS installer of about 250 MB (most of it is the bundled Claude Code binary). Download the published version from the [v0.1.0 release page](https://github.com/pablozr/tino/releases/tag/v0.1.0); build locally only when changing the packaging.
 
 The installer is not code-signed. Windows SmartScreen or Smart App Control may warn about it or block it; whether to run it is your call. The installed app still needs Claude Code logged in on the machine.
 
