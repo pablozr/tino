@@ -38,7 +38,7 @@ As opções descrevem o catálogo local. O acesso a cada modelo depende da conta
 Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O catálogo inclui os modelos do Codex mesmo quando o executável está ausente. O estado da instalação continua vindo de `GET /api/engines`.
 
 A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora do cofre. O servidor lê e grava `engine-preference.json` nessa pasta.
-Neste estágio, o orientador continua executando com a configuração do servidor. O adaptador Codex e o uso dessa escolha na execução ficam para os próximos cards.
+A escolha fica salva, mas por padrão a conversa continua usando o modelo configurado do Claude. Para aplicar a preferência salva, inicie o servidor com `VITE_TINO_ENGINE_PICKER=1`. Para usar o Codex, ative também o piloto, que vale só para a conversa e vem desligado. Veja [Provedores e modelos](../README.md#providers-and-models) (em inglês).
 
 ### Idioma
 
@@ -50,13 +50,13 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 ## Atualizar e desinstalar
 
-**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída.
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Quando a atualização está pronta, o aviso também oferece **Reiniciar agora** se o **Quadro** ou as **Configurações** estiverem abertos e não houver uma atividade de estudo em andamento. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Se houver uma atividade de estudo, uma gravação ou uma tela desconhecida aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
 
-**Zip portátil.** O zip não se atualiza sozinho: ele só avisa que há versão nova e mostra o link da release para baixar e trocar a pasta à mão.
+**Zip portátil.** O zip não se atualiza sozinho: ele só avisa que há versão nova e mostra o link da release para baixar e trocar a pasta à mão. Em **Configurações > Sobre**, **Procurar atualização** também mostra a versão disponível e o link para baixar.
 
 **Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
 
-**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos.
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
 
 ## Consultar a privacidade
 
