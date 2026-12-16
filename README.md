@@ -45,7 +45,7 @@ Tino runs on Windows 11. The badge above tracks the desktop version in source. U
 
 The builds are unsigned. Windows SmartScreen may warn you and Smart App Control may block the installer. See [Windows packaging](docs/technical-guide.md#installing-on-windows) for build commands and limitations.
 
-Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The screenshots here show the Portuguese version.
+Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The lesson, **Today** and concept trail screenshots here show the Portuguese version. The **Settings** and **Chat** ones are in English.
 
 For the live tutor, [connect your account](#providers-and-models). The [demo (pt-BR)](docs/demo-cofre-exemplo.md) works without one.
 
@@ -74,7 +74,7 @@ By default, chat uses the configured Claude model. To apply your saved preferenc
 
 | Check your account in Settings | Choose a model in chat |
 | :--- | :--- |
-| ![Providers shows the sign-in steps for Claude and Codex](docs/design/prints/providers/providers.png) | ![Chat picker with Claude selected, Codex marked Em teste and effort set to Padrão](docs/design/prints/providers/model-picker.png) |
+| ![Settings in English with the Language options, Providers showing the Not connected status and sign-in steps for Claude and Codex, and About showing Tino 0.1.0 with the Installer badge, Check for updates, and the buttons to open the courses and logs folders](docs/design/prints/providers/providers.png) | ![Chat picker with Claude selected, Codex marked In testing, model Sonnet 5.5 and effort set to Default](docs/design/prints/providers/model-picker.png) |
 
 ## How it works
 
