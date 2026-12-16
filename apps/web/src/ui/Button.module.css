@@ -41,7 +41,7 @@
 
 /* A tecla usa o mesmo contraste do rótulo (--on-accent sobre --accent); a placa escura derrubava para 3,99:1 (card 365). */
 .primary kbd {
-  border: 0;
+  border: 1px solid var(--on-accent);
   background: transparent;
   color: var(--on-accent);
 }

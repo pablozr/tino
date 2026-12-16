@@ -118,14 +118,15 @@ const primary = rule(base, ".primary");
 const hover = rule(base, ".primary:hover");
 const kbd = rule(base, ".primary kbd");
 
-test("contraste do kbd no botão principal: usa só tokens do projeto e não escurece o fundo", () => {
+test("contraste do kbd no botão principal: usa só tokens do projeto, não escurece o fundo e mantém a forma de tecla", () => {
   assert.match(get(kbd, "color"), /^var\(--[a-z0-9-]+\)$/i);
   assert.match(get(kbd, "background"), /^(transparent|var\(--[a-z0-9-]+\))$/i);
+  assert.equal(get(kbd, "border"), "1px solid var(--on-accent)");
   assert.equal(get(primary, "background"), "var(--accent)");
   assert.equal(get(primary, "color"), "var(--on-accent)");
 });
 
-test("contraste do kbd no botão principal: pelo menos 4,5:1 no normal e no hover", () => {
+test("contraste do kbd no botão principal: texto >=4,5:1 e contorno >=3:1 no normal e no hover", () => {
   const parentBg = color(get(primary, "background"), palette);
   const parentFg = color(get(primary, "color"), palette);
   const kbdColor = get(kbd, "color");
@@ -133,13 +134,23 @@ test("contraste do kbd no botão principal: pelo menos 4,5:1 no normal e no hove
   const kbdBackground = kbd.background;
   const kbdBg = kbdBackground ? color(kbdBackground, palette) : { r: 0, g: 0, b: 0, a: 0 };
   const normalBg = composite(kbdBg, parentBg);
+  const borderValue = get(kbd, "border");
+  const borderColor = /^1px solid (.+)$/.exec(borderValue)?.[1];
+  assert.ok(borderColor, `borda inesperada: ${borderValue}`);
+  const kbdBorder = color(borderColor, palette);
 
-  assert.ok(contrast(kbdFg, normalBg) >= 4.5, `normal: ${contrast(kbdFg, normalBg)}:1`);
+  const normal = contrast(kbdFg, normalBg);
+  const border = contrast(kbdBorder, normalBg);
+  assert.ok(normal >= 4.5, `texto normal: ${normal}:1`);
+  assert.ok(border >= 3, `contorno normal: ${border}:1`);
 
   const factor = Number(/brightness\(([\d.]+)\)/.exec(get(hover, "filter"))?.[1] ?? 1);
   assert.ok(factor > 1);
-  const hoverContrast = contrast(brightness(kbdFg, factor), brightness(normalBg, factor));
-  assert.ok(hoverContrast >= 4.5, `hover: ${hoverContrast}:1`);
+  const hoverBg = brightness(normalBg, factor);
+  const hoverContrast = contrast(brightness(kbdFg, factor), hoverBg);
+  const hoverBorder = contrast(brightness(kbdBorder, factor), hoverBg);
+  assert.ok(hoverContrast >= 4.5, `texto hover: ${hoverContrast}:1`);
+  assert.ok(hoverBorder >= 3, `contorno hover: ${hoverBorder}:1`);
 });
 
 test("contraste do kbd no botão principal: no alto contraste do Windows mantém as cores do sistema", () => {
