@@ -6,7 +6,7 @@ const pt = {
   },
   providers: {
     title: "Provedores",
-    lead: "O provedor é o serviço de IA que responde no tino. Conectar é só fazer login na sua conta: o tino não pede nem guarda senha.",
+    lead: "O provedor é o serviço de IA que responde no Tino. Conectar é só fazer login na sua conta: o Tino não pede nem guarda senha.",
     soon: "Em breve",
     // Textos curtos de cada estado do login, no selo do cartão.
     status: {

@@ -32,7 +32,7 @@
 | :--- | :--- |
 | [![A 25-minute plan for a distributed systems course](docs/assets/today.png)](docs/assets/today.png) | [![The path from replication to consensus and a list of recurring mistakes](docs/assets/trail.png)](docs/assets/trail.png) |
 
-[Walk through the sample course](docs/demo-cofre-exemplo.md) · [Read the user guide](docs/uso.md) · [Explore grading and review](docs/technical-guide.md#grading-and-review)
+[Walk through the sample course (pt-BR)](docs/demo-cofre-exemplo.md) · [Read the user guide (pt-BR)](docs/uso.md) · [Explore grading and review](docs/technical-guide.md#grading-and-review)
 
 ## Installing on Windows
 
@@ -45,9 +45,9 @@ Tino runs on Windows 11. The badge above tracks the desktop version in source. U
 
 The builds are unsigned. Windows SmartScreen may warn you and Smart App Control may block the installer. See [Windows packaging](docs/technical-guide.md#installing-on-windows) for build commands and limitations.
 
-Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The screenshots here show the Portuguese version.
+Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The lesson, **Today** and concept trail screenshots here show the Portuguese version. The **Settings** and **Chat** ones are in English.
 
-For the live tutor, [connect your account](#providers-and-models). The [demo](docs/demo-cofre-exemplo.md) works without one.
+For the live tutor, [connect your account](#providers-and-models). The [demo (pt-BR)](docs/demo-cofre-exemplo.md) works without one.
 
 [First steps](docs/getting-started.md) ([pt-BR](docs/primeiros-passos.md)) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
 
@@ -59,7 +59,7 @@ For the live tutor, [connect your account](#providers-and-models). The [demo](do
 
 ## Providers and models
 
-**Claude is the default.** Codex is a [chat-only pilot](docs/adr/0027-provedores-de-modelo.md), off by default. Signing in to Codex alone won’t enable the pilot.
+**Claude is the default.** Codex is a [chat-only pilot (pt-BR)](docs/adr/0027-provedores-de-modelo.md), off by default. Signing in to Codex alone won’t enable the pilot.
 
 Open **Settings → Providers** to check your connection. If you need to sign in, install the tool for your provider and run its command in a terminal. Tino uses that account login and never asks for your password.
 
@@ -74,7 +74,7 @@ By default, chat uses the configured Claude model. To apply your saved preferenc
 
 | Check your account in Settings | Choose a model in chat |
 | :--- | :--- |
-| ![Providers shows the sign-in steps for Claude and Codex](docs/design/prints/providers/providers.png) | ![Chat picker with Claude selected, Codex marked Em teste and effort set to Padrão](docs/design/prints/providers/model-picker.png) |
+| ![Settings in English with the Language options, Providers showing the Not connected status and sign-in steps for Claude and Codex, and About showing Tino 0.1.0 with the Installer badge, Check for updates, and the buttons to open the courses and logs folders](docs/design/prints/providers/providers.png) | ![Chat picker with Claude selected, Codex marked In testing, model Sonnet 5.5 and effort set to Default](docs/design/prints/providers/model-picker.png) |
 
 ## How it works
 
@@ -104,7 +104,7 @@ flowchart LR
 
 Courses, answers and conversations live on your computer. The index, logs, provider preference and language live under `%LOCALAPPDATA%\Tino` by default. You can open the study files in a text editor.
 
-**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map](docs/mapa-privacidade.md).
+**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map (pt-BR)](docs/mapa-privacidade.md).
 
 Short answers to common questions about accounts, offline use, updates and your data are in the [FAQ](docs/faq.md) ([pt-BR](docs/perguntas-frequentes.md)).
 
@@ -123,11 +123,11 @@ npm run dev:fake
 | `npm run verify` | Check types, dependencies, tests, builds and server startup. |
 | `npm run dist` | Build the Windows installer locally. |
 
-[All commands](docs/technical-guide.md#getting-started) · [Evaluation status](docs/technical-guide.md#evals) · [Contributing](CONTRIBUTING.md)
+[All commands](docs/technical-guide.md#getting-started) · [Evaluation status](docs/technical-guide.md#evals) · [Contributing (pt-BR)](CONTRIBUTING.md)
 
 ## Roadmap
 
-Daily sessions and long-term review are in place. See the [roadmap](docs/roadmap.md) for project-based study, progress reports and planned improvements.
+Daily sessions and long-term review are in place. See the [roadmap (pt-BR)](docs/roadmap.md) for project-based study, progress reports and planned improvements.
 
 ## License
 

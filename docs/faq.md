@@ -14,11 +14,11 @@ No. Tino is free and open source, under the MIT license. It has no account, subs
 
 ## Does Tino work offline?
 
-The tutor, grading and research use the model over the internet. Multiple-choice answers are checked on your own computer. Without a connection, updates don't download either, and Tino tries again at the next check. Your courses stay on your computer. [Troubleshooting (in Portuguese)](solucao-de-problemas.md#a-atualização-falhou)
+Partly. Your courses stay on your computer, so without a connection you can still open Tino, see **Today** and read your lessons. Multiple-choice answers are also checked on your computer. The tutor, the grading of written answers, research and updates need a connection. In the chat, you can keep writing: your draft is kept, and you send it yourself when the connection is back. Tino looks for updates again at the next check. [Troubleshooting updates (in Portuguese)](solucao-de-problemas.md#a-atualização-falhou)
 
 ## Where are my courses stored?
 
-In `C:\Users\<your user name>\Documents\Tino`, outside the program folder. The index, the logs, the provider choice and the language are in `%LOCALAPPDATA%\Tino`. [Privacy (in Portuguese)](privacidade.md#o-que-fica-só-no-computador)
+In `C:\Users\<your user name>\Documents\Tino`, outside the program folder. The index, the usage logs, the provider choice and the language are in `%LOCALAPPDATA%\Tino`. The app diagnostics are in `%APPDATA%\Tino\diagnostics`. [Privacy (in Portuguese)](privacidade.md#o-que-fica-só-no-computador)
 
 ## How do I change the language?
 
@@ -30,7 +30,7 @@ If you used the installer, open **Windows Settings → Apps → Tino** and choos
 
 ## How does Tino update itself?
 
-In a version with the updater, the installed app checks when it opens and every 4 hours, downloads in the background and installs when you leave through **Quit** while the **Board** or **Settings** is open. If an attempt fails, it tries again at the next check. The portable zip only tells you about the new version. These notices, the regular checks and the new attempts work only in versions that already include the updater; in earlier ones, download the new installer. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
+In a version with the updater, the installed app checks when it opens and every 4 hours, downloads in the background and installs when you leave through **Quit** while the **Board** or **Settings** is open. When the update is ready, a notice also offers **Restart now**. If an attempt fails, it tries again at the next check. To check yourself, choose **Check for updates** in **Settings → About**; if it says "Couldn't check for updates. Try again.", check your connection and try again. The portable zip only tells you about the new version. These notices, the regular checks and the new attempts work only in versions that already include the updater; in earlier ones, download the new installer. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
 
 ## Windows says the app isn't safe. What now?
 
@@ -42,7 +42,7 @@ Close the program that uses the port and choose **Try again**. If Tino failed to
 
 ## Is my data sent over the internet?
 
-Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. The whole vault is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
+Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole vault is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
 
 ## What are a course, a lesson and a session?
 
@@ -50,7 +50,7 @@ A **course** is the subject you are learning; a **lesson** is one unit of the co
 
 ## Which provider and model am I using?
 
-In **Settings**, the **Providers** section shows the status of each one. The picker for provider, model and effort is in the chat's message box, and your choice is saved. [Usage (in Portuguese)](uso.md)
+In **Settings**, the **Providers** section shows the status of each one. The picker for provider, model and effort is in the chat's message box, and your choice is saved. By default, though, the chat uses the configured Claude model: to apply the saved choice, start the server with `VITE_TINO_ENGINE_PICKER=1`. To see which provider and model answered, check the timestamp next to the reply. [Getting started](getting-started.md) and [Usage (in Portuguese)](uso.md)
 
 ## How do I get Narrator to read formulas?
 
@@ -58,7 +58,7 @@ Formulas are drawn in MathML, and Narrator reads the structure, not the LaTeX. [
 
 ## Where are the logs?
 
-The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the server diagnostics are in `%APPDATA%\Tino\diagnostics`. Both hold only technical data, without the text of your courses. The rotating diagnostic log exists only in versions that include it. [Privacy (in Portuguese)](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) and [Troubleshooting (in Portuguese)](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
+The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the app diagnostics, which record the state of the local server and why a window stopped responding or closed, are in `%APPDATA%\Tino\diagnostics`. Both hold only technical data, without the text of your courses. The rotating diagnostic log exists only in versions that include it. In the installed app, **Open logs folder** in **Settings → About** opens the diagnostics folder. [Privacy (in Portuguese)](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) and [Troubleshooting (in Portuguese)](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
 
 ## How do I begin?
 
