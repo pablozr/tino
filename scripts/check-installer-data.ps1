@@ -113,6 +113,56 @@ foreach ($file in @("perfil.md", "progresso.json")) {
 }
 Write-Host "PASS: installed Tino $version and seeded study data in $dataDir."
 
+# Card 398: register what the silent installer does when the old app process is still alive.
+$upgradeInstaller = Join-Path $upgradeOutput "Tino-Setup-$upgradeVersion.exe"
+$aliveLogs = Join-Path $root "alive-logs"
+$alivePreference = Join-Path $root "alive-preference"
+$aliveIndex = Join-Path $root "alive-index.sqlite"
+$aliveProcess = Start-Process -FilePath $installedExe -ArgumentList @(
+  "--hidden", "--port", "47821", "--tutor", "fake",
+  "--data-dir", "`"$dataDir`"",
+  "--log-dir", "`"$aliveLogs`"",
+  "--index-file", "`"$aliveIndex`"",
+  "--engine-preference-dir", "`"$alivePreference`""
+) -PassThru
+try {
+  $deadline = [DateTime]::UtcNow.AddSeconds(30)
+  while ($true) {
+    if ($aliveProcess.HasExited) { throw "Tino exited before the silent upgrade started (code $($aliveProcess.ExitCode))." }
+    try {
+      $health = Invoke-RestMethod -Uri "http://127.0.0.1:47821/health" -TimeoutSec 1
+      if ($health.ok) { break }
+    } catch {}
+    if ([DateTime]::UtcNow -ge $deadline) { throw "Tino did not become ready before the silent upgrade started." }
+    Start-Sleep -Milliseconds 250
+  }
+  Write-Host "PASS: Tino $version is still running (PID $($aliveProcess.Id)) when the silent upgrade to $upgradeVersion starts."
+  Invoke-SilentInstaller $upgradeInstaller "--updated /S"
+} finally {
+  if (-not $aliveProcess.HasExited) { $aliveProcess.Kill() }
+}
+$aliveProcess.Refresh()
+if (-not $aliveProcess.HasExited) { throw "The silent upgrade finished but the old Tino process is still running." }
+$deadline = [DateTime]::UtcNow.AddMinutes(2)
+while ($true) {
+  try {
+    $alivePaths = Assert-InstalledVersion $upgradeVersion
+    break
+  } catch {
+    if ([DateTime]::UtcNow -ge $deadline) { throw }
+    Start-Sleep -Seconds 1
+  }
+}
+Assert-StudyData "silent upgrade with Tino still running"
+Write-Host "PASS: silent upgrade closed the running Tino $version, installed $upgradeVersion and preserved study data."
+Invoke-SilentInstaller $uninstaller "/currentuser /S"
+Assert-Uninstalled ($installedPaths + $alivePaths)
+Assert-StudyData "uninstall after silent upgrade"
+Invoke-SilentInstaller $installer "/S"
+$installedPaths = Assert-InstalledVersion $version
+Assert-StudyData "reinstall of $version"
+Write-Host "PASS: uninstalled $upgradeVersion and reinstalled $version, preserving study data for the feed update check."
+
 node ./smoke-installer-update.ts "$installedExe" "$upgradeOutput" "$upgradeVersion" "$dataDir" "$root"
 if ($LASTEXITCODE -ne 0) {
   throw "The installed app did not finish the automatic-update check."
