@@ -42,7 +42,7 @@ Feche o programa que usa a porta e clique em **Tentar de novo**. Se o servidor c
 
 ## Meus dados são enviados para a internet?
 
-Só o que a tarefa precisa vai para o Claude ou o Codex: a sua mensagem, até 12 mensagens recentes da conversa e o contexto da tarefa. Na correção de uma resposta escrita também vão os padrões de erro do estudo e, quando houver pergunta sobre o raciocínio e você responder, os passos do raciocínio, a pergunta e a sua segunda resposta. O cofre inteiro não é enviado. Os logs não têm o texto dos estudos, e o Tino não envia telemetria por padrão. [Privacidade](privacidade.md)
+Só o que a tarefa precisa vai para o Claude ou o Codex: a sua mensagem, até 12 mensagens recentes da conversa e o contexto da tarefa. Na correção de uma resposta escrita também vão os padrões de erro do estudo e, quando houver pergunta sobre o raciocínio e você responder, os passos do raciocínio, a pergunta e a sua segunda resposta. A pasta dos estudos inteira não é enviada. Os logs não têm o texto dos estudos, e o Tino não envia telemetria por padrão. [Privacidade](privacidade.md)
 
 ## O que é estudo, curso, aula e sessão?
 

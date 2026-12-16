@@ -60,9 +60,9 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 ## Consultar a privacidade
 
-Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
+Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica na pasta dos estudos, o que é enviado ao Claude e quando o Tino consulta a web.
 
-Os arquivos de estudo ficam na pasta do cofre. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
+Os arquivos de estudo ficam na pasta dos estudos. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
 
 ## Perguntas frequentes
 

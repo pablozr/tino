@@ -7,7 +7,7 @@
 - Instalador Windows x64 por usuário, com o app na bandeja e servidor local.
 - Atualização do app instalado pelas releases do GitHub. O zip portátil avisa quando há versão nova.
 - Sessão diária em **Hoje**, cursos e aulas, exercícios com rubrica, cartões de revisão e trilha de conceitos.
-- Tutor com a conta do Claude Code para conversar, planejar o estudo e criar cursos e aulas. O cofre guarda os dados em arquivos locais e o índice de busca pode ser reconstruído.
+- Tutor com a conta do Claude Code para conversar, planejar o estudo e criar cursos e aulas. A pasta dos estudos guarda os dados em arquivos locais e o índice de busca pode ser reconstruído.
 - O seletor de provedor, modelo e esforço e o piloto Codex continuam experimentais, atrás da flag `enginePicker`, desligada por padrão.
 
 ## O que fica fora
