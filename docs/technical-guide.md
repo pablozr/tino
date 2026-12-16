@@ -177,7 +177,7 @@ Open **Privacidade** at the bottom of the sidebar to see what stays in the data 
 
 ### Where the run logs live
 
-Every agent run (chat turn, session, author, judge, grader) appends one line to `agent-runs-YYYY-MM.jsonl` in the log folder: `.logs/` under `npm run dev`, and `%LOCALAPPDATA%\Tino\logs` in the installed app (override with `--log-dir` or `TINO_LOG_DIR`). `npm run usage:report` reads those files, never writes, and prints runs, mean and median tokens (input, output, cache read, cache creation) and estimated cost per run kind and model. Pass `-- --log-dir .logs` to read the dev folder, and `-- --month 2026-12` to read one month only. The cost is the SDK's estimate, not your subscription bill, and runs that were aborted or failed usually have no tokens recorded, so they are counted apart from the averages.
+Every agent run (chat turn, session, author, judge, grader) appends one line to `agent-runs-YYYY-MM.jsonl` in the log folder: `.logs/` under `npm run dev`, `.cache/logs-dev/` under `npm run desktop`, and `%LOCALAPPDATA%\Tino\logs` in the installed app (override with `--log-dir` or `TINO_LOG_DIR`). `npm run usage:report` reads those files, never writes, and prints runs, mean and median tokens (input, output, cache read, cache creation) and estimated cost per run kind and model. Pass `-- --log-dir .logs` or `-- --log-dir .cache/logs-dev` to read the development folders, and `-- --month 2026-12` to read one month only. The cost is the SDK's estimate, not your subscription bill, and runs that were aborted or failed usually have no tokens recorded, so they are counted apart from the averages.
 
 ## Roadmap
 
