@@ -229,13 +229,15 @@ it.runIf(process.platform === "win32")("cria a pasta ausente e o comando informa
     const codex = before.engines.find(({ id }) => id === "codex");
     if (!codex || codex.id !== "codex") throw new Error("Codex ausente no catálogo.");
     expect(codex.loginStatus).toBe("not_logged_in");
-    expect(codex.loginCommand).toBe(codexPilotLoginCommand(profile));
-    expect(codex.loginCommand).toContain("'");
+    const loginCommand = codex.loginCommand;
+    if (!loginCommand) throw new Error("Comando de login ausente no Codex.");
+    expect(loginCommand).toBe(codexPilotLoginCommand(profile));
+    expect(loginCommand).toContain("'");
     expect((await fs.stat(profile)).isDirectory()).toBe(true);
     expect(await readdir(vaultDir)).toEqual([]);
 
     const powershell = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-    await exec(powershell, ["-NoProfile", "-NonInteractive", "-Command", codex.loginCommand], {
+    await exec(powershell, ["-NoProfile", "-NonInteractive", "-Command", loginCommand], {
       env: { ...process.env, PATH: binDir + delimiter + (process.env.PATH ?? ""), CODEX_HOME: defaultHome },
       timeout: 15_000,
       windowsHide: true,
