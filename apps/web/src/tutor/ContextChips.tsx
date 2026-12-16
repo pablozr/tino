@@ -8,7 +8,7 @@ import { tutorMessages } from "./messages.ts";
  * O que o orientador está lendo. Card 242: são só texto, então não têm cara de botão (sem contorno), ficam no tom
  * secundário e se separam por um ponto. O ponto é decorativo (aria-hidden): o leitor de tela ouve o mesmo de antes.
  */
-export function ContextChips({ lessonTitle }: { lessonTitle?: string | undefined }) {
+export function ContextChips({ lessonTitle, lessonTitleLang }: { lessonTitle?: string | undefined; lessonTitleLang?: string | undefined }) {
   const t = useMessages(tutorMessages).context;
   const items: { key: string; content: ReactNode }[] = [
     { key: "perfil", content: t.profile },
@@ -21,7 +21,7 @@ export function ContextChips({ lessonTitle }: { lessonTitle?: string | undefined
       content: (
         <>
           <Icon name="lesson" />
-          {lessonTitle}
+          <span lang={lessonTitleLang}>{lessonTitle}</span>
         </>
       ),
     });

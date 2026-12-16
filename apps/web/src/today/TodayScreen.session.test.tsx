@@ -97,7 +97,7 @@ describe("TodayScreen com a sessão do dia", () => {
       expect(html).toContain("Hoje é dia de revisão");
       expect(html).toContain("Nenhuma aula nova hoje. Revise 2 cartões em 3 minutos para firmar o que já estudou.");
       expect(html).toContain("Começar a revisão");
-      expect(html).toContain("Revisão: Replicação com líder");
+      expect(html).toContain('<span>Revisão:</span> <span lang="pt-BR">Replicação com líder</span>');
       expect(html).not.toContain(sessionTitle(3, "pt"));
     });
 

@@ -1,4 +1,6 @@
 import type { BoardCard as Card, BoardLane as Lane } from "@tino/core";
+import { useId } from "react";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { BoardCard } from "./BoardCard.tsx";
 import { BoardColumn, columnKeys } from "./BoardColumn.tsx";
@@ -11,13 +13,22 @@ import { boardMessages } from "./messages.ts";
 export function BoardLane({ lanes, titled, inbox = [] }: { lanes: Lane[]; titled: boolean; inbox?: Card[] }) {
   const language = useLanguage();
   const text = boardMessages[language];
+  const titleId = useId();
   const lane = lanes[0];
   const idle = lane ? idleLabel(lane.idleDays, language) : null;
+  // Títulos das aulas, do plano e dos guardados do mesmo curso dão a pista para um título de faixa curto.
+  // Os cartões de revisão trazem texto da interface ("Review · 3 cards"), então ficam fora da pista.
+  const laneCards = lane
+    ? [...lane.columns.saved, ...lane.columns.todo, ...lane.columns.week, ...lane.columns.done]
+        .filter((card) => card.kind !== "recall")
+        .map((card) => card.title)
+    : [];
+  const laneLang = lane ? contentLang(lane.title, ...laneCards) : undefined;
   return (
-    <section aria-label={titled ? lane?.title : text.allSubjects}>
+    <section aria-label={titled && lane ? undefined : text.allSubjects} aria-labelledby={titled && lane ? titleId : undefined}>
       {titled && lane ? (
         <header className={styles.header}>
-          <h2 className={styles.title}>{lane.title}</h2>
+          <h2 id={titleId} className={styles.title} lang={laneLang}>{lane.title}</h2>
           <span className={styles.meta}>
             {[text.lessonsDone(lane.done, lane.total), lane.accuracy === null ? null : text.accuracy(lane.accuracy), idle].filter(Boolean).join(" · ")}
           </span>
