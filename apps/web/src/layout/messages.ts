@@ -64,6 +64,7 @@ const pt = {
     sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas.",
     web: "A pesquisa e o título dos links guardados acessam a web.",
     fullMap: "Ver o mapa completo",
+    fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/mapa-privacidade.md",
   },
   now: "agora",
   yesterday: "ontem",
@@ -143,8 +144,8 @@ const en: typeof pt = {
     local: "Your courses stay on this computer, in the courses folder.",
     sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers.",
     web: "Research and the titles of saved links use the web.",
-    // O documento ainda só existe em português.
-    fullMap: "See the full map (in Portuguese)",
+    fullMap: "See the full map",
+    fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/privacy-map.md",
   },
   now: "just now",
   yesterday: "yesterday",

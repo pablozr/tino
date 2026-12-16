@@ -1,5 +1,7 @@
 # Mapa de privacidade do Tino
 
+[English](privacy-map.md)
+
 A pasta dos estudos é onde o Tino guarda o que você estuda. Nos documentos técnicos e no código, ela se chama cofre. A tela lê e grava pelo servidor no próprio computador. Ao usar o orientador, a autoria, a sessão gerada por IA ou a correção aberta, dados ligados à tarefa são enviados ao Claude. A pesquisa e a consulta de títulos de links também acessam a web.
 
 | Dado | O que fica no computador | Quando e para onde sai | Onde conferir no código |

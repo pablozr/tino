@@ -173,7 +173,7 @@ The full product design (in Portuguese) is in [`docs/superpowers/specs`](superpo
 
 User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
 
-Open **Privacidade** at the bottom of the sidebar to see what stays in the data folder, what Tino sends to Claude for the task and when Tino accesses the web. **Ver o mapa completo** opens the [privacy map](mapa-privacidade.md).
+Open **Privacidade** at the bottom of the sidebar to see what stays in the data folder, what Tino sends to Claude for the task and when Tino accesses the web. **Ver o mapa completo** opens the [privacy map](privacy-map.md).
 
 ### Where the run logs live
 
