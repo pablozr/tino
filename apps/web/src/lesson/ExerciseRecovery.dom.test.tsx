@@ -1,0 +1,144 @@
+// @vitest-environment happy-dom
+// Card 395: correção com o login vencido mostra o que falta, tenta de novo e corrige sem reiniciar o app.
+import type { Assessment, EnginesResponse, LessonResponse, SubmitExerciseResponse, TodayResponse } from "@tino/core";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
+import { LessonScreen } from "./LessonScreen.tsx";
+
+const ref = { courseId: "sd", lessonId: "03-filas" };
+const lesson: LessonResponse = {
+  courseId: ref.courseId,
+  courseTitle: "Sistemas distribuídos",
+  fileName: "03-filas.md",
+  filePath: "C:/cofre-ficticio/estudos/sd/03-filas.md",
+  completedAt: null,
+  exerciseResult: null,
+  lesson: {
+    id: "03-filas",
+    title: "Filas e idempotência",
+    summary: "por que reprocessar não pode cobrar duas vezes",
+    objective: "Escolher uma estratégia de entrega segura.",
+    minutes: 15,
+    explanation: "Texto da explicação.",
+    example: "Um exemplo curto.",
+    exercise: { kind: "explicar", prompt: "Explique por que a fila não pode cobrar duas vezes." },
+  },
+};
+const today: TodayResponse = {
+  needsInterview: false,
+  andamento: { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null },
+  session: null,
+};
+const engines: EnginesResponse = {
+  engines: [
+    { id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: ["default"] }] },
+    { id: "codex", name: "Codex", status: "not_installed", loginStatus: "unknown", pilot: false, models: [{ id: "gpt-6.2-sol", efforts: ["default"] }] },
+  ],
+};
+const rubric = { criteria: ["Explica a idempotência"], explanation: "Repetir com a mesma chave não repete o efeito." };
+const answerText = "Porque a chave de idempotência evita repetir o efeito.";
+const pending: Assessment = {
+  id: "sd/03-filas#exercise@2026-12-16T10:00:00.000Z",
+  item: { target: "exercise", ...ref },
+  answer: { text: answerText, confidence: "certeza" },
+  answeredAt: "2026-12-16T10:00:00.000Z",
+  elapsedMs: 1200,
+  status: "pendente",
+  score: null,
+  option: null,
+  criteria: [],
+  gradedBy: null,
+  gradedAt: null,
+};
+const graded: Assessment = {
+  ...pending,
+  status: "corrigida",
+  score: 100,
+  criteria: [{ criterion: "Explica a idempotência", verdict: "atendido", evidence: "chave de idempotência", justification: "Explica o efeito repetido." }],
+  gradedBy: { by: "grader", model: "claude-sonnet-5-5", runId: "run-1" },
+  gradedAt: "2026-12-16T10:00:02.000Z",
+};
+
+let root: Root;
+let host: HTMLElement;
+let attempts: { body: unknown }[];
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  attempts = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const path = raw.replace(/^https?:\/\/[^/]+/, "");
+    if (path === "/api/courses/sd/lessons/03-filas/exercise" && init?.method === "POST") {
+      attempts.push({ body: JSON.parse(String(init.body)) });
+      const response: SubmitExerciseResponse = attempts.length === 1 ? { assessment: pending, rubric, gradingError: "auth" } : { assessment: graded, rubric };
+      return Response.json(response);
+    }
+    return Response.json({}, { status: 404 });
+  }));
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function flush() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+}
+
+it("correção com login vencido explica, tenta de novo depois do login e mostra a nota sem reiniciar", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], lesson);
+  client.setQueryData(queryKeys.today, today);
+  client.setQueryData(queryKeys.engines, engines);
+  client.setQueryData(queryKeys.enginePreference, { preference: null });
+  act(() => root.render(<LanguageContext value="pt"><QueryClientProvider client={client}><LessonScreen courseId={ref.courseId} lessonId={ref.lessonId} fromToday={false} /></QueryClientProvider></LanguageContext>));
+  const main = host;
+  const exercise = main.querySelector("#exercicio")!;
+  const box = exercise.querySelector("textarea")!;
+  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  act(() => {
+    setValue?.call(box, answerText);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const confidence = Array.from(exercise.querySelectorAll("button")).find((button) => button.textContent?.includes("Tenho certeza"))!;
+  await act(async () => {
+    confidence.click();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  await flush();
+
+  expect(attempts).toHaveLength(1);
+  expect(attempts[0]?.body).toMatchObject({ text: answerText, confidence: "certeza" });
+  expect(exercise.textContent).toContain("Correção pendente");
+  expect(exercise.textContent).toContain("Entre na sua conta do Claude Code para continuar.");
+  expect(exercise.textContent).toContain("claude auth login");
+  expect(exercise.textContent).toContain("instale o Claude Code: no PowerShell, execute irm https://claude.ai/install.ps1 | iex e repita o passo 2.");
+  const retry = Array.from(exercise.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Tentar de novo");
+  expect(retry).not.toBeUndefined();
+
+  // Depois de autenticar de novo, o mesmo botão tenta a correção com a resposta já guardada.
+  await act(async () => {
+    retry?.click();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  await flush();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1]?.body).toMatchObject({ text: answerText, confidence: "certeza", elapsedMs: 1200 });
+  expect(exercise.textContent).toContain("Corrigida");
+  expect(exercise.textContent).not.toContain("Correção pendente");
+  expect(exercise.textContent).not.toContain("Entre na sua conta do Claude Code");
+  expect(exercise.textContent).toContain("Explica a idempotência");
+});

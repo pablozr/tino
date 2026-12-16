@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../language/language.ts";
 import { Markdown } from "../ui/Markdown.tsx";
+import { LoginSteps } from "./LoginSteps.tsx";
 import { MessageList } from "./MessageList.tsx";
 import { startTurn } from "./chat-stream.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
@@ -40,6 +41,14 @@ const scenarios: Scenario[] = [
   {
     name: "passos de login",
     node: () => <MessageList entries={[]} turn={signedOut} opening={null} />,
+    action: { pt: "Copiar o comando", en: "Copy the command" },
+    done: { pt: "Comando copiado", en: "Command copied" },
+    clipboard: "claude auth login",
+    keeps: "claude auth login",
+  },
+  {
+    name: "passos de login na correção",
+    node: () => <LoginSteps />,
     action: { pt: "Copiar o comando", en: "Copy the command" },
     done: { pt: "Comando copiado", en: "Command copied" },
     clipboard: "claude auth login",

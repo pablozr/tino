@@ -15,7 +15,8 @@ import { tutorMessages } from "./messages.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
-import { loginCommand, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
+import { LoginSteps } from "./LoginSteps.tsx";
+import { nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
@@ -105,26 +106,6 @@ function Meta({
       ) : null}
       {answered?.note ? <p className={styles.answerNote}>{answered.note}</p> : null}
       {failed ? <span role="status" className={styles.copyWarning}>{t.copyFailed}</span> : null}
-    </div>
-  );
-}
-
-/** Passos de login com o comando à mão: copiar evita erro de digitação no Terminal. */
-function LoginSteps() {
-  const text = useMessages(tutorMessages);
-  const t = text.login;
-  const { copied, failed, copy } = useCopy(loginCommand);
-  return (
-    <div className={styles.login}>
-      <p>{t.intro}</p>
-      <Markdown>{t.steps}</Markdown>
-      <div>
-        <button type="button" className={styles.metaButton} onClick={copy}>
-          <Icon name="copy" />
-          {copied ? t.commandCopied : t.copyCommand}
-        </button>
-      </div>
-      {failed ? <p role="status" className={styles.copyWarning}>{text.copyFailed}</p> : null}
     </div>
   );
 }

@@ -45,11 +45,33 @@ describe("answerFollowUp", () => {
     expect(await vault.listAssessments()).toEqual([assessment]);
   });
 
-  it("sem veredito do corretor a resposta fica gravada com verdict null", async () => {
+  it("sem veredito do corretor a resposta fica gravada com verdict null e diz o motivo (card 395)", async () => {
     const { vault, deps } = await setup({ followUp: { error: "auth" } });
-    const { assessment } = await answerFollowUp(deps, explicar, { text: "ele confirma só no fim" });
+    const { assessment, gradingError } = await answerFollowUp(deps, explicar, { text: "ele confirma só no fim" });
     expect(assessment.followUp?.reply).toMatchObject({ text: "ele confirma só no fim", verdict: null });
+    expect(gradingError).toBe("auth");
     expect(await vault.listAssessments()).toEqual([assessment]);
+  });
+
+  it("repetir a resposta sem veredito tenta de novo com o texto guardado e recupera depois do login (card 395)", async () => {
+    const { vault, deps } = await setup({ followUp: { error: "auth" } });
+    const failed = await answerFollowUp(deps, explicar, { text: "ele confirma só no fim" });
+    expect(failed).toMatchObject({ assessment: { followUp: { reply: { verdict: null } } }, gradingError: "auth" });
+
+    const grader = createScriptedGrader({ verdict: "parcial" }, null, { reasoning, followUp: "fechou" });
+    const recovered = await answerFollowUp({ ...deps, grader }, explicar, { text: "outro texto" });
+    expect(recovered).not.toHaveProperty("gradingError");
+    expect(recovered.assessment.followUp?.reply).toEqual({ text: "ele confirma só no fim", answeredAt: failed.assessment.followUp?.reply?.answeredAt, verdict: "fechou" });
+    expect(grader.followUpCalls).toHaveLength(1);
+    expect(grader.followUpCalls[0]).toMatchObject({ reply: "ele confirma só no fim" });
+    expect(await vault.listAssessments()).toEqual([recovered.assessment]);
+  });
+
+  it("veredito nulo não muda ao pular depois (card 395)", async () => {
+    const { deps } = await setup({ followUp: { error: "auth" } });
+    const failed = await answerFollowUp(deps, explicar, { text: "ele confirma só no fim" });
+    const skipped = await answerFollowUp(deps, explicar, { skip: true });
+    expect(skipped.assessment).toEqual(failed.assessment);
   });
 
   it("repetir depois da resposta devolve a mesma avaliação sem nova chamada", async () => {

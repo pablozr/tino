@@ -25,6 +25,7 @@ const MESSAGE_PATTERNS: [RegExp, TutorErrorKind][] = [
   [/timed? ?out|timeout|ETIMEDOUT/i, "timeout"],
   [/ECONN|ENOTFOUND|EAI_AGAIN|fetch failed|network|socket/i, "network"],
   [/authenticat|not logged in|\/login|401|api key/i, "auth"],
+  [/(?:token|session|login|credential)s?\s+(?:has\s+|have\s+)?expired|expired\s+(?:token|session|login|credential)/i, "auth"],
   [/rate.?limit|429|quota|usage limit/i, "limit"],
 ];
 
