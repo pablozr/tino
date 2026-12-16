@@ -65,6 +65,12 @@ function releaseSections(ref: string, publicNotes: boolean): Section[] {
 
 // Os títulos dos PRs seguem a convenção em inglês. Agrupe-os por assunto sem reproduzir texto livre.
 const topics: [RegExp, string][] = [
+  [/explain missing Claude Code states/i, "Claude Code ausente ou sem login: o Tino mostra o que fazer e permite tentar de novo a correção pendente."],
+  [/clipboard refuses a copy/i, "Aviso quando o Windows não deixa copiar um texto; o texto continua na tela para copiar à mão."],
+  [/ask one question mark per interview message/i, "A entrevista inicial faz uma pergunta por mensagem."],
+  [/clarify missing lesson and broken vault errors/i, "Aviso claro quando a aula não existe ou um arquivo da pasta dos estudos está com problema, sem apagar nada."],
+  [/show and copy the Codex pilot sign-in command/i, "Configurações > Provedores mostra o comando de login do piloto Codex para copiar."],
+  [/create the Codex pilot profile and teach its login command/i, "O Tino cria o perfil do piloto Codex e mostra o comando de login certo no PowerShell, sem mexer no perfil padrão."],
   [/show the next review date/i, "A tela Hoje mostra a data da próxima revisão."],
   [/keep the chat draft while visiting settings/i, "O texto da conversa fica guardado enquanto você abre as configurações."],
   [/show which provider and model answered/i, "Com o seletor ativado, você vê qual assistente e modelo responderam."],

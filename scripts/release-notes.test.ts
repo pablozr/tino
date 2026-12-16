@@ -76,3 +76,28 @@ test("a prévia em português coincide com a publicação e só inclui PRs desde
   assert.equal(readFileSync(join(cwd, "notes.md"), "utf8"), preview);
   assert.doesNotMatch(notes(), /\/pull\/[1-6]/);
 });
+
+test("os rótulos dos PRs da 0.1.1 dizem o que mudou para quem usa", (t) => {
+  const { git, commit, generate } = historyFixture(t);
+  commit("feat(web): show today (#1)");
+  git("tag", "v0.1.0");
+  commit("feat(web): show and copy the Codex pilot sign-in command (#308)");
+  commit("fix(server): create the Codex pilot profile and teach its login command (#299)");
+  commit("fix(web): explain missing Claude Code states and recover pending corrections (#310)");
+  commit("fix(web): warn when the clipboard refuses a copy (#314)");
+  commit("fix(agent): ask one question mark per interview message (#301)");
+  commit("fix(web): clarify missing lesson and broken vault errors (#307)");
+
+  const lines = generate("--pt-br", "--ref", "HEAD").split("\n").filter((line) => line.startsWith("- "));
+  const expected: [number, string][] = [
+    [308, "Configurações > Provedores mostra o comando de login do piloto Codex para copiar."],
+    [299, "O Tino cria o perfil do piloto Codex e mostra o comando de login certo no PowerShell, sem mexer no perfil padrão."],
+    [310, "Claude Code ausente ou sem login: o Tino mostra o que fazer e permite tentar de novo a correção pendente."],
+    [314, "Aviso quando o Windows não deixa copiar um texto; o texto continua na tela para copiar à mão."],
+    [301, "A entrevista inicial faz uma pergunta por mensagem."],
+    [307, "Aviso claro quando a aula não existe ou um arquivo da pasta dos estudos está com problema, sem apagar nada."],
+  ];
+  for (const [number, label] of expected) {
+    assert.ok(lines.some((line) => line.includes(label) && line.includes(`/pull/${number}`)), `rótulo do #${number}: ${lines.join(" | ")}`);
+  }
+});
