@@ -5,7 +5,11 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 
 const healthSchema = z.object({ pid: z.number().int(), startedAt: z.string() });
-const todayScreen = `Boolean(document.querySelector('main section[aria-label="Sessão de hoje"]')?.innerText.includes("Segunda"))`;
+const todayScreen = `(() => {
+  const section = [...document.querySelectorAll("main section[aria-label]")]
+    .find((el) => ["Sessão de hoje", "Today's session"].includes(el.getAttribute("aria-label")));
+  return Boolean(section?.innerText.includes("Segunda"));
+})()`;
 
 /** Três Recarregar (queda em pt, travamento em pt e em en) e Fechar na última queda. */
 const reloadAnswers = 3;
