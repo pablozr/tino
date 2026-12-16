@@ -25,7 +25,7 @@ it.each(["Hoje", "Configurações"])("%s mantém todos os botões na ordem visua
     session: { items, generation: { state: "idle" } }, andamento: { last14: [], sessions14: 1 },
   });
   client.setQueryData(queryKeys.engines, {
-    engines: ["claude", "codex"].map((id) => ({ id, status: "available", loginStatus: "not_logged_in", models: [] })),
+    engines: ["claude", "codex"].map((id) => ({ id, status: "available", loginStatus: "not_logged_in", loginCommand: "codex login", models: [] })),
   });
   vi.stubGlobal("tinoUpdate", { getInfo: async () => ({ version: "1.0", portable: false }), checkForUpdates: vi.fn() });
   try {

@@ -23,8 +23,9 @@ const pt = {
       claude: "Instale o Claude Code no computador.",
       codex: "Instale o Codex CLI no computador.",
     },
-    openTerminal: "Abra o Terminal.",
-    // O comando de login aparece entre as duas partes: "Execute `codex login` e entre com a sua conta do ChatGPT."
+    // O comando do Codex que o servidor informa é de PowerShell (card 382).
+    openTerminal: { claude: "Abra o Terminal.", codex: "Abra o PowerShell." },
+    // O comando de login aparece entre as duas partes: "Execute `claude auth login` e entre com a conta da sua assinatura do Claude."
     run: "Execute",
     signIn: {
       claude: "e entre com a conta da sua assinatura do Claude.",
@@ -89,7 +90,7 @@ const en: typeof pt = {
       claude: "Install Claude Code on your computer.",
       codex: "Install the Codex CLI on your computer.",
     },
-    openTerminal: "Open Terminal.",
+    openTerminal: { claude: "Open Terminal.", codex: "Open PowerShell." },
     run: "Run",
     signIn: {
       claude: "and sign in with your Claude subscription account.",

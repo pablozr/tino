@@ -71,19 +71,26 @@ const tones = {
   conectado: "ok",
 } as const;
 
-type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex"; command: string };
+type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex" };
 
 const claude: Provider = {
   provider: "claude",
   name: "Claude",
-  command: "claude auth login",
 };
 
 const codex: Provider = {
   provider: "codex",
   name: "Codex",
-  command: "codex login",
 };
+
+/**
+ * Comando de login de cada provedor. O do Codex vem do servidor (card 382), porque entra no perfil do piloto:
+ * sem ele, a tela não inventa um `codex login`, que entraria em outro perfil.
+ */
+function loginCommand(engines: ReturnType<typeof useProviderLogin>["engines"], provider: SelectorEngineId): string | undefined {
+  if (provider === "claude") return "claude auth login";
+  return engines?.find((engine) => engine.id === "codex")?.loginCommand;
+}
 
 /**
  * Passo a passo de cada estado (card 248): sem a CLI, começa por instalar; com a CLI, vai direto ao comando de
@@ -100,7 +107,7 @@ function loginSteps(
       {text.run} <code>{command}</code> {text.signIn[provider]}
     </>
   );
-  const steps = [text.openTerminal, login, text.comeBack];
+  const steps = [text.openTerminal[provider], login, text.comeBack];
   return state === "naoInstalado" ? [text.install[provider], ...steps] : steps;
 }
 
@@ -108,18 +115,18 @@ function LoginCard({
   id,
   provider,
   name,
-  command,
   heading,
   showLogo,
 }: Provider & { id: string; heading: RefObject<HTMLHeadingElement | null>; showLogo: boolean }) {
   const text = useMessages(settingsMessages).providers;
   const login = useProviderLogin(provider, true);
-  const { copied, copy } = useCopy(command);
+  const command = loginCommand(login.engines, provider);
+  const { copied, copy } = useCopy(command ?? "");
   const [checkState, setCheckState] = useState<"pending" | "failed" | null>(null);
   const [said, setSaid] = useState("");
   const asking = checkState === "pending";
   const state = asking ? "conferindo" : checkState === "failed" ? "desconhecido" : login.state;
-  const showSteps = state !== "conectado" && !(state === "conferindo" && !login.engines);
+  const showCheck = state !== "conectado" && !(state === "conferindo" && !login.engines);
 
   async function check() {
     setCheckState("pending");
@@ -134,26 +141,30 @@ function LoginCard({
 
   return (
     <ProviderCard id={id} name={name} status={state === "conectado" ? text.connected[provider] : text.status[state]} tone={tones[state]} logo={showLogo ? provider : undefined} headingRef={heading}>
-      {showSteps ? (
+      {showCheck ? (
         <>
-          <ol id={`${id}-steps`} className={styles.steps}>
-            {loginSteps(text, provider, command, state).map((step, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, sempre na mesma ordem.
-              <li key={index}>{step}</li>
-            ))}
-          </ol>
+          {command ? (
+            <ol id={`${id}-steps`} className={styles.steps}>
+              {loginSteps(text, provider, command, state).map((step, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, sempre na mesma ordem.
+                <li key={index}>{step}</li>
+              ))}
+            </ol>
+          ) : null}
           {state === "desconhecido" ? (
             <p className={styles.note}>{text.unknownNote}</p>
           ) : null}
           <div className={styles.actions}>
-            <Button variant="outline" data-copy-command="" aria-describedby={`${id}-steps`} onClick={copy}>
-              {copied ? text.commandCopied : text.copyCommand}
-            </Button>
+            {command ? (
+              <Button variant="outline" data-copy-command="" aria-describedby={`${id}-steps`} onClick={copy}>
+                {copied ? text.commandCopied : text.copyCommand}
+              </Button>
+            ) : null}
             {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
             <Button
               variant="outline"
               data-provider-login=""
-              aria-describedby={`${id}-steps`}
+              aria-describedby={command ? `${id}-steps` : undefined}
               aria-disabled={asking || undefined}
               onClick={asking ? undefined : () => void check()}
             >

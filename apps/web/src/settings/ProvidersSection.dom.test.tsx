@@ -35,6 +35,8 @@ it("mostra login não confirmado se a nova checagem do Claude falhar com o selet
   }
 });
 
+const pilotLogin = "$env:CODEX_HOME = 'C:\\Estudos\\Tino\\codex-pilot'; codex login";
+
 it.each([
   ["pt", "Copiar o comando", "Comando copiado"],
   ["en", "Copy the command", "Command copied"],
@@ -45,7 +47,7 @@ it.each([
   client.setQueryData(queryKeys.engines, {
     engines: [
       { id: "claude", name: "Claude", status: "available", loginStatus: "not_logged_in", models: [] },
-      { id: "codex", name: "Codex", status: "installed", loginStatus: "not_logged_in", models: [] },
+      { id: "codex", name: "Codex", status: "installed", loginStatus: "not_logged_in", loginCommand: pilotLogin, models: [] },
     ],
   });
   const host = document.createElement("div");
@@ -64,10 +66,12 @@ it.each([
     );
     const buttons = [...host.querySelectorAll<HTMLButtonElement>("button[data-copy-command]")];
     expect(buttons.map((button) => button.textContent)).toEqual([label, label]);
-    for (const button of buttons) {
+    const commands = ["claude auth login", pilotLogin];
+    for (const [index, button] of buttons.entries()) {
       const card = button.closest("li[aria-labelledby]");
       await act(async () => button.click());
-      expect(writeText).toHaveBeenLastCalledWith(card?.querySelector("ol code")?.textContent);
+      expect(writeText).toHaveBeenLastCalledWith(commands[index]);
+      expect(card?.querySelector("ol code")?.textContent).toBe(commands[index]);
       expect(button.textContent).toBe(done);
       expect([...(card?.querySelectorAll('[role="status"]') ?? [])].map((status) => status.textContent)).toContain(done);
     }
