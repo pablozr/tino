@@ -45,12 +45,13 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que vem nesta versão
 
-- **Instalador em português, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control.
-- **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**.
+- **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control. O instalador segue o idioma do Windows: em Windows em português mostra "Instalação do Tino"; nos demais, "Tino Setup".
+- **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**. A bandeja, o aviso de tela caída e as páginas de abertura seguem o idioma do Windows/app; em inglês, o menu traz **Try to reconnect the server** e **Quit**.
 - **Barra de título integrada**: o título e a data da tela ficam na barra da janela, com os botões nativos do Windows.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
 - **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
+- **Orientador, correção e pesquisa no idioma do app**: as respostas saem em português ou inglês conforme o idioma do app; aula e mapa de um curso que já existe seguem o idioma desse curso.
 - **Correção separada** com rubrica (os critérios de correção, definidos antes da resposta) e evidência, pergunta sobre o raciocínio e calibração de confiança (a comparação entre a certeza que você marca e os acertos).
 - **Revisão espaçada** com cartões de seleção e de texto.
 - **Trilha** com mapa de conceitos, erros frequentes e calibração, que compara a certeza que você marca com os acertos.
@@ -60,6 +61,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
 - **Abrir pastas**: botões para abrir a pasta dos estudos e a pasta de logs pelas Configurações.
 - **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. Se o download falhar ou chegar corrompido, o Tino recusa, continua na versão atual e tenta de novo na próxima checagem. Atividade em andamento ou outra tela aberta também adiam a instalação para a próxima saída. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
+- **Conferir os arquivos baixados**: a página da versão publica `SHA256SUMS.txt` com as somas do instalador e do zip para conferir o download; o atualizador continua conferindo a integridade (sha512) dos próprios downloads.
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local e o motivo técnico de falha da tela (por exemplo, `renderer crashed` ou `renderer unresponsive`) em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva. Com zoom de 200%, o seletor cabe na janela, recalcula a altura quando a janela muda ou chega um aviso no topo e mantém a opção com foco visível.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
@@ -78,11 +80,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- **Interface em inglês:** telas, seletor de idioma e dois guias em inglês (Primeiros passos e Perguntas frequentes); Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
-- **Respostas da IA em inglês:** orientador, correção e pesquisa no idioma do app.
-- **Bandeja, páginas do desktop e instalador em inglês:** tradução em revisão.
-- **Publicação das somas SHA256:** o atualizador já confere a integridade dos downloads (sha512) e recusa arquivo corrompido; falta publicar o `SHA256SUMS.txt` para a pessoa conferir os arquivos baixados.
-- **Notas em português:** publicação automática das notas da versão.
+- **Interface em inglês e opção de idioma:** telas, seletor de idioma, dois guias em inglês (Primeiros passos e Perguntas frequentes) e a opção de idioma ligada por padrão; Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
 
 ## Decisões para o Pablo antes de publicar
 
@@ -91,4 +89,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #239, #240, #241, #242, #271, #272, #277, #278 e #281.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #271, #272, #274, #277, #278 e #281.
