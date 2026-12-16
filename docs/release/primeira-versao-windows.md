@@ -81,7 +81,8 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Interface em inglês:** telas, seletor de idioma e dois guias em inglês (Primeiros passos e Perguntas frequentes); Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
 - **Respostas da IA em inglês:** orientador, correção e pesquisa no idioma do app.
 - **Bandeja, páginas do desktop e instalador em inglês:** tradução em revisão.
-- **Publicação das somas SHA256:** o atualizador já confere a integridade dos downloads (sha512) e recusa arquivo corrompido; falta publicar o `SHA256SUMS.txt` para a pessoa conferir os arquivos baixados e a publicação automática das notas em português.
+- **Publicação das somas SHA256:** o atualizador já confere a integridade dos downloads (sha512) e recusa arquivo corrompido; falta publicar o `SHA256SUMS.txt` para a pessoa conferir os arquivos baixados.
+- **Notas em português:** publicação automática das notas da versão.
 
 ## Decisões para o Pablo antes de publicar
 
