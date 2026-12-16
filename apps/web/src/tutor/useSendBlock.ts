@@ -1,12 +1,13 @@
 import type { SelectorEngineId } from "@tino/core";
 import { useProviderLogin } from "../settings/providerLogin.ts";
-import { providerName, resolveChoice, useModelChoice } from "./modelChoice.ts";
+import { providerName, resolveChoice, selectable, useModelChoice } from "./modelChoice.ts";
 
 /**
  * Card 216, com o login real dos cards 223 (Codex) e 227 (Claude): com a flag `enginePicker`, a conversa avisa
  * quando o provedor escolhido não está pronto. "blocked": a CLI confirmou que não há login, o envio espera e o
  * rascunho fica. "unknown": não deu para confirmar o login; o aviso é neutro e o envio continua livre.
- * `other` é o outro provedor, oferecido como atalho só quando ele não está sabidamente desconectado.
+ * `other` é o outro provedor, oferecido como atalho só quando o seletor aceita a escolha (card 373: o Codex sem o
+ * piloto é recusado, e o botão não faria nada) e ele não está sabidamente desconectado.
  */
 export function useSendBlock(
   enabled: boolean,
@@ -20,7 +21,8 @@ export function useSendBlock(
   if (state === "conferindo" || state === "conectado") return null;
   const otherId: SelectorEngineId = chosen === "codex" ? "claude" : "codex";
   const otherState = logins[otherId].state;
-  const usable = logins[otherId].engines?.length !== 0 && otherState !== "desconectado" && otherState !== "naoInstalado";
+  const other = logins[otherId].engines?.find((engine) => engine.id === otherId);
+  const usable = !!other && selectable(other) && otherState !== "desconectado" && otherState !== "naoInstalado";
   return {
     provider: providerName(chosen),
     kind: state === "desconectado" ? "blocked" : "unknown",
