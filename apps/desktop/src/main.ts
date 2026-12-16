@@ -217,7 +217,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
         installed,
         onState: (state) => {
           // O instalador mantém a sequência original; o portátil também registra os estados visíveis.
-          if (updateSmoke && (state.state === "portable" || state.state === "idle" || state.state === "error")) {
+          if (updateSmoke && !installed && (state.state === "portable" || state.state === "idle" || state.state === "error")) {
             record(state.state === "portable" ? `portable ${state.version} ${state.releaseUrl}` : `state ${state.state}`);
           }
           finishUpdateSmoke();
@@ -236,7 +236,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
           } catch {
             return;
           }
-          if (command === "check") void service.checkForUpdates().then((result) => record(`check ${JSON.stringify(result)}`));
+          if (command === "check") void service.checkForUpdates().then((result) => {
+            if (!installed) record(`check ${JSON.stringify(result)}`);
+          });
           if (command === "quit") app.quit();
         }, 200);
         timer.unref();
