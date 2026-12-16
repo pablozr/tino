@@ -13,29 +13,18 @@ $version = [version](Get-Content -Raw -LiteralPath "apps/desktop/package.json" |
 $nextPatch = [version]"$($version.Major).$($version.Minor).$($version.Build + 1)"
 $stage = (New-Item -ItemType Directory -Path (Join-Path $env:ProgramData "tino-$([guid]::NewGuid())")).FullName
 $output = Join-Path $stage "upgrade"
+# Public installer = base version; new package = current package.json when it is newer than the public one, else the next patch.
 $installVersion = $version
 $upgrade = $nextPatch
 if ($PublishedInstallerDir) {
   if (-not $PublishedVersion) { throw "TINO_PUBLISHED_VERSION is required with the published installer." }
   $installVersion = [version]$PublishedVersion
   if ($installVersion -gt $version) { throw "Published version $installVersion is newer than package version $version." }
-  if ($installVersion -lt $version) {
-    # The public version is older than this checkout: upgrade it directly to the local package built in this run.
-    New-Item -ItemType Directory -Force -Path $output | Out-Null
-    $localOutput = (Resolve-Path "apps/desktop/out/installer").Path
-    foreach ($name in @("latest.yml", "Tino-Setup-$version.exe", "Tino-Setup-$version.exe.blockmap")) {
-      $source = Join-Path $localOutput $name
-      if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Local package $name not found in $localOutput; run npm run dist first." }
-      Copy-Item -LiteralPath $source -Destination $output
-    }
-    $upgrade = $version
-    Write-Host "Upgrade rehearsal: published $installVersion -> local package $upgrade."
-  }
+  if ($installVersion -lt $version) { $upgrade = $version }
 }
-if (-not (Test-Path -LiteralPath (Join-Path $output "latest.yml") -PathType Leaf)) {
-  npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.version=$upgrade" "-c.directories.output=$output"
-  if ($LASTEXITCODE -ne 0) { throw "Could not build the upgrade installer ($upgrade)." }
-}
+Write-Host "Upgrade rehearsal: install $installVersion, upgrade to $upgrade."
+npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.version=$upgrade" "-c.directories.output=$output"
+if ($LASTEXITCODE -ne 0) { throw "Could not build the upgrade installer ($upgrade)." }
 
 $installerName = "Tino-Setup-$installVersion.exe"
 if ($PublishedInstallerDir) {
