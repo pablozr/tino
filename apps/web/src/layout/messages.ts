@@ -60,7 +60,7 @@ const pt = {
   },
   privacy: {
     title: "Privacidade",
-    local: "Seus estudos ficam neste computador, na pasta do cofre.",
+    local: "Seus estudos ficam neste computador, na pasta dos estudos.",
     sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas.",
     web: "A pesquisa e o título dos links guardados acessam a web.",
     fullMap: "Ver o mapa completo",
@@ -140,7 +140,7 @@ const en: typeof pt = {
   },
   privacy: {
     title: "Privacy",
-    local: "Your courses stay on this computer, in the vault folder.",
+    local: "Your courses stay on this computer, in the courses folder.",
     sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers.",
     web: "Research and the titles of saved links use the web.",
     // O documento ainda só existe em português.

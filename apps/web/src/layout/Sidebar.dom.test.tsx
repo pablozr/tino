@@ -155,7 +155,7 @@ describe("lateral em inglês", () => {
     expect(host.textContent).toContain("Courses");
     expect(host.textContent).toContain("Archived · 1");
     expect(host.textContent).toContain("Reconnecting to the server");
-    expect(host.textContent).toContain("Your courses stay on this computer, in the vault folder.");
+    expect(host.textContent).toContain("Your courses stay on this computer, in the courses folder.");
     const more = host.querySelector<HTMLButtonElement>('button[aria-label="Options for Redes"]');
     act(() => more?.click());
     expect(document.getElementById(more?.getAttribute("aria-controls") ?? "")?.textContent).toBe("Archive");

@@ -26,7 +26,7 @@ In **Settings**, under **Language**, choose **Português** or **English**. The s
 
 ## How do I uninstall Tino?
 
-If you used the installer, open **Windows Settings → Apps → Tino** and choose **Uninstall**. If you used the portable zip, delete the program folder. Either way, your courses stay: courses, lessons, reviews and chats remain in your vault folder. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
+If you used the installer, open **Windows Settings → Apps → Tino** and choose **Uninstall**. If you used the portable zip, delete the program folder. Either way, your courses stay: courses, lessons, reviews and chats remain in the courses folder. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
 
 ## How does Tino update itself?
 
@@ -42,7 +42,7 @@ Close the program that uses the port and choose **Try again**. If the server sto
 
 ## Is my data sent over the internet?
 
-Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole vault is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
+Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole courses folder is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
 
 ## What are a course, a lesson and a session?
 
