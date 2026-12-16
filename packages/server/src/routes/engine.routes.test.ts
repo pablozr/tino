@@ -20,26 +20,32 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...actual, readFile: vi.fn(actual.readFile), open: vi.fn(actual.open) };
 });
 
-it("lista os motores, identifica a instalação e consulta apenas o status de login do Codex", async () => {
-  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+// Um perfil e um servidor para cada cenário: sob carga, cada CLI falsa custa uma criação de processo
+// no Windows, então os status ficam em testes curtos em vez de uma fila longa no mesmo timeout.
+async function openCodexRoutes(fixturePath: string) {
   const windows = process.platform === "win32";
   const name = windows ? "codex.cmd" : "codex";
-  const directory = join(fixture.path, "cli bin");
+  const directory = join(fixturePath, "cli bin");
   const installOnPath = windows ? `"${directory}"` : directory;
-  const path = [join(fixture.path, "missing"), "", fixture.path, installOnPath].join(delimiter);
-  await mkdir(join(fixture.path, name)); // Um diretório com o mesmo nome não é executável.
+  const path = [join(fixturePath, "missing"), "", fixturePath, installOnPath].join(delimiter);
+  await mkdir(join(fixturePath, name)); // Um diretório com o mesmo nome não é executável.
   await mkdir(directory);
   const executable = join(directory, name);
-  const callsFile = join(fixture.path, "calls.txt");
+  const callsFile = join(fixturePath, "calls.txt");
   const config = loadConfig(["--model-chat", "claude-sonnet-5-5"], {
     TINO_MODEL_RESEARCH: "default",
     TINO_MODEL_GRADER: "sonnet",
     TINO_MODEL_JUDGE: "claude-ficticio",
   });
   if (!config.ok) throw new Error(config.error.message);
-  const storage = { file: join(fixture.path, "engine-preference.json"), vaultDir: join(fixture.path, "vault") };
+  const storage = { file: join(fixturePath, "engine-preference.json"), vaultDir: join(fixturePath, "vault") };
+  // O resolvedor permite alternar entre "perfil sem login" (null, sem abrir processo) e a CLI falsa.
+  let pilotHome: string | null = fixturePath;
+  const setPilotHome = (next: string | null) => { pilotHome = next; };
   const server = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [engineRoutes(config.value.models, storage, () => path)] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [
+      engineRoutes(config.value.models, storage, () => path, () => Promise.resolve(pilotHome)),
+    ] }),
   );
   const efforts = ["default", "low", "medium", "high"];
   const claude = {
@@ -62,71 +68,119 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   let now = Date.now();
   const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
   const advanceCache = () => { now += 5_001; };
-  try {
-    const absent = await send(server.port, { path: "/api/engines" });
-    expect(absent.status).toBe(200);
-    expect(enginesResponseSchema.parse(absent.json)).toEqual({
-      engines: [claude, { ...codex, status: "not_installed", loginStatus: "unknown" }],
-    });
-
+  async function writeCli(exitCode: number, output: string, options: { track?: boolean; mode?: number } = {}) {
     const correctArgs = windows
       ? '@echo off\r\nif not "%~1 %~2"=="login status" exit /b 9\r\n'
       : '#!/bin/sh\n[ "$*" = "login status" ] || exit 9\n';
     const exit = windows ? "exit /b" : "exit";
-    const trackCall = `echo call >> "${callsFile}"\n`;
-    await writeFile(executable, correctArgs + trackCall + `echo Logged in using ChatGPT >&2\n${exit} 0\n`, { mode: 0o600 });
+    const trackCall = options.track ? `echo call >> "${callsFile}"\n` : "";
+    await writeFile(executable, correctArgs + trackCall + `echo ${output} >&2\n${exit} ${exitCode}\n`, { mode: options.mode ?? 0o700 });
+  }
+  async function fetchEngines(pathname = "/api/engines") {
+    const response = await send(server.port, { path: pathname });
+    expect(response.status).toBe(200);
+    return { response, json: response.json, engines: enginesResponseSchema.parse(response.json).engines };
+  }
+  return { windows, executable, callsFile, server, claude, codex, clock, advanceCache, setPilotHome, writeCli, fetchEngines };
+}
+
+it("lista os motores, identifica a instalação e reutiliza o status de login do Codex", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const routes = await openCodexRoutes(fixture.path);
+  const { windows, executable, callsFile, server, claude, codex, clock, advanceCache, setPilotHome, writeCli, fetchEngines } = routes;
+  try {
+    const absent = await fetchEngines();
+    expect(absent.json).toEqual({
+      engines: [claude, { ...codex, status: "not_installed", loginStatus: "unknown" }],
+    });
+
+    await writeCli(0, "Logged in using ChatGPT", { track: true, mode: windows ? 0o700 : 0o600 });
     if (!windows) {
       advanceCache();
-      const nonExecutable = await send(server.port, { path: "/api/engines" });
+      const nonExecutable = await fetchEngines();
       expect(nonExecutable.json).toEqual(absent.json);
       await chmod(executable, 0o700);
     }
     advanceCache();
-    const [present, concurrent] = await Promise.all([
-      send(server.port, { path: "/api/engines" }),
-      send(server.port, { path: "/api/engines" }),
-    ]);
-    expect(present.status).toBe(200);
-    expect(present.headers["cache-control"]).toBe("no-store");
+    const [present, concurrent] = await Promise.all([fetchEngines(), fetchEngines()]);
+    expect(present.response.headers["cache-control"]).toBe("no-store");
     expect(present.json).toEqual({
       engines: [claude, { ...codex, status: "installed", loginStatus: "logged_in" }],
     });
     expect(concurrent.json).toEqual(present.json);
     expect((await readFile(callsFile, "utf8")).trim()).toBe("call");
 
-    await writeFile(executable, correctArgs + `echo Not logged in >&2\n${exit} 1\n`);
-    const cached = await send(server.port, { path: "/api/engines" });
+    // Sem o perfil do piloto o estado seria "unknown"; dentro dos 5 s o cache mantém "logged_in" sem abrir a CLI.
+    setPilotHome(null);
+    const cached = await fetchEngines();
     expect(cached.json).toEqual(present.json);
+    expect((await readFile(callsFile, "utf8")).trim()).toBe("call");
+  } finally {
+    clock.mockRestore();
+    await server.close();
+  }
+});
+
+it("busca o status novo do Codex com ?fresh=1 antes de o cache vencer", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const routes = await openCodexRoutes(fixture.path);
+  const { server, claude, codex, clock, advanceCache, setPilotHome, writeCli, fetchEngines } = routes;
+  try {
+    await writeCli(0, "Logged in using ChatGPT");
+    setPilotHome(null);
+    advanceCache();
+    expect((await fetchEngines()).json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "unknown" }],
+    });
+    setPilotHome(fixture.path);
     // Card 249: "Conferir login" pede ?fresh=1 e vê o estado novo antes de o cache vencer.
-    const fresh = await send(server.port, { path: "/api/engines?fresh=1" });
+    const fresh = await fetchEngines("/api/engines?fresh=1");
     expect(fresh.json).toEqual({
-      engines: [claude, { ...codex, status: "installed", loginStatus: "not_logged_in" }],
+      engines: [claude, { ...codex, status: "installed", loginStatus: "logged_in" }],
     });
-    expect((await send(server.port, { path: "/api/engines" })).json).toEqual(fresh.json);
+    setPilotHome(null);
+    expect((await fetchEngines()).json).toEqual(fresh.json);
     expect((await send(server.port, { path: "/api/engines?fresh=sim" })).status).toBe(400);
+  } finally {
+    clock.mockRestore();
+    await server.close();
+  }
+});
+
+it("relê o status do Codex quando o cache de 5 s vence", async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const routes = await openCodexRoutes(fixture.path);
+  const { server, claude, codex, clock, advanceCache, setPilotHome, writeCli, fetchEngines } = routes;
+  try {
+    await writeCli(1, "Not logged in");
+    setPilotHome(null);
     advanceCache();
-    const signedOut = await send(server.port, { path: "/api/engines" });
-    expect(signedOut.json).toEqual({
+    expect((await fetchEngines()).json).toEqual({
+      engines: [claude, { ...codex, status: "installed", loginStatus: "unknown" }],
+    });
+    setPilotHome(fixture.path);
+    advanceCache();
+    expect((await fetchEngines()).json).toEqual({
       engines: [claude, { ...codex, status: "installed", loginStatus: "not_logged_in" }],
-    });
-
-    await writeFile(executable, correctArgs + `echo fake-internal-error >&2\n${exit} 1\n`);
-    advanceCache();
-    const failed = await send(server.port, { path: "/api/engines" });
-    expect(failed.json).toEqual({
-      engines: [claude, { ...codex, status: "installed", loginStatus: "unknown" }],
-    });
-
-    await writeFile(executable, correctArgs + `echo API key configured >&2\n${exit} 0\n`);
-    advanceCache();
-    const otherAuth = await send(server.port, { path: "/api/engines" });
-    expect(otherAuth.json).toEqual({
-      engines: [claude, { ...codex, status: "installed", loginStatus: "unknown" }],
     });
   } finally {
     clock.mockRestore();
     await server.close();
   }
+});
+
+it.each([
+  { label: "outro tipo de autenticação", exitCode: 0, output: "API key configured" },
+  { label: "um erro interno", exitCode: 1, output: "fake-internal-error" },
+])("devolve estado desconhecido quando o Codex retorna $label", async ({ exitCode, output }) => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const windows = process.platform === "win32";
+  const executable = join(fixture.path, windows ? "codex.cmd" : "codex");
+  const script = windows
+    ? `@echo off\r\nif not "%~1 %~2"=="login status" exit /b 9\r\necho ${output} >&2\r\nexit /b ${exitCode}\r\n`
+    : `#!/bin/sh\n[ "$*" = "login status" ] || exit 9\necho "${output}" >&2\nexit ${exitCode}\n`;
+  await writeFile(executable, script, { mode: 0o700 });
+  await expect(readCodexLoginStatus(executable)).resolves.toBe("unknown");
 });
 
 it("consulta o perfil do piloto quando o piloto está ativo, mesmo antes de salvar a preferência", async () => {
@@ -194,25 +248,27 @@ it.runIf(process.platform === "win32")("cria a pasta ausente e o comando informa
   const defaultHome = join(fixture.path, "codex-default");
   await Promise.all([mkdir(binDir), mkdir(defaultHome)]);
   await writeFile(join(defaultHome, "fake-session.txt"), "default-ficticio");
-  const fakeCli = join(binDir, "fake-codex.cjs");
-  await writeFile(fakeCli, [
-    "const fs = require('node:fs');",
-    "const path = require('node:path');",
-    "const [command, subcommand] = process.argv.slice(2);",
-    "const home = process.env.CODEX_HOME;",
-    "if (command === 'login' && subcommand === 'status') {",
-    "  if (home && fs.existsSync(path.join(home, 'fake-session.txt'))) { console.error('Logged in using ChatGPT'); process.exit(0); }",
-    "  console.error('Not logged in'); process.exit(1);",
-    "}",
-    "if (command === 'login' && !subcommand) {",
-    "  if (!home || !fs.existsSync(home)) process.exit(9);",
-    "  fs.writeFileSync(path.join(home, 'fake-session.txt'), 'ficticio');",
-    "  process.exit(0);",
-    "}",
-    "process.exit(9);",
-  ].join("\n"));
+  // CLI falsa em lote: sem um segundo Node por consulta, o status cabe no limite real de 2 s mesmo sob carga.
   const executable = join(binDir, "codex.cmd");
-  await writeFile(executable, `@echo off\r\n"${process.execPath}" "${fakeCli}" %*\r\n`);
+  await writeFile(executable, [
+    "@echo off",
+    'if "%~1"=="login" if "%~2"=="status" goto status',
+    'if "%~1"=="login" if "%~2"=="" goto login',
+    "exit /b 9",
+    ":status",
+    'if not "%CODEX_HOME%"=="" if exist "%CODEX_HOME%\\fake-session.txt" goto logged_in',
+    "1>&2 echo Not logged in",
+    "exit /b 1",
+    ":logged_in",
+    "1>&2 echo Logged in using ChatGPT",
+    "exit /b 0",
+    ":login",
+    'if "%CODEX_HOME%"=="" exit /b 9',
+    'if not exist "%CODEX_HOME%\\" exit /b 9',
+    '> "%CODEX_HOME%\\fake-session.txt" echo ficticio',
+    "exit /b 0",
+    "",
+  ].join("\r\n"));
 
   const server = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: () => {},
@@ -243,7 +299,7 @@ it.runIf(process.platform === "win32")("cria a pasta ausente e o comando informa
       windowsHide: true,
     });
 
-    expect(await readFile(join(profile, "fake-session.txt"), "utf8")).toBe("ficticio");
+    expect((await readFile(join(profile, "fake-session.txt"), "utf8")).trim()).toBe("ficticio");
     expect((await readEngines("/api/engines?fresh=1")).engines.find(({ id }) => id === "codex")?.loginStatus).toBe("logged_in");
     expect(await readdir(defaultHome)).toEqual(["fake-session.txt"]);
     expect(await readFile(join(defaultHome, "fake-session.txt"), "utf8")).toBe("default-ficticio");
@@ -288,10 +344,19 @@ it("devolve estado desconhecido quando a CLI excede o tempo limite", async () =>
   // O loop fica no próprio processo da CLI falsa, sem deixar um filho ativo após o timeout.
   const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
   await writeFile(executable, script, { mode: 0o700 });
-  await expect(readCodexLoginStatus(executable, 250)).resolves.toBe("unknown");
+  await expect(readCodexLoginStatus(executable, 100)).resolves.toBe("unknown");
 });
 
-it("informa a conta Claude pelo comando de status sem abrir a credencial", async () => {
+const claudeStatusCases = [
+  { label: "conta claude.ai logada", exitCode: 0, output: '{"loggedIn":true,"authMethod":"claude.ai","email":"ficticio@example.test"}', loginStatus: "logged_in" },
+  { label: "deslogada", exitCode: 1, output: '{"loggedIn":false,"authMethod":"none"}', loginStatus: "not_logged_in" },
+  { label: "chave de API", exitCode: 0, output: '{"loggedIn":true,"authMethod":"api_key"}', loginStatus: "unknown" },
+  { label: "saída inconsistente", exitCode: 1, output: '{"loggedIn":true,"authMethod":"claude.ai"}', loginStatus: "unknown" },
+  { label: "erro sem JSON", exitCode: 1, output: "erro ficticio", loginStatus: "unknown" },
+] as const;
+
+// Um estado por teste para cada CLI falsa caber no timeout padrão mesmo com a máquina carregada.
+it.each(claudeStatusCases)("informa a conta Claude pelo comando de status sem abrir a credencial: $label", async ({ exitCode, output, loginStatus }) => {
   await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
   const windows = process.platform === "win32";
   const executable = join(fixture.path, windows ? "claude.cmd" : "claude");
@@ -311,13 +376,6 @@ it("informa a conta Claude pelo comando de status sem abrir a credencial", async
     : '#!/bin/sh\n[ "$*" = "auth status" ] && [ -z "$ANTHROPIC_API_KEY" ] || exit 9\n';
   let now = Date.now();
   const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-  const states = [
-    [0, '{"loggedIn":true,"authMethod":"claude.ai","email":"ficticio@example.test"}', "logged_in"],
-    [1, '{"loggedIn":false,"authMethod":"none"}', "not_logged_in"],
-    [0, '{"loggedIn":true,"authMethod":"api_key"}', "unknown"],
-    [1, '{"loggedIn":true,"authMethod":"claude.ai"}', "unknown"],
-    [1, 'erro ficticio', "unknown"],
-  ] as const;
   vi.stubEnv("ANTHROPIC_API_KEY", "chave-ficticia");
   vi.stubEnv("CLAUDE_CONFIG_DIR", fixture.path);
   try {
@@ -326,17 +384,15 @@ it("informa a conta Claude pelo comando de status sem abrir a credencial", async
     expect(enginesResponseSchema.parse(absent.json).engines[0]).toMatchObject({
       id: "claude", status: "not_installed", loginStatus: "unknown",
     });
-    for (const [exitCode, output, loginStatus] of states) {
-      const result = windows ? `echo ${output}\r\nexit /b ${exitCode}\r\n` : `printf '%s\\n' '${output}'\nexit ${exitCode}\n`;
-      await writeFile(executable, correctArgs + result, { mode: 0o700 });
-      now += 5_001;
-      const response = await send(server.port, { path: "/api/engines" });
-      expect(response.status).toBe(200);
-      expect(enginesResponseSchema.parse(response.json).engines[0]).toMatchObject({
-        id: "claude", status: "available", loginStatus,
-      });
-      expect(response.text).not.toContain("ficticio@example.test");
-    }
+    const result = windows ? `echo ${output}\r\nexit /b ${exitCode}\r\n` : `printf '%s\\n' '${output}'\nexit ${exitCode}\n`;
+    await writeFile(executable, correctArgs + result, { mode: 0o700 });
+    now += 5_001;
+    const response = await send(server.port, { path: "/api/engines" });
+    expect(response.status).toBe(200);
+    expect(enginesResponseSchema.parse(response.json).engines[0]).toMatchObject({
+      id: "claude", status: "available", loginStatus,
+    });
+    expect(response.text).not.toContain("ficticio@example.test");
     expect([...read.mock.calls, ...open.mock.calls].map(([file]) => String(file))).not.toContain(credential);
   } finally {
     vi.unstubAllEnvs();
@@ -351,7 +407,7 @@ it("devolve estado desconhecido quando o status do Claude não responde", async 
   const executable = join(fixture.path, windows ? "claude.cmd" : "claude");
   const script = windows ? "@echo off\r\n:wait\r\ngoto wait\r\n" : "#!/bin/sh\nwhile :; do :; done\n";
   await writeFile(executable, script, { mode: 0o700 });
-  await expect(readClaudeLoginStatus(executable, 250)).resolves.toBe("unknown");
+  await expect(readClaudeLoginStatus(executable, 100)).resolves.toBe("unknown");
 });
 
 it.each([false, true])("persiste a escolha fora do cofre após reinício (pasta explícita: %s)", async (isolated) => {
