@@ -42,7 +42,7 @@ Close the program that uses the port and choose **Try again**. If Tino failed to
 
 ## Is my data sent over the internet?
 
-Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. The whole vault is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
+Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole vault is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy (in Portuguese)](privacidade.md)
 
 ## What are a course, a lesson and a session?
 
@@ -58,7 +58,7 @@ Formulas are drawn in MathML, and Narrator reads the structure, not the LaTeX. [
 
 ## Where are the logs?
 
-The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the app diagnostics, which record the state of the local server and why a window stopped responding or closed, are in `%APPDATA%\Tino\diagnostics`. Both hold only technical data, without the text of your courses. The rotating diagnostic log exists only in versions that include it. [Privacy (in Portuguese)](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) and [Troubleshooting (in Portuguese)](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
+The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the app diagnostics, which record the state of the local server and why a window stopped responding or closed, are in `%APPDATA%\Tino\diagnostics`. Both hold only technical data, without the text of your courses. The rotating diagnostic log exists only in versions that include it. In the installed app, **Open logs folder** in **Settings → About** opens the diagnostics folder. [Privacy (in Portuguese)](privacidade.md#os-logs-não-têm-conteúdo-de-estudo) and [Troubleshooting (in Portuguese)](solucao-de-problemas.md#onde-ficam-os-estudos-e-os-logs)
 
 ## How do I begin?
 
