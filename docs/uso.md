@@ -42,9 +42,9 @@ A escolha fica salva, mas por padrão a conversa continua usando o modelo config
 
 ### Idioma
 
-O Tino ainda abre só em português. A base do inglês já existe, mas a opção não aparece nas telas.
+Em **Configurações**, na seção **Idioma**, escolha **Português** ou **English**. As telas trocam na hora. Cursos, aulas e conversas que já existem ficam no idioma em que foram escritos.
 
-Para ver o que já foi traduzido durante o desenvolvimento, ligue o servidor com `TINO_LANGUAGE_CHOICE=1`. Nesse modo, a primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Sem a variável, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
+A primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Com `TINO_LANGUAGE_CHOICE=0` no servidor, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
 
 A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. Os termos em inglês estão no [glossário em inglês](glossary.md). Em desenvolvimento, `npm run dev` e `npm run desktop` guardam essas escolhas em `.cache/preferencia-dev`, separadas das do Tino instalado.
 
@@ -56,7 +56,7 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 **Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
 
-**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
 
 ## Consultar a privacidade
 
