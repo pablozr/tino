@@ -17,7 +17,8 @@ vi.mock("node:dns/promises", () => ({ lookup }));
 
 it("mantém o cofre e os registros locais, com modelo simulado e web só no link solicitado", async ({ onTestFinished }) => {
   const vaults = createTempVaults();
-  const exercise = vaults.make().then(({ root }) => checkPrivacyEgress(root));
+  const exercise = Promise.all([vaults.make(), vaults.makePreferenceDir()])
+    .then(([{ root }, preferenceDir]) => checkPrivacyEgress(root, preferenceDir));
   onTestFinished(async () => {
     // O timeout do Vitest não cancela o corpo. Espere o app fechar o SQLite antes de remover o cofre.
     await Promise.allSettled([exercise]);
@@ -27,13 +28,13 @@ it("mantém o cofre e os registros locais, com modelo simulado e web só no link
   await exercise;
 });
 
-async function checkPrivacyEgress(root: string): Promise<void> {
+async function checkPrivacyEgress(root: string, preferenceDir: string): Promise<void> {
   const { port, close } = await startTestServer(() => express());
   await close();
   const logDir = join(root, "logs");
   const config = loadConfig([
     "--port", String(port), "--data-dir", root, "--log-dir", logDir,
-    "--index-file", join(root, "index.sqlite"), "--rebuild-index",
+    "--index-file", join(root, "index.sqlite"), "--engine-preference-dir", preferenceDir, "--rebuild-index",
   ], {});
   if (!config.ok) throw new Error(config.error.message);
   expect(config.value.tutor).toBe("claude");

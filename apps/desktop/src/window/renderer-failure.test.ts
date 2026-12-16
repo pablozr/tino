@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, truncateSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
@@ -7,9 +7,10 @@ import { rendererFailure } from "./renderer-failure";
 function setup(response: number) {
   const dir = mkdtempSync(join(tmpdir(), "tino-tela-"));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+  let language: "pt" | "en" = "pt";
   const deps = {
     logFile: join(dir, "server.log"),
-    languageFile: join(dir, "language.json"),
+    language: vi.fn(() => language),
     stopped: vi.fn(() => false),
     ask: vi.fn(async () => ({ response })),
     forceCrash: vi.fn(),
@@ -17,7 +18,7 @@ function setup(response: number) {
     quit: vi.fn(),
   };
   const handler = rendererFailure(deps);
-  return { ...deps, fail: handler.fail, responsive: handler.responsive };
+  return { ...deps, fail: handler.fail, responsive: handler.responsive, setLanguage: (next: "pt" | "en") => { language = next; } };
 }
 
 function holdAnswer(ask: ReturnType<typeof vi.fn>) {
@@ -51,9 +52,9 @@ it("registra o travamento e a queda seguinte com um único aviso e encerra ao es
   expect(t.reload).not.toHaveBeenCalled();
 });
 
-it("em inglês, traduz o aviso e os botões pelo language.json", async () => {
+it("em inglês, traduz o aviso e os botões pelo idioma atual", async () => {
   const t = setup(0);
-  writeFileSync(t.languageFile, JSON.stringify({ language: "en" }));
+  t.setLanguage("en");
   await t.fail("crashed");
   expect(t.ask).toHaveBeenCalledWith(expect.objectContaining({
     message: "The Tino screen stopped working.",
@@ -63,15 +64,15 @@ it("em inglês, traduz o aviso e os botões pelo language.json", async () => {
   expect(t.reload).toHaveBeenCalledOnce();
 });
 
-it("usa português se o language.json estiver ausente ou inválido e relê o idioma a cada aviso", async () => {
+it("relê o idioma a cada aviso", async () => {
   const t = setup(0);
-  writeFileSync(t.languageFile, "{");
   await t.fail("unresponsive");
   expect(t.ask).toHaveBeenLastCalledWith(expect.objectContaining({ message: "A tela do Tino não está respondendo." }));
   await t.fail("crashed");
-  writeFileSync(t.languageFile, JSON.stringify({ language: "en" }));
+  t.setLanguage("en");
   await t.fail("crashed");
   expect(t.ask).toHaveBeenLastCalledWith(expect.objectContaining({ message: "The Tino screen stopped working." }));
+  expect(t.language).toHaveBeenCalledTimes(2);
 });
 
 it("libera o próximo aviso se o diálogo falhar", async () => {

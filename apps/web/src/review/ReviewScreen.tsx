@@ -84,7 +84,7 @@ function ReviewSession({ item }: { item: ReviewItem }) {
         </div>
         <div className={styles.right}>
           {current ? <span className={styles.count}>{t.screen.cardCount(item.cards.indexOf(current) + 1, item.cards.length)}</span> : null}
-          <div className={styles.segs} role="progressbar" aria-valuemin={0} aria-valuemax={item.cards.length} aria-valuenow={assessments.filter((a) => a !== undefined).length}>
+          <div className={styles.segs} role="progressbar" aria-label={t.screen.progress} aria-valuemin={0} aria-valuemax={item.cards.length} aria-valuenow={assessments.filter((a) => a !== undefined).length}>
             {item.cards.map((card, i) => (
               <span key={card.id} className={styles[card.id === current?.id ? "now" : cardTone(assessments[i])]} />
             ))}

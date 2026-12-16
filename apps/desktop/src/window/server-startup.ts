@@ -1,9 +1,17 @@
 import type { SERVER_STATES } from "../server/server-supervisor";
+import { windowMessages } from "./messages";
+
+type Language = keyof typeof windowMessages;
 
 const retryUrl = "app://tino/retry-server";
 
 /** Antes do primeiro /health confirmado, não entregue a interface a quem estiver na porta. */
-export function serverStartup(port: number, pageUrl: string, retry: () => void) {
+export function serverStartup(
+  port: number,
+  pageUrl: string,
+  retry: () => void,
+  language: Language | (() => Language) = "pt",
+) {
   let opened = false;
   let canRetry = false;
 
@@ -14,14 +22,13 @@ export function serverStartup(port: number, pageUrl: string, retry: () => void) 
       opened = true;
       return pageUrl;
     }
-    const advice = state === "port-busy"
-      ? `A porta ${port} está ocupada. Feche o programa que está usando essa porta e tente de novo.`
-      : "Tente de novo. Se o problema continuar, feche o Tino pelo ícone perto do relógio e abra o aplicativo novamente.";
+    const text = windowMessages[typeof language === "function" ? language() : language];
+    const advice = state === "port-busy" ? text.portBusy(port) : text.serverCrashed;
     const content = canRetry
-      ? `<h1>O Tino não conseguiu iniciar o servidor local</h1><p>${advice}</p>
-<form action="${retryUrl}"><button type="submit">Tentar de novo</button></form>`
-      : "<h1>Abrindo o Tino…</h1>";
-    const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Tino</title>
+      ? `<h1>${text.startupFailed}</h1><p>${advice}</p>
+<form action="${retryUrl}"><button type="submit">${text.tryAgain}</button></form>`
+      : `<h1>${text.opening}</h1>`;
+    const html = `<!doctype html><html lang="${text.htmlLang}"><meta charset="utf-8"><title>Tino</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action app://tino">
 <style>
 body{margin:0;display:grid;min-height:100vh;place-items:center;background:#0E0C0B;color:#EDE7DF;font:16px/1.6 system-ui}
