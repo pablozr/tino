@@ -1,11 +1,11 @@
 import { RECURRING_MISTAKES, addDays, toLocalDate } from "@tino/core";
-import type { ModelName, RunRecord, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
+import type { Language, ModelName, RunRecord, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
 import { consumeTurn } from "../../run/consume-query.ts";
 import { createRunRecorder, newCumulative } from "../../run/run-recorder.ts";
 import { startDeadline } from "../../run/with-deadline.ts";
-import { loadPrompt } from "../prompt-files.ts";
+import { localizedPrompt } from "../prompt-files.ts";
 import { renderTutorContext } from "./context.prompt.ts";
 import { createTutorEventMapper } from "../../stream/map-runtime-event.ts";
 import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
@@ -42,10 +42,10 @@ export function createLiveConversation(deps: AgentDeps) {
     live = null;
   }
 
-  function openLive({ context, signal }: ChatInput, key: string, model: ModelName, effort: RunRecord["effort"], pilot: ChatRuntime) {
+  function openLive({ context, signal }: ChatInput, key: string, model: ModelName, effort: RunRecord["effort"], pilot: ChatRuntime, language: Language) {
     const mode = context.mode === "interview" ? "interview" : "chat";
-    const tutor = loadPrompt("tutor.system");
-    const interview = loadPrompt("interview.system");
+    const tutor = localizedPrompt("tutor.system", language);
+    const interview = localizedPrompt("interview.system", language);
     const systemPrompt = context.mode === "interview" ? `${tutor.text}\n\n${interview.text}` : tutor.text;
     const promptVersions = context.mode === "interview" ? { [tutor.name]: tutor.version, [interview.name]: interview.version } : { [tutor.name]: tutor.version };
     const ctx: ToolContext = {
@@ -66,6 +66,7 @@ export function createLiveConversation(deps: AgentDeps) {
       signal,
       parentRunId: null,
       proposed: { draft: null },
+      ...(deps.language ? { language: deps.language } : {}),
     };
     const prompts = createAsyncQueue<string>();
     const runtime = pilot ? pilot.open(ctx) : deps.runtime;
@@ -86,6 +87,7 @@ export function createLiveConversation(deps: AgentDeps) {
   }
 
   async function runTurn(input: ChatInput, push: (event: TutorEvent) => void) {
+    const language = deps.language ? await deps.language() : "pt";
     let pilot: ChatRuntime = null;
     try {
       if (input.context.mode !== "interview" && deps.selectChatRuntime) pilot = await deps.selectChatRuntime();
@@ -98,10 +100,10 @@ export function createLiveConversation(deps: AgentDeps) {
     const courseId = input.context.study?.courseId;
     const model = input.modelChoice?.model ?? deps.models.chat;
     const effort = input.modelChoice?.effort;
-    const key = JSON.stringify([today, input.context.mode, courseId, model, effort === "default" ? undefined : effort]);
+    const key = JSON.stringify([today, input.context.mode, courseId, model, effort === "default" ? undefined : effort, language]);
     if (live && (pilot || live.key !== key)) closeLive();
     const isNew = live === null;
-    if (!live) openLive(input, key, model, effort, pilot);
+    if (!live) openLive(input, key, model, effort, pilot, language);
     if (!live) return;
     if (idleTimer) clearTimeout(idleTimer);
     const current = live;

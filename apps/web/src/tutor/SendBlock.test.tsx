@@ -22,9 +22,10 @@ const catalog = (
   loginStatus: Login = "not_logged_in",
   codex: "installed" | "not_installed" = "installed",
   claude: Login = "logged_in",
+  pilot = true,
 ): EnginesResponse["engines"] => [
   { id: "claude", name: "Claude", status: "available", loginStatus: claude, models: [{ id: "claude-sonnet-5-5", efforts: [...all] }] },
-  { id: "codex", name: "Codex", status: codex, loginStatus, pilot: true, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
+  { id: "codex", name: "Codex", status: codex, loginStatus, pilot, models: [{ id: "gpt-6.2-sol", efforts: [...all] }] },
 ];
 
 function render({ running = false, engines = catalog(), language = "pt" }: { running?: boolean; engines?: EnginesResponse["engines"] | null; language?: "pt" | "en" } = {}) {
@@ -204,6 +205,45 @@ describe("aviso com o login real do Claude (card 230)", () => {
       expect(html).not.toContain("não está conectado");
       expect(sendButton(html)).not.toContain('disabled=""');
     }
+  });
+});
+
+describe("o atalho só oferece um provedor que o seletor aceita (card 373)", () => {
+  const steps = {
+    pt: { text: "O Claude ainda não está conectado. Entre na sua conta para enviar.", how: ">Ver como conectar</a>", use: "Usar o" },
+    en: { text: "Claude isn't connected yet. Sign in to your account to send.", how: ">See how to connect</a>", use: ">Use " },
+  };
+
+  for (const language of ["pt", "en"] as const) {
+    for (const codex of ["logged_in", "unknown"] as const) {
+      it(`Claude sem login e Codex em teste (${codex}, ${language}): sem atalho, com o caminho para entrar no Claude`, () => {
+        const html = render({ engines: catalog(codex, "installed", "not_logged_in", false), language }).replaceAll("&#x27;", "'");
+        expect(html).not.toContain(steps[language].use);
+        expect(html).toContain(steps[language].text);
+        expect(html).toContain(steps[language].how);
+        expect(html).toContain('href="#/configuracoes?provedor=claude"');
+      });
+    }
+  }
+
+  it("login do Claude não confirmado e Codex em teste: aviso neutro, sem atalho", () => {
+    const html = render({ engines: catalog("logged_in", "installed", "unknown", false) });
+    expect(html).toContain("Não deu para confirmar o login do Claude.");
+    expect(html).not.toContain("Usar o");
+  });
+
+  it("Codex liberado: o atalho aparece, e escolher o Codex tira o aviso", () => {
+    const engines = catalog("logged_in", "installed", "not_logged_in");
+    expect(render({ engines })).toContain(">Usar o Codex</button>");
+    choose({ provider: "codex" });
+    expect(render({ engines })).not.toContain("não está conectado");
+  });
+
+  it("Codex liberado sem login: o atalho volta para o Claude, e escolher o Claude tira o aviso", () => {
+    choose({ provider: "codex" });
+    expect(render()).toContain(">Usar o Claude</button>");
+    choose({ provider: "claude" });
+    expect(render()).not.toContain("não está conectado");
   });
 });
 

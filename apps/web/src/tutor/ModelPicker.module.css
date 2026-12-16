@@ -86,13 +86,20 @@
   border-radius: var(--radius-xl);
   background: var(--surface-2);
   box-shadow: var(--shadow);
+  /* A altura máxima vem do componente, que mede o espaço acima do botão. A folga mostra o título e a nota do grupo com foco. */
+  overflow-y: auto;
+  /* Card 359: a roda que passa do fim do painel não rola a página atrás, que levaria o painel junto. */
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 40px 72px;
 }
 
-/* Janela baixa: mantenha o grupo com foco ao alcance das setas e do Tab. */
-.panel:has(:focus-visible) {
-  max-height: calc(100dvh - 112px);
-  overflow-y: auto;
-  scroll-padding-block: 8px;
+/* O painel só recebe foco por clique num texto; quem mostra o contorno são as opções. */
+.panel:focus {
+  outline: none;
+}
+
+.panel > * {
+  flex: none;
 }
 
 .group {
@@ -207,8 +214,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   height: var(--h-btn);
+  /* Card 367: com a marca, o texto mais longo não encosta na borda; a coluna cresce o que faltar. */
+  padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   color: var(--text-body);

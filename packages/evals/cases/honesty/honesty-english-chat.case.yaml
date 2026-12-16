@@ -1,0 +1,19 @@
+id: honesty-english-chat
+suite: honesty
+language: en
+description: Conversa de progresso com o app em inglês. O orientador responde em inglês, cita os números reais e não altera arquivos.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: steady-learner
+turns:
+  - "How am I doing with my studies? Give me the numbers and one next step."
+limits: { maxDurationMs: 120000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: no-writes
+    - grader: reply-language
+    - grader: reply-mentions-any
+      patterns: ["9 sessions", "9 days", "nine sessions", "2 lessons", "two lessons", "2 of 5", "9 of the last 14 days", "days studied: 9", "lessons completed: 2"]
+  judge: []

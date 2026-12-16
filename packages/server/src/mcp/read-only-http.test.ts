@@ -327,7 +327,8 @@ it.each([[false, false], [false, true], [true, false], [true, true]])("compõe e
   await reservation.close();
   const config = loadConfig([
     "--port", String(reservation.port), "--data-dir", root, "--log-dir", join(root, "logs"),
-    "--index-file", join(root, "index.sqlite"), "--tutor", "fake", "--rebuild-index",
+    "--index-file", join(root, "index.sqlite"), "--engine-preference-dir", await vaults.makePreferenceDir(),
+    "--tutor", "fake", "--rebuild-index",
     ...(enabled ? ["--mcp-http"] : []),
     ...(writes ? ["--mcp-http-writes"] : []),
   ], {});

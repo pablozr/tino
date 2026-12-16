@@ -20,6 +20,18 @@ describe("missingWebPage", () => {
     expect(page).not.toContain("npm run");
   });
 
+  it("em inglês, traduz a página inteira", () => {
+    const dev = html(missingWebPage("C:\\repo\\apps\\web\\dist", false, "en"));
+    expect(dev).toContain('lang="en-US"');
+    expect(dev).toContain("Tino couldn't find the interface");
+    expect(dev).toContain("Run <code>npm run build -w @tino/web</code> and open it again.");
+    expect(dev).toContain("Folder searched:");
+    expect(dev).not.toContain("Pasta procurada");
+    const packaged = html(missingWebPage("C:\\Tino\\resources\\web", true, "en"));
+    expect(packaged).toContain("The Tino installation is incomplete. Install it again.");
+    expect(packaged).not.toContain("Instale de novo");
+  });
+
   it("usa texto claro sobre fundo escuro, legível no fundo da janela", () => {
     const page = html(missingWebPage("x", false));
     expect(page).toContain("background:#0E0C0B");
