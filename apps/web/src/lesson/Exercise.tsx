@@ -99,7 +99,7 @@ export function Exercise({
         <>
           <FollowUpQuestion
             question={question}
-            disabled={answerFollowUp.isPending}
+            pending={answerFollowUp.isPending}
             ref={questionRef}
             onSend={(reply) => {
               focusNext.current = true;
@@ -189,7 +189,7 @@ export function Exercise({
       ) : null}
       {locked ? null : (
         <div className={styles.actions}>
-          <ConfidenceButtons disabled={submitExercise.isPending} onPick={submit} />
+          <ConfidenceButtons pending={submitExercise.isPending} onPick={submit} />
         </div>
       )}
       {submitExercise.isError ? <p className={styles.note}>{t.sendError}</p> : null}

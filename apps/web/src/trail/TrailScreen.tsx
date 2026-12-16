@@ -5,6 +5,7 @@ import { routeHref } from "../app/routes.ts";
 import { detectContentLanguage } from "../language/content-language.ts";
 import { contentTags, CourseLanguage } from "../language/ContentLanguage.tsx";
 import { useLanguage } from "../language/language.ts";
+import { focusScreenHeading } from "../layout/heading.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -36,8 +37,9 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   );
 
   if (!data) {
+    // O mesmo invólucro do conteúdo: a troca mantém o h1 e o foco que já está nele.
     return (
-      <>
+      <CourseLanguage language={undefined}>
         <TopBar title={text.title} />
         {trail.isError && overview && !overview.courses.some((course) => course.id === courseId) ? (
           <div className={styles.empty}>
@@ -59,7 +61,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             </div>
           </div>
         )}
-      </>
+      </CourseLanguage>
     );
   }
 
@@ -92,7 +94,13 @@ export function TrailScreen({ courseId }: { courseId: string }) {
     : [];
 
   const buildButton = (variant: "primary" | "outline", label: string) => (
-    <Button variant={variant} onClick={() => build.mutate()}>
+    <Button
+      variant={variant}
+      onClick={() => {
+        build.mutate();
+        focusScreenHeading();
+      }}
+    >
       {label}
     </Button>
   );

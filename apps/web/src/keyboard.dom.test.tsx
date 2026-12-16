@@ -25,7 +25,7 @@ it.each(["Hoje", "Configurações"])("%s mantém todos os botões na ordem visua
     session: { items, generation: { state: "idle" } }, andamento: { last14: [], sessions14: 1 },
   });
   client.setQueryData(queryKeys.engines, {
-    engines: ["claude", "codex"].map((id) => ({ id, status: "available", loginStatus: "not_logged_in", models: [] })),
+    engines: ["claude", "codex"].map((id) => ({ id, status: "available", loginStatus: "not_logged_in", loginCommand: "codex login", models: [] })),
   });
   vi.stubGlobal("tinoUpdate", { getInfo: async () => ({ version: "1.0", portable: false }), checkForUpdates: vi.fn() });
   try {
@@ -34,7 +34,7 @@ it.each(["Hoje", "Configurações"])("%s mantém todos os botões na ordem visua
     ));
     const controls = [...host.querySelectorAll<HTMLElement>("button, a[href]")];
     expect(controls.map((control) => control.dataset.sessionRow ?? control.closest("li")?.querySelector("h3")?.textContent ?? control.textContent?.trim()))
-      .toEqual(today ? ["a", "b", "c", expect.stringContaining("Começar"), "Por que essa ordem?"] : ["Claude", "Codex", "Procurar atualização"]);
+      .toEqual(today ? ["a", "b", "c", expect.stringContaining("Começar"), "Por que essa ordem?"] : ["Claude", "Claude", "Codex", "Codex", "Procurar atualização"]);
     for (const control of controls) {
       expect(control.tabIndex).toBe(0);
       act(() => control.focus());

@@ -1,5 +1,5 @@
 import type { SelectorEngineId } from "@tino/core";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
 import { flags } from "../flags.ts";
 import { useMessages } from "../language/language.ts";
@@ -88,6 +88,12 @@ function ComposerView({
     const input = inputRef.current;
     if (draftKey && input?.value) input.setSelectionRange(input.value.length, input.value.length);
   }, []);
+  const sendRef = useRef<HTMLButtonElement>(null);
+  // Parou ou terminou com o foco no botão Parar: ele vira Enviar, desligado sem texto, e o foco volta para a caixa.
+  useLayoutEffect(() => {
+    const button = sendRef.current;
+    if (!running && button?.disabled && document.activeElement === button) inputRef.current?.focus();
+  }, [running]);
   // Ao sair do bloqueio (login feito ou volta ao Claude), o leitor de tela ouve que o envio voltou.
   const [wasBlocked, setWasBlocked] = useState(false);
   if (blocked && !wasBlocked) setWasBlocked(true);
@@ -162,6 +168,7 @@ function ComposerView({
         <div className={styles.tools}>
           {picker ? <ModelPicker /> : null}
           <button
+            ref={sendRef}
             type="submit"
             aria-label={running ? t.stop : t.send}
             className={running ? `${styles.send} ${styles.stop}` : styles.send}

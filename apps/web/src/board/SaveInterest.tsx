@@ -70,7 +70,8 @@ export function SaveInterest() {
             aria-label={copy.saveInput}
             className={styles.input}
             value={text}
-            disabled={save.isPending}
+            // Só leitura, e não desligado: assim o foco fica no campo, e o Esc fecha o painel mesmo se guardar falhar.
+            readOnly={save.isPending}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") submit();
@@ -82,7 +83,7 @@ export function SaveInterest() {
             <Button onClick={closeAndReturn}>
               {copy.cancel} <Kbd>Esc</Kbd>
             </Button>
-            <Button variant="primary" disabled={save.isPending} onClick={submit}>
+            <Button variant="primary" aria-disabled={save.isPending} onClick={submit}>
               {save.isPending ? copy.saving : copy.save} {save.isPending ? null : <Kbd>Enter</Kbd>}
             </Button>
           </div>
