@@ -1,4 +1,4 @@
-import type { AbortSignalLike, Discovery, IndexPort, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
+import type { AbortSignalLike, Discovery, IndexPort, Language, ModelConfig, RunRecord, SessionDraft, TutorEvent, VaultPort } from "@tino/core";
 import type { Limits } from "../config/limits.ts";
 import type { ModelRuntime } from "../runtime/model-runtime.ts";
 
@@ -27,10 +27,12 @@ export type ToolContext = {
   lastDiscovery?: { path: string; proposals: Discovery["proposals"] };
   /** Preenchido por `propose_session`. */
   proposed: { draft: SessionDraft | null };
+  /** Idioma escolhido no app para as respostas da IA; sem ele, português. */
+  language?: () => Promise<Language>;
 };
 
 /** O que o conversador e o gerador de sessão recebem da composição; o resto do contexto é por turno. */
-export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun"> & {
+export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun" | "language"> & {
   onApiKeySource: (source: string) => void;
   selectChatRuntime?: () => Promise<{ model: string; open: (ctx: ToolContext) => ModelRuntime } | null>;
 };

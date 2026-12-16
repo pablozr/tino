@@ -1,9 +1,9 @@
 import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
-import type { AbortSignalLike, Course, Issue, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
+import type { AbortSignalLike, Course, Issue, Language, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { buildingCourseStatus, writingLessonStatus } from "../../messages.ts";
-import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
 import type { PROMPT_FILES } from "../prompt-files.ts";
 import type { RuntimeEffort } from "../../runtime/model-runtime.ts";
 import { runStructuredQuery } from "../../structured/structured-query.ts";
@@ -23,9 +23,9 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: RuntimeEffort },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: RuntimeEffort; language: Language },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
-  const system = loadPrompt(opts.system);
+  const system = localizedPrompt(opts.system, opts.language);
   const user = loadPrompt(opts.user);
   const request = renderTemplate(user.text, opts.vars);
   const drafted = await runStructuredQuery({
@@ -65,6 +65,7 @@ const UPSTREAM_ACTION = "Avise o aluno que a escrita falhou e ofereça tentar de
 
 export async function authorLesson(ctx: ToolContext, input: { courseId: string; lessonId: string; brief: string }): Promise<ToolOutcome> {
   const { courseId, lessonId, brief } = input;
+  const language = ctx.language ? await ctx.language() : "pt";
   const target = await loadLessonTarget(ctx, courseId, lessonId);
   if (!target.ok) return toolError(target.error.code, "Confira os ids com read_study_state.", target.error.issues);
   const course = await ctx.vault.readCourse(courseId);
@@ -93,6 +94,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
       brief,
     },
+    language,
     validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft),
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
@@ -118,6 +120,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
 
 export async function authorCourse(ctx: ToolContext, input: { courseId: string; brief: string }): Promise<ToolOutcome> {
   const { courseId, brief } = input;
+  const language = ctx.language ? await ctx.language() : "pt";
   const fresh = await ensureCourseIsNew(ctx, courseId);
   if (!fresh.ok) return toolError(fresh.error.code, "Escolha outro id de curso.", fresh.error.issues);
   const profile = await ctx.vault.readProfile();
@@ -129,6 +132,7 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
     user: "author-course.user",
     vars: { courseId, brief },
     profile: profile?.body ?? "(o aluno ainda não tem perfil)",
+    language,
     validate: (draft) => buildCourse(courseId, ctx.now(), draft),
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
@@ -148,8 +152,9 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
 const conceptLines = (concepts: OutlineConcept[]) => concepts.map((c) => `${c.id} (${c.label}${c.requires?.length ? `; depende de: ${c.requires.join(", ")}` : ""})`).join(", ");
 
 /** Pede ao modelo os conceitos dos itens do plano que não têm; não grava, quem chama decide. */
-export function authorConceptMap(deps: AgentDeps, input: { course: Course; lessons: ReadonlyMap<string, Lesson>; signal: AbortSignalLike }): Promise<Result<Course, { kind: TutorErrorKind; message: string }>> {
+export async function authorConceptMap(deps: AgentDeps, input: { course: Course; lessons: ReadonlyMap<string, Lesson>; signal: AbortSignalLike }): Promise<Result<Course, { kind: TutorErrorKind; message: string }>> {
   const { course, lessons } = input;
+  const language = deps.language ? await deps.language() : "pt";
   const fixed = course.outline.flatMap((o) => (o.concepts ? [`- ${o.id}: ${o.title} -> ${conceptLines(o.concepts)}`] : []));
   const targets = conceptMapTargets(course, lessons).map((t) => `- ${t.id}: ${t.title}${t.mustInclude.length ? ` (use obrigatoriamente: ${t.mustInclude.join(", ")})` : ""}`);
   return draftWithRepair({ ...deps, signal: input.signal, parentRunId: null }, {
@@ -158,6 +163,7 @@ export function authorConceptMap(deps: AgentDeps, input: { course: Course; lesso
     system: "author-map.system",
     user: "author-map.user",
     vars: { courseTitle: course.title, courseGoal: course.goal, fixed: fixed.join("\n") || "(nenhum)", targets: targets.join("\n") },
+    language,
     validate: (draft) => applyConceptMap(course, lessons, draft),
   });
 }

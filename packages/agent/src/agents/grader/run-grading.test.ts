@@ -20,10 +20,10 @@ const goodA = { id: "ex", criteria: [verdict(itemA.criteria[0]!, "terminar sem e
 const goodB = { id: "card-1", criteria: [verdict(itemB.criteria[0]!, "Repetir a operação não muda o resultado")] };
 const invented = { id: "ex", criteria: [verdict(itemA.criteria[0]!, "o pedido nunca bloqueia"), goodA.criteria[1]!] };
 
-function setup(turns: Parameters<typeof createFakeQuery>[0]) {
+function setup(turns: Parameters<typeof createFakeQuery>[0], language?: () => Promise<"pt" | "en">) {
   const fake = createFakeQuery(turns);
   const runs: RunRecord[] = [];
-  const grader = createClaudeGrader({ models: DEFAULT_MODELS, cwd: ".", env: { PATH: "x" }, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00Z"), onRun: (r) => void runs.push(r) });
+  const grader = createClaudeGrader({ models: DEFAULT_MODELS, cwd: ".", env: { PATH: "x" }, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00Z"), onRun: (r) => void runs.push(r), ...(language ? { language } : {}) });
   return { fake, runs, grader };
 }
 
@@ -43,6 +43,15 @@ describe("corretor", () => {
       },
     });
     expect(fake.calls[0]?.options).toMatchObject({ model: "sonnet", tools: [], maxTurns: 3 });
+  });
+
+  it("em inglês escreve em inglês e mantém a resposta em qualquer um dos idiomas", async () => {
+    const { fake, grader } = setup([[resultMessage({ structured: { items: [goodA, goodB] } })]], async () => "en");
+    await grader.grade({ items: [itemA], knownMistakes: [] });
+    const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).toContain("Escreva em inglês. O aluno pode responder em português ou inglês; não desconte nota por causa do idioma.");
+    expect(system).toContain("`label` curto em inglês");
+    expect(system).not.toContain("português do Brasil");
   });
 
   it("repara na mesma sessão quando a evidência é inventada", async () => {

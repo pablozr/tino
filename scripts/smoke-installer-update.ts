@@ -9,6 +9,7 @@ import { Transform } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { quitTimeoutDetails, writeSmokeCommand } from "./smoke-installer-command.ts";
 
 if (process.platform !== "win32" || process.env.GITHUB_ACTIONS !== "true" || process.env.RUNNER_ENVIRONMENT !== "github-hosted") {
   throw new Error("Run the installed update smoke only on a GitHub-hosted Windows runner.");
@@ -181,7 +182,7 @@ async function waitOutput(app: ReturnType<typeof startApp>, ready: () => boolean
 }
 
 async function sendCommand(command: "check" | "quit") {
-  await writeFile(join(testDir, "update-smoke-command"), command);
+  await writeSmokeCommand(testDir, command);
 }
 
 const execFileAsync = promisify(execFile);
@@ -232,8 +233,9 @@ try {
     await sendCommand("quit");
     const quitCode = await Promise.race([
       first.exited,
-      delay(45_000, "timeout", { ref: false }).then(() => { throw new Error("Tino did not close after quit."); }),
+      delay(45_000, "timeout", { ref: false }).then(() => "timeout" as const),
     ]);
+    if (quitCode === "timeout") throw new Error(quitTimeoutDetails(testDir, first.output()));
     const traceBeforeGood = await readFile(join(testDir, "update-events.log"), "utf8").catch(() => "");
     if (quitCode !== 0) throw new Error(`Tino exited with code ${quitCode} after failed downloads.`);
     if (traceBeforeGood.includes(`downloaded ${version}`) || traceBeforeGood.includes("installing")) {

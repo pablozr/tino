@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, followUpResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
-import { waitForSmokeReadiness } from "./smoke-readiness.ts";
+import { SMOKE_HANG_TIMEOUT_MS, waitForSmokeReadiness, waitForSmokeShutdown } from "./smoke-readiness.ts";
 
 const PORT = 47899;
 const json = { "content-type": "application/json" };
@@ -34,7 +34,7 @@ const child = spawn(
 const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
 
 try {
-  const { connectionMs, indexReadyMs } = await waitForSmokeReadiness(PORT, startedAt);
+  const { connectionMs, indexReadyMs } = await waitForSmokeReadiness(PORT, startedAt, { exited });
   console.log(`smoke: conexão aceita em ${connectionMs} ms; índice ready em ${indexReadyMs} ms desde o início`);
 
   const ensured = await send(PORT, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
@@ -96,8 +96,8 @@ try {
   check((await send(PORT, { method: "POST", path: "/api/chat", body: '{"message":"oi"}' })).status === 415, "POST sem content-type não deu 415");
 
   child.stdin.end();
-  const code = await Promise.race([exited, new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 2000))]);
-  check(code === 0, `o servidor não encerrou em 2 s ao fechar o stdin (saída: ${String(code)})`);
+  const code = await waitForSmokeShutdown(exited);
+  check(code === 0, `o servidor não encerrou depois de fechar o stdin (saída: ${String(code)}; vigia de travamento: ${SMOKE_HANG_TIMEOUT_MS} ms)`);
   console.log("smoke ok");
 } finally {
   child.kill();
