@@ -30,6 +30,20 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
     "Arquitetura hexagonal",
     "Explicação do conceito de consenso e de eleição de líder.",
     "O leader grava o log e envia ao follower.",
+    // Casos do parecer do card 364: palavras compartilhadas e empréstimos não podem virar inglês.
+    "Fim do prazo do projeto",
+    "A data do evento",
+    "Data do evento",
+    "O marketing do produto",
+    "Marketing do produto",
+    "Ranking do curso",
+    "Briefing do cliente",
+    "Diretrizes do projeto",
+    "Prazo do aluno",
+    "O plano do curso",
+    "A aula do professor",
+    "Teste de mesa no papel",
+    "Os alunos estudam grafos",
   ])("português: %s", (text) => {
     expect(detectContentLanguage(text)).toBe("pt");
   });
@@ -59,6 +73,14 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
     "Hexagonal architecture",
     "Explanation of consensus and leader election.",
     "Write the lesson \"Saga\" for the course Sistemas distribuídos",
+    // Inglês curto real, para a correção não virar o erro contrário.
+    "Show me the data",
+    "The data is ready",
+    "Do not do that",
+    "Check the result",
+    "Ranking of the results",
+    "The marketing plan",
+    "Write a function",
   ])("inglês: %s", (text) => {
     expect(detectContentLanguage(text)).toBe("en");
   });
@@ -76,6 +98,13 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
     "Consensus",
     "Quorum",
     "Aula 03",
+    "Data",
+    "Data model",
+    "Data structures",
+    "Do it",
+    "Marketing plan",
+    "Test",
+    "Code",
   ])("curto, nome próprio ou termo técnico fica sem marca: %s", (text) => {
     expect(detectContentLanguage(text)).toBeUndefined();
     expect(contentLang(text)).toBeUndefined();
@@ -91,20 +120,50 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
     expect(contentLanguage("Introdução", ...english)).toBe("pt");
   });
 
+  it.each([
+    ["pt", "```ts\nconst value = getValue();\n```\n\nIsto explica o conceito de fila e de entrega."],
+    ["pt", "Use `const total = items.length` para calcular o total da fila."],
+    ["pt", "```sql\nselect id, name from users where active = 1 order by name;\n```\n\nA consulta devolve os alunos ativos do curso."],
+    ["pt", "```python\ndef compute(items):\n    return len(items)\n```\n\nO conceito de função pura fica claro neste exemplo."],
+    ["pt", "```json\n{\"name\": \"value\", \"items\": []}\n```\n\nOs dados acima mostram a fila de entrega do curso."],
+    ["en", "Write a function:\n```ts\nconst fila = 1;\n```"],
+    ["en", "Run `npm run build` and check the result of the lesson."],
+  ])("o código não decide o idioma da prosa (%s): %s", (expected, text) => {
+    expect(detectContentLanguage(text)).toBe(expected);
+  });
+
+  it("bloco de código sem prosa fica sem marca", () => {
+    expect(detectContentLanguage("```sql\nselect id, name from users where active = 1;\n```")).toBeUndefined();
+  });
+
   it("devolve a tag de idioma ou nada para herdar", () => {
     expect(contentLang("Sistemas distribuídos")).toBe("pt-BR");
     expect(contentLang("Distributed systems")).toBe("en-US");
     expect(contentLang("Kafka")).toBeUndefined();
   });
 
-  it("no streaming o primeiro idioma reconhecido fica fixo enquanto o texto cresce", () => {
-    // Um começo em português e um final com mais palavras em inglês: sem a trava, o idioma alternaria.
-    const start = "Sistemas distribuídos";
+  it("no streaming só trava com texto suficiente e depois não alterna", () => {
+    const start = "Sistemas distribuídos explicados de forma clara";
     const end = `${start}. This is the lesson and the review for your course with all the examples.`;
     expect(detectContentLanguage(start)).toBe("pt");
     expect(detectContentLanguage(end)).toBe("en");
+    // Pouco texto ainda não trava: nem uma palavra nem duas.
     expect(stickyContentLanguage(undefined, "Oi")).toBeUndefined();
+    expect(stickyContentLanguage(undefined, "Sistemas distribuídos")).toBeUndefined();
     expect(stickyContentLanguage(undefined, start)).toBe("pt");
     expect(stickyContentLanguage("pt", end)).toBe("pt");
+  });
+
+  it.each([
+    "A data do evento é importante para organizar a fila de revisão do curso.",
+    "O marketing do produto precisa de um plano claro para os alunos do curso.",
+  ])("início que antes travava em inglês fica em português no streaming e no texto salvo: %s", (text) => {
+    expect(detectContentLanguage(text)).toBe("pt");
+    let locked;
+    for (let size = 1; size <= text.length; size += 1) {
+      locked = stickyContentLanguage(locked, text.slice(0, size));
+      expect(locked).not.toBe("en");
+    }
+    expect(locked).toBe("pt");
   });
 });

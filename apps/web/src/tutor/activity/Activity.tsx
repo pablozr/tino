@@ -1,6 +1,6 @@
 import type { ActivityStep, Language, StepKind } from "@tino/core";
 import { useEffect, useState } from "react";
-import { contentLang, stickyContentLanguage } from "../../language/content-language.ts";
+import { contentLang, detectContentLanguage, stickyContentLanguage } from "../../language/content-language.ts";
 import { locales, useLanguage } from "../../language/language.ts";
 import type { icons } from "../../ui/icons.data.ts";
 import { Icon } from "../../ui/Icon.tsx";
@@ -16,10 +16,10 @@ type Step = Omit<ActivityStep, "ok" | "ms"> & Partial<Pick<ActivityStep, "ok" | 
 export function Activity({ steps, thinking, ms, busy, startedAt }: { steps: Step[]; thinking: string; ms: number; busy: boolean; startedAt: number }) {
   const language = useLanguage();
   const [elapsed, setElapsed] = useState(0);
-  // O pensamento chega em pedacos; o idioma reconhecido uma vez fica fixo, como no texto da resposta.
+  // O pensamento chega em pedaços: o idioma só trava com texto suficiente e fica fixo, como no texto da resposta.
   const [thinkingLocked, setThinkingLocked] = useState<Language>();
-  const thinkingLanguage = stickyContentLanguage(thinkingLocked, thinking);
-  if (!thinkingLocked && thinkingLanguage) setThinkingLocked(thinkingLanguage);
+  const thinkingLanguage = busy ? stickyContentLanguage(thinkingLocked, thinking) : (thinkingLocked ?? detectContentLanguage(thinking));
+  if (busy && !thinkingLocked && thinkingLanguage) setThinkingLocked(thinkingLanguage);
   useEffect(() => {
     if (!busy) return;
     const tick = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);

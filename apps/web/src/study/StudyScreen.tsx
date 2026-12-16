@@ -26,6 +26,8 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   const context = { courseId, ...(lesson ? { lessonRef: { courseId, lessonId: lesson } } : {}) };
   const courseText = course ? [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)] : [];
   const courseLang = course ? contentLang(course.title, ...courseText) : undefined;
+  const lessonTitle = lesson ? course?.lessons.find((l) => l.id === lesson)?.title : undefined;
+  const lessonLang = lessonTitle ? contentLang(lessonTitle, ...courseText) : undefined;
 
   if (overview.data && !course) {
     return (
@@ -66,7 +68,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
       <div className={styles.body}>
         <div className={styles.card}>
           <TopBar title={course.title} titleLang={courseLang}>
-            <ContextChips lessonTitle={lesson ? course.lessons.find((l) => l.id === lesson)?.title : undefined} />
+            <ContextChips lessonTitle={lessonTitle} lessonTitleLang={lessonLang} />
           </TopBar>
           <div className={styles.scroll} ref={scrollRef}>
             <div className={styles.thread} ref={contentRef}>

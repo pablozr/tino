@@ -51,6 +51,13 @@ function contentComponents(lang: string): Components {
   };
 }
 
+// Um mapa por idioma, criado uma vez: a cada token do streaming o mesmo componente continua sendo o mesmo tipo,
+// então o React não desmonta nem remonta os parágrafos (seleção e foco ficam onde estavam).
+const contentByLanguage: Record<Language, Components> = {
+  pt: contentComponents(locales.pt),
+  en: contentComponents(locales.en),
+};
+
 // `highlight` marca o texto da aula: ele também fixa o tamanho do código em bloco (12,5 px), igual em toda a aula.
 // O conteúdo vem de arquivos que o orientador escreve: HTML embutido é descartado, nunca renderizado.
 // `contentLanguage` é o idioma do próprio texto (card 364); sem ele, os blocos herdam o da página. O idioma fica nos
@@ -67,7 +74,7 @@ export function Markdown({
   contentLanguage?: Language | undefined;
 }) {
   const text = useMessages(uiMessages);
-  const tagged = contentLanguage ? contentComponents(locales[contentLanguage]) : undefined;
+  const tagged = contentLanguage ? contentByLanguage[contentLanguage] : undefined;
   return (
     <div className={highlight ? `${styles.markdown} ${styles.lesson}` : styles.markdown}>
       <ReactMarkdown

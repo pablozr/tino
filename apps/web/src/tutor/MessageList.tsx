@@ -1,7 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry, Language } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
-import { contentLang, stickyContentLanguage } from "../language/content-language.ts";
+import { contentLang, detectContentLanguage, stickyContentLanguage } from "../language/content-language.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
@@ -35,6 +35,11 @@ function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) 
 }
 
 type Answer = ReturnType<typeof makeAnswer>;
+
+/** A mensagem do aluno não muda depois de enviada; o idioma dela fica calculado uma vez por texto. */
+const UserMessage = memo(function UserMessage({ text }: { text: string }) {
+  return <div className={styles.user} lang={contentLang(text)}>{text}</div>;
+});
 
 const engineNames: Record<string, string> = { claude: "Claude", codex: "Codex" };
 
@@ -136,10 +141,10 @@ function Assistant({
 }) {
   const language = useLanguage();
   const t = tutorMessages[language].reply;
-  // O idioma do texto fica fixo no primeiro reconhecimento: durante o streaming o texto cresce e não pode alternar.
+  // No streaming o idioma só trava com texto suficiente e fica fixo até o fim; numa entrada salva vale o texto inteiro.
   const [locked, setLocked] = useState<Language>();
-  const textLanguage = stickyContentLanguage(locked, text);
-  if (!locked && textLanguage) setLocked(textLanguage);
+  const textLanguage = streaming ? stickyContentLanguage(locked, text) : (locked ?? detectContentLanguage(text));
+  if (streaming && !locked && textLanguage) setLocked(textLanguage);
   // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
   const loginRequired = !interrupted && error?.kind === "auth";
   const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
@@ -221,9 +226,7 @@ export function MessageList({
       ) : null}
       {saved.map((entry, index) =>
         entry.role === "user" ? (
-          <div key={`${entry.at}-user`} className={styles.user} lang={contentLang(entry.text)}>
-            {entry.text}
-          </div>
+          <UserMessage key={`${entry.at}-user`} text={entry.text} />
         ) : (
           <SavedAssistant
             key={`${entry.at}-assistant`}
@@ -235,8 +238,9 @@ export function MessageList({
       )}
       {turn ? (
         <>
-          <div className={styles.user} lang={contentLang(turn.user)}>{turn.user}</div>
+          <UserMessage key={`turn-user-${turn.startedAt}`} text={turn.user} />
           <Assistant
+            key={`turn-${turn.startedAt}`}
             text={turnText(turn)}
             actions={turn.actions}
             error={turn.error}
@@ -250,6 +254,7 @@ export function MessageList({
             activity={
               hasActivity ? (
                 <Activity
+                  key={`turn-${turn.startedAt}`}
                   steps={turn.steps}
                   thinking={turn.thinking}
                   ms={turn.lastActivityAt - turn.startedAt}

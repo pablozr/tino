@@ -319,6 +319,10 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(langOf(host.querySelector('aside a[href="#/aula/sd/02-filas"]'))).toBe("pt-BR");
     expect(langOf(byText("aside li[class*='planned'] span", "Consenso"))).toBe("pt-BR");
     expect(byText("aside li[class*='planned'] span", "planned").hasAttribute("lang")).toBe(false);
+    // O título da aula no chip "Lendo perfil plano hoje ..." também é conteúdo.
+    const chipTitle = host.querySelector("header [class*='chip'] span[lang]");
+    expect(textOf(chipTitle)).toBe("Filas e idempotência");
+    expect(langOf(chipTitle)).toBe("pt-BR");
     // A conversa do estudo usa o mesmo leitor de idioma.
     expect(langOf(byText("p", ptContent.assistant.split("\n\n")[0]!))).toBe("pt-BR");
 
@@ -427,6 +431,9 @@ describe("interface em português, conteúdo em inglês", () => {
     expect(langOf(host.querySelector('aside a[href="#/aula/sd/01-intro"]'))).toBe("en-US");
     expect(langOf(byText("aside li[class*='planned'] span", "Consensus"))).toBe("en-US");
     expect(byText("aside li[class*='planned'] span", "planejada").hasAttribute("lang")).toBe(false);
+    const chipTitle = host.querySelector("header [class*='chip'] span[lang]");
+    expect(textOf(chipTitle)).toBe("Leader replication");
+    expect(langOf(chipTitle)).toBe("en-US");
     expect(await axeSerious("Estudo em português com conteúdo em inglês")).toEqual([]);
   });
 
