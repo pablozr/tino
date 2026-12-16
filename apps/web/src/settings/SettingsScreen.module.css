@@ -22,6 +22,27 @@
   line-height: 1.5;
 }
 
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.language input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .cards {
   display: flex;
   flex-direction: column;

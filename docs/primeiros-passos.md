@@ -1,5 +1,7 @@
 # Primeiros passos
 
+[English](getting-started.md)
+
 Em poucos minutos você entra no Claude, cria seu primeiro estudo na conversa e faz a revisão do dia. Os exemplos abaixo usam um assunto e um tempo de exemplo. Use os seus.
 
 ## 1. Entre no Claude

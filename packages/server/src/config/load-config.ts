@@ -69,7 +69,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     parent: flags.parent ?? "none",
     enginePicker: env.VITE_TINO_ENGINE_PICKER === "1",
     enginePreferenceFile: resolve(cwd, preferenceDir, "engine-preference.json"),
-    languageChoice: env.TINO_LANGUAGE_CHOICE === "1",
+    languageChoice: env.TINO_LANGUAGE_CHOICE !== "0",
     languageFile: resolve(cwd, preferenceDir, "language.json"),
     logDir: resolve(cwd, flags["log-dir"] ?? env.TINO_LOG_DIR ?? join(localData, "logs")),
     indexFile: resolve(cwd, flags["index-file"] ?? env.TINO_INDEX_FILE ?? join(localData, "index", `vault-${vaultHash(dataDir)}.sqlite`)),

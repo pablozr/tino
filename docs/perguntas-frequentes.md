@@ -1,5 +1,7 @@
 # Perguntas frequentes
 
+[English](faq.md)
+
 Respostas curtas para as dúvidas mais comuns. Cada resposta aponta a página com o detalhe.
 
 ## Preciso de conta para usar o Tino?
@@ -16,7 +18,11 @@ Em parte. Sem conexão, o Tino abre, a tela **Hoje** mostra a sessão do dia, as
 
 ## Onde ficam meus estudos?
 
-Em `C:\Users\<seu usuário>\Documents\Tino`, fora da pasta do programa. O índice, os logs técnicos de uso e a preferência de provedor ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. [Privacidade](privacidade.md#o-que-fica-só-no-computador)
+Em `C:\Users\<seu usuário>\Documents\Tino`, fora da pasta do programa. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. [Privacidade](privacidade.md#o-que-fica-só-no-computador)
+
+## Como mudo o idioma?
+
+Em **Configurações**, na seção **Idioma**, escolha **Português** ou **English**. As telas mudam na hora. Os cursos, as aulas e as conversas que você já tem ficam no idioma em que foram escritos.
 
 ## Como desinstalo o Tino?
 
