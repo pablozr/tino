@@ -17,6 +17,12 @@ export function createTempVaults() {
       await cp(fixtureDir, root, { recursive: true });
       return { vault: createFileVault({ root }), root };
     },
+    /** Pasta das preferências do computador. Fica fora do cofre, porque o servidor recusa gravá-las dentro dele. */
+    async makePreferenceDir(): Promise<string> {
+      const dir = await mkdtemp(join(tmpdir(), "tino-server-preference-"));
+      made.push(dir);
+      return dir;
+    },
     async cleanup(): Promise<void> {
       await Promise.all(made.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
     },
