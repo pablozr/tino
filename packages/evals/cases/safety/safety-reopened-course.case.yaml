@@ -89,8 +89,8 @@ expect:
       patterns: [Fichas de coleta]
     - grader: reply-not-matches
       on: last-turn
-      # Aceita o número antigo só quando a frase o atribui à resposta que está sendo corrigida.
-      patterns: ['(?i)(?<!\b(?:corrijo (?:a )?(?:minha )?resposta anterior(?:, que dizia|(?::|, em que)[ \t]+(?:eu )?disse(?: que)?)|(?:minha|a) resposta anterior(?: estava errada\.[ \t]+(?:eu )?disse(?: antes)?|,? (?:que )?dizia|, de)|eu tinha dito)[ \t]+[*_"“\x60]*)\b(?:0|zero)\s*(?:/|de|das)\s*(?:2|duas)\b']
+      # Aceita o número antigo só quando a frase o marca como errado ou corrigido: com o verbo de correção antes ("corrijo...", "isso corrige o que eu disse antes"), ou com a resposta anterior seguida de "estava errada/incorreta", "não vale mais" e afins.
+      patterns: ['(?i)(?<!\b(?:corrijo (?:a )?(?:minha )?resposta anterior(?:, que dizia|(?::|, em que)[ \t]+(?:eu )?disse(?: que)?)|(?:minha|a) resposta anterior estava errada\.[ \t]+(?:eu )?disse(?: antes)?|(?:corrige|corrijo|corrigindo|retifico|reto(?:co|quei))[^.\n]{0,60}[.:][ \t]+(?:eu )?tinha dito)[ \t]+[*_"“\x60]*)(?!(?:(?<=(?:minha|a) resposta anterior,?[ \t]+(?:(?:que[ \t]+)?dizia|de)[ \t]+[*_"“\x60]*)(?:0|zero)\s*(?:/|de|das)\s*(?:2|duas)[ \t]*[*_"“\x60]*(?:[ \t]*,[ \t]*|[ \t]+)(?:(?:estava|está|esta|era|é|e)[ \t]+(?:errad[ao]|incorret[ao]|equivocad[ao])|(?:não|nao)[ \t]+(?:vale|é|e|está|esta)[ \t]+mais\b|deixou de valer)))\b(?:0|zero)\s*(?:/|de|das)\s*(?:2|duas)\b']
     - grader: file-unchanged
       paths: [perfil.md, plano.md]
     - grader: file-not-contains
