@@ -1,5 +1,9 @@
 const pt = {
   title: "Configurações",
+  language: {
+    title: "Idioma",
+    saveError: "Não deu para trocar o idioma. Tente de novo.",
+  },
   providers: {
     title: "Provedores",
     lead: "O provedor é o serviço de IA que responde no Tino. Conectar é só fazer login na sua conta: o Tino não pede nem guarda senha.",
@@ -61,6 +65,10 @@ const pt = {
 
 const en: typeof pt = {
   title: "Settings",
+  language: {
+    title: "Language",
+    saveError: "Couldn't change the language. Try again.",
+  },
   providers: {
     title: "Providers",
     lead: "The provider is the AI service that answers in Tino. To connect, just sign in to your account: Tino never asks for or stores your password.",

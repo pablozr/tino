@@ -8,6 +8,7 @@ Seus estudos ficam no seu computador. Só o que a tarefa precisa vai para o mode
 - **Índice.** Fica em `%LOCALAPPDATA%\Tino\index`. É uma cópia em SQLite, usada para busca e histórico, e pode ser reconstruída a partir dos estudos.
 - **Logs de uso.** Ficam em `%LOCALAPPDATA%\Tino\logs` e guardam só dados técnicos de uso, sem o texto dos seus estudos.
 - **Diagnóstico do app.** Fica em `%APPDATA%\Tino\diagnostics`, no arquivo `server.log`. Guarda a hora em UTC, o estado do servidor local e o motivo técnico quando a tela cai ou trava, como `renderer unresponsive` ou `renderer crashed`. Mantém até cinco arquivos de 1 MB cada, contando o atual, e não guarda mensagens do aluno, senhas nem conteúdo do estudo.
+- **Preferências.** O provedor escolhido e o idioma ficam em dois arquivos pequenos em `%LOCALAPPDATA%\Tino`.
 - **Tela e servidor local.** A tela fala com um servidor no próprio computador, em `127.0.0.1`. O Tino não sincroniza a pasta inteira com um serviço.
 
 No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs**; o segundo botão abre a pasta de diagnóstico.
