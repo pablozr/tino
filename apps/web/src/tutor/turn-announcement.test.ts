@@ -66,4 +66,19 @@ describe("nextAnnouncement", () => {
     const auth = { ...running, running: false, error: { kind: "auth" as const, message: "401" } };
     expect(nextAnnouncement(en.responding, auth, "en")).toBe("You need to sign in to Claude Code: the steps are in the chat.");
   });
+
+  it.each((["pt", "en"] as const).flatMap((language) =>
+    (["network", "invalid", "timeout", "unknown"] as const).flatMap((kind) =>
+      ([false, true] as const).map((partial) => ({
+        language, kind, partial,
+        label: `${kind} ${partial ? "no meio" : "antes"} (${language})`,
+      })),
+    ),
+  ))("anuncia o erro de $label com o motivo localizado", ({ language, kind, partial }) => {
+    const expected = partial
+      ? tutorMessages[language].error.partial(tutorMessages[language].error.reasons[kind])
+      : tutorMessages[language].error.none(tutorMessages[language].error.reasons[kind]);
+    const turn = { ...running, running: false, text: partial ? "Pedaço" : "", error: { kind, message: "detalhe" } };
+    expect(nextAnnouncement("", turn, language)).toBe(expected);
+  });
 });

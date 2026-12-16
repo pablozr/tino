@@ -1,11 +1,11 @@
 import { join } from "node:path";
-import { createClaudeTutor, createCodexRuntime, DEFAULT_MODELS } from "@tino/agent";
+import { agentMessages, createClaudeTutor, createCodexRuntime, DEFAULT_LIMITS, DEFAULT_MODELS } from "@tino/agent";
 import { chatStreamEventSchema, conversationResponseSchema } from "@tino/core";
 import type { RunRecord } from "@tino/core";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFakeQuery } from "../../../agent/src/runtime/claude/fake-query.test-data.ts";
-import { assistantText, resultMessage } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
+import { assistantText, resultMessage, streamTextDelta } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
 import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
@@ -182,6 +182,79 @@ it("avisa quando falta autenticação e volta a responder após a nova tentativa
     expect(recovered.some((event) => event.type === "error")).toBe(false);
     expect(recovered.at(-1)).toMatchObject({ type: "done", entry: { text: "Vamos estudar filas." } });
     expect(fake.calls).toHaveLength(2);
+  } finally {
+    await tutor.close();
+    await close();
+  }
+});
+
+type ChatErrorKind = "network" | "invalid" | "timeout" | "unknown";
+type FakeTurn = Parameters<typeof createFakeQuery>[0][number];
+
+/** Roteiro da IA falsa que termina em cada tipo de erro, opcionalmente depois de um pedaço da resposta. */
+function errorTurn(kind: ChatErrorKind, mid: boolean): FakeTurn {
+  const partial = mid ? [streamTextDelta("Começo da resposta")] : [];
+  if (kind === "network") return [...partial, resultMessage({ subtype: "error_during_execution", errors: ["network down"] })];
+  if (kind === "invalid") return [...partial, assistantText("", "invalid_request"), resultMessage({ subtype: "error_during_execution", errors: ["x"] })];
+  if (kind === "timeout") return [...partial, { hang: true }];
+  return [...partial, resultMessage({ subtype: "error_during_execution", errors: ["falha inesperada"] })];
+}
+
+const chatErrorCases = (["pt", "en"] as const).flatMap((language) =>
+  (["network", "invalid", "timeout", "unknown"] as const).flatMap((kind) =>
+    (["antes", "meio"] as const).map((position) => ({
+      language, kind, position, mid: position === "meio",
+      label: `${kind} ${position} (${language})`,
+    })),
+  ),
+);
+
+it.each(chatErrorCases)("entrega erro $label até a conversa gravada e volta a responder", async ({ language, kind, position, mid }) => {
+  const { root, vault } = await vaults.make();
+  const query = createFakeQuery([errorTurn(kind, mid), [assistantText("Depois do erro"), resultMessage()]]);
+  const limits = structuredClone(DEFAULT_LIMITS);
+  if (kind === "timeout") limits.chat.turnTimeoutMs = 50;
+  const now = () => new Date(2026, 10, 30, 12);
+  const tutor = createClaudeTutor({
+    vault, index: createFakeIndex(), cwd: root, env: {}, models: DEFAULT_MODELS, limits,
+    queryFn: query.queryFn, language: async () => language,
+  });
+  const preference = { current: async () => language };
+  const { port, close } = await startTestServer(() => express().use(express.json(),
+    chatRoutes({ vault, tutor, now, log: vi.fn(), language: preference }),
+    conversationRoutes({ vault, now, language: preference }),
+  ));
+  const chat = async (message: string) => {
+    const reply = await send(port, {
+      path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message }),
+    });
+    expect(reply.status).toBe(200);
+    return reply.text.trim().split("\n").map((line) => chatStreamEventSchema.parse(JSON.parse(line)));
+  };
+  const expected = agentMessages[language].errors[kind];
+  try {
+    const events = await chat("Oi");
+    expect(events.filter((event) => event.type === "error")).toEqual([{ type: "error", kind, message: expected }]);
+    if (mid) expect(events).toContainEqual({ type: "text_delta", text: "Começo da resposta" });
+    else expect(events.some((event) => event.type === "text" || event.type === "text_delta")).toBe(false);
+    expect(events.at(-1)).toMatchObject({
+      type: "done",
+      entry: { role: "assistant", text: mid ? "Começo da resposta" : "", error: { kind, message: expected } },
+    });
+    if (language === "en") expect(JSON.stringify(events)).not.toContain(agentMessages.pt.errors[kind]);
+
+    const saved = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
+    expect(saved.entries).toMatchObject([
+      { role: "user", text: "Oi" },
+      { role: "assistant", text: mid ? "Começo da resposta" : "", error: { kind, message: expected } },
+    ]);
+    expect((await vault.readConversation("2026-11-30"))[1]?.error).toEqual({ kind, message: agentMessages.pt.errors[kind] });
+
+    const recovered = await chat("De novo");
+    expect(recovered.some((event) => event.type === "error")).toBe(false);
+    expect(recovered.at(-1)).toMatchObject({
+      type: "done", entry: { role: "assistant", text: "Depois do erro" },
+    });
   } finally {
     await tutor.close();
     await close();
