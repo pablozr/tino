@@ -3,6 +3,7 @@ import type { ExerciseKind } from "@tino/core";
 const pt = {
   topBar: "Aula",
   openError: "Não foi possível abrir esta aula.",
+  notFound: "Aula não encontrada. Este link não corresponde a nenhuma aula escrita deste estudo.",
   opening: "Abrindo a aula…",
   step: (current: number, total: number) => `Passo ${current} de ${total}`,
   sessionProgress: "Progresso da sessão",
@@ -91,6 +92,7 @@ const pt = {
 const en: typeof pt = {
   topBar: "Lesson",
   openError: "Couldn't open this lesson.",
+  notFound: "Lesson not found. This link does not match any written lesson in this course.",
   opening: "Opening the lesson…",
   step: (current, total) => `Step ${current} of ${total}`,
   sessionProgress: "Session progress",

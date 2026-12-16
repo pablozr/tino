@@ -1,0 +1,50 @@
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--miss-bg);
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.body {
+  margin: 0;
+  color: var(--text-body);
+  font-size: 12px;
+}
+
+.files {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-body);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .notice {
+    border: 1px solid CanvasText;
+  }
+
+  .actions button:focus-visible {
+    outline-color: Highlight;
+  }
+}
