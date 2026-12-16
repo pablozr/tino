@@ -17,6 +17,7 @@ import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
 import { checkOfflineWindow } from "./window/offline-smoke";
 import { rendererFailure } from "./window/renderer-failure";
+import { answerRendererWarning, checkRendererWindow, rendererSmokeDirectory } from "./window/renderer-smoke";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 import { serverStartup } from "./window/server-startup";
@@ -54,6 +55,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     const hostedRunner = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted";
     const updateSmoke = hostedRunner && process.env.TINO_UPDATE_SMOKE === "1";
     const offlineSmoke = settings.smokeDir && process.env.TINO_OFFLINE_SMOKE === "1";
+    const rendererSmoke = rendererSmokeDirectory(settings.smokeDir, process.env);
     const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
     const tray = createTray({
       icon: paths.trayIcon,
@@ -92,6 +94,16 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
             .finally(() => app.quit());
           return;
         }
+        if (state === "ready" && rendererSmoke && shown) {
+          const dir = rendererSmoke;
+          writeFileSync(join(dir, "server-ready"), "ready");
+          void checkRendererWindow(shown.webContents, pageUrl, settings.port, dir, settings.languageFile).catch((error) => {
+            exitCode = 1;
+            writeFileSync(join(dir, "server-failed"), inspect(error));
+            app.quit();
+          });
+          return;
+        }
         if (state === "ready") {
           writeFileSync(join(settings.smokeDir, "server-ready"), "ready");
         } else {
@@ -120,7 +132,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       : null;
     let firstUrl = webMissing
       ? missingWebPage(paths.webDist, app.isPackaged, currentLanguage())
-      : offlineSmoke ? "about:blank" : destination;
+      : offlineSmoke || rendererSmoke ? "about:blank" : destination;
     supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
@@ -137,7 +149,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       logFile,
       language: currentLanguage,
       stopped: () => quitting || win.isDestroyed(),
-      ask: (options) => dialog.showMessageBox(win, options),
+      ask: (options) => rendererSmoke ? Promise.resolve(answerRendererWarning(rendererSmoke, options)) : dialog.showMessageBox(win, options),
       reload: () => win.reload(),
       quit: () => app.quit(),
     });
