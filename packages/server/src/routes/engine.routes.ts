@@ -3,6 +3,7 @@ import type { EnginePreferenceResponse, EnginesResponse, LanguagePreference, Mod
 import { Router } from "express";
 import { z } from "zod";
 import { createProviderStatusReader } from "../config/provider-login-status.ts";
+import { codexPilotLoginCommand, codexPilotProfile } from "../config/codex-pilot.ts";
 import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
 import { HttpError } from "../http/http-error.ts";
@@ -24,6 +25,7 @@ export function engineRoutes(
   const readCodexPilotStatus = resolveCodexPilotHome && createProviderStatusReader("codex", getPath, resolveCodexPilotHome);
   const readClaudeStatus = createProviderStatusReader("claude", getPath);
   const store = enginePreferenceStore(storage);
+  const loginCommand = codexPilotLoginCommand(codexPilotProfile(storage.file));
 
   const router = Router();
   router.get("/api/engines/preference", async (_req, res) => {
@@ -44,13 +46,12 @@ export function engineRoutes(
   router.get("/api/engines", async (req, res) => {
     const t = await serverMessagesFor(language);
     const fresh = parseInput(enginesQuerySchema, { fresh: req.query.fresh }, t.invalidInput).fresh === "1";
-    const saved = readCodexPilotStatus ? await store.read() : null;
-    const status = saved?.engineId === "codex" && catalogPreference(saved) ? readCodexPilotStatus ?? readCodexStatus : readCodexStatus;
+    const status = readCodexPilotStatus ?? readCodexStatus;
     const [codex, claude] = await Promise.all([status(fresh), readClaudeStatus(fresh)]);
     const body: EnginesResponse = {
       engines: [
         { id: "claude", name: "Claude", status: claude.installed ? "available" : "not_installed", loginStatus: claude.loginStatus, models: claudeModels },
-        { id: "codex", name: "Codex", status: codex.installed ? "installed" : "not_installed", loginStatus: codex.loginStatus, pilot: false, models: codexModels },
+        { id: "codex", name: "Codex", status: codex.installed ? "installed" : "not_installed", loginStatus: codex.loginStatus, pilot: false, loginCommand, models: codexModels },
       ],
     };
     res.set("Cache-Control", "no-store").json(body);

@@ -61,12 +61,14 @@ For the live tutor, [connect your account](#providers-and-models). The [demo (pt
 
 **Claude is the default.** Codex is a [chat-only pilot (pt-BR)](docs/adr/0027-provedores-de-modelo.md), off by default. Signing in to Codex alone won’t enable the pilot.
 
-Open **Settings → Providers** to check your connection. If you need to sign in, install the tool for your provider and run its command in a terminal. Tino uses that account login and never asks for your password.
+Open **Settings → Providers** to check your connection. If you need to sign in, install the tool for your provider and run its command in PowerShell; Tino shows the exact command for Codex, pointing to the isolated pilot profile. Tino uses that account login and never asks for your password.
 
 | Provider | Install | Run | Sign in with |
 | :--- | :--- | :--- | :--- |
 | Claude | [Claude Code](https://claude.com/claude-code) | `claude auth login` | Your Claude account |
-| Codex (pilot) | Codex CLI | `codex login` | Your ChatGPT account |
+| Codex (pilot) | Codex CLI | `$env:CODEX_HOME = "$env:LOCALAPPDATA\Tino\codex-pilot"; codex login` | Your ChatGPT account |
+
+Codex uses the isolated profile `%LOCALAPPDATA%\Tino\codex-pilot`, and the command in **Providers** always points to it, even if you change the preference folder. Plain `codex login` signs in to the default Codex profile and doesn't sign in the pilot.
 
 Back in **Providers**, select **Check sign-in**. In **Chat**, the picker next to the message box saves your preferred provider, model and effort level. The options depend on the provider and model.
 
