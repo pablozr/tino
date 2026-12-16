@@ -10,7 +10,7 @@ export function RichCard({ title, icon, copyText, children }: { title: string; i
   const t = useMessages(tutorMessages);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const { copied, copy } = useCopy(copyText);
+  const { copied, failed, copy } = useCopy(copyText);
   useEffect(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
@@ -31,8 +31,8 @@ export function RichCard({ title, icon, copyText, children }: { title: string; i
           </button>
         </div>
       </div>
-      <span role="status" className="sr-only">
-        {copied ? t.copied : ""}
+      <span role="status" className={failed ? styles.copyWarning : "sr-only"}>
+        {copied ? t.copied : failed ? t.copyFailed : ""}
       </span>
       <div className={styles.cardBody}>{children}</div>
       <dialog
