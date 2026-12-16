@@ -45,13 +45,13 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que vem nesta versão
 
-- **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control. O instalador segue o idioma do Windows: em Windows em português mostra "Instalação do Tino"; nos demais, "Tino Setup".
-- **Tino na bandeja**: fechar a janela só oculta; para encerrar, use **Sair**. A bandeja, o aviso de tela caída e as páginas de abertura seguem o idioma do Windows/app; em inglês, o menu traz **Try to reconnect the server** e **Quit**.
+- **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control. O instalador segue o idioma de exibição do Windows, não a região: em Windows em português, inclusive português de Portugal, mostra "Instalação do Tino"; em outros idiomas, como inglês ou espanhol, mostra "Tino Setup".
+- **Tino na bandeja e primeira abertura**: fechar a janela só oculta; para encerrar, use **Sair**. A bandeja, o aviso de tela caída e as páginas de abertura seguem a mesma regra do instalador: numa instalação nova, ficam em português se o Windows estiver em português (inclusive português de Portugal) e em inglês nos demais idiomas; quem já tem estudos continua em português. Em inglês, o menu da bandeja traz **Try to reconnect the server** e **Quit**.
 - **Barra de título integrada**: o título e a data da tela ficam na barra da janela, com os botões nativos do Windows.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
 - **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
-- **Orientador, correção e pesquisa no idioma do app**: as respostas saem em português ou inglês conforme o idioma do app; aula e mapa de um curso que já existe seguem o idioma desse curso.
+- **Orientador, correção e pesquisa no idioma do app**: com a opção de idioma ligada, as respostas saem em português ou inglês conforme o idioma do app; aula e mapa de um curso que já existe seguem o idioma desse curso.
 - **Correção separada** com rubrica (os critérios de correção, definidos antes da resposta) e evidência, pergunta sobre o raciocínio e calibração de confiança (a comparação entre a certeza que você marca e os acertos).
 - **Revisão espaçada** com cartões de seleção e de texto.
 - **Trilha** com mapa de conceitos, erros frequentes e calibração, que compara a certeza que você marca com os acertos.
@@ -61,7 +61,8 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
 - **Abrir pastas**: botões para abrir a pasta dos estudos e a pasta de logs pelas Configurações.
 - **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. Se o download falhar ou chegar corrompido, o Tino recusa, continua na versão atual e tenta de novo na próxima checagem. Atividade em andamento ou outra tela aberta também adiam a instalação para a próxima saída. O zip portátil não se atualiza sozinho: ele só avisa da versão nova.
-- **Conferir os arquivos baixados**: a página da versão publica `SHA256SUMS.txt` com as somas do instalador e do zip para conferir o download; o atualizador continua conferindo a integridade (sha512) dos próprios downloads.
+- **Conferir os arquivos baixados**: a página da versão publica `SHA256SUMS.txt` com as somas SHA-256 do instalador e do zip para conferir o download; o atualizador continua conferindo a integridade (sha512) dos próprios downloads e recusa arquivo corrompido.
+- **Notas em português e arquivos da versão**: a página da versão sai com as notas em português, geradas a partir dos PRs juntados, e cinco anexos: o instalador `.exe`, o `.exe.blockmap`, o `latest.yml`, o zip portátil e o `SHA256SUMS.txt`.
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local e o motivo técnico de falha da tela (por exemplo, `renderer crashed` ou `renderer unresponsive`) em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva. Com zoom de 200%, o seletor cabe na janela, recalcula a altura quando a janela muda ou chega um aviso no topo e mantém a opção com foco visível.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
@@ -80,7 +81,8 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- **Interface em inglês e opção de idioma:** telas, seletor de idioma, dois guias em inglês (Primeiros passos e Perguntas frequentes) e a opção de idioma ligada por padrão; Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
+- **Interface em inglês e opção de idioma (#270):** telas, seletor de idioma, dois guias em inglês (Primeiros passos e Perguntas frequentes) e a opção de idioma ligada por padrão; enquanto ela não entra na main, o app fica em português, inclusive nas respostas da IA. Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
+- **Ensaio da publicação e tela travada (#280, #282 e #283):** o ensaio dos arquivos e das notas da release e o aviso de tela caída no app instalado ainda estão em revisão; nesta versão, o aviso cobre a queda da tela, com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino).
 
 ## Decisões para o Pablo antes de publicar
 
@@ -89,4 +91,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #271, #272, #274, #277, #278 e #281.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #271, #272, #274, #277, #278 e #281.
