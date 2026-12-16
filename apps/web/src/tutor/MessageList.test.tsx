@@ -59,7 +59,7 @@ describe("MessageList", () => {
   it("erro de login: diz o que fazer se o comando não existir e oferece copiar o comando", () => {
     const turn = { ...startTurn("x", 0, 0), running: false, error: { kind: "auth" as const, message: "401" } };
     const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} onRetry={() => {}} />);
-    expect(html).toContain("instale o Claude Code antes e repita o passo 2.");
+    expect(html).toContain("instale o Claude Code: no PowerShell, execute <code>irm https://claude.ai/install.ps1 | iex</code> e repita o passo 2.");
     expect(html).toMatch(/<button type="button"[^>]*>.*Copiar o comando<\/button>/);
   });
 
