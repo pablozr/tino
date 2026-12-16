@@ -272,9 +272,25 @@ describe("Configurações > Provedores, CLI ausente e passos certos (card 248)",
     const claude = card(withCodex("logged_in", "installed", "unknown", "not_installed"), "Claude");
     expect(claude).toContain('data-tone="off"');
     expect(claude).toContain("Não instalado</span>");
-    expect(claude).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Instale o Claude Code no computador.<\/li><li>Abra o Terminal.<\/li><li>Execute <code>claude auth login<\/code> e entre com a conta da sua assinatura do Claude.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
+    expect(claude).toMatch(/<ol id="[^"]+" class="[^"]*"><li>Instale o Claude Code no computador. No PowerShell, execute irm https:\/\/claude\.ai\/install\.ps1 \| iex\.<\/li><li>Abra o Terminal.<\/li><li>Execute <code>claude auth login<\/code> e entre com a conta da sua assinatura do Claude.<\/li><li>Volte aqui e confira o login.<\/li><\/ol>/);
     expect(claude).toContain(">Conferir login</button>");
     expect(claude).not.toContain("Você ainda pode enviar");
+  });
+
+  it("Claude sem a CLI em inglês: diz como instalar pelo PowerShell antes de entrar", () => {
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.engines, { engines: engines("logged_in", "installed", "unknown", "not_installed") });
+    const html = renderToStaticMarkup(
+      <LanguageContext value="en">
+        <QueryClientProvider client={client}>
+          <ProvidersSection picker />
+        </QueryClientProvider>
+      </LanguageContext>,
+    );
+    const claude = card(html, "Claude");
+    expect(claude).toContain("Not installed</span>");
+    expect(claude).toContain("<li>Install Claude Code on your computer. In PowerShell, run irm https://claude.ai/install.ps1 | iex.</li>");
+    expect(claude).toContain("<li>Run <code>claude auth login</code> and sign in with your Claude subscription account.</li>");
   });
 
   it("Claude com a CLI e sem login: só o comando de login, sem mandar instalar", () => {

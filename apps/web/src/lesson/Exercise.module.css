@@ -126,6 +126,19 @@
   font-size: 12px;
 }
 
+.pendingHelp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-body);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .rubric {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
