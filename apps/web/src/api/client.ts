@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { apiErrorBodySchema } from "@tino/core/api/response.schema.ts";
 import { serverConfigSchema } from "@tino/core/api/server-config.schema.ts";
 
 const portSchema = z.coerce.number().pipe(serverConfigSchema.shape.port);
@@ -23,13 +24,30 @@ export function serverPortBusy(): boolean {
   return new URLSearchParams(location.search).get("server") === "port-busy";
 }
 
-function checkOk(response: Response): void {
-  if (!response.ok) throw new Error(`${response.url}: HTTP ${response.status}`);
+/** Resposta fora de 2xx: guarda o status e o código do erro da API, quando o corpo vem no formato esperado. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+
+  constructor(status: number, code: string | null, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function checkOk(response: Response): Promise<void> {
+  if (response.ok) return;
+  const fallback = `${response.url}: HTTP ${response.status}`;
+  const parsed = apiErrorBodySchema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) throw new ApiError(response.status, null, fallback);
+  throw new ApiError(response.status, parsed.data.error.code, parsed.data.error.message || fallback);
 }
 
 export async function getJson<S extends z.ZodType>(path: string, schema: S): Promise<z.output<S>> {
   const response = await fetch(`${apiBase()}${path}`);
-  checkOk(response);
+  await checkOk(response);
   return schema.parse(await response.json());
 }
 
@@ -39,7 +57,7 @@ async function post(path: string, body: unknown): Promise<Response> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  checkOk(response);
+  await checkOk(response);
   return response;
 }
 

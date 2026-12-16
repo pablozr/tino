@@ -11,7 +11,7 @@ export function ErrorState({
   className,
 }: {
   message: string;
-  onRetry: () => void;
+  onRetry?: () => void;
   todayHref?: string;
   className?: string;
 }) {
@@ -20,9 +20,11 @@ export function ErrorState({
     <div role="alert" className={[styles.state, className].filter(Boolean).join(" ")}>
       <p className={styles.text}>{message}</p>
       <div className={styles.actions}>
-        <Button variant="outline" onClick={onRetry}>
-          {text.retry}
-        </Button>
+        {onRetry ? (
+          <Button variant="outline" onClick={onRetry}>
+            {text.retry}
+          </Button>
+        ) : null}
         {todayHref ? (
           <a href={todayHref} className={styles.back}>
             {text.backToToday}
