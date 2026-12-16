@@ -11,13 +11,14 @@ Seus estudos ficam no seu computador. Só o que a tarefa precisa vai para o mode
 - **Logs de uso.** Ficam em `%LOCALAPPDATA%\Tino\logs` e guardam só dados técnicos de uso, sem o texto dos seus estudos.
 - **Diagnóstico do app.** Fica em `%APPDATA%\Tino\diagnostics`, no arquivo `server.log`. Guarda a hora em UTC, o estado do servidor local e o motivo técnico quando a tela cai ou trava, como `renderer unresponsive` ou `renderer crashed`. Mantém até cinco arquivos de 1 MB cada, contando o atual, e não guarda mensagens do aluno, senhas nem conteúdo do estudo.
 - **Preferências.** O provedor escolhido e o idioma ficam em dois arquivos pequenos em `%LOCALAPPDATA%\Tino`.
+- **Perfil do piloto Codex.** O login do piloto do Codex fica na pasta `%LOCALAPPDATA%\Tino\codex-pilot`, separada do perfil padrão do Codex. O comando de login do piloto é o que aparece em **Configurações > Provedores**; o Tino não lê nem copia esse login.
 - **Tela e servidor local.** A tela fala com um servidor no próprio computador, em `127.0.0.1`. O Tino não sincroniza a pasta inteira com um serviço.
 
 No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs**; o segundo botão abre a pasta de diagnóstico.
 
 Se você colocar a pasta dos estudos em um serviço de sincronização ou de backup, esse serviço pode copiar os arquivos por conta própria.
 
-No Claude, o login é feito pelo Claude Code. No piloto do Codex, o login é o da sua conta ChatGPT. O Tino não guarda sua senha nem chave de API: usa o login que já existe na máquina.
+No Claude, o login é feito pelo Claude Code. No piloto do Codex, o login é o da sua conta ChatGPT, feito no perfil isolado `%LOCALAPPDATA%\Tino\codex-pilot` com o comando que **Configurações > Provedores** mostra (por exemplo, `$env:CODEX_HOME = "$env:LOCALAPPDATA\Tino\codex-pilot"; codex login` no PowerShell). O `codex login` comum entra no perfil padrão do Codex e não vale para o piloto. O Tino não guarda sua senha nem chave de API: usa o login que está nesse perfil.
 
 ## O que vai para o Claude ou o Codex
 

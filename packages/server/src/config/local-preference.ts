@@ -1,32 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readFile, realpath, rename, rm } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import type { z } from "zod";
-
-function isMissing(error: unknown) {
-  return (error as NodeJS.ErrnoException).code === "ENOENT";
-}
-
-// Resolve junctions e links dos ancestrais mesmo antes de a pasta local existir.
-async function resolveDirectory(path: string): Promise<string> {
-  try {
-    return await realpath(path);
-  } catch (error) {
-    const parent = dirname(path);
-    if (!isMissing(error) || parent === path) throw error;
-    return join(await resolveDirectory(parent), basename(path));
-  }
-}
-
-function isInside(root: string, file: string) {
-  const path = relative(root, file);
-  return path === "" || (!isAbsolute(path) && path !== ".." && !path.startsWith(`..${sep}`));
-}
+import { isInside, isMissing, resolveLocalPath } from "./local-path.ts";
 
 /** JSON local por usuário, gravado de uma vez só e sempre fora do cofre. Arquivo ausente ou inválido é lido como `null`. */
 export function localPreferenceStore<S extends z.ZodType>({ file, vaultDir, schema }: { file: string; vaultDir: string; schema: S }) {
   async function localFile() {
-    const [directory, vault] = await Promise.all([resolveDirectory(dirname(file)), resolveDirectory(vaultDir)]);
+    const [directory, vault] = await Promise.all([resolveLocalPath(dirname(file)), resolveLocalPath(vaultDir)]);
     const target = join(directory, basename(file));
     if (isInside(vaultDir, file) || isInside(vault, target)) {
       throw new Error("A preferência local precisa ficar fora do cofre.");

@@ -1,15 +1,19 @@
 import { enginePreferenceResponseSchema, enginesResponseSchema } from "@tino/core";
+import { execFile } from "node:child_process";
 import * as fs from "node:fs/promises";
 import { chmod, mkdir, mkdtempDisposable, readFile, readdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { promisify } from "node:util";
 import { expect, it, vi } from "vitest";
+import { codexPilotLoginCommand, codexPilotProfile, ensureCodexPilotHome } from "../config/codex-pilot.ts";
 import { readClaudeLoginStatus, readCodexLoginStatus } from "../config/provider-login-status.ts";
 import { loadConfig } from "../config/load-config.ts";
 import { createApp } from "../http/create-app.ts";
-import { resolveCodexPilotHome } from "../mcp/run-codex-cli.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { engineRoutes } from "./engine.routes.ts";
+
+const exec = promisify(execFile);
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof fs>();
@@ -33,11 +37,9 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
     TINO_MODEL_JUDGE: "claude-ficticio",
   });
   if (!config.ok) throw new Error(config.error.message);
+  const storage = { file: join(fixture.path, "engine-preference.json"), vaultDir: join(fixture.path, "vault") };
   const server = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [engineRoutes(config.value.models, {
-      file: join(fixture.path, "engine-preference.json"),
-      vaultDir: join(fixture.path, "vault"),
-    }, () => path)] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [engineRoutes(config.value.models, storage, () => path)] }),
   );
   const efforts = ["default", "low", "medium", "high"];
   const claude = {
@@ -54,6 +56,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
     id: "codex", name: "Codex",
     // Card 250: sem o piloto na main, o Codex vem sempre com pilot false.
     pilot: false,
+    loginCommand: codexPilotLoginCommand(codexPilotProfile(storage.file)),
     models: [{ id: "gpt-6.2-sol", efforts }, { id: "gpt-6.2-astra", efforts }],
   };
   let now = Date.now();
@@ -126,7 +129,7 @@ it("lista os motores, identifica a instalação e consulta apenas o status de lo
   }
 });
 
-it("consulta o perfil do piloto quando a preferência salva é Codex", async () => {
+it("consulta o perfil do piloto quando o piloto está ativo, mesmo antes de salvar a preferência", async () => {
   await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
   const file = join(fixture.path, "engine-preference.json");
   const vaultDir = join(fixture.path, "vault");
@@ -149,7 +152,7 @@ it("consulta o perfil do piloto quando a preferência salva é Codex", async () 
   let pilotAvailable = true;
   const server = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: () => {},
-    routers: [engineRoutes(config.value.models, { file, vaultDir }, () => fixture.path, () => pilotAvailable ? resolveCodexPilotHome(profile, vaultDir) : Promise.resolve(null))],
+    routers: [engineRoutes(config.value.models, { file, vaultDir }, () => fixture.path, () => pilotAvailable ? ensureCodexPilotHome(profile, vaultDir) : Promise.resolve(null))],
   }));
   async function loginStatus(path = "/api/engines") {
     const response = await send(server.port, { path });
@@ -158,7 +161,8 @@ it("consulta o perfil do piloto quando a preferência salva é Codex", async () 
   }
   vi.stubEnv("CODEX_HOME", defaultHome);
   try {
-    expect(await loginStatus()).toBe("logged_in");
+    // Perfil padrão logado não conta: quem manda é o perfil isolado do piloto.
+    expect(await loginStatus()).toBe("not_logged_in");
     const saved = await send(server.port, {
       path: "/api/engines/preference", method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ engineId: "codex", modelId: "gpt-6.2-sol", effort: "default" }),
@@ -169,6 +173,82 @@ it("consulta o perfil do piloto quando a preferência salva é Codex", async () 
     expect(await loginStatus()).toBe("not_logged_in");
     expect(await loginStatus("/api/engines?fresh=1")).toBe("unknown");
     expect(process.env.CODEX_HOME).toBe(defaultHome);
+  } finally {
+    vi.unstubAllEnvs();
+    await server.close();
+  }
+});
+
+it.runIf(process.platform === "win32")("cria a pasta ausente e o comando informado loga no perfil do piloto com espaço e acento", { timeout: 20_000 }, async () => {
+  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-engines-"));
+  const preferenceDir = join(fixture.path, "Preferências do João");
+  const vaultDir = join(fixture.path, "vault");
+  await mkdir(vaultDir);
+  const config = loadConfig(["--data-dir", vaultDir, "--engine-preference-dir", preferenceDir], {});
+  if (!config.ok) throw new Error(config.error.message);
+  const profile = codexPilotProfile(config.value.enginePreferenceFile);
+  expect(profile).toContain("Preferências do João");
+  await expect(fs.stat(profile)).rejects.toMatchObject({ code: "ENOENT" });
+
+  const binDir = join(fixture.path, "bin");
+  const defaultHome = join(fixture.path, "codex-default");
+  await Promise.all([mkdir(binDir), mkdir(defaultHome)]);
+  await writeFile(join(defaultHome, "fake-session.txt"), "default-ficticio");
+  const fakeCli = join(binDir, "fake-codex.cjs");
+  await writeFile(fakeCli, [
+    "const fs = require('node:fs');",
+    "const path = require('node:path');",
+    "const [command, subcommand] = process.argv.slice(2);",
+    "const home = process.env.CODEX_HOME;",
+    "if (command === 'login' && subcommand === 'status') {",
+    "  if (home && fs.existsSync(path.join(home, 'fake-session.txt'))) { console.error('Logged in using ChatGPT'); process.exit(0); }",
+    "  console.error('Not logged in'); process.exit(1);",
+    "}",
+    "if (command === 'login' && !subcommand) {",
+    "  if (!home || !fs.existsSync(home)) process.exit(9);",
+    "  fs.writeFileSync(path.join(home, 'fake-session.txt'), 'ficticio');",
+    "  process.exit(0);",
+    "}",
+    "process.exit(9);",
+  ].join("\n"));
+  const executable = join(binDir, "codex.cmd");
+  await writeFile(executable, `@echo off\r\n"${process.execPath}" "${fakeCli}" %*\r\n`);
+
+  const server = await startTestServer((port) => createApp({
+    port, devOrigins: false, webDist: null, log: () => {},
+    routers: [engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir }, () => binDir, () => ensureCodexPilotHome(profile, vaultDir))],
+  }));
+  vi.stubEnv("CODEX_HOME", defaultHome);
+  async function readEngines(path = "/api/engines") {
+    const response = await send(server.port, { path });
+    expect(response.status).toBe(200);
+    return enginesResponseSchema.parse(response.json);
+  }
+  try {
+    const before = await readEngines();
+    const codex = before.engines.find(({ id }) => id === "codex");
+    if (!codex || codex.id !== "codex") throw new Error("Codex ausente no catálogo.");
+    expect(codex.loginStatus).toBe("not_logged_in");
+    const loginCommand = codex.loginCommand;
+    if (!loginCommand) throw new Error("Comando de login ausente no Codex.");
+    expect(loginCommand).toBe(codexPilotLoginCommand(profile));
+    expect(loginCommand).toContain("'");
+    expect((await fs.stat(profile)).isDirectory()).toBe(true);
+    expect(await readdir(vaultDir)).toEqual([]);
+
+    const powershell = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    await exec(powershell, ["-NoProfile", "-NonInteractive", "-Command", loginCommand], {
+      env: { ...process.env, PATH: binDir + delimiter + (process.env.PATH ?? ""), CODEX_HOME: defaultHome },
+      timeout: 15_000,
+      windowsHide: true,
+    });
+
+    expect(await readFile(join(profile, "fake-session.txt"), "utf8")).toBe("ficticio");
+    expect((await readEngines("/api/engines?fresh=1")).engines.find(({ id }) => id === "codex")?.loginStatus).toBe("logged_in");
+    expect(await readdir(defaultHome)).toEqual(["fake-session.txt"]);
+    expect(await readFile(join(defaultHome, "fake-session.txt"), "utf8")).toBe("default-ficticio");
+    expect(process.env.CODEX_HOME).toBe(defaultHome);
+    expect(await readdir(vaultDir)).toEqual([]);
   } finally {
     vi.unstubAllEnvs();
     await server.close();
