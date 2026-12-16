@@ -2,7 +2,7 @@
 
 ![tino](tino-topo.svg)
 
-> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática e só sai com a tradução para o inglês pronta.
+> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática, a interface, o instalador e os guias principais em português e inglês.
 
 ## O que é o Tino
 
@@ -46,12 +46,12 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 ## O que vem nesta versão
 
 - **Instalador em português e inglês, por usuário**, com atalho e desinstalador; o app também sai como zip portátil para o Smart App Control. O instalador segue o idioma de exibição do Windows, não a região: em Windows em português, inclusive português de Portugal, mostra "Instalação do Tino"; em outros idiomas, como inglês ou espanhol, mostra "Tino Setup".
-- **Tino na bandeja e primeira abertura**: fechar a janela só oculta; para encerrar, use **Sair**. A bandeja, o aviso de tela caída e as páginas de abertura seguem a mesma regra do instalador: numa instalação nova, ficam em português se o Windows estiver em português (inclusive português de Portugal) e em inglês nos demais idiomas; quem já tem estudos continua em português. Em inglês, o menu da bandeja traz **Try to reconnect the server** e **Quit**.
+- **Tino na bandeja e primeira abertura**: fechar a janela só oculta; para encerrar, use **Sair**. O app segue o idioma salvo; sem idioma salvo, a primeira abertura escolhe pela mesma regra do instalador: numa instalação nova, fica em português se o Windows estiver em português (inclusive português de Portugal) e em inglês nos demais idiomas; quem já tem estudos continua em português. A bandeja, o aviso de tela caída e as páginas de abertura seguem a mesma regra. Em inglês, o menu da bandeja traz **Try to reconnect the server** e **Quit**.
 - **Barra de título integrada**: o título e a data da tela ficam na barra da janela, com os botões nativos do Windows.
 - **Sessão do dia em Hoje**, com as revisões vencidas e a próxima aula.
 - **Estudos como conversas**: cada estudo tem a própria conversa, separada da conversa geral.
 - **Orientador** com a conta do Claude Code: entrevista, plano, estudos e aulas.
-- **Orientador, correção e pesquisa no idioma do app**: com a opção de idioma ligada, as respostas saem em português ou inglês conforme o idioma do app; aula e mapa de um curso que já existe seguem o idioma desse curso.
+- **Interface, respostas e opção de idioma**: as telas ficam em português ou inglês, e a opção em **Configurações > Idioma** já vem ligada por padrão. Dá para escolher **Português** ou **English** a qualquer momento, e as telas mudam na hora; cursos, aulas e conversas que já existem ficam no idioma em que foram escritos. Orientador, correção e pesquisa respondem em português ou inglês conforme o idioma do app; aula e mapa de um curso que já existe seguem o idioma desse curso.
 - **Correção separada** com rubrica (os critérios de correção, definidos antes da resposta) e evidência, pergunta sobre o raciocínio e calibração de confiança (a comparação entre a certeza que você marca e os acertos).
 - **Revisão espaçada** com cartões de seleção e de texto.
 - **Trilha** com mapa de conceitos, erros frequentes e calibração, que compara a certeza que você marca com os acertos.
@@ -66,9 +66,9 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local e o motivo técnico de falha da tela (por exemplo, `renderer crashed` ou `renderer unresponsive`) em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
 - **Seletor de provedor, modelo e esforço** na caixa de mensagem; a escolha fica salva. Com zoom de 200%, o seletor cabe na janela, recalcula a altura quando a janela muda ou chega um aviso no topo e mantém a opção com foco visível.
 - **Avisos claros** quando o Claude não está conectado, quando o servidor não sobe (com **Tentar de novo**) e quando uma tela está vazia ou carregando.
-- **Aviso de tela caída**: se a tela do Tino cair, o app mostra um aviso nativo com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino).
+- **Aviso de tela caída**: se a tela do Tino cair, o app mostra um aviso nativo com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino). Conferido no app instalado em português e inglês: **Recarregar** mantém o mesmo servidor e **Fechar** encerra o Tino (#282).
 - **Uso sem internet**: sem conexão, o app abre, Hoje e as aulas locais continuam disponíveis, e a Conversa avisa "Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar." O envio acontece quando você manda a mensagem com a conexão de volta.
-- **Documentação em português**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md). Os guias Primeiros passos e Perguntas frequentes também terão versão em inglês; as demais páginas seguem em português.
+- **Documentação em português e inglês**: [Primeiros passos](../primeiros-passos.md), [Uso](../uso.md), [Solução de problemas](../solucao-de-problemas.md), [Privacidade](../privacidade.md), [Perguntas frequentes](../perguntas-frequentes.md), [Acessibilidade](../acessibilidade.md) e [Glossário](../glossario.md) em português; [Getting started](../getting-started.md) e [FAQ](../faq.md) também em inglês. As demais páginas seguem em português.
 
 ## Limites conhecidos
 
@@ -81,8 +81,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- **Interface em inglês e opção de idioma (#270):** telas, seletor de idioma, dois guias em inglês (Primeiros passos e Perguntas frequentes) e a opção de idioma ligada por padrão; enquanto ela não entra na main, o app fica em português, inclusive nas respostas da IA. Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário continuam em português.
-- **Ensaio da publicação e tela travada (#280, #282 e #283):** o ensaio dos arquivos e das notas da release e o aviso de tela caída no app instalado ainda estão em revisão; nesta versão, o aviso cobre a queda da tela, com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino).
+- **Ensaio da publicação e tela travada (#280 e #283):** o ensaio dos arquivos e das notas da release e a correção da tela travada ainda estão em revisão; nesta versão, o aviso cobre a queda da tela, com **Recarregar** (recarrega a tela no mesmo servidor, sem reiniciá-lo) e **Fechar** (encerra o Tino). Uso, Solução de problemas, Privacidade, Acessibilidade e Glossário seguem em português.
 
 ## Decisões para o Pablo antes de publicar
 
@@ -91,4 +90,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #271, #272, #274, #277, #278 e #281.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #281 e #282.
