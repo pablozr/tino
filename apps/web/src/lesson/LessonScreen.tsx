@@ -1,3 +1,4 @@
+import { ApiError } from "../api/client.ts";
 import { routeHref } from "../app/routes.ts";
 import { detectContentLanguage } from "../language/content-language.ts";
 import { contentTags, CourseLanguage } from "../language/ContentLanguage.tsx";
@@ -34,14 +35,15 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const data = lessonQuery.data;
 
   if (!data) {
+    const missing = lessonQuery.error instanceof ApiError && lessonQuery.error.status === 404;
     return (
       <>
         <TopBar title={t.topBar} />
         {lessonQuery.isError ? (
           <ErrorState
             className={styles.message}
-            message={t.openError}
-            onRetry={() => void lessonQuery.refetch()}
+            message={missing ? t.notFound : t.openError}
+            onRetry={missing ? undefined : () => void lessonQuery.refetch()}
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiBase, getJson, postForJson, postJson, serverPort, serverPortBusy } from "./client.ts";
+import { ApiError, apiBase, getJson, postForJson, postJson, serverPort, serverPortBusy } from "./client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -97,5 +97,14 @@ describe("getJson e postJson", () => {
     vi.stubGlobal("location", { protocol: "http:", port: "47821", search: "" });
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
     await expect(getJson("/api/board", schema)).rejects.toThrow("HTTP 404");
+  });
+
+  it("guarda status e código quando a API devolve um erro no formato do core", async () => {
+    vi.stubGlobal("location", { protocol: "http:", port: "47821", search: "" });
+    const body = { error: { code: "not_found", message: "Aula não encontrada: sd/99-nada" } };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { status: 404 })));
+    const error = await getJson("/api/courses/sd/lessons/99-nada", schema).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 404, code: "not_found", message: body.error.message });
   });
 });

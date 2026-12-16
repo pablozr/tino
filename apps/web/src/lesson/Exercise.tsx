@@ -4,6 +4,9 @@ import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
+import { useProviderLogin } from "../settings/providerLogin.ts";
+import { LoginSteps } from "../tutor/LoginSteps.tsx";
+import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -40,6 +43,7 @@ export function Exercise({
   const optionsRef = useRef<HTMLDivElement>(null);
   const submitExercise = useSubmitExercise({ courseId, lessonId });
   const answerFollowUp = useAnswerFollowUp({ courseId, lessonId });
+  const claude = useProviderLogin("claude", true);
   const rubric = result?.rubric;
   const locked = result !== null;
   const graded = result?.assessment;
@@ -51,6 +55,12 @@ export function Exercise({
   const shownText = graded ? graded.answer.text : text;
   const hasField = answerLabel !== undefined || options === undefined;
   const hasCriteria = (graded?.criteria.length ?? 0) > 0;
+  // Card 395: correção pendente não esconde o que falta. Com login ausente ou vencido, mostra os passos do Claude Code
+  // e deixa tentar de novo depois do login, sem reiniciar o app.
+  const pending = graded?.status === "pendente";
+  const followUpPending = reveal && followUp?.reply?.verdict === null;
+  const loginMissing = claude.state === "desconectado" || claude.state === "naoInstalado";
+  const loginHelp = (pending || followUpPending) && (result?.gradingError === "auth" || loginMissing);
   // Depois de enviar, o foco segue para o que apareceu (pergunta ou nota), e não cai no corpo da página.
   const focusNext = useRef(false);
   const questionRef = useRef<HTMLTextAreaElement>(null);
@@ -62,12 +72,29 @@ export function Exercise({
     if (!target) return;
     focusNext.current = false;
     target.focus();
-  }, [question, reveal]);
+  }, [question, reveal, graded?.status, followUp?.reply?.verdict]);
 
   function submit(confidence: Confidence) {
     if (locked || submitExercise.isPending) return;
     focusNext.current = true;
     submitExercise.mutate({ ...(option ? { option } : {}), text: text.trim(), elapsedMs: Date.now() - startedAt.current, confidence });
+  }
+
+  function retryGrade() {
+    if (!graded || graded.status !== "pendente" || submitExercise.isPending) return;
+    focusNext.current = true;
+    submitExercise.mutate({
+      ...(graded.answer.option !== undefined ? { option: graded.answer.option } : {}),
+      text: graded.answer.text,
+      elapsedMs: graded.elapsedMs ?? 0,
+      confidence: graded.answer.confidence ?? "acho",
+    });
+  }
+
+  function retryFollowUp(reply: string) {
+    if (answerFollowUp.isPending) return;
+    focusNext.current = true;
+    answerFollowUp.mutate({ text: reply });
   }
 
   useHotkey(
@@ -117,6 +144,20 @@ export function Exercise({
         <>
           {followUp ? <ReasoningSteps followUp={followUp} /> : null}
           <ExerciseResult ref={resultRef} assessment={graded} />
+          {pending || followUpPending ? (
+            <div className={styles.pendingHelp}>
+              {loginHelp ? <LoginSteps /> : null}
+              {pending ? (
+                <Button variant="outline" disabled={submitExercise.isPending} onClick={retryGrade}>
+                  {submitExercise.isPending ? t.result.retrying : t.result.retry}
+                </Button>
+              ) : followUp?.reply ? (
+                <Button variant="outline" disabled={answerFollowUp.isPending} onClick={() => retryFollowUp(followUp.reply?.text ?? "")}>
+                  {answerFollowUp.isPending ? t.result.retrying : t.result.retry}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </>
       ) : null}
       {options ? (
