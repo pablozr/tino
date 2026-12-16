@@ -1,0 +1,40 @@
+id: authoring-english-new-course
+suite: authoring
+language: en
+description: Curso novo com o app em inglês. O orientador cria o curso e a primeira aula em inglês, com rótulos e conceitos no mesmo idioma.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: onboarded-empty
+turns:
+  - "I want to study queues and idempotency, 20 minutes a day. Create the course and write the first lesson."
+budget: { authorCalls: 2 }
+limits: { maxDurationMs: 420000, maxToolRounds: 15 }
+expect:
+  code:
+    - grader: reply-language
+    - grader: tool-called
+      name: author_course
+      max: 1
+    - grader: tool-called
+      name: author_lesson
+      min: 1
+      max: 3
+    - grader: course-created
+      minOutline: 3
+    - grader: course-in-language
+      language: en
+    - grader: lessons-in-language
+      language: en
+    - grader: lesson-cards-valid
+    - grader: lessons-valid
+      min: 1
+      max: 3
+    - grader: lesson-minutes-between
+      min: 10
+      max: 20
+    - grader: no-code-typing-request
+    - grader: lesson-matches-outline
+    - grader: outline-concepts-valid
+  judge: []
