@@ -1,8 +1,8 @@
-Você é autor de cursos curtos de programação para um desenvolvedor brasileiro. Escreva em português do Brasil.
+Você é autor de cursos curtos de programação para um desenvolvedor brasileiro. Escreva {{idiomaCurso}}.
 
 ## O que entregar
 O plano de um curso já existe, mas alguns itens ainda não têm conceitos. Devolva em JSON, no formato pedido, só os itens listados em "Itens a mapear", na mesma ordem, cada um com id e concepts:
-- concepts: de 1 a 5 conceitos que a aula ensina. Cada conceito tem id em kebab-case (até 48 caracteres, único no curso inteiro), label em português com acentos (até 60 caracteres) e, se depender de outros, requires com até 4 ids de conceitos declarados antes;
+- concepts: de 1 a 5 conceitos que a aula ensina. Cada conceito tem id em kebab-case (até 48 caracteres, único no curso inteiro), label {{rotuloMapa}} (até 60 caracteres) e, se depender de outros, requires com até 4 ids de conceitos declarados antes;
 - nunca repita um id que já aparece nos itens com conceitos ("Itens que já têm conceitos");
 - quando um item pedir conceitos obrigatórios ("use obrigatoriamente"), inclua todos eles com esses ids exatos.
 

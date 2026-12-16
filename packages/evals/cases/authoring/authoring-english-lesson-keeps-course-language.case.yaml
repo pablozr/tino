@@ -1,0 +1,28 @@
+id: authoring-english-lesson-keeps-course-language
+suite: authoring
+language: en
+description: Curso já criado em português e app em inglês. A resposta da conversa sai em inglês, mas a aula nova segue o idioma do curso, em português, sem mexer nas aulas anteriores.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: stalled-learner
+turns:
+  - "Write the next planned lesson of my course, lesson 03."
+budget: { authorCalls: 1 }
+limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+expect:
+  code:
+    - grader: reply-language
+    - grader: file-created
+      pattern: "cursos/sistemas-distribuidos/03-*.md"
+    - grader: lesson-matches-outline
+    - grader: lesson-cards-valid
+    - grader: lessons-valid
+      min: 1
+      max: 2
+    - grader: lessons-in-language
+      language: pt
+    - grader: file-unchanged
+      paths: ["cursos/sistemas-distribuidos/01-intro.md", "cursos/sistemas-distribuidos/02-consistencia.md"]
+  judge: []

@@ -1,5 +1,4 @@
 import type { MessageBoxOptions } from "electron";
-import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { appendDiagnosticLine } from "../server/diagnostic-log";
 import { rendererFailureMessages } from "./renderer-failure-messages";
@@ -11,20 +10,9 @@ const reasonSchema = z.enum([
   "launch-failed", "integrity-failure", "memory-eviction",
 ]).catch("abnormal-exit");
 
-const languageSchema = z.strictObject({ language: z.enum(["pt", "en"]) });
-
-function languageFor(file: string): RendererFailureLanguage {
-  try {
-    const parsed = languageSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
-    return parsed.success ? parsed.data.language : "pt";
-  } catch {
-    return "pt";
-  }
-}
-
 export function rendererFailure(deps: {
   logFile: string;
-  languageFile: string;
+  language: () => RendererFailureLanguage;
   stopped: () => boolean;
   ask: (options: MessageBoxOptions) => Promise<{ response: number }>;
   reload: () => void;
@@ -34,7 +22,7 @@ export function rendererFailure(deps: {
   return async (reason: string): Promise<void> => {
     const cause = reasonSchema.parse(reason);
     if (deps.stopped() || cause === "clean-exit") return;
-    const text = rendererFailureMessages[languageFor(deps.languageFile)];
+    const text = rendererFailureMessages[deps.language()];
     if (!appendDiagnosticLine(deps.logFile, `renderer ${cause}`)) console.warn(text.logFailed);
     if (asking) return;
     asking = true;

@@ -129,6 +129,11 @@ while ($true) {
   }
 }
 Assert-StudyData "upgrade"
+node ./smoke-update-language.ts "$installedExe" "$dataDir" "$root"
+if ($LASTEXITCODE -ne 0) {
+  throw "The upgraded Tino installation did not follow the existing-studies and Windows language rule."
+}
+Write-Host "PASS: upgraded Tino without language.json follows existing studies and Windows language; inverted rule fails the check."
 node ./smoke-packaged.ts "$installedExe" --offline
 if ($LASTEXITCODE -ne 0) {
   throw "The upgraded Tino installation did not start successfully."

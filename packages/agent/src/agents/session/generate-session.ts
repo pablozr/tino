@@ -1,7 +1,7 @@
 import type { AbortSignalLike, RunRecord, SessionDraft, TutorErrorKind } from "@tino/core";
 import type { Result } from "@tino/core";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
-import { loadPrompt, renderTemplate } from "../prompt-files.ts";
+import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
 import { consumeTurn } from "../../run/consume-query.ts";
 import { createRunRecorder } from "../../run/run-recorder.ts";
 import { startDeadline } from "../../run/with-deadline.ts";
@@ -13,7 +13,8 @@ export async function generateSession(
   deps: AgentDeps,
   input: { date: string; dailyMinutes: number; signal: AbortSignalLike },
 ): Promise<Result<SessionDraft, { kind: TutorErrorKind; message: string }>> {
-  const system = loadPrompt("session.system");
+  const language = deps.language ? await deps.language() : "pt";
+  const system = localizedPrompt("session.system", language);
   const user = loadPrompt("session.user");
   const { limits } = deps;
   const recorder = createRunRecorder({ kind: "session", model: deps.models.session, promptVersions: { [system.name]: system.version, [user.name]: user.version }, now: deps.now });
@@ -35,6 +36,7 @@ export async function generateSession(
     signal: input.signal,
     parentRunId: recorder.runId,
     proposed: { draft: null },
+    ...(deps.language ? { language: deps.language } : {}),
   };
   const query = deps.runtime.open({
     output: "text",

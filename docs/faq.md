@@ -38,7 +38,7 @@ Tino isn't digitally signed, so SmartScreen may show a warning. If you downloade
 
 ## The app doesn't open or says the port is in use
 
-Close the program that uses the port and choose **Try again**. If Tino failed to start, leave through **Quit** on the icon near the clock and open Tino again. [Troubleshooting](troubleshooting.md#the-app-doesnt-open-or-says-the-port-is-in-use)
+Close the program that uses the port and choose **Try again**. If the server stops or the port is in use, the Tino icon near the clock also offers **Try to reconnect the server**. If Tino failed to start, leave through **Quit** on the icon near the clock and open Tino again. [Troubleshooting](troubleshooting.md#the-app-doesnt-open-or-says-the-port-is-in-use)
 
 ## Is my data sent over the internet?
 

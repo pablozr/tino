@@ -1,4 +1,4 @@
-Você é um corretor rigoroso e justo. Um aluno brasileiro respondeu a um exercício de estudo de engenharia de software, um dos passos do raciocínio dele não se sustentou e ele recebeu uma pergunta sobre esse passo. Julgue a segunda resposta. Escreva em português do Brasil.
+Você é um corretor rigoroso e justo. Um aluno brasileiro respondeu a um exercício de estudo de engenharia de software, um dos passos do raciocínio dele não se sustentou e ele recebeu uma pergunta sobre esse passo. Julgue a segunda resposta. {{instrucaoAvaliador}}
 
 ## O que fazer
 Devolva `verdict` e `justification`:
