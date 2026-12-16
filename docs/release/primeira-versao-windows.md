@@ -1,8 +1,8 @@
-# Primeira versão Windows do Tino (rascunho)
+# Primeira versão Windows do Tino (0.1.0)
 
 ![tino](tino-topo.svg)
 
-> **Rascunho para o Pablo revisar.** Versão proposta: **0.1.0**. Nada foi publicado: não há tag, release nem download. O número e o nome dos arquivos podem mudar antes da publicação. Esta versão inclui a atualização automática, a interface, o instalador e os guias principais em português e inglês.
+> **Versão 0.1.0.** [Baixe na página de releases](https://github.com/pablozr/tino/releases). Esta versão inclui a atualização automática, a interface, o instalador e os guias principais em português e inglês.
 
 ## O que é o Tino
 
@@ -31,7 +31,7 @@ O Tino é um orientador de estudos para Windows. Ele fica na bandeja, monta a se
 
 ## Como instalar
 
-1. Baixe `Tino-Setup-0.1.0.exe` na página da versão, quando ela for publicada.
+1. Baixe `Tino-Setup-0.1.0.exe` na [página de releases](https://github.com/pablozr/tino/releases), na seção **Assets** da versão 0.1.0.
 2. O SmartScreen pode avisar que o programa não tem assinatura digital. Se você baixou do repositório oficial do Tino, escolha continuar.
 3. A instalação é para o seu usuário do Windows. Abra o Tino pelo menu Iniciar.
 4. Com o Smart App Control ligado, o instalador e o app que ele instala são bloqueados: baixe `Tino-0.1.0-win.zip`, extraia para uma pasta em que você possa gravar e abra `Tino.exe`. O zip só passa porque mantém o `electron.exe` original; o ícone e as propriedades mostram Electron.
@@ -61,6 +61,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
 - **Abrir pastas**: botões para abrir a pasta dos estudos e a pasta de logs pelas Configurações.
 - **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. Se o download falhar ou chegar corrompido, o Tino recusa, continua na versão atual e tenta de novo na próxima checagem. Atividade em andamento ou outra tela aberta também adiam a instalação para a próxima saída.
+- **Aviso de atualização no zip portátil**: o zip não se atualiza sozinho; ele só avisa quando há versão nova e mostra o link para baixar. Em **Configurações > Sobre**, **Procurar atualização** também mostra a versão disponível e o link para baixar.
 - **Conferir os arquivos baixados**: a página da versão publica `SHA256SUMS.txt` com as somas SHA-256 do instalador e do zip para conferir o download; o atualizador continua conferindo a integridade (sha512) dos próprios downloads e recusa arquivo corrompido.
 - **Notas em português e arquivos da versão**: a página da versão sai com as notas em português, geradas a partir dos PRs juntados, e cinco anexos: o instalador `.exe`, o `.exe.blockmap`, o `latest.yml`, o zip portátil e o `SHA256SUMS.txt`.
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local e o motivo técnico de falha da tela (por exemplo, `renderer crashed` ou `renderer unresponsive`) em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
@@ -77,17 +78,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **O seletor salva a escolha, mas o chat ainda usa o modelo configurado no servidor.** O Codex aparece como provedor, com o piloto desligado.
 - **O alto contraste foi conferido por emulação** do Chrome nos temas claro e escuro, não com os temas reais do Windows nem no app desktop; falta a conferência manual.
 - **Esta versão não lê os seus repositórios nem permite contestar notas.** A leitura de repositórios, para evidência de projetos, depende de decisões e de testes que ainda não foram feitos; a contestação de nota também não está disponível.
-- **Não há release publicada.** Este texto é um rascunho.
-
-## O que ainda não entrou (em revisão)
-
-- **Atualização no zip portátil (#297):** o zip não se atualiza sozinho e ainda não consegue avisar quando há versão nova; o ajuste para avisar está em revisão. Quando entrar, o aviso volta para a lista de incluídos ("o zip não se atualiza sozinho; ele só avisa quando há versão nova") e esta pendência sai.
-
-## Decisões para o Pablo antes de publicar
-
-- Confirmar a versão `0.1.0` e os nomes dos arquivos.
-- Dizer se o aviso do SmartScreen precisa de um texto próprio na página da versão.
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #280, #281, #282, #283, #287, #292, #294 e #296.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #280, #281, #282, #283, #287, #292, #294, #296 e #297.
