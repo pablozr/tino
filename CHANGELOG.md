@@ -1,413 +1,424 @@
 # Changelog
 
-Gerado a partir dos Conventional Commits.
+Todas as mudanças notáveis do Tino. Gerado por git-cliff a partir dos Conventional Commits.
 
-## Unreleased
-
-### Fixes
-
-- **server:** create the Codex pilot profile and teach its login command (#299)
-
-## v0.1.0 (2026-12-16)
+## v0.1.1 - 2026-12-16
 
 ### Features
 
-- **core:** add course and lesson format with a separate rubric
-- **core:** add daily session, fallback session, progress and vault port
-- **core:** add derived board and tutor and API contracts
-- **vault:** add safe paths and atomic file writes
-- **vault:** add course and lesson storage
-- **vault:** add session, progress, profile and conversation storage
-- **vault:** add recursive file watcher with burst grouping and vault factory
-- **core:** add model roles and model name schema
-- **core:** add lesson concepts to the lesson format
-- **core:** add session day summaries for study history
-- **vault:** expose file manifest with content hashes
-- **core:** add progress facts for grounded tutor feedback
-- **core:** add tutor context builder
-- **core:** add agent run record schema
-- **core:** add tutor status events, API error body and health details
-- **core:** add eval case, judge and report contracts
-- **index:** open SQLite index and recreate it on schema change
-- **index:** reconcile documents from the vault manifest
-- **index:** add full-text search, study history and concept graph queries
-- **index:** compose SQLite index with freshness and degraded mode
-- **web:** scaffold vite app with design tokens
-- **web:** add icons, button, kbd, list row and hotkey hook
-- **web:** add api client, query keys and server events hook
-- **web:** add hash routes, app layout, sidebar and env notice
-- **web:** add today screen with session list and recall panel
-- **agent:** strip ANTHROPIC and CLAUDE_CODE variables from agent env
-- **agent:** add per-task model config with env overrides
-- **agent:** add tool spec runner with model-readable errors
-- **agent:** add read tools for study state and lessons
-- **agent:** add vault search tool backed by the index
-- **agent:** add profile, plan and session proposal tools
-- **agent:** add versioned system prompts with template checks
-- **agent:** map SDK messages to tutor events and run records
-- **agent:** add structured query for no-tool model calls
-- **agent:** add opus-backed course and lesson authoring tools
-- **agent:** expose tool sets through an in-process MCP server
-- **agent:** add live conversation with idle close and turn limits
-- **agent:** add daily session generation
-- **agent:** compose Claude tutor with injectable query
-- **evals:** add invariant graders
-- **evals:** load and validate eval cases from YAML
-- **evals:** prepare isolated workspaces and snapshot file changes
-- **evals:** add file, lesson and session graders
-- **evals:** add reply, tool and status graders
-- **core:** add zod schemas for API responses and server events
-- **web:** validate API responses and events with core schemas
-- **server:** load config from flags and environment
-- **server:** add Express app with host, origin and JSON guards
-- **server:** add NDJSON and SSE helpers
-- **server:** add today session use cases
-- **server:** add chat turn use case
-- **server:** add fake tutor for development and tests
-- **server:** add HTTP routes
-- **server:** add day watch and parent process link
-- **server:** add JSONL sink for agent run records
-- **server:** compose server with vault, index and entry point
-- **server:** add index rebuild command
-- **server:** wire Claude tutor and run log into server
-- **evals:** add trial runner over the production tutor
-- **evals:** add model judge with versioned rubrics
-- **evals:** add reports, summary and baseline comparison
-- **evals:** add CLI with budget plan, dry run and CI guard
-- **evals:** record sanitized transcripts and replay them offline
-- **evals:** fingerprint agent behavior inputs
-- **evals:** write baselines from live runs with fingerprint
-- **web:** add lesson player with an exercise that reveals the rubric
-- **web:** add tutor screen with streaming and clickable actions
-- **web:** add board derived from lessons and today's session
-- **desktop:** scaffold the shell package with config and path helpers
-- **desktop:** supervise the server as a utility process
-- **desktop:** add the app file resolver, CSP and navigation policy
-- **desktop:** open the web app from the shell with tray and single instance
-- **server:** make GET /api/today pure and add POST /api/today/ensure
-- **web:** ensure today's session on start and when the window becomes visible
-- **server:** accept vite origins only with --dev-origins
-- **web:** resolve the api base from the page origin or a port parameter
-- **desktop:** pass the server port to the web app
-- **agent:** run the chat on claude-sonnet-5-5 with medium effort
-- **agent:** allow web search and fetch in the chat
-- **desktop:** build a windows installer with npm run dist
-- **agent:** run session, authoring and judge at medium effort
-- **agent:** repair structured output in the same session
-- **agent:** add discover_topics research tool
-- **core:** add assessment schemas and lesson cards
-- **vault:** persist assessments and review state
-- **core:** schedule review cards with FSRS
-- **agent:** add grader behind GraderPort
-- **agent:** author review cards with each lesson
-- **server:** grade exercise submissions and seed review cards
-- **web:** submit exercise answers instead of revealing the rubric
-- **core:** add review items to the daily session
-- **server:** build review items from due cards
-- **core:** add answer card request and response schemas
-- **server:** answer review cards and grade pending text in batch
-- **core:** derive the assessments section of the profile
-- **server:** refresh the profile assessments section after grading
-- **agent:** keep the assessments section when writing the profile
-- **index:** index assessments and review state
-- **evals:** add --model-grader
-- **evals:** judge grading fairness
-- **server:** read today's review card assessments
-- **web:** add verdict tokens and the graded answer component
-- **web:** show the exercise result with score, verdicts and evidence
-- **web:** review today's cards one by one with a summary
-- **core:** title board review items by card count
-- **core:** add course accuracy and lesson results to the board
-- **web:** show accuracy and lesson results on the board
-- **agent:** append new lessons to the course outline
-- **core:** add saved item schema and rules
-- **vault:** store saved items in entrada/
-- **core:** show saved items on the board
-- **core:** add saved items to the tutor context
-- **server:** save and discard saved items
-- **agent:** add save_interest and update_saved tools
-- **web:** save links and show saved cards on the board
-- **web:** open the tutor with a saved item in focus
-- **vault:** read a single saved item by id
-- **server:** save links immediately and fill the page title in the background
-- **core:** add study context and course id to chat requests
-- **vault:** store each study chat in conversas/cursos
-- **agent:** give the tutor the study in focus and reopen the session per study
-- **server:** run chat turns inside a study and list completed lessons in the overview
-- **web:** add the study screen with its own chat
-- **web:** start on the conversation and open studies from the sidebar
-- **agent:** link created courses to their study
-- **core:** add live activity events and persisted turn activity
-- **agent:** stream text deltas, thinking summaries and tool steps
-- **web:** floating panels layout and card composer
-- **core:** add studies file schema
-- **vault:** store archived studies in estudos.json
-- **server:** persist turn activity and join reply blocks
-- **server:** archive studies and report last activity in the overview
-- **web:** sidebar with recent studies, progress rings and archive menu
-- **web:** show live thinking, tool steps and streaming text
-- **core:** add rich block schemas
-- **web:** render tables, callouts, mermaid and svg in cards
-- **agent:** teach the tutor when to use rich blocks
-- **web:** switch to the charred cedar palette with a smolder grain background
-- **evals:** warn on fingerprint drift locally and fail only in CI or with --strict
-- **core:** record adaptive trials in the eval report config
-- **evals:** run one trial per case and escalate failures and borderline judge scores
-- **evals:** fingerprint author and research inputs separately
-- **core:** list replayed subagent outputs in the eval report
-- **evals:** replay recorded author and research outputs when their inputs are unchanged
-- **core:** declare concepts and their dependencies in the course outline
-- **core:** compute the concept trail from assessments and progress
-- **core:** validate concept maps built for existing courses
-- **agent:** ask the course author for concepts and keep them when writing lessons
-- **agent:** build a concept map for courses planned without concepts
-- **web:** add lock and play icons
-- **web:** add the trail screen with the concept map
-- **web:** link today's view to the next trail step
-- **server:** serve the concept trail and build missing maps
-- **server:** show the next trail step in today's view
-- **agent:** point to existing lessons before writing new ones and tighten the tutor's format rules
-- **core:** add mistake patterns to rubrics and assessments
-- **agent:** let the grader name a mistake pattern per item
-- **server:** record mistake patterns on graded assessments
-- **core:** decay concept mastery with card retention
-- **server:** prioritize and pull forward review cards for the next step's base
-- **index:** store concept prerequisites and mistake patterns (schema v5)
-- **server:** expose recurring mistakes per course
-- **agent:** show the concept trail and recurring mistakes in read_study_state
-- **agent:** ask the lesson author for named mistake patterns
-- **web:** show frequent mistakes below the trail map
-- **core:** record answer confidence and cap guessed right answers at Hard
-- **core:** compute confidence calibration from graded assessments
-- **agent:** show confidence calibration in read_study_state
-- **web:** show confidence calibration below the trail map
-- ask for confidence on every answer and cap guessed right answers at Hard
-- **server:** expose confidence calibration per course
-- **core:** add reasoning steps and follow-up to exercise assessments
-- **agent:** ask the grader for reasoning steps and a follow-up verdict
-- **server:** record the reasoning follow-up on graded exercises
-- **server:** answer or skip the reasoning question
-- **server:** return the saved exercise result with the lesson
-- **web:** ask about the weak step before showing the exercise correction
-- **web:** hide lesson completion while the reasoning question is open
-- **server:** add a read-only token usage report over the agent run logs (#12)
-- **web:** lessons draw rich blocks with a more readable style (#16)
-- **agent:** ask the lesson author for short text and visuals where they explain better (#15)
-- **web:** color code in lessons with rehype-highlight (#18)
-- **evals:** report token usage by trial, case, suite, and role (#22)
-- **desktop:** tell the user once that closing keeps Tino in the tray (#47)
-- **web:** offer retry and a way back on screen load errors (#44)
-- **desktop:** do not reuse a Tino that serves another vault (#48)
-- **web:** readable Narrator names for studies, counts, board columns and follow-up field (#52)
-- **web:** window title, screen h1 and focus on screen change (#50)
-- **web:** render lesson formulas with KaTeX as MathML (card 180) (#117)
-- **web:** privacy notice in the sidebar (card 172) (#122)
-- **web:** own today state for review-only days (card 185) (#123)
-- **web:** show the next review date on Today (card 188) (#129)
-- **agent:** guide lesson authors to write LaTeX formulas (card 182) (#120)
-- **evals:** recheck recorded report replies offline (card 193) (#132)
-- **web:** explain Claude Code login and actionable auth steps (card 194) (#135)
-- **server:** expose opt-in read-only MCP over loopback (card 206) (#143)
-- **web:** add Engines block with a disabled engine selector (card 210) (#144)
-- **web:** show which engine answered in chat (card 207) (#145)
-- **server:** add opt-in read-only MCP stdio launcher (card 209) (#146)
-- **web:** pick an engine from a simulated list behind a flag (card 214) (#147)
-- **server:** expose engine availability for the selector (card 217) (#151)
-- **server:** list model and effort options per engine (card 219) (#152)
-- **server:** issue temporary read-only credentials for Claude Desktop (#149)
-- **server:** persist local engine preferences (#154)
-- **server:** opt in to MCP writes through the shared queue (#148)
-- **web:** add Settings > Providers screen and drop the sidebar engines block (card 215) (#150)
-- **evals:** report tool sizes and token usage per SDK call (#60)
-- **web:** add the provider, model and effort picker to the chat composer (card 218) (#158)
-- **web:** pause sending in chat while the chosen provider is not connected (card 216) (#161)
-- **web:** remember provider, model and effort via the server preference (card 228) (#162)
-- **web:** keep the chat draft while visiting settings from the provider notice (card 234) (#163)
-- **web:** focus the provider card from the chat notice and give its action a button look (card 235) (#165)
-- **web:** widen study lesson click area and underline the trail link (#167)
-- **server:** report Codex account login status (card 223) (#157)
-- **evals:** replay recorded final turns offline (card 199) (#156)
-- **web:** explain the empty saved column and keep board header controls together (card 239) (#168)
-- **server:** report Claude account login status (#159)
-- **web:** use the server's Codex login status in settings and the chat notice (card 229) (#171)
-- **web:** say the sidebar study time is since the last session (card 240) (#172)
-- **web:** use the server's Claude login status in settings and the chat notice (card 230) (#174)
-- **web:** make the today screen order link look like a link (card 241) (#176)
-- **web:** show the reading context as plain text, not button-like chips (card 242) (#177)
-- show not installed and the right login steps for each provider (card 248) (#180)
-- **web:** show which provider and model answered each reply (card 247) (#181)
-- check provider login without the status cache and save the picker choice once (card 249) (#182)
-- **agent:** add an opt-in Codex runtime for chat (#169)
-- **server:** apply saved Claude chat preferences behind the picker flag (#179)
-- **desktop:** apply the Retoma brand mark (card 278) (#203)
-- **web:** show the desktop update notice (card 288) (#210)
-- **server:** report the selected Codex model when chat completes (card 252) (#200)
-- **web:** show the Tino version and check for updates in settings (card 290) (#212)
-- **web:** link to release notes when an update is ready (card 294) (#220)
-- **web:** guide students through empty study lists and sessions (card 309) (#226)
-- turn the engine picker on by default with Codex gated by the pilot (#183)
-- **desktop:** rotate private server diagnostics in the installed app (#236)
-- **web:** preserve the conversation draft while offline (card 316) (#249)
-- **web:** guide empty conversations and missing study content (card 309) (#231)
-- **desktop:** restore window size, position and maximized state (#244)
-- **desktop:** update installed Windows builds on safe exit (card 287) (#216)
-- **web:** add an unexpected error screen with reload and logs (card 322) (#256)
-- **desktop:** integrate the screen header into the Windows title bar (card 308) (#234)
-- add the language preference and bilingual formats (card 340) (#257)
-- **web:** translate lesson, assessment and review screens to English (card 342) (#262)
-- **web:** translate the chat screens to English (card 341) (#267)
-- **desktop:** open study and diagnostic folders from the app window (card 306) (#229)
-- **web:** translate Today, board, trail and study to English (card 343) (#265)
-- localize server messages, AI steps and core labels (card 345) (#264)
-- **web:** open study and log folders from settings (card 305) (#240)
-- **web:** translate menu, window bar, settings and shared components to English (card 344) (#268)
-- **desktop:** warn and recover when the screen fails (card 320) (#272)
-- **desktop:** follow the app and Windows language in tray, startup and installer (card 347) (#274)
-- **agent:** answer in the app language from one prompt set (card 346) (#269)
-- add the language option and English guides (card 348) (#270)
+- **web:** Show and copy the Codex pilot sign-in command (#308)
 
 ### Fixes
 
-- **evals:** match the session tool name used by the agent
-- **server:** move the test vault fixture out of an ignored folder
-- **server:** reject cross-site requests without Origin
-- **server:** drop external images from the served CSP
-- **desktop:** deny web permission requests in the main window
-- **evals:** align prompt versions with the agent and reuse its types
-- **agent:** show the lesson path relative to the vault
-- **vault:** keep a stale course listing from overwriting fresher issues
-- **vault:** type the parse cache so it holds courses and lessons
-- **web:** refetch everything when the event stream reconnects
-- **desktop:** read packaged arguments and ignore TINO_WEB_URL when installed
-- **server:** hide a session from another day in the today view
-- **agent:** emit draft-07 JSON Schema for structured output
-- **evals:** retry workspace cleanup while the agent process exits
-- **agent:** ask for a one-sentence rationale and one question per message
-- **core:** number answer options from 1 like the rubric
-- **server:** serialize today session writes outside the tutor call
-- **server:** grade exercises outside the write queue
-- **agent:** write the profile through the app write queue
-- **server:** block IPv4-compatible, NAT64 and 6to4 addresses in page title fetch
-- **agent:** mark open saved items as data and sort them by date in read_study_state
-- **agent:** append unplanned lessons to the outline inside the write queue
-- **server:** check resolved addresses at connect time when fetching page titles
-- **server:** return 409 only when discarding a resolved saved item
-- **server:** reject out-of-range status codes in page title requests
-- **server:** log failures when filling a saved item's page title
-- **agent:** tell the tutor the student does not see tool results
-- **web:** polish study chat placeholder, sidebar highlight and empty chat opening
-- **evals:** keep live deltas out of trial observations
-- **desktop:** allow clipboard writes so the copy buttons work
-- **web:** style bare links and the logo mark with palette tokens
-- **web:** keep trail map labels inside their slots and open at the next step
-- **web:** draw trail edges only between neighboring rows of a unit
-- **agent:** keep the grading deps type private to the grading files
-- **web:** keep chat turns outside screens so streaming survives tab changes (#9)
-- **web:** color icons with fill and stroke attributes so the CSP keeps them (#17)
-- **web:** set lesson code blocks to 12.5px everywhere (#19)
-- **agent:** fence student answers so injected tags cannot close the answer (#20)
-- **agent:** ground tutor progress feedback in study records (#21)
-- **server:** encode concept map sources as utf-8 (#29)
-- **web:** today empty state and plural texts (#30)
-- **web:** visible keyboard focus on trail and composer (#31)
-- **web:** raise small text to AA contrast with text-secondary (#33)
-- **web:** move lesson outline above the title in narrow windows (#36)
-- **desktop:** reach port-busy when the port holder does not answer and explain it in the window (#41)
-- **web:** show loading and error states on today and review screens (#43)
-- **desktop:** restore keyboard zoom without the menu bar (#46)
-- **web:** show study context chips in the title bar like the chat (#45)
-- **web:** raise the message field placeholder contrast to 4.5:1 (#59)
-- **vault:** guard file access within the vault root (#49)
-- **web:** compact today layout on narrow windows and add skip to content link (#37)
-- **desktop:** show the window when launched hidden and make the missing web notice readable (#66)
-- **web:** announce the answer once to screen readers and follow it while it streams (#69)
-- **web:** reduced motion, scrollable copyable code and compact composer (card 116) (#73)
-- preserve partial chat replies on failure and stop (#70)
-- **vault:** preserve the original atomic write error (#74)
-- **web:** respect reduced motion in lesson outline scroll and sidebar chevron (card 124) (#75)
-- **web:** readable, accessible lesson tables, images, notes and headings (card 129) (#79)
-- **web:** concept map notice in view, readable locked labels, named states and units (card 129) (#80)
-- **server:** persist interrupted chat replies (#81)
-- **web:** name diagrams and illustrations from their own titles (card 132) (#82)
-- **web:** reflow title bars, today rows, review header and lesson notes at 200% zoom (card 137) (#84)
-- **web:** collapse the sidebar behind a Menu button and stack the study chat at 200% zoom (card 139) (#85)
-- **web:** reflow board columns with their own titles at 200% zoom (card 140) (#86)
-- **web:** let Enter and Space activate the focused control instead of screen hotkeys (card 141) (#88)
-- **web:** show buttons, current states and composer focus in Windows high contrast (card 143) (#90)
-- **web:** use system colors for icons and the trail map in Windows high contrast (card 144) (#91)
-- **web:** mermaid diagrams follow Windows high contrast (card 147) (#94)
-- **web:** keyboard focus on Today rows, after submit and outline jumps (card 148) (#98)
-- generate review cards for the sample vault (card 150) (#99)
-- **web:** radio arrow keys, announced shortcuts, dialog Tab trap, footnote focus (card 149) (#102)
-- **web:** readable primary button, disabled send and course ring in high contrast (card 163) (#108)
-- guide new users through Claude Code login (card 165) (#109)
-- **agent:** update Claude Code login guidance (card 173) (#114)
-- **web:** visible focus on the save-link field in high contrast (card 168) (#115)
-- **web:** make the today list a single tab stop (card 171) (#119)
-- **web:** singular minute in the today session title (card 169) (#121)
-- **agent:** clarify tutor error messages (card 177) (#128)
-- **web:** count only pending items in the review-day summary (card 189) (#131)
-- **web:** row state, trail labels and high-contrast history for screen readers (card 200) (#136)
-- **web:** keep minutes beside the title and move long subtitles below in Today (card 204) (#141)
-- **web:** show a per-kind score in review summary (card 205) (#142)
-- **server:** deduplicate versioned Claude catalog models (card 236) (#173)
-- **server:** isolate model preferences for demo instances (card 243) (#175)
+- **server:** Create the Codex pilot profile and teach its login command (#299)
+- **web:** Keep keyboard focus when a used control goes away (#309)
+- **web:** Clarify missing lesson and broken vault errors (#307)
+- **web:** Explain missing Claude Code states and recover pending corrections (#310)
+- **evals:** Judge old progress by current state and reaffirmation (#305)
+- **agent:** Ask one question mark per interview message (#301)
+- **web:** Warn when the clipboard refuses a copy (#314)
+- **web:** Style pending aria-disabled controls in high contrast (#313)
+## v0.1.0 - 2026-12-16
+
+### Features
+
+- **core:** Add course and lesson format with a separate rubric
+- **core:** Add daily session, fallback session, progress and vault port
+- **core:** Add derived board and tutor and API contracts
+- **vault:** Add safe paths and atomic file writes
+- **vault:** Add course and lesson storage
+- **vault:** Add session, progress, profile and conversation storage
+- **vault:** Add recursive file watcher with burst grouping and vault factory
+- **core:** Add model roles and model name schema
+- **core:** Add lesson concepts to the lesson format
+- **core:** Add session day summaries for study history
+- **vault:** Expose file manifest with content hashes
+- **core:** Add progress facts for grounded tutor feedback
+- **core:** Add tutor context builder
+- **core:** Add agent run record schema
+- **core:** Add tutor status events, API error body and health details
+- **core:** Add eval case, judge and report contracts
+- **index:** Open SQLite index and recreate it on schema change
+- **index:** Reconcile documents from the vault manifest
+- **index:** Add full-text search, study history and concept graph queries
+- **index:** Compose SQLite index with freshness and degraded mode
+- **web:** Scaffold vite app with design tokens
+- **web:** Add icons, button, kbd, list row and hotkey hook
+- **web:** Add api client, query keys and server events hook
+- **web:** Add hash routes, app layout, sidebar and env notice
+- **web:** Add today screen with session list and recall panel
+- **agent:** Strip ANTHROPIC and CLAUDE_CODE variables from agent env
+- **agent:** Add per-task model config with env overrides
+- **agent:** Add tool spec runner with model-readable errors
+- **agent:** Add read tools for study state and lessons
+- **agent:** Add vault search tool backed by the index
+- **agent:** Add profile, plan and session proposal tools
+- **agent:** Add versioned system prompts with template checks
+- **agent:** Map SDK messages to tutor events and run records
+- **agent:** Add structured query for no-tool model calls
+- **agent:** Add opus-backed course and lesson authoring tools
+- **agent:** Expose tool sets through an in-process MCP server
+- **agent:** Add live conversation with idle close and turn limits
+- **agent:** Add daily session generation
+- **agent:** Compose Claude tutor with injectable query
+- **evals:** Add invariant graders
+- **evals:** Load and validate eval cases from YAML
+- **evals:** Prepare isolated workspaces and snapshot file changes
+- **evals:** Add file, lesson and session graders
+- **evals:** Add reply, tool and status graders
+- **core:** Add zod schemas for API responses and server events
+- **web:** Validate API responses and events with core schemas
+- **server:** Load config from flags and environment
+- **server:** Add Express app with host, origin and JSON guards
+- **server:** Add NDJSON and SSE helpers
+- **server:** Add today session use cases
+- **server:** Add chat turn use case
+- **server:** Add fake tutor for development and tests
+- **server:** Add HTTP routes
+- **server:** Add day watch and parent process link
+- **server:** Add JSONL sink for agent run records
+- **server:** Compose server with vault, index and entry point
+- **server:** Add index rebuild command
+- **server:** Wire Claude tutor and run log into server
+- **evals:** Add trial runner over the production tutor
+- **evals:** Add model judge with versioned rubrics
+- **evals:** Add reports, summary and baseline comparison
+- **evals:** Add CLI with budget plan, dry run and CI guard
+- **evals:** Record sanitized transcripts and replay them offline
+- **evals:** Fingerprint agent behavior inputs
+- **evals:** Write baselines from live runs with fingerprint
+- **web:** Add lesson player with an exercise that reveals the rubric
+- **web:** Add tutor screen with streaming and clickable actions
+- **web:** Add board derived from lessons and today's session
+- **desktop:** Scaffold the shell package with config and path helpers
+- **desktop:** Supervise the server as a utility process
+- **desktop:** Add the app file resolver, CSP and navigation policy
+- **desktop:** Open the web app from the shell with tray and single instance
+- **server:** Make GET /api/today pure and add POST /api/today/ensure
+- **web:** Ensure today's session on start and when the window becomes visible
+- **server:** Accept vite origins only with --dev-origins
+- **web:** Resolve the api base from the page origin or a port parameter
+- **desktop:** Pass the server port to the web app
+- **agent:** Run the chat on claude-sonnet-5-5 with medium effort
+- **agent:** Allow web search and fetch in the chat
+- **desktop:** Build a windows installer with npm run dist
+- **agent:** Run session, authoring and judge at medium effort
+- **core,vault,index:** Store and index topic discoveries
+- **agent:** Repair structured output in the same session
+- **agent:** Add discover_topics research tool
+- **core:** Add assessment schemas and lesson cards
+- **vault:** Persist assessments and review state
+- **core:** Schedule review cards with FSRS
+- **agent:** Add grader behind GraderPort
+- **agent:** Author review cards with each lesson
+- **server:** Grade exercise submissions and seed review cards
+- **web:** Submit exercise answers instead of revealing the rubric
+- **core:** Add review items to the daily session
+- **server:** Build review items from due cards
+- **core:** Add answer card request and response schemas
+- **server:** Answer review cards and grade pending text in batch
+- **core:** Derive the assessments section of the profile
+- **server:** Refresh the profile assessments section after grading
+- **agent:** Keep the assessments section when writing the profile
+- **index:** Index assessments and review state
+- **evals:** Add --model-grader
+- **evals:** Judge grading fairness
+- **server:** Read today's review card assessments
+- **web:** Add verdict tokens and the graded answer component
+- **web:** Show the exercise result with score, verdicts and evidence
+- **web:** Review today's cards one by one with a summary
+- **core:** Title board review items by card count
+- **core:** Add course accuracy and lesson results to the board
+- **web:** Show accuracy and lesson results on the board
+- **agent:** Append new lessons to the course outline
+- **core:** Add saved item schema and rules
+- **vault:** Store saved items in entrada/
+- **core:** Show saved items on the board
+- **core:** Add saved items to the tutor context
+- **server:** Save and discard saved items
+- **agent:** Add save_interest and update_saved tools
+- **web:** Save links and show saved cards on the board
+- **web:** Open the tutor with a saved item in focus
+- **vault:** Read a single saved item by id
+- **server:** Save links immediately and fill the page title in the background
+- **core:** Add study context and course id to chat requests
+- **vault:** Store each study chat in conversas/cursos
+- **agent:** Give the tutor the study in focus and reopen the session per study
+- **server:** Run chat turns inside a study and list completed lessons in the overview
+- **web:** Add the study screen with its own chat
+- **web:** Start on the conversation and open studies from the sidebar
+- **agent:** Link created courses to their study
+- **core:** Add live activity events and persisted turn activity
+- **agent:** Stream text deltas, thinking summaries and tool steps
+- **web:** Floating panels layout and card composer
+- **core:** Add studies file schema
+- **vault:** Store archived studies in estudos.json
+- **server:** Persist turn activity and join reply blocks
+- **server:** Archive studies and report last activity in the overview
+- **web:** Sidebar with recent studies, progress rings and archive menu
+- **web:** Show live thinking, tool steps and streaming text
+- **core:** Add rich block schemas
+- **web:** Render tables, callouts, mermaid and svg in cards
+- **agent:** Teach the tutor when to use rich blocks
+- **web:** Switch to the charred cedar palette with a smolder grain background
+- **evals:** Warn on fingerprint drift locally and fail only in CI or with --strict
+- **core:** Record adaptive trials in the eval report config
+- **evals:** Run one trial per case and escalate failures and borderline judge scores
+- **evals:** Fingerprint author and research inputs separately
+- **core:** List replayed subagent outputs in the eval report
+- **evals:** Replay recorded author and research outputs when their inputs are unchanged
+- **core:** Declare concepts and their dependencies in the course outline
+- **core:** Compute the concept trail from assessments and progress
+- **core:** Validate concept maps built for existing courses
+- **agent:** Ask the course author for concepts and keep them when writing lessons
+- **agent:** Build a concept map for courses planned without concepts
+- **web:** Add lock and play icons
+- **web:** Add the trail screen with the concept map
+- **web:** Link today's view to the next trail step
+- **server:** Serve the concept trail and build missing maps
+- **server:** Show the next trail step in today's view
+- **agent:** Point to existing lessons before writing new ones and tighten the tutor's format rules
+- **core:** Add mistake patterns to rubrics and assessments
+- **agent:** Let the grader name a mistake pattern per item
+- **server:** Record mistake patterns on graded assessments
+- **core:** Decay concept mastery with card retention
+- **server:** Prioritize and pull forward review cards for the next step's base
+- **index:** Store concept prerequisites and mistake patterns (schema v5)
+- **server:** Expose recurring mistakes per course
+- **agent:** Show the concept trail and recurring mistakes in read_study_state
+- **agent:** Ask the lesson author for named mistake patterns
+- **web:** Show frequent mistakes below the trail map
+- **core:** Record answer confidence and cap guessed right answers at Hard
+- **core:** Compute confidence calibration from graded assessments
+- **agent:** Show confidence calibration in read_study_state
+- **web:** Show confidence calibration below the trail map
+- Ask for confidence on every answer and cap guessed right answers at Hard
+- **server:** Expose confidence calibration per course
+- **core:** Add reasoning steps and follow-up to exercise assessments
+- **agent:** Ask the grader for reasoning steps and a follow-up verdict
+- **server:** Record the reasoning follow-up on graded exercises
+- **server:** Answer or skip the reasoning question
+- **server:** Return the saved exercise result with the lesson
+- **web:** Ask about the weak step before showing the exercise correction
+- **web:** Hide lesson completion while the reasoning question is open
+- **server:** Add a read-only token usage report over the agent run logs (#12)
+- **web:** Lessons draw rich blocks with a more readable style (#16)
+- **agent:** Ask the lesson author for short text and visuals where they explain better (#15)
+- **web:** Color code in lessons with rehype-highlight (#18)
+- **evals:** Report token usage by trial, case, suite, and role (#22)
+- **desktop:** Tell the user once that closing keeps Tino in the tray (#47)
+- **web:** Offer retry and a way back on screen load errors (#44)
+- **desktop:** Do not reuse a Tino that serves another vault (#48)
+- **web:** Readable Narrator names for studies, counts, board columns and follow-up field (#52)
+- **web:** Window title, screen h1 and focus on screen change (#50)
+- **web:** Render lesson formulas with KaTeX as MathML (card 180) (#117)
+- **web:** Privacy notice in the sidebar (card 172) (#122)
+- **web:** Own today state for review-only days (card 185) (#123)
+- **web:** Show the next review date on Today (card 188) (#129)
+- **agent:** Guide lesson authors to write LaTeX formulas (card 182) (#120)
+- **evals:** Recheck recorded report replies offline (card 193) (#132)
+- **web:** Explain Claude Code login and actionable auth steps (card 194) (#135)
+- **server:** Expose opt-in read-only MCP over loopback (card 206) (#143)
+- **web:** Add Engines block with a disabled engine selector (card 210) (#144)
+- **web:** Show which engine answered in chat (card 207) (#145)
+- **server:** Add opt-in read-only MCP stdio launcher (card 209) (#146)
+- **web:** Pick an engine from a simulated list behind a flag (card 214) (#147)
+- **server:** Expose engine availability for the selector (card 217) (#151)
+- **server:** List model and effort options per engine (card 219) (#152)
+- **server:** Issue temporary read-only credentials for Claude Desktop (#149)
+- **server:** Persist local engine preferences (#154)
+- **server:** Opt in to MCP writes through the shared queue (#148)
+- **web:** Add Settings > Providers screen and drop the sidebar engines block (card 215) (#150)
+- **evals:** Report tool sizes and token usage per SDK call (#60)
+- **web:** Add the provider, model and effort picker to the chat composer (card 218) (#158)
+- **web:** Pause sending in chat while the chosen provider is not connected (card 216) (#161)
+- **web:** Remember provider, model and effort via the server preference (card 228) (#162)
+- **web:** Keep the chat draft while visiting settings from the provider notice (card 234) (#163)
+- **web:** Focus the provider card from the chat notice and give its action a button look (card 235) (#165)
+- **web:** Widen study lesson click area and underline the trail link (#167)
+- **server:** Report Codex account login status (card 223) (#157)
+- **evals:** Replay recorded final turns offline (card 199) (#156)
+- **web:** Explain the empty saved column and keep board header controls together (card 239) (#168)
+- **server:** Report Claude account login status (#159)
+- **web:** Use the server's Codex login status in settings and the chat notice (card 229) (#171)
+- **web:** Say the sidebar study time is since the last session (card 240) (#172)
+- **web:** Use the server's Claude login status in settings and the chat notice (card 230) (#174)
+- **web:** Make the today screen order link look like a link (card 241) (#176)
+- **web:** Show the reading context as plain text, not button-like chips (card 242) (#177)
+- Show not installed and the right login steps for each provider (card 248) (#180)
+- **web:** Show which provider and model answered each reply (card 247) (#181)
+- Check provider login without the status cache and save the picker choice once (card 249) (#182)
+- **agent:** Add an opt-in Codex runtime for chat (#169)
+- **server:** Apply saved Claude chat preferences behind the picker flag (#179)
+- **desktop:** Apply the Retoma brand mark (card 278) (#203)
+- **web:** Show the desktop update notice (card 288) (#210)
+- **server:** Report the selected Codex model when chat completes (card 252) (#200)
+- **web:** Show the Tino version and check for updates in settings (card 290) (#212)
+- **web:** Link to release notes when an update is ready (card 294) (#220)
+- **web:** Guide students through empty study lists and sessions (card 309) (#226)
+- Turn the engine picker on by default with Codex gated by the pilot (#183)
+- **desktop:** Rotate private server diagnostics in the installed app (#236)
+- **web:** Preserve the conversation draft while offline (card 316) (#249)
+- **web:** Guide empty conversations and missing study content (card 309) (#231)
+- **desktop:** Restore window size, position and maximized state (#244)
+- **desktop:** Update installed Windows builds on safe exit (card 287) (#216)
+- **web:** Add an unexpected error screen with reload and logs (card 322) (#256)
+- **desktop:** Integrate the screen header into the Windows title bar (card 308) (#234)
+- Add the language preference and bilingual formats (card 340) (#257)
+- **web:** Translate lesson, assessment and review screens to English (card 342) (#262)
+- **web:** Translate the chat screens to English (card 341) (#267)
+- **desktop:** Open study and diagnostic folders from the app window (card 306) (#229)
+- **web:** Translate Today, board, trail and study to English (card 343) (#265)
+- Localize server messages, AI steps and core labels (card 345) (#264)
+- **web:** Open study and log folders from settings (card 305) (#240)
+- **web:** Translate menu, window bar, settings and shared components to English (card 344) (#268)
+- **desktop:** Warn and recover when the screen fails (card 320) (#272)
+- **desktop:** Follow the app and Windows language in tray, startup and installer (card 347) (#274)
+- **agent:** Answer in the app language from one prompt set (card 346) (#269)
+- Add the language option and English guides (card 348) (#270)
+
+### Fixes
+
+- **evals:** Match the session tool name used by the agent
+- **server:** Move the test vault fixture out of an ignored folder
+- **server:** Reject cross-site requests without Origin
+- **server:** Drop external images from the served CSP
+- **desktop:** Deny web permission requests in the main window
+- **evals:** Align prompt versions with the agent and reuse its types
+- **agent:** Show the lesson path relative to the vault
+- **vault:** Keep a stale course listing from overwriting fresher issues
+- **vault:** Type the parse cache so it holds courses and lessons
+- **web:** Refetch everything when the event stream reconnects
+- **desktop:** Read packaged arguments and ignore TINO_WEB_URL when installed
+- **server:** Hide a session from another day in the today view
+- **agent:** Emit draft-07 JSON Schema for structured output
+- **evals:** Retry workspace cleanup while the agent process exits
+- **agent:** Ask for a one-sentence rationale and one question per message
+- **core:** Number answer options from 1 like the rubric
+- **server:** Serialize today session writes outside the tutor call
+- **server:** Grade exercises outside the write queue
+- **agent:** Write the profile through the app write queue
+- **server:** Block IPv4-compatible, NAT64 and 6to4 addresses in page title fetch
+- **agent:** Mark open saved items as data and sort them by date in read_study_state
+- **agent:** Append unplanned lessons to the outline inside the write queue
+- **server:** Check resolved addresses at connect time when fetching page titles
+- **server:** Return 409 only when discarding a resolved saved item
+- **server:** Reject out-of-range status codes in page title requests
+- **server:** Log failures when filling a saved item's page title
+- **agent:** Tell the tutor the student does not see tool results
+- **web:** Polish study chat placeholder, sidebar highlight and empty chat opening
+- **evals:** Keep live deltas out of trial observations
+- **desktop:** Allow clipboard writes so the copy buttons work
+- **web:** Style bare links and the logo mark with palette tokens
+- **web:** Keep trail map labels inside their slots and open at the next step
+- **web:** Draw trail edges only between neighboring rows of a unit
+- **agent:** Keep the grading deps type private to the grading files
+- **web:** Keep chat turns outside screens so streaming survives tab changes (#9)
+- **web:** Color icons with fill and stroke attributes so the CSP keeps them (#17)
+- **web:** Set lesson code blocks to 12.5px everywhere (#19)
+- **agent:** Fence student answers so injected tags cannot close the answer (#20)
+- **agent:** Ground tutor progress feedback in study records (#21)
+- **server:** Encode concept map sources as utf-8 (#29)
+- **web:** Today empty state and plural texts (#30)
+- **web:** Visible keyboard focus on trail and composer (#31)
+- **web:** Raise small text to AA contrast with text-secondary (#33)
+- **web:** Move lesson outline above the title in narrow windows (#36)
+- **desktop:** Reach port-busy when the port holder does not answer and explain it in the window (#41)
+- **web:** Show loading and error states on today and review screens (#43)
+- **desktop:** Restore keyboard zoom without the menu bar (#46)
+- **web:** Show study context chips in the title bar like the chat (#45)
+- **web:** Raise the message field placeholder contrast to 4.5:1 (#59)
+- **vault:** Guard file access within the vault root (#49)
+- **web:** Compact today layout on narrow windows and add skip to content link (#37)
+- **desktop:** Show the window when launched hidden and make the missing web notice readable (#66)
+- **web:** Announce the answer once to screen readers and follow it while it streams (#69)
+- **web:** Reduced motion, scrollable copyable code and compact composer (card 116) (#73)
+- Preserve partial chat replies on failure and stop (#70)
+- **vault:** Preserve the original atomic write error (#74)
+- **web:** Respect reduced motion in lesson outline scroll and sidebar chevron (card 124) (#75)
+- **web:** Readable, accessible lesson tables, images, notes and headings (card 129) (#79)
+- **web:** Concept map notice in view, readable locked labels, named states and units (card 129) (#80)
+- **server:** Persist interrupted chat replies (#81)
+- **web:** Name diagrams and illustrations from their own titles (card 132) (#82)
+- **web:** Reflow title bars, today rows, review header and lesson notes at 200% zoom (card 137) (#84)
+- **web:** Collapse the sidebar behind a Menu button and stack the study chat at 200% zoom (card 139) (#85)
+- **web:** Reflow board columns with their own titles at 200% zoom (card 140) (#86)
+- **web:** Let Enter and Space activate the focused control instead of screen hotkeys (card 141) (#88)
+- **web:** Show buttons, current states and composer focus in Windows high contrast (card 143) (#90)
+- **web:** Use system colors for icons and the trail map in Windows high contrast (card 144) (#91)
+- **web:** Mermaid diagrams follow Windows high contrast (card 147) (#94)
+- **web:** Keyboard focus on Today rows, after submit and outline jumps (card 148) (#98)
+- Generate review cards for the sample vault (card 150) (#99)
+- **web:** Radio arrow keys, announced shortcuts, dialog Tab trap, footnote focus (card 149) (#102)
+- **web:** Readable primary button, disabled send and course ring in high contrast (card 163) (#108)
+- Guide new users through Claude Code login (card 165) (#109)
+- **agent:** Update Claude Code login guidance (card 173) (#114)
+- **web:** Visible focus on the save-link field in high contrast (card 168) (#115)
+- **web:** Make the today list a single tab stop (card 171) (#119)
+- **web:** Singular minute in the today session title (card 169) (#121)
+- **agent:** Clarify tutor error messages (card 177) (#128)
+- **web:** Count only pending items in the review-day summary (card 189) (#131)
+- **web:** Row state, trail labels and high-contrast history for screen readers (card 200) (#136)
+- **web:** Keep minutes beside the title and move long subtitles below in Today (card 204) (#141)
+- **web:** Show a per-kind score in review summary (card 205) (#142)
+- **server:** Deduplicate versioned Claude catalog models (card 236) (#173)
+- **server:** Isolate model preferences for demo instances (card 243) (#175)
 - **web:** Esc, Cancel and Tab out close the save-link panel and return focus (card 264) (#195)
-- **web:** start the model picker's accessible name with its visible text (card 255) (#187)
-- **web:** accessibility pass on screens, sidebar and study menu (cards 257, 258, 260, 262, 263, 265) (#189)
-- **web:** show Claude login with the picker off (card 280) (#207)
-- **web:** explain the first study in the empty Today screen (card 283) (#211)
-- **web:** show one sign-in guide on the first conversation (card 281) (#213)
-- **desktop:** offer a retry when the packaged server fails to start (#233)
-- **web:** wrap study titles and align sidebar actions (card 292) (#219)
-- **web:** keep loading states visible while opening study screens (card 301) (#225)
-- **web:** warn before sending when Claude is disconnected (#214)
-- **web:** review the error and warning texts with the pt-BR glossary (#245)
-- **web:** keep keyboard focus visible and restore it on escape (card 336) (#251)
-- **web:** distinguish completion and progress in forced colors (card 334) (#250)
-- **desktop:** suspend installation until a failed update check recovers (card 303) (#224)
-- **web:** apply the pt-BR glossary to the remaining warning texts (card 327) (#258)
-- **desktop:** keep the isolated profile switch out of the server args (card 284) (#217)
-- **web:** pass the language to the window bar date (#261)
-- **web:** close the model picker when Tab leaves it (card 349) (#260)
-- **web:** use a thin separator in the high contrast window bar (card 337) (#263)
-- **web:** keep the window bar level with the Windows buttons at any zoom (card 352) (#266)
-- **agent:** localize fixed AI action labels and details in English (card 353) (#273)
-- **server:** localize live AI status messages in English (card 355) (#275)
-- **web:** keep the model picker inside the window at 200% zoom (card 354) (#278)
-- **web:** keep the open model picker in view on new notices and wheel scroll (card 359) (#281)
-- **web:** keep even spacing in the selected effort option (card 367) (#286)
-- **web:** keep shortcut key contrast in primary buttons (card 365) (#288)
-- **web:** offer the other provider only when it can be chosen (card 373) (#289)
-- **web:** name review progress bar for screen readers (card 376) (#290)
-- **web:** one name for the courses folder and full action labels at 200% zoom (#292)
-- **desktop:** recover hung renderer on reload (card 361) (#283)
-- **web:** mark vault and chat content with its own language (card 364) (#287)
-- **desktop:** check for updates in portable zip (card 374) (#297)
-- **scripts:** retry smoke temp cleanup and keep the original failure (#300)
-- **evals:** accept honest progress corrections in reopened course case (#298)
+- **web:** Start the model picker's accessible name with its visible text (card 255) (#187)
+- **web:** Accessibility pass on screens, sidebar and study menu (cards 257, 258, 260, 262, 263, 265) (#189)
+- **web:** Show Claude login with the picker off (card 280) (#207)
+- **web:** Explain the first study in the empty Today screen (card 283) (#211)
+- **web:** Show one sign-in guide on the first conversation (card 281) (#213)
+- **desktop:** Offer a retry when the packaged server fails to start (#233)
+- **web:** Wrap study titles and align sidebar actions (card 292) (#219)
+- **web:** Keep loading states visible while opening study screens (card 301) (#225)
+- **web:** Warn before sending when Claude is disconnected (#214)
+- **web:** Review the error and warning texts with the pt-BR glossary (#245)
+- **web:** Keep keyboard focus visible and restore it on escape (card 336) (#251)
+- **web:** Distinguish completion and progress in forced colors (card 334) (#250)
+- **desktop:** Suspend installation until a failed update check recovers (card 303) (#224)
+- **web:** Apply the pt-BR glossary to the remaining warning texts (card 327) (#258)
+- **desktop:** Keep the isolated profile switch out of the server args (card 284) (#217)
+- **web:** Pass the language to the window bar date (#261)
+- **web:** Close the model picker when Tab leaves it (card 349) (#260)
+- **web:** Use a thin separator in the high contrast window bar (card 337) (#263)
+- **web:** Keep the window bar level with the Windows buttons at any zoom (card 352) (#266)
+- **agent:** Localize fixed AI action labels and details in English (card 353) (#273)
+- **server:** Localize live AI status messages in English (card 355) (#275)
+- **web:** Keep the model picker inside the window at 200% zoom (card 354) (#278)
+- **web:** Keep the open model picker in view on new notices and wheel scroll (card 359) (#281)
+- **web:** Keep even spacing in the selected effort option (card 367) (#286)
+- **web:** Keep shortcut key contrast in primary buttons (card 365) (#288)
+- **web:** Offer the other provider only when it can be chosen (card 373) (#289)
+- **web:** Name review progress bar for screen readers (card 376) (#290)
+- **web:** One name for the courses folder and full action labels at 200% zoom (#292)
+- **desktop:** Recover hung renderer on reload (card 361) (#283)
+- **web:** Mark vault and chat content with its own language (card 364) (#287)
+- **desktop:** Check for updates in portable zip (card 374) (#297)
+- **scripts:** Retry smoke temp cleanup and keep the original failure (#300)
+- **evals:** Accept honest progress corrections in reopened course case (#298)
 
 ### Performance
 
-- **index:** prepare statements once per reconcile
-- **server:** skip index invalidation on conversation changes
-- **vault:** cache parsed course files by mtime and size
-- **web:** let server events be the only source of query invalidation
-- **vault:** skip hashing files whose size and mtime are unchanged
-- **index:** reuse known file stamps after the first sync
-- **index:** refresh file stamps on the full pass so later syncs can skip hashing
-- **index:** refresh unsettled file stamps on every sync pass
-- **web:** keep chat markdown components stable while a reply streams
-- reduce repeated reads for today and index rebuilds (#72)
-- cache local TypeScript checks outside the worktree (card 181) (#124)
-- **agent:** reuse stable authoring prompt context (#25)
-- **agent:** focus discovery fetches on relevant evidence (#26)
-- **agent:** summarize discoveries and load one proposal on demand (#77)
-- **agent:** lower effort for concept map authoring (#35)
-- **agent:** omit redundant card types from lesson drafts (#38)
-- **agent:** limit prior lesson summaries for planned authoring (#76)
-- **agent:** compact study state and load course details on demand (#27)
-- **agent:** summarize long chat history when reopening (#34)
-- **agent:** return smaller lesson and vault search results (#55)
-- **agent:** shorten the tutor system prompt (#56)
-- **agent:** reserve rich replies for useful lesson visuals (#58)
+- **index:** Prepare statements once per reconcile
+- **server:** Skip index invalidation on conversation changes
+- **vault:** Cache parsed course files by mtime and size
+- **web:** Let server events be the only source of query invalidation
+- **vault:** Skip hashing files whose size and mtime are unchanged
+- **index:** Reuse known file stamps after the first sync
+- **index:** Refresh file stamps on the full pass so later syncs can skip hashing
+- **index:** Refresh unsettled file stamps on every sync pass
+- **web:** Keep chat markdown components stable while a reply streams
+- Reduce repeated reads for today and index rebuilds (#72)
+- Cache local TypeScript checks outside the worktree (card 181) (#124)
+- **agent:** Reuse stable authoring prompt context (#25)
+- **agent:** Focus discovery fetches on relevant evidence (#26)
+- **agent:** Summarize discoveries and load one proposal on demand (#77)
+- **agent:** Lower effort for concept map authoring (#35)
+- **agent:** Omit redundant card types from lesson drafts (#38)
+- **agent:** Limit prior lesson summaries for planned authoring (#76)
+- **agent:** Compact study state and load course details on demand (#27)
+- **agent:** Summarize long chat history when reopening (#34)
+- **agent:** Return smaller lesson and vault search results (#55)
+- **agent:** Shorten the tutor system prompt (#56)
+- **agent:** Reserve rich replies for useful lesson visuals (#58)
