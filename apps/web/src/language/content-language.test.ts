@@ -74,13 +74,14 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
     "Explanation of consensus and leader election.",
     "Write the lesson \"Saga\" for the course Sistemas distribuídos",
     // Inglês curto real, para a correção não virar o erro contrário.
-    "Show me the data",
     "The data is ready",
     "Do not do that",
     "Check the result",
     "Ranking of the results",
     "The marketing plan",
     "Write a function",
+    "The professor collected the data.",
+    "The professor taught data structures and algorithms in the course.",
   ])("inglês: %s", (text) => {
     expect(detectContentLanguage(text)).toBe("en");
   });
@@ -105,6 +106,12 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
     "Marketing plan",
     "Test",
     "Code",
+    // Palavras de grafia igual em inglês e português não podem puxar a frase para o português.
+    "The professor taught data structures.",
+    "Professor Smith teaches data structures.",
+    "Professor teaches data structures.",
+    // "show" é empréstimo usado nos dois idiomas: fica neutro.
+    "Show me the data",
   ])("curto, nome próprio ou termo técnico fica sem marca: %s", (text) => {
     expect(detectContentLanguage(text)).toBeUndefined();
     expect(contentLang(text)).toBeUndefined();
@@ -165,5 +172,16 @@ describe("idioma do conteúdo pelo próprio texto (card 364)", () => {
       expect(locked).not.toBe("en");
     }
     expect(locked).toBe("pt");
+  });
+
+  it("início em inglês com professor/data nunca trava em português no streaming", () => {
+    const text = "The professor taught data structures and algorithms in the course.";
+    expect(detectContentLanguage(text)).toBe("en");
+    let locked;
+    for (let size = 1; size <= text.length; size += 1) {
+      locked = stickyContentLanguage(locked, text.slice(0, size));
+      expect(locked).not.toBe("pt");
+    }
+    expect(locked).toBe("en");
   });
 });

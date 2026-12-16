@@ -30,7 +30,7 @@ const ptCommon = new Set(
     "verdade ajuda ajudar duvida duvidas teste testes engenharia projeto projetos produto produtos rede redes servidor servidores cliente clientes " +
     "usuario usuarios processo processos dados memoria arquivo arquivos maquina maquinas programa programas codigo codigos tarefa tarefas regra regras " +
     "escolha escolhas mudanca mudancas pratica praticas teoria teorias tecnica tecnicas resultado resultados arquitetura assunto assuntos repetir mudar " +
-    "data evento eventos fim prazo prazos plano planos professor professora professoras mesa papel grafo grafos diretriz diretrizes"
+    "evento eventos fim prazo prazos plano planos mesa papel grafo grafos diretriz diretrizes"
   ).split(" "),
 );
 
@@ -40,8 +40,8 @@ const ptWeak = new Set(["e", "se", "do"]);
 // Emprestimos e palavras que existem nos dois idiomas: neutros, nao pontuam para nenhum lado.
 const neutral = new Set(
   (
-    "marketing ranking briefing streaming shopping training meeting design feedback startup insight case login online offline site " +
-    "app apps email upgrade download upload"
+    "marketing ranking briefing streaming shopping training meeting show shows showed shown design feedback startup insight case login online offline site " +
+    "app apps email upgrade download upload data professor"
   ).split(" "),
 );
 
@@ -56,7 +56,7 @@ const enStrong = new Set(
     "however therefore maybe perhaps well get gets got make makes made take takes took give gives gave go goes went come comes came see sees saw know " +
     "knows knew think thinks thought want wants need needs use uses used using find finds found tell tells say says said ask asks asked work works " +
     "look looks looked help helps try tries tried call calls called keep keeps kept let lets write writes wrote written read reads run runs running " +
-    "start starts started show shows showed shown explain explains explained choose chooses chose chosen put puts putting " +
+    "start starts started explain explains explained choose chooses chose chosen put puts putting " +
     "isnt arent wasnt werent dont doesnt didnt cant couldnt wont wouldnt shouldnt havent hasnt hadnt youre youve youll youd theyre theyve weve " +
     "thats whats theres heres wheres whos"
   ).split(" "),

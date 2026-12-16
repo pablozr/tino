@@ -101,6 +101,26 @@ it.each([
   expect(assistantParagraph(text).getAttribute("lang")).toBe("pt-BR");
 });
 
+it("resposta longa em inglês com professor/data não trava em português: ao vivo nunca pt-BR e salva en-US", () => {
+  const text = "The professor taught data structures and algorithms in the course.";
+  const startedAt = 6000;
+  let seenEnglish = false;
+  for (const size of [25, 40, text.length]) {
+    const draft = text.slice(0, size);
+    show(<MessageList entries={[]} turn={{ ...startTurn("Explain the topic", 0, startedAt), draft, running: true }} opening={null} />);
+    const paragraph = [...host.querySelectorAll("p")].find((item) => item.textContent === draft);
+    expect(paragraph, `parágrafo "${draft}"`).toBeDefined();
+    const lang = paragraph?.getAttribute("lang") ?? null;
+    expect(lang).not.toBe("pt-BR");
+    if (lang === "en-US") seenEnglish = true;
+    if (seenEnglish) expect(lang).toBe("en-US");
+  }
+  expect(seenEnglish).toBe(true);
+  const saved: ConversationEntry[] = [{ at: "2026-12-11T10:00:02.000Z", role: "assistant", text }];
+  show(<MessageList entries={saved} turn={null} opening={null} />);
+  expect(assistantParagraph(text).getAttribute("lang")).toBe("en-US");
+});
+
 it("turno novo depois de erro ou interrupção não herda o idioma travado do turno anterior", () => {
   const startedAtA = 7000;
   const startedAtB = 9000;
