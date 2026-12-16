@@ -21,6 +21,13 @@ describe("PrivacyNotice", () => {
   });
 
   it.each([
+    ["pt", "No piloto, se você escolher o Codex, o chat envia isso ao Codex"],
+    ["en", "In the pilot, if you choose Codex, the chat sends this to Codex"],
+  ] as const)("em %s diz que, no piloto, o chat vai para o Codex", (language, text) => {
+    expect(renderToStaticMarkup(<LanguageContext value={language}><PrivacyNotice /></LanguageContext>)).toContain(text);
+  });
+
+  it.each([
     ["pt", "mapa-privacidade.md", "Ver o mapa completo"],
     ["en", "privacy-map.md", "See the full map"],
   ] as const)("em %s leva ao mapa de privacidade no mesmo idioma, fora do app", (language, file, label) => {
