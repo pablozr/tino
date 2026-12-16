@@ -1,10 +1,12 @@
 import type { SelectorEngineId } from "@tino/core";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { flags } from "../flags.ts";
+import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { settingsMessages } from "./messages.ts";
 import { ProviderCard } from "./ProviderCard.tsx";
 import { useProviderLogin } from "./providerLogin.ts";
-import { checkResult, codexSoon, loginState, loginStatusText } from "./providers.ts";
+import { loginState } from "./providers.ts";
 import styles from "./SettingsScreen.module.css";
 
 /**
@@ -26,10 +28,11 @@ export function focusCard(
 
 /**
  * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
- * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
+ * Conectar é só fazer login na conta do serviço; o Tino não pede nem guarda senha.
  * O Claude mostra o login informado pelo servidor. Com a flag ligada, o Codex também mostra seu estado e como conectar.
  */
 export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SelectorEngineId }) {
+  const text = useMessages(settingsMessages).providers;
   const id = useId();
   const codexHeading = useRef<HTMLHeadingElement>(null);
   const claudeHeading = useRef<HTMLHeadingElement>(null);
@@ -44,18 +47,15 @@ export function ProvidersSection({ picker = flags.enginePicker, focus }: { picke
   return (
     <section className={styles.section} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className={styles.sectionTitle}>
-        Provedores
+        {text.title}
       </h2>
-      <p className={styles.lead}>
-        O provedor é o serviço de IA que responde no tino. Conectar é só fazer login na sua conta: o tino não pede nem
-        guarda senha.
-      </p>
+      <p className={styles.lead}>{text.lead}</p>
       <ul className={styles.cards}>
         <LoginCard id={`${id}-claude`} {...claude} heading={claudeHeading} showLogo={picker} />
         {picker ? (
           <LoginCard id={`${id}-codex`} {...codex} heading={codexHeading} showLogo />
         ) : (
-          <ProviderCard id={`${id}-codex`} name="Codex" status={codexSoon} tone="off" />
+          <ProviderCard id={`${id}-codex`} name="Codex" status={text.soon} tone="off" />
         )}
       </ul>
     </section>
@@ -70,46 +70,48 @@ const tones = {
   conectado: "ok",
 } as const;
 
-type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex"; install: string; command: string; account: string };
+type Provider = { provider: SelectorEngineId; name: "Claude" | "Codex"; command: string };
 
 const claude: Provider = {
   provider: "claude",
   name: "Claude",
-  install: "Instale o Claude Code no computador.",
   command: "claude auth login",
-  account: "a conta da sua assinatura do Claude",
 };
 
 const codex: Provider = {
   provider: "codex",
   name: "Codex",
-  install: "Instale o Codex CLI no computador.",
   command: "codex login",
-  account: "a sua conta do ChatGPT",
 };
 
 /**
  * Passo a passo de cada estado (card 248): sem a CLI, começa por instalar; com a CLI, vai direto ao comando de
  * login do provedor, sem mandar instalar de novo.
  */
-function loginSteps({ install, command, account }: Provider, state: ReturnType<typeof loginState>): ReactNode[] {
+function loginSteps(
+  text: (typeof settingsMessages)["pt"]["providers"],
+  provider: SelectorEngineId,
+  command: string,
+  state: ReturnType<typeof loginState>,
+): ReactNode[] {
   const login = (
     <>
-      Execute <code>{command}</code> e entre com {account}.
+      {text.run} <code>{command}</code> {text.signIn[provider]}
     </>
   );
-  const steps = ["Abra o Terminal.", login, "Volte aqui e confira o login."];
-  return state === "naoInstalado" ? [install, ...steps] : steps;
+  const steps = [text.openTerminal, login, text.comeBack];
+  return state === "naoInstalado" ? [text.install[provider], ...steps] : steps;
 }
 
 function LoginCard({
   id,
   provider,
   name,
+  command,
   heading,
   showLogo,
-  ...rest
 }: Provider & { id: string; heading: RefObject<HTMLHeadingElement | null>; showLogo: boolean }) {
+  const text = useMessages(settingsMessages).providers;
   const login = useProviderLogin(provider, true);
   const [checkState, setCheckState] = useState<"pending" | "failed" | null>(null);
   const [said, setSaid] = useState("");
@@ -119,29 +121,27 @@ function LoginCard({
 
   async function check() {
     setCheckState("pending");
-    setSaid(checkResult(name, "conferindo"));
+    setSaid(text.checkResult.conferindo(name));
     const result = await login.check();
     const next = result.data ? loginState(result.data.engines, provider) : "desconhecido";
     setCheckState(result.data ? null : "failed");
-    setSaid(checkResult(name, next));
+    setSaid(text.checkResult[next](name));
     // Ao conectar, o botão some: o foco volta para o nome do cartão, sem cair no começo da página.
     if (next === "conectado") heading.current?.focus();
   }
 
   return (
-    <ProviderCard id={id} name={name} status={loginStatusText[provider][state]} tone={tones[state]} logo={showLogo ? provider : undefined} headingRef={heading}>
+    <ProviderCard id={id} name={name} status={state === "conectado" ? text.connected[provider] : text.status[state]} tone={tones[state]} logo={showLogo ? provider : undefined} headingRef={heading}>
       {showSteps ? (
         <>
           <ol id={`${id}-steps`} className={styles.steps}>
-            {loginSteps({ provider, name, ...rest }, state).map((step, index) => (
+            {loginSteps(text, provider, command, state).map((step, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, sempre na mesma ordem.
               <li key={index}>{step}</li>
             ))}
           </ol>
           {state === "desconhecido" ? (
-            <p className={styles.note}>
-              {`Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.`}
-            </p>
+            <p className={styles.note}>{text.unknownNote}</p>
           ) : null}
           {/* aria-disabled em vez de disabled: o foco fica no botão enquanto confere. */}
           <Button
@@ -151,7 +151,7 @@ function LoginCard({
             aria-disabled={asking || undefined}
             onClick={asking ? undefined : () => void check()}
           >
-            {asking ? "Conferindo…" : "Conferir login"}
+            {asking ? text.checking : text.check}
           </Button>
         </>
       ) : null}

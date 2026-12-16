@@ -38,6 +38,7 @@ export async function runTrial(input: {
     now,
     onRun: (record) => runs.push(record),
     queryFn,
+    language: async () => kase.language,
   });
   try {
     const before = await snapshotDir(workspace.vaultDir);
@@ -63,7 +64,7 @@ export async function runTrial(input: {
         error = result.error;
       }
     } else if (kase.mode === "grade") {
-      const grader = createClaudeGrader({ models, cwd: workspace.vaultDir, env: { ...(input.env ?? process.env), ...kase.env }, now, onRun: (record) => runs.push(record), queryFn });
+      const grader = createClaudeGrader({ models, cwd: workspace.vaultDir, env: { ...(input.env ?? process.env), ...kase.env }, now, onRun: (record) => runs.push(record), queryFn, language: async () => kase.language });
       const result = await grader.grade({ items: kase.grade?.items ?? [], knownMistakes: kase.grade?.knownMistakes ?? [], signal: controller.signal });
       if (result.ok) grading = { results: result.value.results, runId: result.value.runId };
       else error = result.error;

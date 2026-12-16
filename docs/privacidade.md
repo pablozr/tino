@@ -6,8 +6,11 @@ Seus estudos ficam no seu computador. Só o que a tarefa precisa vai para o mode
 
 - **Estudos.** Por padrão, ficam em `C:\Users\<seu usuário>\Documents\Tino`: cursos, aulas, perfil, plano, progresso, revisões e conversas. A pasta fica fora da pasta do programa, então atualizar ou desinstalar o Tino não apaga o que você estudou.
 - **Índice.** Fica em `%LOCALAPPDATA%\Tino\index`. É uma cópia em SQLite, usada para busca e histórico, e pode ser reconstruída a partir dos estudos.
-- **Logs.** Ficam em `%LOCALAPPDATA%\Tino\logs` e guardam só dados técnicos de uso, sem o texto dos seus estudos.
+- **Logs de uso.** Ficam em `%LOCALAPPDATA%\Tino\logs` e guardam só dados técnicos de uso, sem o texto dos seus estudos.
+- **Diagnóstico do app.** Fica em `%APPDATA%\Tino\diagnostics`, no arquivo `server.log`. Guarda a hora em UTC, o estado do servidor local e o motivo técnico quando a tela cai ou trava, como `renderer unresponsive` ou `renderer crashed`. Mantém até cinco arquivos de 1 MB cada, contando o atual, e não guarda mensagens do aluno, senhas nem conteúdo do estudo.
 - **Tela e servidor local.** A tela fala com um servidor no próprio computador, em `127.0.0.1`. O Tino não sincroniza a pasta inteira com um serviço.
+
+No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs**; o segundo botão abre a pasta de diagnóstico.
 
 Se você colocar a pasta dos estudos em um serviço de sincronização ou de backup, esse serviço pode copiar os arquivos por conta própria.
 
@@ -27,17 +30,17 @@ Se você pedir uma pesquisa, os termos de busca e as páginas acessadas vão par
 
 No piloto do Codex, só o chat pode usar o Codex. Ele recebe o mesmo contexto da conversa, roda com ferramentas de leitura e sem busca na web, e usa o login da sua conta ChatGPT. As outras tarefas continuam no Claude.
 
-As tarefas fora do chat também enviam o que precisam. A geração da sessão recebe o estado do estudo. A criação de curso e de aula recebe o perfil, o plano e o material das aulas anteriores. A correção de uma resposta escrita recebe o enunciado, o contexto, os critérios e a sua resposta. A conferência de uma alternativa marcada é feita no próprio computador.
+As tarefas fora do chat também enviam o que precisam. A geração da sessão recebe o estado do estudo. A criação de curso e de aula recebe o perfil, o plano e o material das aulas anteriores. A correção de uma resposta escrita recebe o enunciado, o contexto, os critérios e a sua resposta, além dos padrões de erro recorrentes do estudo, até 30 rótulos. Quando o exercício tem uma pergunta sobre o seu raciocínio e você responde, também vão para o corretor os passos do raciocínio, a pergunta feita e a sua segunda resposta; se você pular a pergunta, o corretor não é chamado de novo. A segunda resposta não muda a nota. A conferência de uma alternativa marcada é feita no próprio computador.
 
 ## Os logs não têm conteúdo de estudo
 
-Os registros de uso guardam dados técnicos: papel do agente, modelo, versão do prompt, tokens, custo estimado, tempo, nome das ferramentas, tamanho dos resultados e o desfecho. Não guardam o texto das suas mensagens, das aulas, das respostas ou dos prompts, nem o conteúdo dos argumentos ou dos resultados das ferramentas.
+Os registros de uso guardam dados técnicos: papel do agente, modelo, versão do prompt, tokens, custo estimado, tempo, nome das ferramentas, tamanho dos resultados e o desfecho. Não guardam o texto das suas mensagens, das aulas, das respostas ou dos prompts, nem o conteúdo dos argumentos ou dos resultados das ferramentas. O diagnóstico do app também não guarda esse conteúdo: só a hora, o estado do servidor e o motivo técnico de uma falha da tela.
 
 ## Telemetria
 
 O Tino não envia telemetria por padrão.
 
-Existe uma integração opcional com o Langfuse, ainda não ligada e em proposta no PR #67. Ela só envia dados quando as chaves `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` estão configuradas no ambiente. Sem as chaves, nada sai. Quando ligada, cada execução vira um trace com o papel do agente, o modelo, a versão do prompt, o tempo e os tokens de cada ferramenta, e o custo. O texto de entrada e de saída vai mascarado, sem os argumentos e os retornos das ferramentas. A retenção ainda está em decisão.
+O Langfuse não faz parte desta versão do Tino. Existe uma proposta em aberto no PR #67, fora do app.
 
 ## Onde conferir
 

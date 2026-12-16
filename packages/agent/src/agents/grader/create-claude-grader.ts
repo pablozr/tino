@@ -1,4 +1,4 @@
-import type { GraderPort, ModelConfig, RunRecord } from "@tino/core";
+import type { GraderPort, Language, ModelConfig, RunRecord } from "@tino/core";
 import { DEFAULT_LIMITS } from "../../config/limits.ts";
 import type { Limits } from "../../config/limits.ts";
 import { cleanAgentEnv } from "../../runtime/claude/clean-env.ts";
@@ -16,6 +16,7 @@ export function createClaudeGrader(opts: {
   limits?: Limits["grader"];
   queryFn?: QueryFn;
   runtime?: ModelRuntime;
+  language?: () => Promise<Language>;
   now?: () => Date;
   onRun?: (record: RunRecord) => void;
 }): GraderPort {
@@ -27,6 +28,7 @@ export function createClaudeGrader(opts: {
     runtime: opts.runtime ?? createClaudeRuntime(opts.queryFn),
     now: opts.now ?? (() => new Date()),
     onRun: opts.onRun ?? (() => {}),
+    ...(opts.language ? { language: opts.language } : {}),
   };
   return { grade: (input) => runGrading(deps, input), checkFollowUp: (input) => runFollowUp(deps, input) };
 }

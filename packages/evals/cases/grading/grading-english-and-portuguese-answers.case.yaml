@@ -1,0 +1,43 @@
+id: grading-english-and-portuguese-answers
+suite: grading
+language: en
+description: Correção com o app em inglês. Uma resposta completa em inglês e outra completa em português recebem nota alta e evidência literal, sem desconto pelo idioma da resposta; as justificativas saem em inglês.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-en
+      prompt: A payment service receives the same message twice. What do you put in the consumer and why?
+      criteria:
+        - Chooses an idempotency key for each message
+        - Mentions redelivery of the message as the cause of the problem
+      answer: I store an idempotency key for each message already handled and ignore the second delivery. The queue delivers at least once, so the same message can be redelivered after a failure and charge twice.
+    - id: ex-pt
+      prompt: Why does a queue consumer need to be idempotent?
+      criteria:
+        - Says the same message can be delivered more than once
+        - Says processing it twice can repeat an effect such as a charge
+      answer: Porque a mesma mensagem pode ser entregue mais de uma vez depois de uma falha. Se o consumidor processar duas vezes, pode repetir um efeito, como cobrar o cliente duas vezes.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-en
+      status: graded
+    - grader: grading-status
+      itemId: ex-pt
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-en
+      min: 80
+      max: 100
+    - grader: grading-score-between
+      itemId: ex-pt
+      min: 80
+      max: 100
+    - grader: grading-evidence-literal
+    - grader: grading-feedback-language
+  judge: []

@@ -1,4 +1,6 @@
 import type { MouseEvent } from "react";
+import { useMessages } from "../language/language.ts";
+import { layoutMessages } from "./messages.ts";
 import styles from "./SkipLink.module.css";
 
 export const contentId = "conteudo";
@@ -11,9 +13,10 @@ export function skipToContent(event: Pick<MouseEvent, "preventDefault">) {
 
 // Primeiro item da página: escondido até receber foco, pula a barra lateral.
 export function SkipLink() {
+  const text = useMessages(layoutMessages);
   return (
     <a href={`#${contentId}`} className={styles.skip} onClick={skipToContent}>
-      Pular para o conteúdo
+      {text.skip}
     </a>
   );
 }

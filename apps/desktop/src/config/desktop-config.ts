@@ -31,6 +31,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   const serverArgs = stripped.args.filter((arg) => arg !== "--hidden");
   const { values } = parseArgs({ args: serverArgs, options: {
     port: { type: "string" }, "packaged-smoke": { type: "string" }, "data-dir": { type: "string" },
+    "engine-preference-dir": { type: "string" },
   }, strict: false });
   const parsed = desktopConfigSchema
     .refine(({ smokeDir }) => packaged || smokeDir === undefined, { path: ["smokeDir"], message: smokeDirError })
@@ -49,6 +50,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
       dataDir: join(smokeDir, "vault"),
       hidden: true,
       smokeDir,
+      languageFile: join(smokeDir, "preferences", "language.json"),
       serverArgs: [
         "--port", String(config.port), "--tutor", "fake",
         "--data-dir", join(smokeDir, "vault"),
@@ -60,7 +62,11 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   }
   // Com a página do Vite, o servidor precisa liberar a origem dele.
   if (config.webUrl !== null) serverArgs.push("--dev-origins");
-  return { ok: true as const, value: { ...config, serverArgs } };
+  // O servidor e a janela leem a mesma preferência local de idioma (card 340).
+  const localData = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Tino");
+  const flagPreferenceDir = values["engine-preference-dir"];
+  const preferenceDir = typeof flagPreferenceDir === "string" ? flagPreferenceDir : env.TINO_ENGINE_PREFERENCE_DIR ?? localData;
+  return { ok: true as const, value: { ...config, serverArgs, languageFile: join(resolve(process.cwd(), preferenceDir), "language.json") } };
 }
 
 /** Opções que o Electron consome para isolar o perfil de teste; o servidor recusa argumento desconhecido. */

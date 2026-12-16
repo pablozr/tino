@@ -1,9 +1,11 @@
-import { app, autoUpdater as nativeUpdater, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
+import { app, autoUpdater as nativeUpdater, dialog, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
+import { resolveLanguage } from "./language/language";
 import { createServerSupervisor } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
@@ -13,6 +15,8 @@ import { folderHandler, isAppSender } from "./window/folders";
 import { createMainWindow } from "./window/main-window";
 import { missingWebPage } from "./window/missing-web";
 import { isInsideApp } from "./window/navigation-policy";
+import { checkOfflineWindow } from "./window/offline-smoke";
+import { rendererFailure } from "./window/renderer-failure";
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 import { serverStartup } from "./window/server-startup";
@@ -32,7 +36,7 @@ if (!config.ok) {
   run(config.value);
 }
 
-function run(settings: { dataDir: string; port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; smokeDir?: string }): void {
+function run(settings: { dataDir: string; port: number; webUrl: string | null; hidden: boolean; serverArgs: string[]; languageFile: string; smokeDir?: string }): void {
   const paths = resolveShellPaths(__dirname, app.isPackaged ? process.resourcesPath : null);
   let quitting = false;
   let exitCode = 0;
@@ -45,31 +49,49 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       app.exit(1);
       return;
     }
+    const currentLanguage = () => resolveLanguage({ file: settings.languageFile, vaultDir: settings.dataDir, locale: app.getLocale() });
     let restartRequested = false;
     const hostedRunner = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted";
     const updateSmoke = hostedRunner && process.env.TINO_UPDATE_SMOKE === "1";
+    const offlineSmoke = settings.smokeDir && process.env.TINO_OFFLINE_SMOKE === "1";
     const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
     const tray = createTray({
       icon: paths.trayIcon,
+      language: currentLanguage,
       onOpen: showWindow,
       onRetry: () => supervisor.start(),
       onQuit: () => app.quit(),
     });
+    const refreshTray = () => tray.refresh();
+    watchFile(settings.languageFile, { persistent: false, interval: 1000 }, refreshTray);
     const logDir = settings.smokeDir ?? (app.isPackaged
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
+    const logFile = join(logDir, "server.log");
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
       entry: paths.serverEntry,
       args: settings.serverArgs,
       port: settings.port,
-      logFile: join(logDir, "server.log"),
+      logFile,
       captureDevOutput: !app.isPackaged,
       onState: (state) => {
         tray.setServerState(state);
         followServerState(state);
         if (!settings.smokeDir || state === "starting" || state === "stopped") return;
+        if (state === "ready" && offlineSmoke && shown) {
+          const dir = settings.smokeDir;
+          writeFileSync(join(dir, "server-ready"), "ready");
+          void checkOfflineWindow(shown.webContents, pageUrl, settings.port, dir)
+            .then(() => writeFileSync(join(dir, "offline-ok"), "ok"))
+            .catch((error) => {
+              exitCode = 1;
+              writeFileSync(join(dir, "server-failed"), inspect(error));
+            })
+            .finally(() => app.quit());
+          return;
+        }
         if (state === "ready") {
           writeFileSync(join(settings.smokeDir, "server-ready"), "ready");
         } else {
@@ -89,13 +111,16 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       shown: () => existsSync(noticeFile),
       markShown: () => writeFileSync(noticeFile, new Date().toISOString()),
       show: tray.notify,
+      language: currentLanguage,
     });
     const webMissing = !settings.webUrl && !existsSync(join(paths.webDist, "index.html"));
     const destination = updateSmoke ? `${pageUrl}#/configuracoes` : pageUrl;
     const startup = app.isPackaged && !settings.smokeDir && !webMissing
-      ? serverStartup(settings.port, destination, () => supervisor.start())
+      ? serverStartup(settings.port, destination, () => supervisor.start(), currentLanguage)
       : null;
-    let firstUrl = webMissing ? missingWebPage(paths.webDist, app.isPackaged) : destination;
+    let firstUrl = webMissing
+      ? missingWebPage(paths.webDist, app.isPackaged, currentLanguage())
+      : offlineSmoke ? "about:blank" : destination;
     supervisor.start();
     const win = createMainWindow({
       url: pageUrl,
@@ -108,6 +133,16 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       onHidden: hideNotice.onHidden,
     });
     shown = win;
+    const onFailure = rendererFailure({
+      logFile,
+      language: currentLanguage,
+      stopped: () => quitting || win.isDestroyed(),
+      ask: (options) => dialog.showMessageBox(win, options),
+      reload: () => win.reload(),
+      quit: () => app.quit(),
+    });
+    win.webContents.on("render-process-gone", (_, details) => void onFailure(details.reason));
+    win.on("unresponsive", () => void onFailure("unresponsive"));
     if (!settings.hidden) win.once("ready-to-show", showWindow);
 
     const writing = new Set<number>();
@@ -185,12 +220,31 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
         console.error("Atualização:", error.message);
         if (quitting) app.exit(1);
       });
-      return createUpdateService({
+      const service = createUpdateService({
         feed: autoUpdater,
         installed,
         onState: finishUpdateSmoke,
         onError: (error) => console.error("Falha na atualização:", error),
       });
+      if (updateSmoke) {
+        // Só no ensaio do runner: o roteiro externo pede outra busca ou o fechamento normal sem esperar as 4 h.
+        const commandFile = join(process.cwd(), "update-smoke-command");
+        const timer = setInterval(() => {
+          if (!existsSync(commandFile)) return;
+          let command = "";
+          try {
+            command = readFileSync(commandFile, "utf8").trim();
+            unlinkSync(commandFile);
+          } catch {
+            return;
+          }
+          if (command === "check") void service.checkForUpdates();
+          if (command === "quit") app.quit();
+        }, 200);
+        timer.unref();
+        app.once("before-quit", () => clearInterval(timer));
+      }
+      return service;
     }
 
     /** Outro Tino na porta responde com os dados de outro cofre: a página recarrega marcada para mostrar o aviso. */
@@ -216,6 +270,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     app.on("before-quit", (event) => {
       if (quitting) return;
       quitting = true;
+      unwatchFile(settings.languageFile, refreshTray);
       event.preventDefault();
       const page = win.isDestroyed() || writing.size > 0 ? "" : win.webContents.getURL();
       if (updates && !win.isDestroyed()) win.setEnabled(false);

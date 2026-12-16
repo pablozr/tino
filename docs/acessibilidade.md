@@ -11,13 +11,20 @@ Todo o caminho do dia funciona sem mouse: Hoje, aula, exercício, revisão, tril
 - Na **aula**, Enter em [1] leva o foco à nota de rodapé, e "Voltar à referência" devolve à marca. O índice "Nesta aula" pula para a seção e leva o foco com ele.
 - No **diagrama ampliado**, o Tab fica no botão Fechar, e Esc devolve o foco a Ampliar.
 - Em **Copiar**, um aviso anuncia "Código copiado".
-- No **exercício**, as opções são uma parada só de Tab: 1, 2 e 3 marcam a opção e levam o foco. Alt+1, Alt+2 e Alt+3 marcam a certeza e **enviam a resposta na hora**, sem pedir outro Enter. Ao enviar, o foco vai para a seção Nota.
+- No **exercício**, as opções são uma parada só de Tab: 1, 2 e 3 marcam a opção e levam o foco. Alt+1, Alt+2 e Alt+3 marcam a certeza e **enviam a resposta na hora**, sem pedir outro Enter. Em exercícios com pergunta sobre o raciocínio, a seção Nota fica escondida enquanto a pergunta está aberta: aparece **"Antes da correção, uma pergunta sobre o seu raciocínio"**, com a pergunta, uma caixa de resposta e os botões **Enviar** e **Pular e ver a correção**. Ao enviar a resposta do exercício, o foco vai para a caixa de resposta da pergunta; depois de responder ou pular, o foco vai para a seção **Nota**. A primeira resposta define a nota, e a segunda resposta à pergunta não altera a nota.
 - Na **revisão**, 1 a 3 marcam a opção, e Alt+1 a Alt+3 marcam a certeza e enviam o cartão de seleção na hora. Depois da conferência, o foco vai para **Próximo cartão**, e Enter avança. Esc sai para o Hoje.
 - No **cartão de texto** da revisão, Alt+1 a Alt+3 enviam a resposta e o próximo cartão abre sozinho, sem Enter. Ctrl+. responde **Não sei**.
 - No fim da revisão, o foco vai para **Revisão concluída**.
 - Os atalhos têm nome acessível nos pontos medidos, então o leitor de tela anuncia a tecla.
 
 A auditoria de 11/12 contou 143 teclas e 3 perdas de foco no começo. Depois dos ajustes, o mesmo roteiro não perdeu foco e o caminho ficou mais curto: 121 teclas, sem contar um cartão novo. [Auditoria de teclado](superpowers/specs/2026-12-11-auditoria-teclado.md)
+
+## Zoom
+
+- Na janela do app, **Ctrl +** (ou **Ctrl =**) aumenta o zoom, **Ctrl -** diminui e **Ctrl 0** volta a 100%. Cada toque muda meio nível.
+- Com o zoom em 200%, o seletor de provedor, modelo e esforço, na **Conversa** e no **Estudo**, cabe na janela e rola por dentro. Rolar com a roda do mouse além do fim ou do começo do painel não move o conteúdo atrás nem o painel.
+- Quando um aviso novo no topo muda a altura da tela, o painel se ajusta e mantém a opção com foco à vista.
+- Limites: o comportamento a 200% foi medido no Electron isolado, em janela de 1024x700. Não foi testado no app instalado, com leitor de tela nem acima de 200%. A correção da roda do mouse também foi medida só no Electron; os testes de página não fazem layout nem rolagem.
 
 ## Narrador do Windows
 

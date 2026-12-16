@@ -8,22 +8,7 @@ import type { EnginesResponse } from "@tino/core";
 type Engine = EnginesResponse["engines"][number];
 type ProviderId = Engine["id"];
 
-/** Textos curtos de cada estado, com o modo de conectar de cada provedor. */
-const common = {
-  conferindo: "Conferindo o login…",
-  naoInstalado: "Não instalado",
-  desconectado: "Não conectado",
-  desconhecido: "Login não confirmado",
-} as const;
-
-export const codexSoon = "Em breve";
-
-export const loginStatusText = {
-  claude: { ...common, conectado: "Conectado, pela sua assinatura" },
-  codex: { ...common, conectado: "Conectado, pela sua assinatura do ChatGPT" },
-} as const;
-
-type LoginState = keyof typeof common | "conectado";
+type LoginState = "conferindo" | "naoInstalado" | "desconectado" | "desconhecido" | "conectado";
 
 /**
  * Estado do login de um provedor a partir do catálogo. Sem catálogo ainda, "conferindo". O servidor só confirma
@@ -37,15 +22,4 @@ export function loginState(engines: readonly Engine[] | undefined, provider: Pro
   if (engine.status === "not_installed") return "naoInstalado";
   if (engine.loginStatus === "logged_in") return "conectado";
   return engine.loginStatus === "not_logged_in" ? "desconectado" : "desconhecido";
-}
-
-/** O que o leitor de tela ouve depois de conferir o login. */
-export function checkResult(name: "Claude" | "Codex", state: LoginState): string {
-  return {
-    conferindo: `Conferindo o login do ${name}…`,
-    naoInstalado: `O ${name} não está instalado neste computador.`,
-    desconectado: `O ${name} ainda não está conectado.`,
-    desconhecido: `Não deu para confirmar o login do ${name}.`,
-    conectado: `${name} conectado.`,
-  }[state];
 }

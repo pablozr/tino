@@ -16,7 +16,7 @@ npm install
 |---|---|
 | `npm run dev:fake` | Sobe o servidor e a interface com um orientador falso. Não chama modelo, bom para mexer na tela. |
 | `npm run dev` | Sobe o servidor e a interface com o orientador real, usando `dados/` como pasta de dados. |
-| `npm run desktop` | Compila a interface e a casca e abre o app em Electron. |
+| `npm run desktop` | Compila a interface e a casca e abre o app em Electron. Usa os estudos de `Documentos\Tino`, com as preferências, o índice e os logs em `.cache/`. |
 | `npm run index:rebuild` | Reconstrói o índice SQLite a partir dos arquivos. |
 | `npm run usage:report` | Lê os registros de execução e mostra tokens e custo estimado, sem gravar nada. |
 | `npm run dist` | Gera o instalador do Windows em `apps/desktop/out/installer`. |
@@ -105,15 +105,17 @@ Para gerar o changelog local da main, atualize as referências e as tags com `gi
 
 Para ver só as notas locais, use `node scripts/release-notes.ts --notes` (a seção mais recente da main) ou `node scripts/release-notes.ts --notes --ref v0.1.0` (uma tag existente). Use `--output notas.md` para salvar o texto. A versão continua a ser decidida pelo fluxo abaixo.
 
-O workflow de release calcula a versão e as notas dos Conventional Commits com o [git-cliff](https://git-cliff.org) (configurado em `cliff.toml`, fixado em 2.14.2 e rodado com `npx`, então não é dependência do projeto). Os pull requests entram por squash, então **o título do PR vira o commit** e precisa seguir o formato acima. Só `feat`, `fix`, `perf` e `revert` aparecem no changelog; `docs`, `chore`, `refactor`, `test`, `ci` e `build` não aparecem. Commits fora da convenção (o começo do histórico) são ignorados.
+O workflow de release calcula a versão a partir dos Conventional Commits com o [git-cliff](https://git-cliff.org) (configurado em `cliff.toml`, fixado em 2.14.2 e rodado com `npx`, então não é dependência do projeto). Os pull requests entram por squash, então **o título do PR vira o commit** e precisa seguir o formato acima. Mantenha o sufixo `(#123)` que o GitHub acrescenta ao juntar o PR. Só `feat`, `fix`, `perf` e `revert` aparecem no changelog; `docs`, `chore`, `refactor`, `test`, `ci` e `build` não aparecem. Commits fora da convenção (o começo do histórico) são ignorados.
+
+Para gerar as notas públicas em português, o script `scripts/release-notes.ts` agrupa os PRs de `feat`, `fix`, `perf` e `revert` por assunto e inclui links para o GitHub. A prévia considera o histórico principal desde a última tag `vX.Y.Z` ou desde o início na primeira versão. Confira o resumo do job `preview` e ajuste os textos no script se um assunto precisar de uma descrição mais específica.
 
 A versão é a de `apps/desktop/package.json`, que é a que o instalador usa ([ADR 0015](docs/adr/0015-empacotamento-windows.md)). Enquanto a versão começa com 0, `feat` sobe a minor e `fix` a patch; uma mudança que quebra compatibilidade não pula para 1.0 sozinha, isso é decisão do dono. A primeira release é a `v0.1.0`, a versão que o app desktop já tem.
 
-1. **Prévia** (não muda nada): `npx git-cliff@2.14.2 --bumped-version` mostra a próxima versão e `npx git-cliff@2.14.2 --bump --unreleased` mostra o que entra nela. A mesma prévia roda no GitHub em Actions, workflow `release`, em "Run workflow".
+1. **Prévia**. Rode `npx git-cliff@2.14.2 --bumped-version` para ver a próxima versão e `node scripts/release-notes.ts --pt-br --ref HEAD` para conferir as notas. No GitHub, use **Actions → release → Run workflow**.
 2. **PR de release**: em uma branch, rode `npx git-cliff@2.14.2 --bump -o CHANGELOG.md` e `npm version <X.Y.Z> -w @tino/desktop --no-git-tag-version --allow-same-version` (o mesmo número que a prévia mostrou, sem o `v`; o `--allow-same-version` é o que deixa a primeira release, `0.1.0`, passar, já que o app tem essa versão). Rode `npm run verify` e abra um pull request com o título `chore(release): vX.Y.Z`.
-3. **Tag**: depois do merge, o dono marca o commit do merge e envia a tag: `git tag vX.Y.Z <commit>` e `git push origin vX.Y.Z`. O workflow `release` confere que a tag bate com `apps/desktop/package.json` e cria a release do GitHub com as notas da versão e o instalador do Windows.
+3. **Tag**: depois do merge, o dono marca o commit do merge e envia a tag: `git tag vX.Y.Z <commit>` e `git push origin vX.Y.Z`. O workflow `release` confere que a tag bate com `apps/desktop/package.json` e cria a release do GitHub com as notas em português, o instalador e o zip portátil. Para reproduzir a geração das notas de uma tag existente, substitua `vX.Y.Z` pela versão publicada e rode `node scripts/release-notes.ts --pt-br --ref refs/tags/vX.Y.Z --output notes.md`.
 
-O workflow `release` roda independentemente do `verify`, por acionamento manual ou por tag de release. Nos dois casos, o artefato `tino-windows-installer` contém o instalador `.exe`, o manifesto `latest.yml` e o arquivo `.exe.blockmap` da atualização automática. O artefato `tino-windows-zip` contém o `.zip` portátil. A execução por tag anexa os quatro arquivos à release. A execução manual mostra a próxima versão sem publicar nada.
+O workflow `release` roda independentemente do `verify`, por acionamento manual ou por tag de release. Nos dois casos, o artefato `tino-windows-installer` contém o instalador `.exe`, o manifesto `latest.yml` e o arquivo `.exe.blockmap` da atualização automática. O artefato `tino-windows-zip` contém o `.zip` portátil. A execução por tag anexa os cinco arquivos à release: o instalador, o `.exe.blockmap`, o `latest.yml`, o zip portátil e o `SHA256SUMS.txt`. A execução manual roda a prévia, o empacotamento e o job `release-assets`, que gera e confere `SHA256SUMS.txt` e as notas em português com os artefatos reais e publica o resumo e o artefato `tino-release-files`, sem publicar release nem criar tag.
 
 ## ADRs
 
