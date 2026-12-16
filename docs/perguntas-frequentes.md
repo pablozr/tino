@@ -20,6 +20,10 @@ O orientador, a correção e a pesquisa usam o modelo pela internet. A conferên
 
 Em `C:\Users\<seu usuário>\Documents\Tino`, fora da pasta do programa. O índice, os logs, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. [Privacidade](privacidade.md#o-que-fica-só-no-computador)
 
+## Como mudo o idioma?
+
+Em **Configurações**, na seção **Idioma**, escolha **Português** ou **English**. As telas mudam na hora. Os cursos, as aulas e as conversas que você já tem ficam no idioma em que foram escritos.
+
 ## Como desinstalo o Tino?
 
 Com o instalador, abra **Configurações do Windows → Aplicativos → Tino** e escolha **Desinstalar**. Com o zip portátil, apague a pasta do programa. Nos dois casos, seus estudos ficam: cursos, aulas, revisões e conversas continuam na pasta dos estudos. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
