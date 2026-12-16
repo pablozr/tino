@@ -170,11 +170,11 @@ const fixture = await mkdtemp(join(tmpdir(), "tino-portable-update-"));
 try {
   appDir = join(fixture, "app");
   await mkdir(appDir);
-  await execFileAsync("powershell.exe", [
-    "-NoProfile", "-NonInteractive", "-Command",
-    "Expand-Archive -LiteralPath $env:TINO_ZIP -DestinationPath $env:TINO_DEST -Force",
-  ], { env: { ...process.env, TINO_ZIP: zipPath, TINO_DEST: appDir }, windowsHide: true, timeout: 180_000 });
-  assert.ok(existsSync(join(appDir, "Tino.exe")), "O zip não contém Tino.exe na raiz.");
+  // O tar.exe do Windows extrai o zip sem o limite de caminho do Windows PowerShell 5.1 usado pelo runner.
+  const tar = join(process.env.SystemRoot ?? "C:/Windows", "System32", "tar.exe");
+  await execFileAsync(tar, ["-xf", zipPath, "-C", appDir], { windowsHide: true, timeout: 180_000 });
+  assert.ok(existsSync(join(appDir, "Tino.exe")),
+    `O zip não contém Tino.exe na raiz: ${JSON.stringify(await readdir(appDir))}.`);
 
   const shippedConfig = parseConfig(await readFile(join(appDir, "resources", "app-update.yml"), "utf8"));
   assert.deepEqual(shippedConfig, {
