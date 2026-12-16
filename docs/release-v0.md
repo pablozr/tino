@@ -4,7 +4,7 @@
 
 Para preparar e publicar a **próxima versão**, use o [guia de publicação para Windows](publicar-versao-windows.md). Este documento guarda o que a `v0.1.0` incluiu, o que fazer quando a publicação falha e como conferir o download.
 
-A `v0.1.0` seguiu o fluxo do guia: prévia, PR de release `chore(release): v0.1.0`, ensaio manual na `main`, conferência do instalador em Windows limpo, ok de Pablo e envio da tag `v0.1.0`, que disparou o workflow de release. Na página da versão, a seção **Assets** traz os cinco arquivos conferidos: `Tino-Setup-0.1.0.exe`, `Tino-Setup-0.1.0.exe.blockmap`, `latest.yml`, `Tino-0.1.0-win.zip` e `SHA256SUMS.txt`.
+A `v0.1.0` já estava em `apps/desktop/package.json`; por isso não houve PR de release `chore(release): v0.1.0`. Depois do ok de Pablo, a tag `v0.1.0` foi enviada no commit de merge do #298 (`75eb84e1`), e o workflow de release gerou e publicou os pacotes. Na página da versão, a seção **Assets** traz os cinco arquivos conferidos: `Tino-Setup-0.1.0.exe`, `Tino-Setup-0.1.0.exe.blockmap`, `latest.yml`, `Tino-0.1.0-win.zip` e `SHA256SUMS.txt`.
 
 ## O que entra
 
