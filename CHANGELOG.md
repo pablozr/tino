@@ -15,6 +15,9 @@ Todas as mudanças notáveis do Tino. Gerado por git-cliff a partir dos Conventi
 - **web:** Clarify missing lesson and broken vault errors (#307)
 - **web:** Explain missing Claude Code states and recover pending corrections (#310)
 - **evals:** Judge old progress by current state and reaffirmation (#305)
+- **agent:** Ask one question mark per interview message (#301)
+- **web:** Warn when the clipboard refuses a copy (#314)
+- **web:** Style pending aria-disabled controls in high contrast (#313)
 ## v0.1.0 - 2026-12-16
 
 ### Features
