@@ -1,7 +1,9 @@
 import type { ReviewItem, TrailNode, TrailUnit } from "@tino/core";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { detectContentLanguage } from "../language/content-language.ts";
+import { contentTags, CourseLanguage } from "../language/ContentLanguage.tsx";
 import { useLanguage } from "../language/language.ts";
 import { focusScreenHeading } from "../layout/heading.ts";
 import { useOverview } from "../layout/useOverview.ts";
@@ -35,8 +37,9 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   );
 
   if (!data) {
+    // O mesmo invólucro do conteúdo: a troca mantém o h1 e o foco que já está nele.
     return (
-      <>
+      <CourseLanguage language={undefined}>
         <TopBar title={text.title} />
         {trail.isError && overview && !overview.courses.some((course) => course.id === courseId) ? (
           <div className={styles.empty}>
@@ -58,7 +61,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             </div>
           </div>
         )}
-      </>
+      </CourseLanguage>
     );
   }
 
@@ -80,6 +83,9 @@ export function TrailScreen({ courseId }: { courseId: string }) {
       : routeHref({ screen: "study", courseId, lesson: unit.lessonId });
   }
 
+  // O idioma do estudo vem de todos os nomes da trilha juntos; um conceito de uma palavra raramente decide sozinho.
+  const courseLanguage = detectContentLanguage([data.title, ...data.units.flatMap((unit) => [unit.title, ...unit.nodes.map((node) => node.label)])].join("\n"));
+  const { lang } = contentTags(courseLanguage);
   const missing = locked
     ? locked.requires
         .map((id) => data.units.flatMap((unit) => unit.nodes).find((node) => node.id === id))
@@ -100,8 +106,8 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   );
 
   return (
-    <>
-      <TopBar title={data.title}>{back}</TopBar>
+    <CourseLanguage language={courseLanguage}>
+      <TopBar title={data.title} titleLang={lang(data.title)}>{back}</TopBar>
       <div className={styles.scroll}>
         {data.mapped === "none" ? (
           <section aria-label={text.mapLabel} className={styles.empty}>
@@ -137,11 +143,21 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
             {/* Sempre montado, para o leitor de tela anunciar; no fim da coluna e preso à base da área visível, perto do nó clicado. */}
             <p role="status" className={locked ? styles.hint : "sr-only"}>
-              {locked ? text.lockedHint(locked.label, missing.join(", ")) : ""}
+              {locked ? (
+                <>
+                  <span lang={lang(locked.label)}>{locked.label}</span> {text.needs}{" "}
+                  {missing.map((label, index) => (
+                    <Fragment key={label}>
+                      {index > 0 ? ", " : null}
+                      <span lang={lang(label)}>{label}</span>
+                    </Fragment>
+                  ))}
+                </>
+              ) : null}
             </p>
           </div>
         )}
       </div>
-    </>
+    </CourseLanguage>
   );
 }

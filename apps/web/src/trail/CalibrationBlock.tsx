@@ -1,11 +1,13 @@
 import type { Calibration, TrailUnit } from "@tino/core";
 import { CALIBRATION } from "@tino/core/calibration/calibration.schema.ts";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useLanguage } from "../language/language.ts";
 import styles from "./CalibrationBlock.module.css";
 import { trailMessages } from "./messages.ts";
 
 export function CalibrationBlock({ calibration, units }: { calibration: Calibration; units: TrailUnit[] }) {
   const text = trailMessages[useLanguage()];
+  const { lang } = useContentTags();
   const levels = calibration.levels.filter((level) => level.graded > 0);
   if (levels.length === 0) return null;
   const nodes = units.flatMap((unit) => unit.nodes);
@@ -31,14 +33,17 @@ export function CalibrationBlock({ calibration, units }: { calibration: Calibrat
         <>
           <h3 className={styles.subtitle}>{text.overconfident}</h3>
           <ul className={styles.list}>
-            {calibration.overconfident.map(({ concept, count }) => (
-              <li key={concept} className={styles.item}>
-                <div className={styles.row}>
-                  <span className={styles.label}>{nodes.find((node) => node.id === concept)?.label ?? concept}</span>
-                  <span className={styles.count}>{text.times(count)}</span>
-                </div>
-              </li>
-            ))}
+            {calibration.overconfident.map(({ concept, count }) => {
+              const label = nodes.find((node) => node.id === concept)?.label ?? concept;
+              return (
+                <li key={concept} className={styles.item}>
+                  <div className={styles.row}>
+                    <span className={styles.label} lang={lang(label)}>{label}</span>
+                    <span className={styles.count}>{text.times(count)}</span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </>
       ) : null}

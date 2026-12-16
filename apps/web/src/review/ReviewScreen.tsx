@@ -2,8 +2,11 @@ import type { AnswerCardResponse, ReviewItem } from "@tino/core";
 import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
-import { useMessages } from "../language/language.ts";
+import { detectContentLanguage } from "../language/content-language.ts";
+import { contentTags, CourseLanguage } from "../language/ContentLanguage.tsx";
+import { useLanguage, useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
+import { titleParts } from "../today/SessionList.tsx";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -73,14 +76,20 @@ function ReviewSession({ item }: { item: ReviewItem }) {
 
   const assessments = item.cards.map((card) => assessmentOf(card.id));
   const current = item.cards.find((card) => card.id === queue[index]);
+  const title = titleParts(item, useLanguage());
+  const courseLanguage = detectContentLanguage([title.text, ...item.cards.flatMap((card) => [card.prompt, ...(card.options ?? [])])].join("\n"));
+  const { lang } = contentTags(courseLanguage);
 
   return (
-    <>
+    <CourseLanguage language={courseLanguage}>
       <header className={styles.header}>
         <div className={styles.crumb}>
           <a href={routeHref({ screen: "today" })}>{t.screen.today}</a>
           <Icon name="forward" />
-          <ScreenHeading title={item.title} className={styles.title} />
+          <ScreenHeading title={title.prefix ? `${title.prefix} ${title.text}` : title.text} className={styles.title}>
+            {title.prefix ? `${title.prefix} ` : null}
+            <span lang={lang(title.text)}>{title.text}</span>
+          </ScreenHeading>
         </div>
         <div className={styles.right}>
           {current ? <span className={styles.count}>{t.screen.cardCount(item.cards.indexOf(current) + 1, item.cards.length)}</span> : null}
@@ -114,6 +123,6 @@ function ReviewSession({ item }: { item: ReviewItem }) {
           )}
         </div>
       </div>
-    </>
+    </CourseLanguage>
   );
 }

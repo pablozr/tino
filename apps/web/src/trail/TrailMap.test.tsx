@@ -2,7 +2,7 @@ import type { Trail } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../language/language.ts";
-import { spokenLabel, TrailMap } from "./TrailMap.tsx";
+import { TrailMap } from "./TrailMap.tsx";
 
 const trail: Trail = {
   courseId: "sd",
@@ -35,6 +35,12 @@ const html = renderToStaticMarkup(
   <TrailMap trail={trail} hrefFor={(node, unit) => `#/aula/sd/${unit.lessonId}?n=${node.id}`} onLocked={() => {}} />,
 );
 
+/** Os nomes lidos, na ordem da tela: cada `aria-labelledby` vira as partes juntas, separadas por espaço. */
+function names(markup: string): string[] {
+  const parts = new Map([...markup.matchAll(/<text id="([^"]+)"[^>]*>([^<]*)<\/text>/g)].map((match) => [match[1], match[2]]));
+  return [...markup.matchAll(/aria-labelledby="([^"]+)"/g)].map((match) => match[1]!.split(" ").map((id) => parts.get(id)).join(" "));
+}
+
 describe("TrailMap", () => {
   it("mostra faixas, rotulos e o balao do proximo passo", () => {
     expect(html).toContain("UNIDADE 1");
@@ -48,28 +54,37 @@ describe("TrailMap", () => {
     expect(html).toContain('href="#/aula/sd/02-filas?n=fila"');
     expect(html).not.toContain("n=backpressure");
     expect(html).toContain('role="button"');
-    expect(html).toContain('aria-label="backpressure, trancado"');
+    expect(names(html)).toContain("backpressure, trancado");
   });
 
   it("diz o estado de cada no no nome lido", () => {
-    expect(html).toContain('aria-label="rede, firme"');
-    expect(html).toContain('aria-label="latência, revisar"');
-    expect(html).not.toContain('aria-label="latência · revisar"');
-    expect(html).toContain('aria-label="fila, próximo passo"');
+    expect(names(html)).toContain("rede, firme");
+    expect(names(html)).toContain("latência, revisar");
+    expect(names(html)).not.toContain("latência · revisar");
+    expect(names(html)).toContain("fila, próximo passo");
   });
 
   it("o frágil que também é o próximo passo diz os dois estados", () => {
-    expect(spokenLabel("latência", "fragil", true)).toBe("latência, revisar, próximo passo");
-    expect(spokenLabel("fila", "liberado", true)).toBe("fila, próximo passo");
+    const both = { ...trail, next: { lessonId: "01-intro", nodeId: "latencia" } };
+    const draw = (language: "pt" | "en") =>
+      names(
+        renderToStaticMarkup(
+          <LanguageContext.Provider value={language}>
+            <TrailMap trail={both} hrefFor={() => "#/"} onLocked={() => {}} />
+          </LanguageContext.Provider>,
+        ),
+      );
+    expect(draw("pt")).toContain("latência, revisar, próximo passo");
+    expect(draw("en")).toContain("latência, review, next step");
   });
 
   it("agrupa os nos de cada unidade com o titulo completo", () => {
-    expect(html).toContain('role="group" aria-label="Unidade 1: Introdução, 1 de 2 firmes"');
-    expect(html).toContain('role="group" aria-label="Unidade 2: Filas, 0 de 2 firmes"');
+    expect(names(html)).toContain("Unidade 1: Introdução, 1 de 2 firmes");
+    expect(names(html)).toContain("Unidade 2: Filas, 0 de 2 firmes");
     // a faixa desenhada repete o nome do grupo e fica fora da leitura
-    expect(html).toMatch(/aria-label="Unidade 1: [^"]*"><g aria-hidden="true"><title>Introdução<\/title>/);
+    expect(html).toMatch(/<g aria-hidden="true"><title lang="pt-BR">Introdução<\/title>/);
     // o no da unidade 2 fica dentro do grupo da unidade 2
-    expect(html.indexOf('aria-label="fila, próximo passo"')).toBeGreaterThan(html.indexOf("Unidade 2: Filas"));
+    expect(names(html).indexOf("fila, próximo passo")).toBeGreaterThan(names(html).indexOf("Unidade 2: Filas, 0 de 2 firmes"));
   });
 
   it("escreve o rotulo trancado com contraste de texto", () => {
@@ -88,17 +103,16 @@ describe("TrailMap", () => {
         <TrailMap trail={trail} hrefFor={(node, unit) => `#/aula/sd/${unit.lessonId}?n=${node.id}`} onLocked={() => {}} />
       </LanguageContext.Provider>,
     );
-    expect(english).toContain('aria-label="Learning path for Sistemas distribuídos"');
+    expect(names(english)).toContain("Learning path for Sistemas distribuídos");
     expect(english).toContain("UNIT 1");
     expect(english).toContain("1 of 2");
     expect(english).toContain("Start");
-    expect(english).toContain('aria-label="Unit 1: Introdução, 1 of 2 solid"');
-    expect(english).toContain('aria-label="backpressure, locked"');
-    expect(english).toContain('aria-label="rede, solid"');
-    expect(english).toContain('aria-label="latência, review"');
+    expect(names(english)).toContain("Unit 1: Introdução, 1 of 2 solid");
+    expect(names(english)).toContain("backpressure, locked");
+    expect(names(english)).toContain("rede, solid");
+    expect(names(english)).toContain("latência, review");
     expect(english).toContain("latência · review");
-    expect(english).toContain('aria-label="fila, next step"');
-    expect(spokenLabel("latência", "fragil", true, "en")).toBe("latência, review, next step");
+    expect(names(english)).toContain("fila, next step");
     expect(english).not.toContain("UNIDADE");
     expect(english).not.toContain("Começar");
   });

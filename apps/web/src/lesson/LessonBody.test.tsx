@@ -10,8 +10,8 @@ function render(explanation: string) {
 describe("LessonBody", () => {
   it("dá a cada ### a âncora do sumário, como h2 logo abaixo do título da aula", () => {
     const html = render("Intro\n\n### Entrega pelo menos uma vez\n\ntexto\n\n### Entrega pelo menos uma vez\n");
-    expect(html).toContain('<h2 id="entrega-pelo-menos-uma-vez">');
-    expect(html).toContain('<h2 id="entrega-pelo-menos-uma-vez-2">');
+    expect(html).toContain('<h2 id="entrega-pelo-menos-uma-vez" lang="pt-BR">');
+    expect(html).toContain('<h2 id="entrega-pelo-menos-uma-vez-2" lang="pt-BR">');
   });
 
   it("descarta HTML embutido em vez de renderizá-lo", () => {
@@ -39,7 +39,7 @@ describe("LessonBody", () => {
     expect(html).toContain("callout");
     expect(html).toContain("<img");
     expect(html).toContain("Diagrama");
-    expect(html).toContain('<h2 id="opcoes">');
+    expect(html).toContain('<h2 id="opcoes" lang="pt-BR">');
   });
 
   it("mantém a aula de pé com svg e diagrama inválidos, mostrando o código", () => {
@@ -81,7 +81,7 @@ describe("LessonBody", () => {
 
   it("#### vira h3, sem pular nível depois da seção", () => {
     const html = render("### Seção\n\n#### Detalhe\n\ntexto");
-    expect(html).toContain("<h3>Detalhe</h3>");
+    expect(html).toContain('<h3 lang="pt-BR">Detalhe</h3>');
     expect(html).not.toContain("<h4");
   });
 
@@ -98,7 +98,7 @@ describe("LessonBody", () => {
 
   it("aula antiga, só de texto, continua sendo texto", () => {
     const html = render("### Título\n\n- um\n- dois\n\nTexto **forte**.");
-    expect(html).toContain("<li>um</li>");
+    expect(html).toContain('<li lang="pt-BR">um</li>');
     expect(html).toContain("<strong>forte</strong>");
   });
 });
