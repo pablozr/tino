@@ -1,5 +1,7 @@
 # Privacidade
 
+[English](privacy.md)
+
 Seus estudos ficam no seu computador. Só o que a tarefa precisa vai para o modelo que você escolheu: o Claude ou, no piloto, o Codex.
 
 ## O que fica só no computador
@@ -25,7 +27,7 @@ Em cada conversa, o Tino envia ao modelo:
 - até 12 mensagens recentes daquela conversa;
 - o contexto da tarefa, como o estudo em foco, a aula em foco, links guardados, trechos do histórico e erros recorrentes.
 
-Quando a resposta precisa de mais dados, o orientador lê os arquivos locais por ferramentas. Nesse caso, também vão para o modelo o perfil, o plano, o texto de uma aula consultada, inclusive exercício e gabarito quando for a hora, e resultados de busca com título, trecho e caminho relativo. O cofre inteiro não é enviado.
+Quando a resposta precisa de mais dados, o orientador lê os arquivos locais por ferramentas. Nesse caso, também vão para o modelo o perfil, o plano, o texto de uma aula consultada, inclusive exercício e gabarito quando for a hora, e resultados de busca com título, trecho e caminho relativo. A pasta dos estudos inteira não é enviada.
 
 Se você pedir uma pesquisa, os termos de busca e as páginas acessadas vão para a web. A consulta do título de um link guardado também acessa o site público.
 

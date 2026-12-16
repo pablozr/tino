@@ -17,7 +17,7 @@ The words the English interface uses, in plain language. Each word means the sam
 | **Model** | Modelo | The provider's version chosen to answer, such as a Sonnet or a GPT. |
 | **Effort** | Esforço | How much the model may think before it answers: default, low, medium or high. |
 | **Sign-in** | Login | Entering your provider account through its official program on your computer. |
-| **Vault** | Cofre | The folder on your computer that holds your courses, progress and chats. |
+| **Courses folder** | Pasta dos estudos | The folder on your computer that holds your courses, progress and chats. Technical documents and the code call it the **vault**. |
 | **Saved** | Guardado | A link or an idea you kept to look at later. |
 | **Board** | Quadro | The screen with the columns Saved, To do, This week and Done. |
 | **Today** | Hoje | The home screen, with the day's session and your progress. |

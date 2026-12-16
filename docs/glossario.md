@@ -18,7 +18,7 @@ Os termos que aparecem na interface, em linguagem simples. A mesma palavra quer 
 | **Modelo** | A versão do provedor escolhida para responder, como um Sonnet ou um GPT. A escolha fica salva no seletor; por padrão, a conversa ainda responde com o Claude configurado. | No seletor **Provedor, modelo e esforço**, na caixa de mensagem. |
 | **Esforço** | Quanto o modelo pode pensar antes de responder: padrão, baixo, médio ou alto, conforme o modelo. | No mesmo seletor, em **Esforço**. |
 | **Login** | Entrar na sua conta do provedor pelo programa oficial no computador. O Tino só confere o estado, sem ler credenciais. | Em **Configurações**, nos passos de conexão de cada provedor. |
-| **Cofre** | A pasta no seu computador onde ficam os estudos, o progresso e as conversas. | No aviso **Privacidade**, na lateral. |
+| **Pasta dos estudos** | A pasta no seu computador onde ficam os estudos, o progresso e as conversas. Nos documentos técnicos e no código, ela se chama **cofre**. | No aviso **Privacidade**, na lateral, e em **Configurações > Sobre**. |
 | **Guardado** | Um link ou uma ideia que você guardou para ver depois. | Na coluna **Guardado** do Quadro. |
 | **Quadro** | A tela com as colunas Guardado, A fazer, Esta semana e Feito. | Na lateral, em **Quadro**. |
 | **Hoje** | A tela com a sessão do dia e o andamento do estudo. | Na lateral, em **Hoje**. |

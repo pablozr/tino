@@ -37,7 +37,7 @@ As opções descrevem o catálogo local. O acesso a cada modelo depende da conta
 `POST /api/engines/preference` aceita um JSON com `engineId`, `modelId` e `effort` e devolve `{ preference }`.
 Uma combinação fora do catálogo devolve 400 e conserva a escolha anterior. O catálogo inclui os modelos do Codex mesmo quando o executável está ausente. O estado da instalação continua vindo de `GET /api/engines`.
 
-A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora do cofre. O servidor lê e grava `engine-preference.json` nessa pasta.
+A preferência fica em `%LOCALAPPDATA%/Tino/engine-preference.json` por padrão, por usuário da máquina. Para isolar uma instância, use `--engine-preference-dir <pasta>` ou `TINO_ENGINE_PREFERENCE_DIR` com uma pasta fora da pasta dos estudos. O servidor lê e grava `engine-preference.json` nessa pasta.
 A escolha fica salva, mas por padrão a conversa continua usando o modelo configurado do Claude. Para aplicar a preferência salva, inicie o servidor com `VITE_TINO_ENGINE_PICKER=1`. Para usar o Codex, ative também o piloto, que vale só para a conversa e vem desligado. Veja [Provedores e modelos](../README.md#providers-and-models) (em inglês).
 
 ### Idioma
@@ -60,9 +60,9 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 ## Consultar a privacidade
 
-Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica no cofre, o que é enviado ao Claude e quando o Tino consulta a web.
+Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica na pasta dos estudos, o que é enviado ao Claude e quando o Tino consulta a web.
 
-Os arquivos de estudo ficam na pasta do cofre. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
+Os arquivos de estudo ficam na pasta dos estudos. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
 
 ## Perguntas frequentes
 
