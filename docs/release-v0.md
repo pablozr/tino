@@ -2,6 +2,10 @@
 
 **Versão publicada: `v0.1.0`.** Foi a primeira tag do `cliff.toml` e corresponde à versão do instalador em `apps/desktop/package.json`. A página publicada é [v0.1.0](https://github.com/pablozr/tino/releases/tag/v0.1.0).
 
+Para preparar e publicar a **próxima versão**, use o [guia de publicação para Windows](publicar-versao-windows.md). Este documento guarda o que a `v0.1.0` incluiu, o que fazer quando a publicação falha e como conferir o download.
+
+A `v0.1.0` seguiu o fluxo do guia: prévia, PR de release `chore(release): v0.1.0`, ensaio manual na `main`, conferência do instalador em Windows limpo, ok de Pablo e envio da tag `v0.1.0`, que disparou o workflow de release. Na página da versão, a seção **Assets** traz os cinco arquivos conferidos: `Tino-Setup-0.1.0.exe`, `Tino-Setup-0.1.0.exe.blockmap`, `latest.yml`, `Tino-0.1.0-win.zip` e `SHA256SUMS.txt`.
+
 ## O que entra
 
 - Instalador Windows x64 por usuário, com o app na bandeja e servidor local.
@@ -15,42 +19,9 @@
 - Assinatura de código. O Windows pode avisar ou bloquear a execução do instalador sem assinatura.
 - Evidência dos projetos.
 
-## Preparar a versão
-
-1. Confirme que o [workflow do instalador](https://github.com/pablozr/tino/pull/198) entrou na main. O fluxo original do card 37 gera a prévia e publica as notas da tag. O #198 acrescenta o job Windows que gera o instalador e o anexa à release.
-2. Em um checkout atualizado da main, confira a versão e as notas sem publicar nada. O git-cliff usa os commits da main, cujas mensagens vêm dos títulos dos PRs após o squash. Entram no changelog `feat`, `fix`, `perf` e `revert`.
-
-   ```sh
-   git fetch origin --tags
-   npx --yes git-cliff@2.14.2 --bumped-version
-   npx --yes git-cliff@2.14.2 --bump --unreleased
-   ```
-
-3. Abra o PR de release `chore(release): v0.1.0`, conforme o [fluxo de contribuição](../CONTRIBUTING.md#releases). Gere o `CHANGELOG.md` com `npx --yes git-cliff@2.14.2 --bump -o CHANGELOG.md` e confira que `apps/desktop/package.json` está em `0.1.0`. Rode `npm run verify` e aguarde a revisão e o merge.
-4. Em **Actions → release → Run workflow**, selecione a main. Na execução, confira o resumo de versão e notas do job `preview`, os artefatos `tino-windows-installer` e `tino-windows-zip` do job `windows-installer` e o job `release-assets`, que gera as notas, gera e confere `SHA256SUMS.txt` com os arquivos reais e publica o resumo e o artefato `tino-release-files` sem criar tag nem release. Use o instalador para a checagem abaixo antes de publicar.
-
-## Conferir o instalador
-
-- Em um Windows 11 x64 limpo, de preferência uma máquina virtual ou o Windows Sandbox, instale `Tino-Setup-0.1.0.exe`. Use uma área de teste com dados fictícios, sem apontar para a pasta dos estudos ou para as preferências do perfil real.
-- Abra o Tino e confira se a janela carrega, se o ícone aparece na bandeja e se a tela **Hoje** abre. Encerre pela bandeja e abra de novo. Essas checagens não exigem enviar mensagens ao tutor.
-- Se o Windows bloquear a execução, registre o aviso e deixe a publicação pendente até a conferência do instalador. Veja o [ADR de empacotamento](adr/0015-empacotamento-windows.md).
-- Com o Smart App Control ligado, o instalador é bloqueado. Nesse caso, confira o zip portátil: extraia para uma pasta gravável, abra `Tino.exe` e repita as checagens acima.
-
-## Publicar depois da aprovação
-
-1. Pablo confere se o commit de release já está na main e se o número da tag corresponde ao de `apps/desktop/package.json` nesse commit. Ele cria a tag apontando para esse commit e envia apenas essa tag. Substitua `COMMIT_DA_RELEASE` pelo hash conferido.
-
-   ```sh
-   git tag v0.1.0 COMMIT_DA_RELEASE
-   git push origin v0.1.0
-   ```
-
-2. Em **Actions → release**, confira a execução da tag `v0.1.0`. O job `windows-installer` roda `npm run dist` e `npm run dist:zip` e envia o `.exe` e o zip como artefatos. O job `release-assets` confere a versão, gera as notas da tag e gera e confere `SHA256SUMS.txt` com os arquivos reais; o job `publish` só anexa o pacote conferido à release, junto com o instalador, o `latest.yml`, o `.blockmap`, o zip portátil e o `SHA256SUMS.txt`.
-3. Na página da release `v0.1.0`, confira as notas, `latest.yml` e o `.blockmap` e baixe o `Tino-Setup-0.1.0.exe`, o `Tino-0.1.0-win.zip` e o `SHA256SUMS.txt` da seção **Assets**. Confira as somas antes de testar a instalação e a abertura no ambiente de teste descrito acima.
-
 ## Quando a publicação falha
 
-O caminho acima supõe que tudo deu certo. Quando algo falha, o primeiro passo é descobrir em que ponto a publicação parou, sem refazer nada às cegas. O workflow separa as etapas: `windows-installer` gera os pacotes e roda os ensaios; `release-assets` só lê, confere a versão da tag, gera as notas e o `SHA256SUMS.txt` e guarda o artefato `tino-release-files`; `publish` é o único que escreve e só roda no envio de uma tag. A execução manual nunca chega ao `publish`.
+O fluxo normal do [guia de publicação](publicar-versao-windows.md) supõe que tudo deu certo. Quando algo falha, o primeiro passo é descobrir em que ponto a publicação parou, sem refazer nada às cegas. O workflow separa as etapas: `windows-installer` gera os pacotes e roda os ensaios; `release-assets` só lê, confere a versão da tag, gera as notas e o `SHA256SUMS.txt` e guarda o artefato `tino-release-files`; `publish` é o único que escreve e só roda no envio de uma tag. A execução manual nunca chega ao `publish`.
 
 ### Onde conferir antes de agir
 
@@ -75,7 +46,7 @@ Não misture arquivos de execuções diferentes: um novo build da mesma versão 
 
 ### 1. Build vermelho na tag
 
-O job `windows-installer` (que aparece como **Build Windows packages**) falhou, ou o `release-assets` falhou depois dele. O `publish` não rodou, então nenhuma release foi criada e o app instalado continua vendo a release estável anterior (na primeira publicação, ainda não há nenhuma).
+O job `windows-installer` (que aparece como **Build Windows packages**) falhou, ou o `release-assets` falhou depois dele. O `publish` não rodou, então nenhuma release foi criada e o app instalado continua vendo a release estável anterior (ou nenhuma, se ainda não houver release publicada).
 
 1. Abra o job vermelho em **Actions → release** e leia o passo que falhou. Os passos de ensaio (`Smoke test packaged Tino`, idiomas do instalador, perfil acentuado, idioma após atualizar, zip portátil e o `Tino.exe` igual ao `electron.exe`) rodam antes de qualquer publicação.
 2. Se a falha foi passageira (runner, rede, tempo esgotado em um ensaio), repita só os jobs que falharam na mesma execução: **Re-run failed jobs** na página da execução, ou `gh run rerun RUN_ID --repo pablozr/tino --failed`. A repetição usa a mesma tag, o mesmo commit e os mesmos artefatos dos jobs que já passaram; jobs que não falharam não são refeitos e seus artefatos continuam disponíveis para os novos ([Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). Não envie a tag de novo nem crie outra execução para isso.
