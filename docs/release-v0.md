@@ -87,7 +87,7 @@ O job `windows-installer` (que aparece como **Build Windows packages**) falhou, 
 O passo **Create GitHub release** do job `publish` caiu ou foi cancelado no meio. O `gh release create` com anexos não é uma operação atômica: primeiro ele cria uma release em rascunho, depois envia cada arquivo e só no fim publica a release ([manual do gh release create](https://cli.github.com/manual/gh_release_create), seção Immutable Releases). Por isso o resultado pode ser um rascunho com parte dos arquivos, e não uma release pública pela metade.
 
 1. Rode `gh release view v0.1.0 --repo pablozr/tino --json isDraft,assets --jq '{draft: .isDraft, assets: [.assets[].name]}'` e compare com os cinco nomes da release.
-2. Se não existir release ou existir um **draft** incompleto: o rascunho não aparece para o público nem para o atualizador. Mantenha a tag, apague apenas o rascunho com `gh release delete v0.1.0 --repo pablozr/tino -y` (sem `--cleanup-tag`, para preservar a tag) e repita só o job `publish` da execução original. Para descobrir o id do job e repeti-lo:
+2. Se existir um **draft** incompleto: o rascunho não aparece para o público nem para o atualizador. Mantenha a tag, apague apenas o rascunho com `gh release delete v0.1.0 --repo pablozr/tino -y` (sem `--cleanup-tag`, para preservar a tag) e repita só o job `publish` da execução original. Se `gh release view` não encontrar release, não há rascunho para apagar: vá direto para repetir o job `publish` da execução original. Para descobrir o id do job e repeti-lo:
 
    ```sh
    gh run view RUN_ID --repo pablozr/tino --json jobs --jq '.jobs[] | select(.name == "publish") | .databaseId'
@@ -99,7 +99,7 @@ O passo **Create GitHub release** do job `publish` caiu ou foi cancelado no meio
 
 ### 3. Nova execução com release já existente
 
-Rodar o workflow de novo pela tag (`Run workflow` em uma tag, ou **Re-run all jobs** de uma execução de tag) refaz o build e o `release-assets` do zero e tenta `gh release create` de novo. Se a tag já tem uma release, esse passo falha porque a release já existe; ele não substitui nem completa os arquivos da release existente.
+Só o **Re-run all jobs** de uma execução de tag (evento `push`) refaz o build, o `release-assets` e o `publish`, e tenta `gh release create` de novo; se a tag já tem uma release, esse passo falha porque a release já existe, e ele não substitui nem completa os arquivos da release existente. Já **Run workflow**, mesmo escolhendo a tag, dispara `workflow_dispatch`: roda a prévia, o build e o `release-assets`, mas pula o `publish` (a condição é `github.event_name == 'push'`), então não cria release nem falha por release existente.
 
 1. Se a release existente já está completa e publicada, não há o que reparar: pare. Não rode o workflow nem tente reenviar arquivos. Para conferir sem publicar, use **Actions → release → Run workflow** na main, que roda só prévia, build e `release-assets` e nunca executa o `publish`.
 2. Se a execução nova falhou em **Create GitHub release** e a release original está completa, o erro é inofensivo: a release e a tag continuam como estavam. Confira com `gh release view` e descarte a execução nova; ela não serve para consertar nada.
