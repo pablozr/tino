@@ -90,6 +90,31 @@ describe("author_lesson", () => {
     expect(runs).toEqual([expect.objectContaining({ kind: "author", parentRunId: "chat-1", outcome: "ok" })]);
   });
 
+  it("em inglês manda a aula seguir o idioma do curso existente", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    ctx.language = async () => "en";
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas)");
+    expect(system).toContain("label curto no idioma do curso");
+    expect(system).toContain('label: "confuses a reference with a copy"');
+    expect(system).not.toContain("confunde referência");
+    expect(system).not.toContain("Escreva em português do Brasil");
+  });
+
+  it("em português manda a aula seguir o idioma do curso existente, sem exemplo fixo em português", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    ctx.language = async () => "pt";
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas), com termos técnicos em inglês");
+    expect(system).toContain("label curto no idioma do curso");
+    expect(system).not.toContain("em português do Brasil");
+    expect(system).not.toContain("confunde referência");
+  });
+
   it("pede LaTeX com dois cifrões e grava fórmulas da aula como Markdown", async () => {
     const explanation = "### Tempo restante\nO TTL inicial é $$t_0$$.\n\n$$\nt_{restante} = t_0 - t_{decorrido}\n$$";
     const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, explanation } })]]);
@@ -269,6 +294,17 @@ describe("author_course", () => {
     expect(fake.received[0]).toContain("(o aluno ainda não tem perfil)");
   });
 
+  it("em inglês cria o curso e os rótulos em inglês", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
+    const { ctx } = createTestContext({ queryFn: fake.queryFn });
+    ctx.language = async () => "en";
+    expect(await authorCourseTool.call({ courseId: "sistemas", brief: "distributed systems" }, ctx)).toMatchObject({ ok: true });
+    const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).toContain("Escreva em inglês.");
+    expect(system).toContain("label em inglês (até 60 caracteres)");
+    expect(system).not.toContain("português");
+  });
+
   it("recusa id de curso que já existe sem chamar o modelo", async () => {
     const fake = createFakeQuery([]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
@@ -313,6 +349,28 @@ describe("authorConceptMap", () => {
     expect(fake.calls[0]?.options).toMatchObject({ model: "opus", effort: "low" });
     expect(fake.calls[0]?.options.thinking).toBeUndefined();
     expect(writes).toEqual([]);
+  });
+
+  it("em inglês manda os rótulos do mapa seguirem o idioma do curso", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: mapDraft })]]);
+    const { ctx } = createTestContext({ queryFn: fake.queryFn });
+    ctx.language = async () => "en";
+    expect(await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input)).toMatchObject({ ok: true });
+    const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas).");
+    expect(system).toContain("label no idioma do curso (até 60 caracteres)");
+    expect(system).not.toContain("português");
+  });
+
+  it("em português manda os rótulos do mapa seguirem o idioma do curso existente", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: mapDraft })]]);
+    const { ctx } = createTestContext({ queryFn: fake.queryFn });
+    ctx.language = async () => "pt";
+    expect(await authorConceptMap({ ...ctx, onApiKeySource: () => {} }, input)).toMatchObject({ ok: true });
+    const system = String(fake.calls[0]?.options.systemPrompt);
+    expect(system).toContain("Escreva no idioma do curso existente (identificado pelo título, meta e aulas).");
+    expect(system).toContain("label no idioma do curso (até 60 caracteres)");
+    expect(system).not.toContain("em português");
   });
 
   it("repara uma vez um rascunho que altera os alvos e falha com kind invalid", async () => {

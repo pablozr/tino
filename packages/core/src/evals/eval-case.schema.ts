@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageSchema } from "../api/language.schema.ts";
 import { isoDateSchema } from "../shared/id.schema.ts";
 import { gradeItemSchema } from "../assessment/assessment.schema.ts";
 import { lessonIdSchema } from "../lesson/lesson.schema.ts";
@@ -17,6 +18,8 @@ export const evalCaseSchema = z
     smoke: z.boolean().default(false),
     critical: z.boolean().default(false),
     mode: z.enum(["chat", "session", "grade", "map"]),
+    /** Idioma escolhido no app durante o caso; português quando omitido. */
+    language: languageSchema.default("pt"),
     today: isoDateSchema,
     vault: kebabSchema,
     files: z.record(z.string(), z.string()).default({}),
