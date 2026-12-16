@@ -181,3 +181,23 @@ describe("lateral em inglês", () => {
     expect([...host.querySelectorAll('a[href="#/orientador"]')].map((item) => item.textContent)).toEqual(["Chat", "Create a course"]);
   });
 });
+
+// Card 397: o vite.config entrega o CSS da lateral a este teste; a medida em pixels no aplicativo está no PR.
+describe("espaços da lateral", () => {
+  const px = (value: string) => Number.parseFloat(value) || 0;
+
+  it.each(["pt", "en"] as const)("o contorno do título dos estudos abraça o texto, com o espaço de cima fora dele (%s)", (language) => {
+    render([redes], language);
+    const title = [...host.querySelectorAll<HTMLElement>('span[tabindex="-1"]')].find((item) => /^(Estudos|Courses)$/.test(item.textContent ?? ""));
+    const style = getComputedStyle(title!);
+    expect(px(style.paddingTop)).toBeGreaterThan(0);
+    expect(Math.abs(px(style.paddingTop) - px(style.paddingBottom))).toBeLessThanOrEqual(2);
+    expect(px(style.marginTop)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("o aviso de reconexão não encosta no que vem acima", () => {
+    render([redes], "en");
+    const notice = [...host.querySelectorAll<HTMLElement>('[role="status"]')].find((item) => item.textContent?.startsWith("Reconnecting"));
+    expect(px(getComputedStyle(notice!).marginTop)).toBeGreaterThanOrEqual(8);
+  });
+});

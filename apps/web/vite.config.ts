@@ -7,4 +7,6 @@ export default defineConfig({
   define: { "import.meta.env.TINO_VERSION": JSON.stringify(lock.packages["apps/desktop"].version) },
   base: "./",
   plugins: [react()],
+  // Os testes ignoram o CSS, menos o da lateral, que tem teste de espaçamento.
+  test: { css: { include: [/Sidebar\.module\.css$/] } },
 });
