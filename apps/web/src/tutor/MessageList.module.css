@@ -129,3 +129,15 @@
   margin: 0;
   color: var(--text-body);
 }
+
+/* Aviso visível quando a cópia falha, abaixo da resposta ou do comando, sem esconder o texto. */
+.copyWarning {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.meta .copyWarning {
+  flex-basis: 100%;
+}

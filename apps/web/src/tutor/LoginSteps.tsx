@@ -8,8 +8,9 @@ import { useCopy } from "./useCopy.ts";
 
 /** Passos de login do Claude Code, com o comando à mão para copiar; usado no chat e na correção pendente (card 395). */
 export function LoginSteps() {
-  const t = useMessages(tutorMessages).login;
-  const { copied, copy } = useCopy(loginCommand);
+  const text = useMessages(tutorMessages);
+  const t = text.login;
+  const { copied, failed, copy } = useCopy(loginCommand);
   return (
     <div className={styles.login}>
       <p>{t.intro}</p>
@@ -20,6 +21,7 @@ export function LoginSteps() {
           {copied ? t.commandCopied : t.copyCommand}
         </button>
       </div>
+      {failed ? <p role="status" className={styles.copyWarning}>{text.copyFailed}</p> : null}
     </div>
   );
 }

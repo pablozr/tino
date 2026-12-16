@@ -84,3 +84,52 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+it.each([
+  ["pt", "Copiar o comando", "Comando copiado", "Não deu para copiar. Selecione o texto e copie à mão."],
+  ["en", "Copy the command", "Command copied", "Couldn't copy. Select the text and copy it by hand."],
+] as const)("avisa quando o Windows recusa copiar o comando, sem mostrar o sucesso e mantendo o texto (%s, card 404)", async (language, label, done, failed) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const writeText = vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("negado"));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  const claudeCommand = "claude auth login";
+  client.setQueryData(queryKeys.engines, {
+    engines: [
+      { id: "claude", name: "Claude", status: "available", loginStatus: "not_logged_in", models: [] },
+      { id: "codex", name: "Codex", status: "installed", loginStatus: "not_logged_in", loginCommand: pilotLogin, models: [] },
+    ],
+  });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+
+  try {
+    act(() =>
+      root.render(
+        <LanguageContext value={language}>
+          <QueryClientProvider client={client}>
+            <ProvidersSection picker />
+          </QueryClientProvider>
+        </LanguageContext>,
+      ),
+    );
+    const button = host.querySelector<HTMLButtonElement>("button[data-copy-command]");
+    expect(button).not.toBeNull();
+    const card = button!.closest("li[aria-labelledby]");
+    await act(async () => button!.click());
+    expect(writeText).toHaveBeenCalledWith(claudeCommand);
+    expect(button!.textContent).toBe(label);
+    expect(button!.disabled).toBe(false);
+    expect(card?.textContent).not.toContain(done);
+    const notice = [...(card?.querySelectorAll<HTMLElement>('[role="status"]') ?? [])].find((status) => status.textContent === failed);
+    expect(notice).toBeDefined();
+    expect(notice?.classList.contains("sr-only")).toBe(false);
+    expect(card?.querySelector("ol code")?.textContent).toBe(claudeCommand);
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    client.clear();
+    writeText.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});

@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 
+type CopyStatus = "idle" | "copied" | "failed";
+
 export function useCopy(text: string) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<CopyStatus>("idle");
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
+    if (status !== "copied") return;
+    const timer = setTimeout(() => setStatus("idle"), 1500);
     return () => clearTimeout(timer);
-  }, [copied]);
-  return { copied, copy: () => void navigator.clipboard.writeText(text).then(() => setCopied(true)) };
+  }, [status]);
+  async function write() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+  }
+  return { copied: status === "copied", failed: status === "failed", copy: () => void write() };
 }

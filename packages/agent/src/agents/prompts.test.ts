@@ -6,7 +6,8 @@ import { loadPrompt, localizePromptText, localizedPrompt, PROMPT_FILES, renderTe
 const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
 
 // Versões dos prompts na main anterior aos parâmetros de idioma. Com português, o texto final precisa ser o mesmo,
-// exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português.
+// exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português, e entrevista,
+// que ganhou a regra do ponto de interrogação único no card 387.
 const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "author-course.system": "ebb188bd5c98",
   "author-course.user": "9768c81d471e",
@@ -20,7 +21,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "follow-up.user": "7a3eba82f8db",
   "grade-answers.system": "6f715a762f67",
   "grade-answers.user": "d1c933da4575",
-  "interview.system": "92ebfc2f0576",
+  "interview.system": "3805db784aad",
   "session.system": "b466564eb9f1",
   "session.user": "b693312747ad",
   "structured-repair.user": "a63b04ca370b",
@@ -65,6 +66,16 @@ describe("prompt do autor de aulas", () => {
     const text = loadPrompt("author-lesson.system").text;
     for (const format of ["mermaid", "svg", "tabela", "`>`"]) expect(text).toContain(format);
     expect(text).toContain("enfeite");
+  });
+});
+
+describe("prompt da entrevista", () => {
+  it("pede uma única pergunta e um único ponto de interrogação, com exemplos em forma de afirmação, em português e inglês", () => {
+    for (const language of ["pt", "en"] as const) {
+      const text = localizedPrompt("interview.system", language).text;
+      expect(text).toContain("Cada mensagem sua traz uma única pergunta");
+      expect(text).toContain("use um único ponto de interrogação e, se der exemplos, escreva-os como afirmação.");
+    }
   });
 });
 

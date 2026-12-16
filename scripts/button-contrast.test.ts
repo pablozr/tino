@@ -9,6 +9,7 @@ import { test } from "node:test";
 // Fica em scripts/ porque apps/web não pode importar módulos nativos (regra web-sem-nativos).
 const dir = join(import.meta.dirname, "../apps/web/src/ui");
 const buttonCss = readFileSync(join(dir, "Button.module.css"), "utf8");
+const reviewCss = readFileSync(join(import.meta.dirname, "../apps/web/src/review/ReviewCardView.module.css"), "utf8");
 const tokensCss = readFileSync(join(dir, "tokens.css"), "utf8");
 
 type Rgba = { r: number; g: number; b: number; a: number };
@@ -30,6 +31,16 @@ function rule(css: string, selector: string) {
   const block = match?.[1];
   if (block === undefined) throw new Error(`regra não encontrada: ${selector}`);
   return declarations(block);
+}
+
+/** Regra que pode estar em um seletor agrupado por vírgula (o seletor precisa bater inteiro). */
+function groupedRule(css: string, selector: string) {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const match of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = (match[1] ?? "").split(",").map((item) => item.trim().replace(/\s+/g, " "));
+    if (selectors.includes(selector)) return declarations(match[2] ?? "");
+  }
+  throw new Error(`regra não encontrada: ${selector}`);
 }
 
 function get(declarations: Record<string, string>, name: string) {
@@ -162,4 +173,41 @@ test("contraste do kbd no botão principal: no alto contraste do Windows mantém
   const forcedKbd = rule(forcedButton, ".primary kbd");
   assert.equal(get(forcedKbd, "background"), "transparent");
   assert.equal(get(forcedKbd, "border"), "1px solid HighlightText");
+});
+
+test("botão com aria-disabled true tem estilo de pendente em alto contraste (card 400)", () => {
+  const forcedButton = mediaBlock(buttonCss, "@media (forced-colors: active)");
+  const outsideButton = buttonCss.replace(forcedButton, "");
+  assert.equal(get(groupedRule(outsideButton, '.button[aria-disabled="true"]'), "cursor"), "default");
+  assert.equal(get(groupedRule(outsideButton, '.primary[aria-disabled="true"]'), "filter"), "none");
+  assert.equal(get(groupedRule(outsideButton, '.primary[aria-disabled="true"]:hover'), "filter"), "none");
+
+  const pending = groupedRule(forcedButton, '.button[aria-disabled="true"]');
+  assert.equal(get(pending, "border-color"), "GrayText");
+  assert.equal(get(pending, "color"), "GrayText");
+
+  for (const variant of [".ghost", ".outline"]) {
+    const hover = groupedRule(forcedButton, `${variant}[aria-disabled="true"]:hover`);
+    assert.equal(get(hover, "background"), "Canvas");
+    assert.equal(get(hover, "color"), "GrayText");
+  }
+
+  const primary = groupedRule(forcedButton, '.primary[aria-disabled="true"]');
+  assert.equal(get(primary, "border-color"), "GrayText");
+  assert.equal(get(primary, "background"), "Canvas");
+  assert.equal(get(primary, "color"), "GrayText");
+  assert.equal(get(groupedRule(forcedButton, '.primary[aria-disabled="true"] kbd'), "border-color"), "GrayText");
+});
+
+test("opção de revisão com aria-disabled true parece pendente em alto contraste (card 400)", () => {
+  const baseReview = reviewCss.slice(0, reviewCss.indexOf("@media"));
+  assert.equal(get(groupedRule(baseReview, '.option[aria-disabled="true"]'), "cursor"), "default");
+
+  const forcedReview = mediaBlock(reviewCss, "@media (forced-colors: active)");
+  const pending = groupedRule(forcedReview, '.option[aria-disabled="true"]');
+  assert.equal(get(pending, "border-bottom-color"), "GrayText");
+  assert.equal(get(pending, "color"), "GrayText");
+  const hover = groupedRule(forcedReview, '.option[aria-disabled="true"]:hover');
+  assert.equal(get(hover, "background"), "Canvas");
+  assert.equal(get(hover, "color"), "GrayText");
 });

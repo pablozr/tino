@@ -47,9 +47,25 @@
 }
 
 /* Alto contraste do Windows: o fundo some e o botão viraria texto solto. */
+.button[aria-disabled="true"] {
+  cursor: default;
+}
+
 @media (forced-colors: active) {
   .button {
     border: 1px solid ButtonText;
+  }
+
+  /* Card 400: aria-disabled mantém o foco no controle durante a ação; em alto contraste precisa parecer pendente. */
+  .button[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .ghost[aria-disabled="true"]:hover,
+  .outline[aria-disabled="true"]:hover {
+    background: Canvas;
+    color: GrayText;
   }
 
   /* O fundo Highlight fica, mas o texto forçado ganha a placa da cor da página e some: as cores do principal ficam fixas. */
@@ -64,13 +80,20 @@
     background: transparent;
   }
 
-  .primary:disabled {
+  .primary:disabled,
+  .primary[aria-disabled="true"] {
     border-color: GrayText;
     background: Canvas;
     color: GrayText;
   }
 
-  .primary:disabled kbd {
+  .primary:disabled kbd,
+  .primary[aria-disabled="true"] kbd {
     border-color: GrayText;
   }
+}
+
+.primary[aria-disabled="true"],
+.primary[aria-disabled="true"]:hover {
+  filter: none;
 }

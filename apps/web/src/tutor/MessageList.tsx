@@ -66,7 +66,7 @@ function Meta({
 }) {
   const language = useLanguage();
   const t = tutorMessages[language];
-  const { copied, copy } = useCopy(text ?? "");
+  const { copied, failed, copy } = useCopy(text ?? "");
   const answered = answer && (answer.engine || answer.model) ? answerText(answer, language) : null;
 
   return (
@@ -105,6 +105,7 @@ function Meta({
         </button>
       ) : null}
       {answered?.note ? <p className={styles.answerNote}>{answered.note}</p> : null}
+      {failed ? <span role="status" className={styles.copyWarning}>{t.copyFailed}</span> : null}
     </div>
   );
 }
