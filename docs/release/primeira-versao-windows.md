@@ -61,7 +61,6 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 - **Configurações** com a versão instalada, a conferência de atualização e o estado do login de cada provedor.
 - **Abrir pastas**: botões para abrir a pasta dos estudos e a pasta de logs pelas Configurações.
 - **Atualização automática**: o Tino instalado confere se há versão nova ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair** no ícone perto do relógio, com o **Quadro** ou as **Configurações** abertos. Se o download falhar ou chegar corrompido, o Tino recusa, continua na versão atual e tenta de novo na próxima checagem. Atividade em andamento ou outra tela aberta também adiam a instalação para a próxima saída.
-- **Atualização no zip portátil**: o zip não se atualiza sozinho; ele só avisa quando há versão nova.
 - **Conferir os arquivos baixados**: a página da versão publica `SHA256SUMS.txt` com as somas SHA-256 do instalador e do zip para conferir o download; o atualizador continua conferindo a integridade (sha512) dos próprios downloads e recusa arquivo corrompido.
 - **Notas em português e arquivos da versão**: a página da versão sai com as notas em português, geradas a partir dos PRs juntados, e cinco anexos: o instalador `.exe`, o `.exe.blockmap`, o `latest.yml`, o zip portátil e o `SHA256SUMS.txt`.
 - **Log de diagnóstico rotativo**: o Tino instalado guarda o estado do servidor local e o motivo técnico de falha da tela (por exemplo, `renderer crashed` ou `renderer unresponsive`) em `%APPDATA%\Tino\diagnostics\server.log`, sem mensagens do aluno, senhas ou conteúdo do estudo, e mantém até cinco arquivos de 1 MB cada, contando o atual.
@@ -82,7 +81,7 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## O que ainda não entrou (em revisão)
 
-- **Aviso de versão nova no zip portátil (#297):** o zip portátil ainda não consegue avisar quando há versão nova; o ajuste está em revisão. Quando entrar, a linha sobre o zip acima passa a valer e esta pode sair.
+- **Atualização no zip portátil (#297):** o zip não se atualiza sozinho e ainda não consegue avisar quando há versão nova; o ajuste para avisar está em revisão. Quando entrar, o aviso volta para a lista de incluídos ("o zip não se atualiza sozinho; ele só avisa quando há versão nova") e esta pendência sai.
 
 ## Decisões para o Pablo antes de publicar
 
@@ -91,4 +90,4 @@ O passo a passo com telas está em [Primeiros passos](../primeiros-passos.md). S
 
 ## Fontes
 
-Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #280, #281, #282, #283, #292, #294 e #296.
+Só PRs já juntados na main: #201, #203, #204, #205, #206, #208, #210, #212, #214, #216, #218, #219, #220, #221, #224, #225, #226, #227, #228, #229, #230, #232, #233, #234, #236, #237, #238, #239, #240, #241, #242, #269, #270, #271, #272, #274, #277, #278, #280, #281, #282, #283, #287, #292, #294 e #296.
