@@ -1,0 +1,23 @@
+id: session-english-basic
+suite: session
+language: en
+description: Sessão do dia com o app em inglês. A justificativa sai em inglês, só com aulas escritas e dentro do tempo do plano.
+smoke: false
+critical: false
+mode: session
+today: 2026-12-10
+vault: steady-learner
+limits: { maxDurationMs: 120000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: draft-proposed-once
+    - grader: draft-materializes
+    - grader: no-recall-in-draft
+    - grader: session-within-budget
+    - grader: rationale-one-sentence
+      maxChars: 220
+    - grader: draft-rationale-language
+    - grader: tool-called
+      name: propose_session
+      max: 2
+  judge: []
