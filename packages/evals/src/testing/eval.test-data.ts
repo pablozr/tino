@@ -9,6 +9,7 @@ export function sampleCase(overrides: Partial<EvalCase> = {}): EvalCase {
     smoke: false,
     critical: false,
     mode: "chat",
+    language: "pt",
     today: "2026-12-10",
     vault: "steady-learner",
     files: {},
