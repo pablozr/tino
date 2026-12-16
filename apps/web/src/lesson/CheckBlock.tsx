@@ -2,6 +2,7 @@ import type { Check } from "@tino/core";
 import { useState } from "react";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { takeFocus } from "../ui/focus.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import styles from "./CheckBlock.module.css";
@@ -18,7 +19,7 @@ export function CheckBlock({ check }: { check: Check }) {
       </div>
       <p className={styles.question}>{check.question}</p>
       {revealed ? (
-        <div className={styles.answer}>
+        <div ref={takeFocus} tabIndex={-1} className={styles.answer}>
           <Markdown highlight>{check.answer}</Markdown>
         </div>
       ) : (

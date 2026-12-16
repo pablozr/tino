@@ -1,4 +1,5 @@
 import { useMessages } from "../language/language.ts";
+import { focusScreenHeading } from "../layout/heading.ts";
 import { Button } from "./Button.tsx";
 import styles from "./ErrorState.module.css";
 import { uiMessages } from "./messages.ts";
@@ -20,7 +21,13 @@ export function ErrorState({
     <div role="alert" className={[styles.state, className].filter(Boolean).join(" ")}>
       <p className={styles.text}>{message}</p>
       <div className={styles.actions}>
-        <Button variant="outline" onClick={onRetry}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            onRetry();
+            focusScreenHeading();
+          }}
+        >
           {text.retry}
         </Button>
         {todayHref ? (

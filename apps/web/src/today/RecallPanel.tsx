@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { takeFocus } from "../ui/focus.ts";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { todayMessages } from "./messages.ts";
@@ -20,7 +21,7 @@ export function RecallPanel({ question, answer, onNext }: { question: string; an
       <p className={styles.question}>{question}</p>
       {revealed ? (
         <>
-          <p className={styles.answer}>{answer}</p>
+          <p ref={takeFocus} tabIndex={-1} className={styles.answer}>{answer}</p>
           <div>
             <Button variant="outline" onClick={onNext}>
               {text.next}
