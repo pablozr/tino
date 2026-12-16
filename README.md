@@ -49,7 +49,7 @@ Tino speaks English and Brazilian Portuguese. You can switch in **Settings → L
 
 For the live tutor, [connect your account](#providers-and-models). The [demo (pt-BR)](docs/demo-cofre-exemplo.md) works without one.
 
-[First steps](docs/getting-started.md) ([pt-BR](docs/primeiros-passos.md)) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting (pt-BR)](docs/solucao-de-problemas.md); for what leaves your computer, see [Privacy (pt-BR)](docs/privacidade.md). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
+[First steps](docs/getting-started.md) ([pt-BR](docs/primeiros-passos.md)) walks you through sign-in, your first lesson and your daily review with screenshots. If something fails, see [Troubleshooting](docs/troubleshooting.md) ([pt-BR](docs/solucao-de-problemas.md)); for what leaves your computer, see [Privacy](docs/privacy.md) ([pt-BR](docs/privacidade.md)). For keyboard-only use, the Windows Narrator and high contrast, see [Accessibility (pt-BR)](docs/acessibilidade.md).
 
 ### Update and uninstall
 
@@ -104,7 +104,7 @@ flowchart LR
 
 Courses, answers and conversations live on your computer. The index, logs, provider preference and language live under `%LOCALAPPDATA%\Tino` by default. You can open the study files in a text editor.
 
-**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map (pt-BR)](docs/mapa-privacidade.md).
+**The live tutor uses an online service.** The provider handling a task receives the context it needs, which can include messages, answers, progress and lesson excerpts. Search and saved link previews also access the web. Open **Privacy** in the sidebar or read the [privacy map](docs/privacy-map.md) ([pt-BR](docs/mapa-privacidade.md)).
 
 Short answers to common questions about accounts, offline use, updates and your data are in the [FAQ](docs/faq.md) ([pt-BR](docs/perguntas-frequentes.md)).
 

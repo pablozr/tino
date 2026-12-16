@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PrivacyNotice, privacyMapUrl } from "./PrivacyNotice.tsx";
+import { LanguageContext } from "../language/language.ts";
+import { PrivacyNotice } from "./PrivacyNotice.tsx";
+
+const docs = import.meta.glob("../../../../docs/*.md");
 
 describe("PrivacyNotice", () => {
   const html = renderToStaticMarkup(<PrivacyNotice />);
@@ -17,8 +20,12 @@ describe("PrivacyNotice", () => {
     expect(html).toContain("acessam a web");
   });
 
-  it("leva ao mapa de privacidade fora do app", () => {
-    expect(privacyMapUrl).toMatch(/docs\/mapa-privacidade\.md$/);
-    expect(html).toContain(`href="${privacyMapUrl}" target="_blank" rel="noopener noreferrer">Ver o mapa completo</a>`);
+  it.each([
+    ["pt", "mapa-privacidade.md", "Ver o mapa completo"],
+    ["en", "privacy-map.md", "See the full map"],
+  ] as const)("em %s leva ao mapa de privacidade no mesmo idioma, fora do app", (language, file, label) => {
+    const localized = renderToStaticMarkup(<LanguageContext value={language}><PrivacyNotice /></LanguageContext>);
+    expect(localized).toContain(`href="https://github.com/pablozr/tino/blob/main/docs/${file}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+    expect(Object.keys(docs)).toContain(`../../../../docs/${file}`);
   });
 });

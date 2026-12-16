@@ -1,5 +1,7 @@
 # Privacidade
 
+[English](privacy.md)
+
 Seus estudos ficam no seu computador. Só o que a tarefa precisa vai para o modelo que você escolheu: o Claude ou, no piloto, o Codex.
 
 ## O que fica só no computador
