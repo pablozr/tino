@@ -11,7 +11,7 @@ import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
-import { todaySessionSchema } from "../session/session.schema.ts";
+import { todaySessionSchema, tutorErrorKindSchema } from "../session/session.schema.ts";
 import { modelConfigSchema, modelEffortSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
 
@@ -125,8 +125,12 @@ export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMist
 /** GET /api/courses/:c/calibration */
 export const calibrationResponseSchema = calibrationSchema;
 
-/** POST /api/courses/:c/lessons/:l/exercise */
-export const submitExerciseResponseSchema = z.object({ assessment: assessmentSchema, rubric: rubricSchema });
+/** POST /api/courses/:c/lessons/:l/exercise; `gradingError` só vem quando a correção ficou pendente por falha do corretor (card 395). */
+export const submitExerciseResponseSchema = z.object({
+  assessment: assessmentSchema,
+  rubric: rubricSchema,
+  gradingError: tutorErrorKindSchema.optional(),
+});
 
 /** GET /api/courses/:c/lessons/:l (sem a régua antes da resposta) */
 export const lessonResponseSchema = z.object({

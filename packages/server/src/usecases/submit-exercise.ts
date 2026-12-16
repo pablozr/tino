@@ -1,15 +1,16 @@
 import type { LanguagePreference } from "@tino/core";
 import { assessmentId, assessmentMistake, checkOption, combineScore, declaredMistakes, exerciseAssessment, exerciseGradeItem, isBlankAnswer, revealRubric, scoreFromCriteria, seedCards, toLocalDate } from "@tino/core";
-import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, VaultPort } from "@tino/core";
+import type { Assessment, GraderPort, LessonRef, SubmitExerciseRequest, SubmitExerciseResponse, TutorErrorKind, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 
 /**
- * Grava a avaliação do exercício e devolve a régua. Idempotente: reenviar devolve a avaliação já gravada.
+ * Grava a avaliação do exercício e devolve a régua. Idempotente: reenviar devolve a avaliação já gravada;
+ * se ela ainda estiver pendente, tenta corrigi-la de novo com a resposta guardada (card 395: recupera depois do login).
  * A opção é conferida pelo core; só o texto vai ao corretor. Três fases: grava na fila, corrige fora dela e aplica o resultado na fila
- * relendo a avaliação (só se ainda estiver pendente). Sem correção a avaliação fica pendente; a resposta traz a avaliação relida.
+ * relendo a avaliação (só se ainda estiver pendente). Sem correção a avaliação fica pendente e `gradingError` diz o motivo.
  * Não chamar de dentro da fila: trava.
  */
 export async function submitExercise(
@@ -25,10 +26,10 @@ export async function submitExercise(
   const lesson = found.value;
   const rubric = revealRubric(lesson);
 
-  const first = await serialize(async (): Promise<{ assessment: Assessment; created: boolean }> => {
+  const first = await serialize(async (): Promise<{ assessment: Assessment; needsGrade: boolean }> => {
     const item = { target: "exercise" as const, ...ref };
     const existing = exerciseAssessment(await vault.listAssessments(), ref);
-    if (existing) return { assessment: existing, created: false };
+    if (existing) return { assessment: existing, needsGrade: existing.status === "pendente" };
 
     const options = lesson.exercise.options;
     if (body.option !== undefined && (options === undefined || body.option > options.length)) {
@@ -54,7 +55,7 @@ export async function submitExercise(
 
     if (answer.text !== "") {
       await vault.saveAssessment(base);
-      return { assessment: base, created: true };
+      return { assessment: base, needsGrade: true };
     }
     // Sem texto não há o que o corretor avaliar: a parte de texto vale 0 quando o exercício a pede.
     const wantsText = lesson.exercise.answerLabel !== undefined || options === undefined;
@@ -66,9 +67,9 @@ export async function submitExercise(
     const seeded = seedCards(state, lesson, ref.courseId, score, now(), body.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
     await refreshProfileAssessments(vault, now());
-    return { assessment: corrected, created: true };
+    return { assessment: corrected, needsGrade: false };
   });
-  if (!first.created || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
+  if (!first.needsGrade || first.assessment.status !== "pendente") return { assessment: first.assessment, rubric };
 
   const pending = first.assessment;
   const course = await vault.readCourse(ref.courseId);
@@ -76,6 +77,7 @@ export async function submitExercise(
   const graded = await grader.grade({ items: [exerciseGradeItem(lesson, pending)], knownMistakes });
   const match = graded.ok ? graded.value.results.find((r) => r.id === pending.id) : undefined;
   const result = match?.status === "graded" ? match : undefined;
+  const gradingError: TutorErrorKind | undefined = !graded.ok ? graded.error.kind : result === undefined ? "invalid" : undefined;
 
   const assessment = await serialize(async (): Promise<Assessment> => {
     const day = toLocalDate(new Date(pending.answeredAt));
@@ -101,5 +103,5 @@ export async function submitExercise(
     await refreshProfileAssessments(vault, at);
     return corrected;
   });
-  return { assessment, rubric };
+  return { assessment, rubric, ...(assessment.status === "pendente" && gradingError ? { gradingError } : {}) };
 }

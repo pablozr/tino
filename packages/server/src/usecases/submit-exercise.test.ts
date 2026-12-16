@@ -13,6 +13,7 @@ import { submitExercise } from "./submit-exercise.ts";
 const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
+const later = () => new Date(2026, 10, 30, 12, 5, 0);
 // 01-primeira: decidir só com opções (esperada 2); 02-segunda: explicar, só texto.
 const decidir = { courseId: "exemplo", lessonId: "01-primeira" };
 const explicar = { courseId: "exemplo", lessonId: "02-segunda" };
@@ -167,14 +168,41 @@ describe("submitExercise", () => {
     expect(grader.calls).toHaveLength(0);
   });
 
-  it("corretor inválido ou fora do ar deixa a avaliação pendente, sem cartões", async () => {
-    for (const script of ["invalid", { error: "auth" }] as const) {
+  it("corretor inválido ou fora do ar deixa a avaliação pendente, sem cartões, e diz o motivo (card 395)", async () => {
+    for (const [script, kind] of [["invalid", "invalid"], [{ error: "auth" }, "auth"], [{ error: "network" }, "network"]] as const) {
       const { vault } = await vaults.make();
-      const { assessment } = await submitExercise({ vault, grader: createScriptedGrader(script), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
+      const { assessment, gradingError } = await submitExercise({ vault, grader: createScriptedGrader(script), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
       expect(assessment).toMatchObject({ status: "pendente", score: null, gradedBy: null });
+      expect(gradingError).toBe(kind);
       expect(await vault.listAssessments()).toEqual([assessment]);
       expect((await vault.readReviewState()).cards).toEqual({});
     }
+  });
+
+  it("corrigida não devolve motivo de falha (card 395)", async () => {
+    const { vault } = await vaults.make();
+    const result = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
+    expect(result.assessment.status).toBe("corrigida");
+    expect(result).not.toHaveProperty("gradingError");
+  });
+
+  it("reenviar uma avaliação pendente tenta corrigir de novo com a resposta guardada e recupera depois do login (card 395)", async () => {
+    const { vault } = await vaults.make();
+    const serialize = createSerialQueue();
+    const failed = await submitExercise({ vault, grader: createScriptedGrader({ error: "auth" }), now, serialize }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
+    expect(failed).toMatchObject({ assessment: { status: "pendente" }, gradingError: "auth" });
+
+    const recovered = await submitExercise({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now: later, serialize }, explicar, { text: "outra resposta", elapsedMs: 99, confidence: "certeza" });
+    expect(recovered).not.toHaveProperty("gradingError");
+    expect(recovered.assessment).toMatchObject({
+      id: failed.assessment.id,
+      status: "corrigida",
+      score: 100,
+      answer: { text: "algo", confidence: "acho" },
+      gradedBy: { by: "grader" },
+    });
+    expect(await vault.listAssessments()).toEqual([recovered.assessment]);
+    expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]?.log).toHaveLength(1);
   });
 
   it("reenviar devolve a avaliação gravada e não chama o corretor de novo", async () => {
