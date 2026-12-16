@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Assessment, SubmitExerciseResponse } from "@tino/core";
+import type { Assessment, EnginesResponse, SubmitExerciseResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
 import { Exercise } from "./Exercise.tsx";
 
-function render(exercise: Parameters<typeof Exercise>[0]["exercise"], result: SubmitExerciseResponse | null = null, language: "pt" | "en" = "pt") {
+function render(exercise: Parameters<typeof Exercise>[0]["exercise"], result: SubmitExerciseResponse | null = null, language: "pt" | "en" = "pt", engines?: EnginesResponse["engines"]) {
+  const client = new QueryClient();
+  if (engines) client.setQueryData(queryKeys.engines, { engines });
   return renderToStaticMarkup(
     <LanguageContext value={language}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <Exercise courseId="sd" lessonId="02-filas" exercise={exercise} result={result} />
       </QueryClientProvider>
     </LanguageContext>,
@@ -82,10 +85,49 @@ describe("Exercise", () => {
     expect(html).toContain("Resposta esperada");
   });
 
-  it("com a correção pendente mostra o resultado pendente, sem pergunta", () => {
+  it("com a correção pendente mostra o resultado pendente, sem pergunta, e deixa tentar de novo", () => {
     const html = render(decidir, { assessment: { ...graded, status: "pendente", score: null, criteria: [], gradedBy: null, gradedAt: null }, rubric });
     expect(html).toContain("Correção pendente");
     expect(html).not.toContain("Pular e ver a correção");
+    expect(html).toContain("Tentar de novo");
+    expect(html).not.toContain("Entre na sua conta do Claude Code");
+  });
+
+  it("correção pendente por falta de login mostra os passos do Claude Code e o botão de tentar de novo (card 395)", () => {
+    const pending = { assessment: { ...graded, status: "pendente" as const, score: null, criteria: [], gradedBy: null, gradedAt: null }, rubric, gradingError: "auth" as const };
+    for (const language of ["pt", "en"] as const) {
+      const html = render({ kind: "explicar", prompt: "Explique." }, pending, language).replaceAll("&#x27;", "'");
+      expect(html).toContain(language === "pt" ? "Entre na sua conta do Claude Code para continuar." : "Sign in to your Claude Code account to continue.");
+      expect(html).toContain("<code>claude auth login</code>");
+      expect(html).toContain(language === "pt" ? "Copiar o comando" : "Copy the command");
+      expect(html).toContain(language === "pt" ? "instale o Claude Code: no PowerShell, execute" : "install Claude Code: in PowerShell, run");
+      expect(html).toContain(language === "pt" ? "Tentar de novo" : "Try again");
+      expect(html).toContain(language === "pt" ? "A correção não terminou." : "Grading didn't finish.");
+    }
+  });
+
+  it("pendente depois de recarregar, sem motivo salvo, ainda mostra os passos se o catálogo diz que falta login (card 395)", () => {
+    const result = { assessment: { ...graded, status: "pendente" as const, score: null, criteria: [], gradedBy: null, gradedAt: null }, rubric };
+    const html = render({ kind: "explicar", prompt: "Explique." }, result, "pt", [
+      { id: "claude", name: "Claude", status: "available", loginStatus: "not_logged_in", models: [{ id: "claude-sonnet-5-5", efforts: ["default"] }] },
+    ]);
+    expect(html).toContain("Entre na sua conta do Claude Code para continuar.");
+    expect(html).toContain("Tentar de novo");
+    const ok = render({ kind: "explicar", prompt: "Explique." }, result, "pt", [
+      { id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: ["default"] }] },
+    ]);
+    expect(ok).not.toContain("Entre na sua conta do Claude Code");
+    expect(ok).toContain("Tentar de novo");
+  });
+
+  it("pergunta sobre o raciocínio sem veredito diz o que falta e deixa tentar de novo (card 395)", () => {
+    const reply = { text: "gravo a chave", answeredAt: "2026-01-01T10:01:00.000Z", verdict: null };
+    const result = { assessment: { ...graded, followUp: { steps, question, reply } }, rubric, gradingError: "auth" as const };
+    const html = render(decidir, result);
+    expect(html).toContain("sem veredito do avaliador");
+    expect(html).toContain("Entre na sua conta do Claude Code");
+    expect(html).toContain("claude auth login");
+    expect(html).toContain("Tentar de novo");
   });
 
   it("usa um textarea quando não há opções", () => {
