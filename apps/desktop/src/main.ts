@@ -150,11 +150,13 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       language: currentLanguage,
       stopped: () => quitting || win.isDestroyed(),
       ask: (options) => rendererSmoke ? Promise.resolve(answerRendererWarning(rendererSmoke, options)) : dialog.showMessageBox(win, options),
+      forceCrash: () => win.webContents.forcefullyCrashRenderer(),
       reload: () => win.reload(),
       quit: () => app.quit(),
     });
-    win.webContents.on("render-process-gone", (_, details) => void onFailure(details.reason));
-    win.on("unresponsive", () => void onFailure("unresponsive"));
+    win.webContents.on("render-process-gone", (_, details) => void onFailure.fail(details.reason));
+    win.webContents.on("unresponsive", () => void onFailure.fail("unresponsive"));
+    win.webContents.on("responsive", () => onFailure.responsive());
     if (!settings.hidden) win.once("ready-to-show", showWindow);
 
     const writing = new Set<number>();

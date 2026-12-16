@@ -13,10 +13,20 @@ function setup(response: number) {
     language: vi.fn(() => language),
     stopped: vi.fn(() => false),
     ask: vi.fn(async () => ({ response })),
+    forceCrash: vi.fn(),
     reload: vi.fn(),
     quit: vi.fn(),
   };
-  return { ...deps, fail: rendererFailure(deps), setLanguage: (next: "pt" | "en") => { language = next; } };
+  const handler = rendererFailure(deps);
+  return { ...deps, fail: handler.fail, responsive: handler.responsive, setLanguage: (next: "pt" | "en") => { language = next; } };
+}
+
+function holdAnswer(ask: ReturnType<typeof vi.fn>) {
+  let answer: (response: number) => void = () => {};
+  ask.mockImplementationOnce(() => new Promise<{ response: number }>((resolve) => {
+    answer = (response) => resolve({ response });
+  }));
+  return (response: number) => answer(response);
 }
 
 it("registra a queda e recarrega a tela sem encerrar o Tino", async () => {
@@ -27,6 +37,7 @@ it("registra a queda e recarrega a tela sem encerrar o Tino", async () => {
     message: "A tela do Tino parou de funcionar.", buttons: ["Recarregar", "Fechar"],
   }));
   expect(t.reload).toHaveBeenCalledOnce();
+  expect(t.forceCrash).not.toHaveBeenCalled();
   expect(t.quit).not.toHaveBeenCalled();
 });
 
@@ -37,6 +48,7 @@ it("registra o travamento e a queda seguinte com um único aviso e encerra ao es
   expect(t.ask).toHaveBeenCalledOnce();
   expect(t.ask).toHaveBeenCalledWith(expect.objectContaining({ message: "A tela do Tino não está respondendo." }));
   expect(t.quit).toHaveBeenCalledOnce();
+  expect(t.forceCrash).not.toHaveBeenCalled();
   expect(t.reload).not.toHaveBeenCalled();
 });
 
@@ -56,6 +68,7 @@ it("relê o idioma a cada aviso", async () => {
   const t = setup(0);
   await t.fail("unresponsive");
   expect(t.ask).toHaveBeenLastCalledWith(expect.objectContaining({ message: "A tela do Tino não está respondendo." }));
+  await t.fail("crashed");
   t.setLanguage("en");
   await t.fail("crashed");
   expect(t.ask).toHaveBeenLastCalledWith(expect.objectContaining({ message: "The Tino screen stopped working." }));
@@ -71,7 +84,8 @@ it("libera o próximo aviso se o diálogo falhar", async () => {
   expect(warning).toHaveBeenCalledOnce();
   await t.fail("unresponsive");
   expect(t.ask).toHaveBeenCalledTimes(2);
-  expect(t.reload).toHaveBeenCalledOnce();
+  expect(t.forceCrash).toHaveBeenCalledOnce();
+  expect(t.reload).not.toHaveBeenCalled();
 });
 
 it("gira o log de diagnóstico em cinco arquivos de até 1 MB", async () => {
@@ -101,4 +115,63 @@ it("ignora saída normal e não recarrega se o app encerrou durante o aviso", as
   expect(t.ask).toHaveBeenCalledOnce();
   expect(t.reload).not.toHaveBeenCalled();
   expect(t.quit).not.toHaveBeenCalled();
+});
+
+it("em travamento, Recarregar derruba o renderer, ignora só a queda provocada e recarrega depois dela", async () => {
+  const t = setup(0);
+  await t.fail("unresponsive");
+  expect(t.ask).toHaveBeenCalledWith(expect.objectContaining({ message: "A tela do Tino não está respondendo." }));
+  expect(t.forceCrash).toHaveBeenCalledOnce();
+  expect(t.reload).not.toHaveBeenCalled();
+  await t.fail("crashed");
+  expect(t.ask).toHaveBeenCalledOnce();
+  expect(t.reload).toHaveBeenCalledOnce();
+  expect(readFileSync(t.logFile, "utf8")).toMatch(/^\S+ renderer unresponsive\n$/);
+  await t.fail("crashed");
+  expect(t.ask).toHaveBeenCalledTimes(2);
+  expect(t.reload).toHaveBeenCalledTimes(2);
+  expect(readFileSync(t.logFile, "utf8")).toMatch(/^\S+ renderer unresponsive\n\S+ renderer crashed\n$/);
+});
+
+it("se a página volta a responder com o aviso aberto, Recarregar recarrega sem derrubar o renderer", async () => {
+  const t = setup(0);
+  const answer = holdAnswer(t.ask);
+  const pending = t.fail("unresponsive");
+  t.responsive();
+  answer(0);
+  await pending;
+  expect(t.ask).toHaveBeenCalledOnce();
+  expect(t.forceCrash).not.toHaveBeenCalled();
+  expect(t.reload).toHaveBeenCalledOnce();
+  expect(readFileSync(t.logFile, "utf8")).toMatch(/^\S+ renderer unresponsive\n$/);
+});
+
+it("se o renderer cai sozinho com o aviso aberto, registra a queda, não abre outro aviso e Recarregar só recarrega", async () => {
+  const t = setup(0);
+  const answer = holdAnswer(t.ask);
+  const pending = t.fail("unresponsive");
+  await t.fail("oom");
+  expect(t.ask).toHaveBeenCalledOnce();
+  expect(readFileSync(t.logFile, "utf8")).toMatch(/renderer unresponsive\n\S+ renderer oom\n$/);
+  answer(0);
+  await pending;
+  expect(t.ask).toHaveBeenCalledOnce();
+  expect(t.forceCrash).not.toHaveBeenCalled();
+  expect(t.reload).toHaveBeenCalledOnce();
+});
+
+it("não recarrega nem registra a queda provocada se a janela fechar ou o app sair durante a recuperação", async () => {
+  const t = setup(0);
+  await t.fail("unresponsive");
+  expect(t.forceCrash).toHaveBeenCalledOnce();
+  t.stopped.mockReturnValue(true);
+  await t.fail("crashed");
+  expect(t.reload).not.toHaveBeenCalled();
+  expect(t.ask).toHaveBeenCalledOnce();
+  expect(readFileSync(t.logFile, "utf8")).toMatch(/^\S+ renderer unresponsive\n$/);
+  t.stopped.mockReturnValue(false);
+  await t.fail("oom");
+  expect(t.ask).toHaveBeenCalledTimes(2);
+  expect(t.reload).toHaveBeenCalledOnce();
+  expect(readFileSync(t.logFile, "utf8")).toMatch(/renderer unresponsive\n\S+ renderer oom\n$/);
 });
