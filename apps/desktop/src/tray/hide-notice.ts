@@ -1,15 +1,20 @@
+import { trayMessages } from "./messages";
+
+type Language = keyof typeof trayMessages;
+
 /**
  * Fechar a janela só esconde: o Tino segue na bandeja com o servidor rodando.
  * Na primeira vez avisamos por um balão da bandeja; um arquivo em `userData` guarda que já avisou.
  */
 
-export const HIDE_NOTICE_TITLE = "O Tino continua aberto";
-export const HIDE_NOTICE_TEXT = "O Tino continua aberto aqui. Para sair, use Sair neste ícone.";
+export const HIDE_NOTICE_TITLE = trayMessages.pt.hideTitle;
+export const HIDE_NOTICE_TEXT = trayMessages.pt.hideText;
 
 export function createHideNotice(deps: {
   shown: () => boolean;
   markShown: () => void;
   show: (notice: { title: string; content: string }) => void;
+  language?: () => Language;
 }): { onHidden: () => void } {
   let done = false;
   return {
@@ -19,7 +24,8 @@ export function createHideNotice(deps: {
         return;
       }
       done = true;
-      deps.show({ title: HIDE_NOTICE_TITLE, content: HIDE_NOTICE_TEXT });
+      const text = trayMessages[deps.language?.() ?? "pt"];
+      deps.show({ title: text.hideTitle, content: text.hideText });
       try {
         deps.markShown();
       } catch {
