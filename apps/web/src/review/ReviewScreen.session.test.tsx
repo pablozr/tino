@@ -3,6 +3,7 @@ import type { ReviewItem, TodayResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
 import { ReviewScreen } from "./ReviewScreen.tsx";
 
 const review: ReviewItem = {
@@ -34,14 +35,16 @@ function today(items: ReviewItem[]): TodayResponse {
   };
 }
 
-function render(items: ReviewItem[], lessonId = "02-filas") {
+function render(items: ReviewItem[], lessonId = "02-filas", language: "pt" | "en" = "pt") {
   const client = new QueryClient();
   client.setQueryData(queryKeys.today, today(items));
   client.setQueryData([...queryKeys.reviewAssessments, "sd", lessonId], { assessments: [] });
   return renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <ReviewScreen courseId="sd" lessonId={lessonId} />
-    </QueryClientProvider>,
+    <LanguageContext value={language}>
+      <QueryClientProvider client={client}>
+        <ReviewScreen courseId="sd" lessonId={lessonId} />
+      </QueryClientProvider>
+    </LanguageContext>,
   );
 }
 
@@ -61,6 +64,19 @@ describe("ReviewScreen com a revisão do dia", () => {
     expect(html).not.toContain("Cartão ");
     expect(html).not.toContain("Sair");
     expect(html).toContain('role="progressbar"');
+  });
+
+  it("nomeia a barra de progresso e mantém o valor em português e em inglês", () => {
+    const pt = render([review]);
+    expect(pt).toContain('role="progressbar"');
+    expect(pt).toContain('aria-label="Progresso da revisão"');
+    expect(pt).toContain('aria-valuemin="0"');
+    expect(pt).toContain('aria-valuemax="2"');
+    expect(pt).toContain('aria-valuenow="0"');
+
+    const en = render([review], "02-filas", "en");
+    expect(en).toContain('aria-label="Review progress"');
+    expect(en).toContain('aria-valuenow="0"');
   });
 
   it("revisão de outra aula: avisa e volta ao Hoje", () => {

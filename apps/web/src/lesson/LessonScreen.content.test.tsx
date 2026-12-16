@@ -79,6 +79,7 @@ describe("LessonScreen com a aula carregada", () => {
   it("vindo do Hoje, mostra em que passo da sessão está", () => {
     const html = render(true);
     expect(html).toContain("Passo 2 de 2");
+    expect(html).toContain('aria-label="Progresso da sessão"');
     expect(html).toContain('aria-valuenow="1"');
   });
 
@@ -90,6 +91,7 @@ describe("LessonScreen com a aula carregada", () => {
     const html = render(true, "en");
     expect(html).toContain("Step 2 of 2");
     expect(html).toContain('aria-label="Session progress"');
+    expect(html).toContain('aria-valuenow="1"');
     expect(html).toContain("In this lesson");
     expect(html).toContain("Ask about this lesson");
     expect(html).toContain("Exercise: Decide");
