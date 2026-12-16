@@ -57,7 +57,7 @@ describe("UpdateNotice", () => {
     expect(host.innerHTML).toBe("");
   });
 
-  it.each([["idle"], ["downloading"], ["error"]])("em %s fica silencioso, com a região de status vazia", async (state) => {
+  it.each([["idle"], ["downloading"], ["error"], ["offline"]])("em %s fica silencioso, com a região de status vazia", async (state) => {
     await render(fakeBridge({ state }));
     expect(region()).not.toBeNull();
     expect(region()?.textContent).toBe("");

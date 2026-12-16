@@ -50,11 +50,12 @@ it("no navegador mostra só a versão do build", async () => {
 });
 
 it.each([
-  ["idle", "em dia"],
-  ["downloading", "Baixando"],
+  ["idle", "O Tino está em dia."],
+  ["downloading", "Baixando atualização… Aguarde o Tino avisar quando estiver pronta."],
   ["ready", "Atualização pronta. Para instalar, escolha Sair no ícone do Tino perto do relógio, com esta tela aberta."],
-  ["error", "Não foi possível"],
-  ["portable", "Versão 2.0.0 disponível"],
+  ["offline", "Sem internet. Verifique a conexão e tente de novo."],
+  ["error", "Não foi possível atualizar agora. Tente de novo."],
+  ["portable", "Versão 2.0.0 disponível. Baixar na página da versão"],
 ])("consulta manual com resultado %s", async (state, text) => {
   const portable = state === "portable";
   const checkForUpdates = vi.fn(async () => ({ state, version: "2.0.0", releaseUrl }));
@@ -69,8 +70,54 @@ it.each([
   expect(document.activeElement).toBe(button());
   expect(checkForUpdates).toHaveBeenCalledOnce();
   expect(status()).toContain(text);
+  expect(status()).toBe(text);
   expect(document.querySelector("a")?.href).toBe(portable ? releaseUrl : undefined);
   await checkAxe();
+});
+
+it("mostra o download em andamento e a atualização pronta quando ele termina", async () => {
+  const pending = Promise.withResolvers<unknown>();
+  const getStatus = vi.fn(async () => ({ state: "downloading", canRestart: false }));
+  const checkForUpdates = vi.fn(() => pending.promise);
+  vi.stubGlobal("tinoUpdate", { getInfo: async () => ({ version: "1.2.3", portable: false }), checkForUpdates, getStatus });
+  await render();
+  button().focus();
+  await act(async () => {
+    button().click();
+    await Promise.resolve();
+  });
+  expect(status()).toBe("Baixando atualização… Aguarde o Tino avisar quando estiver pronta.");
+  expect(button().getAttribute("aria-disabled")).toBe("true");
+  getStatus.mockResolvedValue({ state: "ready", canRestart: false });
+  await act(async () => {
+    pending.resolve({ state: "ready" });
+    await Promise.resolve();
+  });
+  expect(status()).toBe("Atualização pronta. Para instalar, escolha Sair no ícone do Tino perto do relógio, com esta tela aberta.");
+  expect(button().getAttribute("aria-disabled")).toBe("false");
+  expect(document.activeElement).toBe(button());
+});
+
+it("acompanha até o fim um download que já estava correndo quando a pessoa clicou", async () => {
+  vi.useFakeTimers();
+  try {
+    const getStatus = vi.fn().mockResolvedValueOnce({ state: "downloading", canRestart: false })
+      .mockResolvedValue({ state: "ready", canRestart: false });
+    vi.stubGlobal("tinoUpdate", {
+      getInfo: async () => ({ version: "1.2.3", portable: false }),
+      checkForUpdates: vi.fn(async () => ({ state: "downloading" })),
+      getStatus,
+    });
+    await render();
+    await act(async () => button().click());
+    expect(status()).toBe("Baixando atualização… Aguarde o Tino avisar quando estiver pronta.");
+    expect(getStatus).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(getStatus).toHaveBeenCalledTimes(2);
+    expect(status()).toBe("Atualização pronta. Para instalar, escolha Sair no ícone do Tino perto do relógio, com esta tela aberta.");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("mantém o foco e impede outra consulta até a primeira terminar", async () => {
@@ -137,6 +184,25 @@ it("anuncia falha da pasta e permite tentar de novo", async () => {
   }
   await act(async () => logs.click());
   expect(document.body.textContent).not.toContain("Não foi possível abrir a pasta");
+});
+
+it.each([
+  ["idle", "Tino is up to date."],
+  ["downloading", "Downloading the update… Wait for Tino to let you know when it's ready."],
+  ["ready", "Update ready. To install it, choose Quit on the Tino icon near the clock while this screen is open."],
+  ["offline", "You're offline. Check your connection and try again."],
+  ["error", "Couldn't update right now. Try again."],
+  ["portable", "Version 2.0.0 is available. Download it from the release page"],
+])("em inglês, consulta manual com resultado %s", async (state, text) => {
+  const portable = state === "portable";
+  vi.stubGlobal("tinoUpdate", {
+    getInfo: async () => ({ version: "1.2.3", portable }),
+    checkForUpdates: async () => ({ state, version: "2.0.0", releaseUrl }),
+  });
+  await act(async () => root.render(<LanguageContext value="en"><AboutSection /></LanguageContext>));
+  await act(async () => button().click());
+  expect(status()).toBe(text);
+  expect(document.querySelector("a")?.href).toBe(portable ? releaseUrl : undefined);
 });
 
 it("em inglês, mostra versão, atualização e pastas em inglês", async () => {

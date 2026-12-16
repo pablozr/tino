@@ -7,7 +7,7 @@ import styles from "./SettingsScreen.module.css";
 
 const infoSchema = z.object({ version: z.string().trim().min(1), portable: z.boolean() });
 const resultSchema = z.union([
-  z.object({ state: z.enum(["idle", "downloading", "ready", "error"]) }),
+  z.object({ state: z.enum(["idle", "downloading", "ready", "error", "offline"]) }),
   z.object({
     state: z.literal("portable"),
     version: z.string().trim().min(1),
@@ -15,7 +15,11 @@ const resultSchema = z.union([
   }),
 ]);
 
-type Bridge = { getInfo(): Promise<unknown>; checkForUpdates(): Promise<unknown> };
+type Bridge = {
+  getInfo(): Promise<unknown>;
+  checkForUpdates(): Promise<unknown>;
+  getStatus?(): Promise<unknown>;
+};
 type FolderBridge = { openStudies(): Promise<boolean>; openLogs(): Promise<boolean> };
 type Result = z.infer<typeof resultSchema> | { state: "checking" };
 
@@ -55,6 +59,8 @@ export function AboutSection() {
   const folders = (globalThis as { tinoFolders?: FolderBridge }).tinoFolders;
   const [info, setInfo] = useState<z.infer<typeof infoSchema> | null>(null);
   const [result, setResult] = useState<Result>();
+  const watching = result?.state === "checking" || result?.state === "downloading";
+  const busy = result?.state === "checking" || result?.state === "downloading";
 
   useEffect(() => {
     if (!bridge?.getInfo) return;
@@ -67,8 +73,32 @@ export function AboutSection() {
     return () => { active = false; };
   }, [bridge]);
 
+  // Enquanto a consulta ou o download corre, a tela acompanha o estado real do serviço.
+  useEffect(() => {
+    if (!watching || !bridge?.getStatus) return;
+    let active = true;
+    const refresh = () => {
+      void bridge.getStatus!().then((value) => {
+        if (!active) return;
+        const parsed = resultSchema.safeParse(value);
+        if (!parsed.success) return;
+        setResult((current) => {
+          if (current?.state === "checking") return parsed.data.state === "downloading" ? parsed.data : current;
+          if (current?.state === "downloading" && parsed.data.state !== "downloading") return parsed.data;
+          return current;
+        });
+      }).catch(() => {});
+    };
+    refresh();
+    const timer = setInterval(refresh, 250);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [bridge, watching]);
+
   async function check() {
-    if (!bridge || result?.state === "checking") return;
+    if (!bridge || busy) return;
     setResult({ state: "checking" });
     try {
       setResult(resultSchema.parse(await bridge.checkForUpdates()));
@@ -87,7 +117,7 @@ export function AboutSection() {
             {info && <span className={styles.badge}>{info.portable ? text.portable : text.installed}</span>}
           </span>
           {info && bridge?.checkForUpdates && (
-            <Button variant="outline" aria-disabled={result?.state === "checking"} onClick={check}>
+            <Button variant="outline" aria-disabled={busy} onClick={check}>
               {text.check}
             </Button>
           )}

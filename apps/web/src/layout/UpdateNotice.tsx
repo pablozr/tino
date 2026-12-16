@@ -10,7 +10,7 @@ import styles from "./UpdateNotice.module.css";
  * `canRestart` vem só do desktop: falso durante uma sessão de estudo, e o `restart` revalida antes de agir.
  */
 const desktopUpdateStatusSchema = z.discriminatedUnion("state", [
-  z.object({ state: z.enum(["idle", "downloading", "error"]) }),
+  z.object({ state: z.enum(["idle", "downloading", "error", "offline"]) }),
   z.object({ state: z.literal("ready"), canRestart: z.boolean() }),
   z.object({
     state: z.literal("portable"),
