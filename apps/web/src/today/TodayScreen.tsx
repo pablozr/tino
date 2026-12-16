@@ -21,6 +21,10 @@ function goToTutor() {
   location.hash = routeHref({ screen: "tutor" });
 }
 
+function focusRow(item: SessionItem) {
+  document.querySelector<HTMLElement>(sessionRowSelector(item.id))?.focus();
+}
+
 export function TodayScreen() {
   const language = useLanguage();
   const text = todayMessages[language];
@@ -60,7 +64,7 @@ export function TodayScreen() {
     if (!next) return;
     setSelectedId(next.id);
     // O foco acompanha a linha escolhida, para o Tab e o leitor de tela continuarem dali.
-    document.querySelector<HTMLElement>(sessionRowSelector(next.id))?.focus();
+    focusRow(next);
   }
 
   useHotkey(["ArrowDown", "j"], (event) => {
@@ -114,6 +118,8 @@ export function TodayScreen() {
                       setStatus.mutate({ id: recall.id, status: "done" });
                       setRecallId(undefined);
                       setSelectedId(undefined);
+                      // O painel some: o foco vai para o próximo item a fazer ou, se este era o último, para a linha dele.
+                      focusRow(pending.find((item) => item.id !== recall.id) ?? recall);
                     }}
                   />
                 ) : null}

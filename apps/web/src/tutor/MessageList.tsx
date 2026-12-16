@@ -90,7 +90,15 @@ function Meta({
         </button>
       ) : null}
       {onRetry ? (
-        <button type="button" className={styles.metaButton} onClick={onRetry}>
+        <button
+          type="button"
+          className={styles.metaButton}
+          onClick={() => {
+            onRetry();
+            // O botão some com a resposta refeita: o foco vai para a caixa, que está sempre na tela.
+            document.getElementById("message-input")?.focus();
+          }}
+        >
           <Icon name="retry" />
           {retryLabel ?? t.reply.redo}
         </button>
