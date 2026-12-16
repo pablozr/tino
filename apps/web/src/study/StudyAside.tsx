@@ -1,5 +1,6 @@
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -8,6 +9,8 @@ import styles from "./StudyAside.module.css";
 
 export function StudyAside({ course }: { course: OverviewCourse }) {
   const text = studyMessages[useLanguage()];
+  // Texto maior do mesmo curso para desempatar títulos curtos; cada título com idioma próprio não muda.
+  const courseText = [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)];
   return (
     <aside aria-label={text.title} className={styles.aside}>
       <div className={styles.header}>
@@ -28,7 +31,7 @@ export function StudyAside({ course }: { course: OverviewCourse }) {
       <ul className={styles.list}>
         {course.lessons.map((lesson) => (
           <li key={lesson.id}>
-            <a href={routeHref({ screen: "lesson", courseId: course.id, lessonId: lesson.id })} className={styles.lesson}>
+            <a href={routeHref({ screen: "lesson", courseId: course.id, lessonId: lesson.id })} className={styles.lesson} lang={contentLang(lesson.title, ...courseText)}>
               <Icon name={course.completed.includes(lesson.id) ? "check" : course.next?.id === lesson.id ? "circleProgress" : "circle"} />
               {lesson.title}
             </a>
@@ -37,7 +40,7 @@ export function StudyAside({ course }: { course: OverviewCourse }) {
         {course.planned.map((item) => (
           <li key={item.id} className={styles.planned}>
             <Icon name="circle" />
-            {item.title}
+            <span lang={contentLang(item.title, ...courseText)}>{item.title}</span>
             <span className={styles.tag}>{text.planned}</span>
           </li>
         ))}

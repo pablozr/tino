@@ -23,11 +23,21 @@ const onArchive = () => {};
 const render = (value: OverviewCourse, props: { current?: boolean; lessonId?: string } = {}) =>
   renderToStaticMarkup(<SidebarCourse course={value} current={props.current ?? false} lessonId={props.lessonId} now={now} onArchive={onArchive} />);
 
+/** Nome lido pelo leitor de tela: `aria-labelledby` junta o título (idioma do conteúdo) e o progresso (idioma da interface). */
+function linkName(html: string) {
+  const ids = /<a href="#\/estudo\/sd"[^>]*aria-labelledby="([^"]+)"/.exec(html)?.[1]?.split(" ") ?? [];
+  const [titleId = "", metaId = ""] = ids;
+  const title = new RegExp(`<span id="${titleId}"[^>]*lang="([^"]+)"[^>]*>([^<]*)<span class="sr-only">,</span>`).exec(html);
+  const meta = new RegExp(`<span id="${metaId}" class="sr-only">([^<]*)</span>`).exec(html);
+  return { ids, titleLang: title?.[1], title: title?.[2], meta: meta?.[1], name: `${title?.[2] ?? ""}, ${meta?.[1] ?? ""}` };
+}
+
 describe("SidebarCourse", () => {
   it("abre o estudo e diz o progresso no nome do link, com o anel só visual", () => {
     const html = render(course);
     expect(html).toContain('href="#/estudo/sd"');
-    expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas"');
+    expect(html).not.toContain("aria-label=");
+    expect(linkName(html)).toMatchObject({ titleLang: "pt-BR", title: "Sistemas distribuídos", meta: "1 de 5 aulas", name: "Sistemas distribuídos, 1 de 5 aulas" });
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
     expect(html).not.toContain('role="img"');
     expect(html).toContain("var(--accent-text)");
@@ -36,20 +46,22 @@ describe("SidebarCourse", () => {
 
   it("diz o tempo por extenso no nome do link", () => {
     const html = render({ ...course, lastActivityAt: "2026-11-28T12:00:00Z" });
-    expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas, há 3 dias"');
+    expect(linkName(html).name).toBe("Sistemas distribuídos, 1 de 5 aulas, há 3 dias");
     expect(html).toContain(">há 3 d<");
   });
 
   it("o tempo visível diz que é desde o último estudo, e o nome do link continua por extenso (card 240)", () => {
     const html = render({ ...course, lastActivityAt: "2026-11-27T12:00:00Z" });
-    expect(html).toContain('aria-label="Sistemas distribuídos, 1 de 5 aulas, há 4 dias"');
+    expect(linkName(html).name).toBe("Sistemas distribuídos, 1 de 5 aulas, há 4 dias");
   });
 
   it("deixa a forma curta do tempo fora do link e só visual, para o texto do link caber no nome dele (card 258)", () => {
     const html = render({ ...course, lastActivityAt: "2026-11-27T12:00:00Z" });
     const linkContent = html.slice(html.indexOf(">", html.indexOf("<a ")), html.indexOf("</a>"));
     expect(linkContent).toContain("Sistemas distribuídos");
-    expect(linkContent).not.toContain("há 4");
+    // O nome por extenso fica no trecho visualmente escondido; a forma curta "há 4 d" continua fora do link.
+    expect(linkContent).not.toContain(">há 4 d<");
+    expect(linkName(html).meta).toBe("1 de 5 aulas, há 4 dias");
     expect(html).toMatch(/<\/a><span class="[^"]*" aria-hidden="true">há 4 d<\/span>/);
   });
 
