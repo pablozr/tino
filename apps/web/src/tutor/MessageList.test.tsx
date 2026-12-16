@@ -9,6 +9,46 @@ function renderEn(node: ReactNode) {
   return renderToStaticMarkup(<LanguageContext value="en">{node}</LanguageContext>).replaceAll("&#x27;", "'");
 }
 
+function renderIn(language: "pt" | "en", node: ReactNode) {
+  return renderToStaticMarkup(<LanguageContext value={language}>{node}</LanguageContext>).replaceAll("&#x27;", "'");
+}
+
+const errorMessages = {
+  pt: {
+    reasons: {
+      network: "sem conexão com o provedor",
+      invalid: "a resposta não pôde ser usada",
+      timeout: "a resposta demorou demais",
+      unknown: "algo deu errado",
+    },
+    none: (reason: string) => `O orientador não respondeu: ${reason}.`,
+    partial: (reason: string) => `A resposta parou no meio: ${reason}.`,
+    session: "A sessão de hoje continua disponível.",
+    retry: "Tentar de novo",
+  },
+  en: {
+    reasons: {
+      network: "no connection to the provider",
+      invalid: "the reply couldn't be used",
+      timeout: "the reply took too long",
+      unknown: "something went wrong",
+    },
+    none: (reason: string) => `The tutor didn't reply: ${reason}.`,
+    partial: (reason: string) => `The reply stopped halfway: ${reason}.`,
+    session: "Today's session is still available.",
+    retry: "Try again",
+  },
+} as const;
+
+const renderedErrorCases = (["pt", "en"] as const).flatMap((language) =>
+  (["network", "invalid", "timeout", "unknown"] as const).flatMap((kind) =>
+    (["antes", "meio"] as const).map((position) => ({
+      language, kind, position, mid: position === "meio",
+      label: `${kind} ${position} (${language})`,
+    })),
+  ),
+);
+
 const entries = [
   { at: "2026-05-01T10:00:00.000Z", role: "user" as const, text: "Oi" },
   { at: "2026-05-01T10:00:01.000Z", role: "assistant" as const, text: "Olá" },
@@ -193,6 +233,25 @@ describe("MessageList", () => {
     expect(login).toContain("click <strong>Try again</strong>.");
     expect(login).toContain("Copy the command</button>");
     expect(login).not.toContain("Entre na sua conta");
+  });
+
+  it.each(renderedErrorCases)("mostra ao aluno o erro $label em texto localizado e permite tentar de novo", ({ language, kind, position, mid }) => {
+    const text = mid ? "Começo da resposta" : "";
+    const entries = [
+      { at: "2026-05-01T10:00:00.000Z", role: "user" as const, text: "Oi" },
+      { at: "2026-05-01T10:00:01.000Z", role: "assistant" as const, text, error: { kind, message: "detalhe privado do servidor" } },
+    ];
+    const html = renderIn(language, <MessageList entries={entries} turn={null} opening={null} onRetry={() => {}} />);
+    const t = errorMessages[language];
+    const reason = t.reasons[kind];
+    const message = mid ? t.partial(reason) : t.none(reason);
+    expect(html).toContain(message);
+    expect(html).toContain(t.session);
+    expect(html).toContain(t.retry);
+    expect(html).not.toContain("detalhe privado do servidor");
+    if (mid) expect(html).toContain(text);
+    if (language === "en") expect(html).not.toContain(errorMessages.pt.reasons[kind]);
+    else expect(html).not.toContain(errorMessages.en.reasons[kind]);
   });
 
   it("em inglês a região viva e o parcial interrompido falam inglês", () => {

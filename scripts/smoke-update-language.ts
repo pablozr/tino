@@ -1,11 +1,12 @@
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { removeTempDir } from "./temp-dir.ts";
 
 // Card 379: prova no app instalado e já atualizado que, sem language.json, o primeiro idioma segue a regra do
 // #274: com estudos existentes fica em português mesmo com o Windows em inglês; sem estudos segue o Windows (inglês).
@@ -58,7 +59,7 @@ async function observeLanguage(label: string, vaultDir: string, preferenceDir: s
   const languageFile = join(preferenceDir, "language.json");
   if (existsSync(languageFile)) throw new Error(`${label}: ${languageFile} já existia antes de abrir o app.`);
   const caseDir = join(runRoot, label);
-  await rm(caseDir, { recursive: true, force: true });
+  await removeTempDir(caseDir);
   for (const dir of [caseDir, preferenceDir, join(caseDir, "appdata"), join(caseDir, "localappdata"), join(caseDir, "tmp"), join(caseDir, "logs")]) {
     await mkdir(dir, { recursive: true });
   }
@@ -98,19 +99,19 @@ async function observeLanguage(label: string, vaultDir: string, preferenceDir: s
 
 async function studiesCopy(name: string): Promise<string> {
   const target = join(runRoot, name);
-  await rm(target, { recursive: true, force: true });
+  await removeTempDir(target);
   await cp(studiesSource, target, { recursive: true });
   return target;
 }
 
 async function emptyVault(name: string): Promise<string> {
   const target = join(runRoot, name);
-  await rm(target, { recursive: true, force: true });
+  await removeTempDir(target);
   await mkdir(target, { recursive: true });
   return target;
 }
 
-await rm(runRoot, { recursive: true, force: true });
+await removeTempDir(runRoot);
 await mkdir(runRoot, { recursive: true });
 
 // Condições do card: Windows em inglês e nenhum language.json nas pastas de preferência usadas.

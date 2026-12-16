@@ -61,7 +61,9 @@ describe("ProgressAside", () => {
       />,
     );
     expect(html).toContain('href="#/trilha/sd"');
-    expect(html).toContain("Próximo na trilha: Quórum · Sistemas distribuídos");
+    expect(html).toContain(
+      'Próximo na trilha: <span lang="pt-BR">Quórum</span> · <span lang="pt-BR">Sistemas distribuídos</span>',
+    );
   });
 
   it("não mostra o cartão da trilha sem próximo passo", () => {
@@ -94,7 +96,9 @@ describe("ProgressAside", () => {
     expect(html).toContain("2 of 9");
     expect(html).toContain("8 sessions");
     expect(html).toContain("Sessions in the last 14 days: 8 days with a session, 6 without");
-    expect(html).toContain("Next on the learning path: Quórum · Sistemas distribuídos");
+    expect(html).toContain(
+      'Next on the learning path: <span lang="pt-BR">Quórum</span> · <span lang="pt-BR">Sistemas distribuídos</span>',
+    );
     expect(html).toContain("Last 14 days");
     expect(html).not.toContain("Últimos 14 dias");
   });

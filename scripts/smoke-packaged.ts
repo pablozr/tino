@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
-import { access, cp, mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { withTempDir } from "./temp-dir.ts";
 
 const executable = resolve(process.argv[2] ?? "apps/desktop/out/installer/win-unpacked/Tino.exe");
 const warningSchema = z.object({
@@ -82,16 +82,19 @@ function processAlive(pid: number): boolean {
 
 async function smoke() {
   await access(executable).catch(() => { throw new Error("Tino.exe não encontrado: " + executable); });
-  await using fixture = await mkdtempDisposable(join(tmpdir(), "tino-packaged-smoke-"));
-  const appData = join(fixture.path, "appdata");
-  await Promise.all([mkdir(appData), mkdir(join(fixture.path, "vault"))]);
+  await withTempDir("tino-packaged-smoke-", runSmoke);
+}
+
+async function runSmoke(fixture: string) {
+  const appData = join(fixture, "appdata");
+  await Promise.all([mkdir(appData), mkdir(join(fixture, "vault"))]);
 
   const offline = process.argv[3] === "--offline";
   const renderer = process.argv[3] === "--renderer";
   if (offline || renderer) {
-    await seedOfflineVault(fixture.path);
-    await mkdir(join(fixture.path, "preferences"), { recursive: true });
-    await writeFile(join(fixture.path, "preferences", "language.json"), JSON.stringify({ language: "pt" }) + "\n");
+    await seedOfflineVault(fixture);
+    await mkdir(join(fixture, "preferences"), { recursive: true });
+    await writeFile(join(fixture, "preferences", "language.json"), JSON.stringify({ language: "pt" }) + "\n");
   }
 
   const listener = createServer();
@@ -102,9 +105,9 @@ async function smoke() {
   if (!address || typeof address === "string") throw new Error("Porta local de teste indisponível.");
 
   const child = spawn(executable, [
-    "--hidden", "--port", String(address.port), "--packaged-smoke=" + fixture.path,
+    "--hidden", "--port", String(address.port), "--packaged-smoke=" + fixture,
   ], {
-    cwd: fixture.path,
+    cwd: fixture,
     env: {
       ...process.env,
       APPDATA: appData,
@@ -118,9 +121,9 @@ async function smoke() {
     windowsHide: true,
   });
   const exited = once(child, "exit");
-  const readOutput = (name: string) => readFile(join(fixture.path, name), "utf8").catch(() => "");
+  const readOutput = (name: string) => readFile(join(fixture, name), "utf8").catch(() => "");
   try {
-    const server = offline || renderer ? await prepareToday(fixture.path, address.port, child) : undefined;
+    const server = offline || renderer ? await prepareToday(fixture, address.port, child) : undefined;
     const limit = renderer ? 150_000 : 45_000;
     const code = await Promise.race([exited.then(([status]) => status), delay(limit, "timeout", { ref: false })]);
     const [ready, failure, serverLog, offlineOk, reloadedRaw, unresponsiveRaw, warningsRaw] = await Promise.all([

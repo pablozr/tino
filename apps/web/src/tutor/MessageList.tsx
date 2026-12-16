@@ -1,6 +1,7 @@
 import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
-import type { ConversationEntry } from "@tino/core";
+import type { ConversationEntry, Language } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { contentLang, detectContentLanguage, stickyContentLanguage } from "../language/content-language.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
@@ -34,6 +35,11 @@ function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) 
 }
 
 type Answer = ReturnType<typeof makeAnswer>;
+
+/** A mensagem do aluno não muda depois de enviada; o idioma dela fica calculado uma vez por texto. */
+const UserMessage = memo(function UserMessage({ text }: { text: string }) {
+  return <div className={styles.user} lang={contentLang(text)}>{text}</div>;
+});
 
 const engineNames: Record<string, string> = { claude: "Claude", codex: "Codex" };
 
@@ -135,6 +141,10 @@ function Assistant({
 }) {
   const language = useLanguage();
   const t = tutorMessages[language].reply;
+  // No streaming o idioma só trava com texto suficiente e fica fixo até o fim; numa entrada salva vale o texto inteiro.
+  const [locked, setLocked] = useState<Language>();
+  const textLanguage = streaming ? stickyContentLanguage(locked, text) : (locked ?? detectContentLanguage(text));
+  if (streaming && !locked && textLanguage) setLocked(textLanguage);
   // Componentes estáveis por texto: sem isso, cada token remonta os cartões (e redesenha os diagramas) de toda a conversa.
   const loginRequired = !interrupted && error?.kind === "auth";
   const components = useMemo(() => chatComponents(text, streaming === true), [text, streaming]);
@@ -147,7 +157,7 @@ function Assistant({
       {activity}
       {!loginRequired && text ? (
         <div className={streaming ? styles.streaming : undefined}>
-          <Markdown components={components}>{text}</Markdown>
+          <Markdown components={components} contentLanguage={textLanguage}>{text}</Markdown>
         </div>
       ) : null}
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
@@ -216,9 +226,7 @@ export function MessageList({
       ) : null}
       {saved.map((entry, index) =>
         entry.role === "user" ? (
-          <div key={`${entry.at}-user`} className={styles.user}>
-            {entry.text}
-          </div>
+          <UserMessage key={`${entry.at}-user`} text={entry.text} />
         ) : (
           <SavedAssistant
             key={`${entry.at}-assistant`}
@@ -230,8 +238,9 @@ export function MessageList({
       )}
       {turn ? (
         <>
-          <div className={styles.user}>{turn.user}</div>
+          <UserMessage key={`turn-user-${turn.startedAt}`} text={turn.user} />
           <Assistant
+            key={`turn-${turn.startedAt}`}
             text={turnText(turn)}
             actions={turn.actions}
             error={turn.error}
@@ -245,6 +254,7 @@ export function MessageList({
             activity={
               hasActivity ? (
                 <Activity
+                  key={`turn-${turn.startedAt}`}
                   steps={turn.steps}
                   thinking={turn.thinking}
                   ms={turn.lastActivityAt - turn.startedAt}

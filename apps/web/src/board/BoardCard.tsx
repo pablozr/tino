@@ -1,5 +1,6 @@
 import type { BoardCard as Card } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import styles from "./BoardCard.module.css";
@@ -19,7 +20,7 @@ function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
       <a href={routeHref({ screen: "tutor", ask: "guardado", saved: id })} className={styles.savedLink}>
         <span className={styles.savedTitle}>
           <Icon name={kind === "link" ? "link" : "note"} />
-          <span className={styles.title}>{card.title}</span>
+          <span className={styles.title} lang={contentLang(card.title)}>{card.title}</span>
         </span>
         <span className={`${styles.hint} ${styles.savedHint}`}>{savedHint(card, new Date(), inbox, language)}</span>
       </a>
@@ -39,7 +40,7 @@ export function BoardCard({ card, column, courseTitle, inbox = false }: { card: 
   const hint = cardHint(card, column, language);
   return (
     <a href={href} className={`${styles.card} ${card.kind === "planned" || column === "done" ? styles.muted : ""}`}>
-      <span className={styles.title}>{card.title}</span>
+      <span className={styles.title} lang={contentLang(card.title, courseTitle)}>{card.title}</span>
       {hint ? <span className={`${styles.hint} ${column === "week" ? styles.today : ""}`}>{hint}</span> : null}
     </a>
   );
