@@ -12,7 +12,7 @@ it("só liga o ensaio da tela caída com a pasta temporária e a variável do en
   expect(rendererSmokeDirectory("C:/temp/tino-smoke", { TINO_RENDERER_SMOKE: "1" })).toBe("C:/temp/tino-smoke");
 });
 
-it("registra o aviso e escolhe Recarregar na primeira vez e Fechar na segunda", () => {
+it("registra os avisos e escolhe Recarregar nas três primeiras vezes e Fechar na última", () => {
   const dir = mkdtempSync(join(tmpdir(), "tino-renderer-smoke-"));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const options: MessageBoxOptions = {
@@ -21,11 +21,15 @@ it("registra o aviso e escolhe Recarregar na primeira vez e Fechar na segunda", 
     buttons: ["Recarregar", "Fechar"], defaultId: 0, cancelId: 1,
   };
   expect(answerRendererWarning(dir, options)).toEqual({ response: 0 });
+  expect(answerRendererWarning(dir, { ...options, message: "A tela do Tino não está respondendo." })).toEqual({ response: 0 });
+  expect(answerRendererWarning(dir, { ...options, buttons: ["Reload", "Close"] })).toEqual({ response: 0 });
   expect(answerRendererWarning(dir, { ...options, buttons: ["Reload", "Close"] })).toEqual({ response: 1 });
   expect(() => answerRendererWarning(dir, options)).toThrow("Aviso de tela caída inesperado no ensaio.");
   const lines = readFileSync(join(dir, "renderer-warnings.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
   expect(lines).toEqual([
     { options, response: 0 },
+    { options: { ...options, message: "A tela do Tino não está respondendo." }, response: 0 },
+    { options: { ...options, buttons: ["Reload", "Close"] }, response: 0 },
     { options: { ...options, buttons: ["Reload", "Close"] }, response: 1 },
   ]);
 });
