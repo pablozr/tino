@@ -1,4 +1,7 @@
-param([string]$PublishedInstallerDir = $env:TINO_PUBLISHED_INSTALLER_DIR)
+param(
+  [string]$PublishedInstallerDir = $env:TINO_PUBLISHED_INSTALLER_DIR,
+  [string]$PublishedVersion = $env:TINO_PUBLISHED_VERSION
+)
 
 $ErrorActionPreference = "Stop"
 if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONMENT -ne "github-hosted" -or -not $env:RUNNER_TEMP) {
@@ -7,13 +10,34 @@ if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONME
 
 # Build as the runner. Only the fixtures and binaries below are needed by the disposable user.
 $version = [version](Get-Content -Raw -LiteralPath "apps/desktop/package.json" | ConvertFrom-Json).version
-$upgrade = "$($version.Major).$($version.Minor).$($version.Build + 1)"
+$nextPatch = [version]"$($version.Major).$($version.Minor).$($version.Build + 1)"
 $stage = (New-Item -ItemType Directory -Path (Join-Path $env:ProgramData "tino-$([guid]::NewGuid())")).FullName
 $output = Join-Path $stage "upgrade"
-npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.version=$upgrade" "-c.directories.output=$output"
-if ($LASTEXITCODE -ne 0) { throw "Could not build the upgrade installer ($upgrade)." }
+$installVersion = $version
+$upgrade = $nextPatch
+if ($PublishedInstallerDir) {
+  if (-not $PublishedVersion) { throw "TINO_PUBLISHED_VERSION is required with the published installer." }
+  $installVersion = [version]$PublishedVersion
+  if ($installVersion -gt $version) { throw "Published version $installVersion is newer than package version $version." }
+  if ($installVersion -lt $version) {
+    # The public version is older than this checkout: upgrade it directly to the local package built in this run.
+    New-Item -ItemType Directory -Force -Path $output | Out-Null
+    $localOutput = (Resolve-Path "apps/desktop/out/installer").Path
+    foreach ($name in @("latest.yml", "Tino-Setup-$version.exe", "Tino-Setup-$version.exe.blockmap")) {
+      $source = Join-Path $localOutput $name
+      if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Local package $name not found in $localOutput; run npm run dist first." }
+      Copy-Item -LiteralPath $source -Destination $output
+    }
+    $upgrade = $version
+    Write-Host "Upgrade rehearsal: published $installVersion -> local package $upgrade."
+  }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $output "latest.yml") -PathType Leaf)) {
+  npm exec --offline --workspace @tino/desktop -- electron-builder --win --config electron-builder.yml --publish never "-c.extraMetadata.version=$upgrade" "-c.directories.output=$output"
+  if ($LASTEXITCODE -ne 0) { throw "Could not build the upgrade installer ($upgrade)." }
+}
 
-$installerName = "Tino-Setup-$version.exe"
+$installerName = "Tino-Setup-$installVersion.exe"
 if ($PublishedInstallerDir) {
   # Card 398: the manual release rehearsal starts from the installer published on GitHub, never from the local build.
   $installerSource = Join-Path $PublishedInstallerDir $installerName
@@ -45,7 +69,7 @@ try {
   $stdout = Join-Path $env:RUNNER_TEMP "tino-profile.out"
   $stderr = Join-Path $env:RUNNER_TEMP "tino-profile.err"
   $child = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") -Credential $credential -LoadUserProfile -WindowStyle Hidden -WorkingDirectory $stage -ArgumentList @(
-    "-NoProfile", "-NonInteractive", "-File", "check-installer-data.ps1", "$version", "$upgrade"
+    "-NoProfile", "-NonInteractive", "-File", "check-installer-data.ps1", "$installVersion", "$upgrade"
   ) -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -Wait
   Get-Content -LiteralPath $stdout,$stderr
   if ($child.ExitCode -ne 0) { throw "Profile check failed ($($child.ExitCode))." }

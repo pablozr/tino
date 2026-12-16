@@ -80,6 +80,7 @@ jobs:
             if (-not (Test-Path -LiteralPath (Join-Path $dir $installer) -PathType Leaf)) { throw "Published installer $installer was not downloaded." }
             "TINO_PUBLISHED_INSTALLER_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           }
+          "TINO_PUBLISHED_VERSION=$env:PUBLISHED_VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host "Manual upgrade rehearsal will start from published v$env:PUBLISHED_VERSION."
       - name: Check study, automatic update and uninstall under an accented Windows profile
         shell: pwsh
