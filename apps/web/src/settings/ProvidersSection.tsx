@@ -121,7 +121,7 @@ function LoginCard({
   const text = useMessages(settingsMessages).providers;
   const login = useProviderLogin(provider, true);
   const command = loginCommand(login.engines, provider);
-  const { copied, copy } = useCopy(command ?? "");
+  const { copied, failed, copy } = useCopy(command ?? "");
   const [checkState, setCheckState] = useState<"pending" | "failed" | null>(null);
   const [said, setSaid] = useState("");
   const asking = checkState === "pending";
@@ -171,8 +171,8 @@ function LoginCard({
               {asking ? text.checking : text.check}
             </Button>
           </div>
-          <span role="status" className="sr-only">
-            {copied ? text.commandCopied : ""}
+          <span role="status" className={failed ? styles.note : "sr-only"}>
+            {copied ? text.commandCopied : failed ? text.copyFailed : ""}
           </span>
         </>
       ) : null}

@@ -65,7 +65,7 @@ function Meta({
 }) {
   const language = useLanguage();
   const t = tutorMessages[language];
-  const { copied, copy } = useCopy(text ?? "");
+  const { copied, failed, copy } = useCopy(text ?? "");
   const answered = answer && (answer.engine || answer.model) ? answerText(answer, language) : null;
 
   return (
@@ -104,14 +104,16 @@ function Meta({
         </button>
       ) : null}
       {answered?.note ? <p className={styles.answerNote}>{answered.note}</p> : null}
+      {failed ? <span role="status" className={styles.copyWarning}>{t.copyFailed}</span> : null}
     </div>
   );
 }
 
 /** Passos de login com o comando à mão: copiar evita erro de digitação no Terminal. */
 function LoginSteps() {
-  const t = useMessages(tutorMessages).login;
-  const { copied, copy } = useCopy(loginCommand);
+  const text = useMessages(tutorMessages);
+  const t = text.login;
+  const { copied, failed, copy } = useCopy(loginCommand);
   return (
     <div className={styles.login}>
       <p>{t.intro}</p>
@@ -122,6 +124,7 @@ function LoginSteps() {
           {copied ? t.commandCopied : t.copyCommand}
         </button>
       </div>
+      {failed ? <p role="status" className={styles.copyWarning}>{text.copyFailed}</p> : null}
     </div>
   );
 }

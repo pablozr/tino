@@ -4,6 +4,7 @@ const pt = {
   yesterdayAt: (clock: string) => `ontem, ${clock}`,
   copy: "Copiar",
   copied: "Copiado",
+  copyFailed: "Não deu para copiar. Selecione o texto e copie à mão.",
   retry: "Tentar de novo",
   screen: {
     title: "Conversa",
@@ -137,6 +138,7 @@ const en: typeof pt = {
   yesterdayAt: (clock) => `yesterday, ${clock}`,
   copy: "Copy",
   copied: "Copied",
+  copyFailed: "Couldn't copy. Select the text and copy it by hand.",
   retry: "Try again",
   screen: {
     title: "Chat",

@@ -35,6 +35,7 @@ const pt = {
     unknownNote: "Não deu para conferir o login agora. Você pode enviar; se a resposta falhar, confira o login.",
     copyCommand: "Copiar o comando",
     commandCopied: "Comando copiado",
+    copyFailed: "Não deu para copiar. Selecione o texto e copie à mão.",
     check: "Conferir login",
     checking: "Conferindo…",
     // O que o leitor de tela ouve depois de conferir o login.
@@ -100,6 +101,7 @@ const en: typeof pt = {
     unknownNote: "Couldn't check your sign-in right now. You can send; if the reply fails, check your sign-in.",
     copyCommand: "Copy the command",
     commandCopied: "Command copied",
+    copyFailed: "Couldn't copy. Select the text and copy it by hand.",
     check: "Check sign-in",
     checking: "Checking…",
     checkResult: {
