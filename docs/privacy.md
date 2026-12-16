@@ -11,13 +11,14 @@ Your courses stay on your computer. Only what the task needs goes to the model y
 - **Usage logs.** They are in `%LOCALAPPDATA%\Tino\logs` and hold only technical usage data, without the text of your courses.
 - **App diagnostics.** They are in `%APPDATA%\Tino\diagnostics`, in the `server.log` file. It records the time in UTC, the state of the local server and the technical reason when the screen crashes or freezes, such as `renderer unresponsive` or `renderer crashed`. Tino keeps up to five files of 1 MB each, counting the current one, and they don't hold your messages, passwords or course content.
 - **Preferences.** The chosen provider and the language are in two small files in `%LOCALAPPDATA%\Tino`.
+- **Codex pilot profile.** The pilot's sign-in lives in `%LOCALAPPDATA%\Tino\codex-pilot`, separate from the default Codex profile. The pilot login command is the one shown in **Settings → Providers**; Tino doesn't read or copy that sign-in.
 - **Screen and local server.** The screen talks to a server on your own computer, at `127.0.0.1`. Tino doesn't sync the whole folder with any service.
 
 In the installed app, **Settings → About** has **Open courses folder** and **Open logs folder**; the second button opens the diagnostics folder.
 
 If you put the courses folder in a sync or backup service, that service may copy the files on its own.
 
-With Claude, you sign in through Claude Code. In the Codex pilot, the sign-in is the one from your ChatGPT account. Tino doesn't store your password or an API key: it uses the sign-in that already exists on the computer.
+With Claude, you sign in through Claude Code. In the Codex pilot, the sign-in is the one from your ChatGPT account, in the isolated profile `%LOCALAPPDATA%\Tino\codex-pilot`, using the command shown in **Settings → Providers** (for example, `$env:CODEX_HOME = "$env:LOCALAPPDATA\Tino\codex-pilot"; codex login` in PowerShell). Plain `codex login` signs in to the default Codex profile and doesn't sign in the pilot. Tino doesn't store your password or an API key: it uses the sign-in in that profile.
 
 ## What goes to Claude or Codex
 
