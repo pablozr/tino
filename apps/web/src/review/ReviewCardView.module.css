@@ -50,8 +50,22 @@
   color: var(--text);
 }
 
-.option:disabled {
+.option:disabled,
+.option[aria-disabled="true"] {
   cursor: default;
+}
+
+/* Card 400: enquanto a resposta está sendo enviada, a opção continua no foco mas parece pendente em alto contraste. */
+@media (forced-colors: active) {
+  .option[aria-disabled="true"] {
+    border-bottom-color: GrayText;
+    color: GrayText;
+  }
+
+  .option[aria-disabled="true"]:hover {
+    background: Canvas;
+    color: GrayText;
+  }
 }
 
 .optionLabel {
