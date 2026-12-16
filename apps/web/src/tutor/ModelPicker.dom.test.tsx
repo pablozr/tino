@@ -155,6 +155,61 @@ describe("seletor com DOM de verdade (card 253)", () => {
     tops.mockRestore();
   });
 
+  it("um aviso novo no topo encolhe o painel aberto, sem tirar o foco nem a opção da vista (card 359)", async () => {
+    const observers: { run: () => void; boxes: Element[] }[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      entry = { run: () => {}, boxes: [] as Element[] };
+      constructor(run: () => void) { this.entry.run = run; observers.push(this.entry); }
+      observe(box: Element) { this.entry.boxes.push(box); }
+      disconnect() { this.entry.boxes = []; }
+    });
+    let areaTop = 24;
+    let optionTop = 285;
+    host.style.overflowY = "auto";
+    const tops = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, this === host ? areaTop : this.matches("label") ? optionTop : 285, 100, 30);
+    });
+    const heights = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return Number.parseFloat(this.style.maxHeight) || 0;
+    });
+    const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+    try {
+      await click(trigger());
+      const panel = host.querySelector<HTMLElement>("[role=dialog]")!;
+      expect(panel.style.maxHeight).toBe("245px");
+      const focused = document.activeElement;
+      expect(panel.contains(focused)).toBe(true);
+      const area = observers.find((observer) => observer.boxes.includes(host))!;
+      scrolled.mockClear();
+
+      areaTop = 113;
+      act(() => area.run());
+      expect(panel.style.maxHeight).toBe("156px");
+      expect(document.activeElement).toBe(focused);
+      expect(scrolled.mock.contexts).toEqual([focused?.closest("label")]);
+
+      // Quem rolou o painel para longe da opção com foco fica onde está.
+      scrolled.mockClear();
+      optionTop = 100;
+      areaTop = 60;
+      act(() => area.run());
+      expect(panel.style.maxHeight).toBe("209px");
+      expect(scrolled.mock.contexts).not.toContain(focused?.closest("label"));
+
+      // Com a janela nova, outra área passa a cortar o painel e também é observada.
+      document.body.style.overflowY = "auto";
+      act(() => { window.dispatchEvent(new Event("resize")); });
+      expect(area.boxes).toEqual([host, document.body]);
+
+      await click(trigger());
+      expect(area.boxes).toEqual([]);
+    } finally {
+      document.body.style.overflowY = "";
+      for (const spy of [tops, heights, scrolled]) spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("trocar de janela não fecha, mesmo depois de andar com Tab", async () => {
     await click(trigger());
     const model = option("claude-sonnet-5-5")!;

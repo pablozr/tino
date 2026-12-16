@@ -40,12 +40,28 @@ export function shouldSave(open: boolean, saveKey: string | null, savedKey: stri
 /** Vão entre o botão e o painel (o `bottom` do CSS) mais a folga até a borda da área visível. */
 const PANEL_MARGIN = 16;
 
-/** Espaço livre acima do botão, até a borda mais baixa das áreas que cortam o painel (ex.: o cartão, abaixo da barra de título). */
-function roomAbove(element: HTMLElement) {
-  let top = 0;
+/** Áreas em volta do botão que cortam o painel (ex.: o cartão, abaixo da barra de título). */
+function clippingBoxes(element: HTMLElement) {
+  const boxes: HTMLElement[] = [];
   for (let box = element.parentElement; box; box = box.parentElement) {
-    if (/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflowY)) top = Math.max(top, box.getBoundingClientRect().top);
+    if (/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflowY)) boxes.push(box);
   }
+  return boxes;
+}
+
+/** A opção com foco, quando está inteira à vista na rolagem do painel. Quem rolou para longe dela não deve ser puxado de volta. */
+function visibleFocus(panel: HTMLElement) {
+  const focused = document.activeElement;
+  if (!focused || focused === panel || !panel.contains(focused)) return null;
+  const option = focused.closest("label") ?? focused;
+  const box = option.getBoundingClientRect();
+  const area = panel.getBoundingClientRect();
+  return box.top >= area.top - 1 && box.bottom <= area.bottom + 1 ? option : null;
+}
+
+/** Espaço livre acima do botão, até a borda mais baixa das áreas que cortam o painel. */
+function roomAbove(element: HTMLElement) {
+  const top = Math.max(0, ...clippingBoxes(element).map((box) => box.getBoundingClientRect().top));
   return element.getBoundingClientRect().top - top - PANEL_MARGIN;
 }
 
@@ -108,11 +124,30 @@ export function ModelPicker({ initialOpen = false }: { initialOpen?: boolean } =
       if (!wrap || !panel) return;
       // No Estudo com zoom a página rola: traz o botão para o fim da área visível e ganha o espaço todo acima dele.
       if (roomAbove(wrap) < panel.scrollHeight) wrap.scrollIntoView({ block: "end" });
+      const before = panel.clientHeight;
+      const option = visibleFocus(panel);
       panel.style.maxHeight = `${Math.max(0, roomAbove(wrap))}px`;
+      // O painel mudou de altura já aberto: a opção com foco que estava à vista continua à vista.
+      if (panel.clientHeight !== before) option?.scrollIntoView({ block: "nearest" });
+    }
+    // Card 359: um aviso novo no topo encolhe essas áreas sem mudar o tamanho da janela.
+    const areas = new ResizeObserver(fit);
+    function watch() {
+      areas.disconnect();
+      if (wrapRef.current) for (const box of clippingBoxes(wrapRef.current)) areas.observe(box);
+    }
+    // Com a janela ou o zoom novos, outras áreas podem passar a cortar o painel.
+    function onResize() {
+      fit();
+      watch();
     }
     fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    watch();
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      areas.disconnect();
+    };
   }, [open]);
 
   useEffect(() => {

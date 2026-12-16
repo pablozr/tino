@@ -59,6 +59,9 @@ jobs:
         run: npm run dist
       - name: Smoke test packaged Tino
         run: node scripts/smoke-packaged.ts
+      - name: Check installer follows Windows in English and Portuguese
+        shell: pwsh
+        run: ./scripts/check-installer-languages.ps1
       - name: Check study, automatic update and uninstall under an accented Windows profile
         shell: pwsh
         run: ./scripts/check-installer-profile.ps1

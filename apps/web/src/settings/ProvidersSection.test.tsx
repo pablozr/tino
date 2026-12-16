@@ -64,7 +64,7 @@ describe("Configurações > Provedores (card 215)", () => {
     expect(html).toContain(">Configurações</h1>");
     expect(html).toMatch(/<section class="[^"]*" aria-labelledby="([^"]+)"><h2 id="\1" class="[^"]*">Provedores<\/h2>/);
     expect(html.match(/<li class="[^"]*" aria-labelledby=/g)).toHaveLength(2);
-    expect(html).toContain("Conectar é só fazer login na sua conta: o tino não pede nem guarda senha.");
+    expect(html).toContain("Conectar é só fazer login na sua conta: o Tino não pede nem guarda senha.");
   });
 
   it("cada cartão tem o nome como rótulo e o selo de estado como descrição", () => {

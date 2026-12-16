@@ -28,7 +28,7 @@ export function focusCard(
 
 /**
  * Seção Provedores das Configurações: um cartão por provedor com o estado e o login na conta.
- * Conectar é só fazer login na conta do serviço; o tino não pede nem guarda senha.
+ * Conectar é só fazer login na conta do serviço; o Tino não pede nem guarda senha.
  * O Claude mostra o login informado pelo servidor. Com a flag ligada, o Codex também mostra seu estado e como conectar.
  */
 export function ProvidersSection({ picker = flags.enginePicker, focus }: { picker?: boolean; focus?: SelectorEngineId }) {
