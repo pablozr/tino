@@ -6,8 +6,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   min-height: var(--h-topbar);
-  padding: 6px 20px;
-  border-bottom: 1px solid var(--border);
+  padding: 6px 24px;
 }
 
 .crumb {
@@ -50,14 +49,16 @@
 }
 
 .segs span {
-  width: 20px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border);
+  width: 28px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--active);
+  transition: background 0.3s;
 }
 
+/* Respondido, à espera da correção. */
 .segs .wait {
-  background: var(--progress-mid);
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface));
 }
 
 .segs .ok {
@@ -79,15 +80,16 @@
 .body {
   display: flex;
   justify-content: center;
-  padding: 40px;
+  flex-grow: 1;
+  padding: clamp(40px, 11vh, 120px) 24px 64px;
 }
 
 .col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   width: 100%;
-  max-width: 560px;
+  max-width: 660px;
 }
 
 .message {
