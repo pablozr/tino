@@ -2,6 +2,7 @@ import type { SelectorEngineId } from "@tino/core";
 import { useMessages } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { AboutSection } from "./AboutSection.tsx";
+import { AppearanceSection } from "./AppearanceSection.tsx";
 import { LanguageSection } from "./LanguageSection.tsx";
 import { settingsMessages } from "./messages.ts";
 import { ProvidersSection } from "./ProvidersSection.tsx";
@@ -15,8 +16,9 @@ export function SettingsScreen({ provider }: { provider?: SelectorEngineId } = {
   const text = useMessages(settingsMessages);
   return (
     <>
-      <TopBar title={text.title} />
+      <TopBar large title={text.title} />
       <div className={styles.body}>
+        <AppearanceSection />
         <LanguageSection />
         <ProvidersSection focus={provider} />
         <AboutSection />

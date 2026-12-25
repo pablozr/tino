@@ -1,12 +1,15 @@
-/* A tela de falha é uma página inteira, no tom de papel dos desenhos, mesmo com o app escuro. */
 .page {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--text);
-  color: var(--active);
+  /* O livro do desenho é de papel claro nos dois temas. */
+  --paper: #F4EEE6;
+  --paper-shade: #D6CCC0;
+  --pencil: #6B5B4E;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .panel {
@@ -27,7 +30,7 @@
 /* Traços e páginas do livro; o alto contraste do Windows troca tudo por cores do sistema. */
 .ink {
   fill: none;
-  stroke: var(--card-hover-border);
+  stroke: var(--pencil);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -35,7 +38,7 @@
 
 .soft {
   fill: none;
-  stroke: var(--text-secondary);
+  stroke: var(--pencil);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -57,11 +60,11 @@
 }
 
 .paper {
-  fill: var(--text);
+  fill: var(--paper);
 }
 
 .shade {
-  fill: var(--text-body);
+  fill: var(--paper-shade);
 }
 
 .tape {
@@ -75,15 +78,17 @@
 
 .title {
   margin: 0 0 8px;
-  color: var(--active);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .text {
   margin: 0 0 32px;
-  color: var(--node-lock);
+  color: var(--text-secondary);
   font-size: 15px;
 }
 
@@ -98,17 +103,6 @@
   height: var(--h-btn-lg);
   padding: 0 12px;
   font-size: 13px;
-}
-
-/* A página é clara: o texto do botão secundário segue o tom do título, não o claro dos painéis escuros. */
-.secondary {
-  border-color: var(--icon-tertiary);
-  color: var(--active);
-}
-
-.secondary:hover {
-  background: rgba(28, 25, 22, 0.08);
-  color: var(--active);
 }
 
 .page :focus-visible {
