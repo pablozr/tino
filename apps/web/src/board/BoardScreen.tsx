@@ -58,7 +58,7 @@ export function BoardScreen() {
 
   const empty = savedTotal === 0 && data.lanes.every((lane) => columnKeys.every((key) => lane.columns[key].length === 0));
 
-  // Sem nada guardado, a coluna Guardado sai e a frase abaixo dos títulos diz como guardar.
+  // Sem nada guardado, a coluna Guardado sai; o botão Guardar link continua no topo.
   const columns = savedTotal === 0 ? columnKeys.filter((key) => key !== "saved") : columnKeys;
 
   return (
@@ -94,8 +94,6 @@ export function BoardScreen() {
           <EmptyState href={routeHref({ screen: "tutor" })} action={text.emptyAction}>
             {text.emptyText}
           </EmptyState>
-        ) : savedTotal === 0 ? (
-          <p className={styles.emptySavedText}>{text.noSaved}</p>
         ) : null}
         {empty ? null : grouped ? (
           <>

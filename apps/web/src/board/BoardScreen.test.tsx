@@ -47,16 +47,11 @@ function renderBoard(data: Board, language: "pt" | "en" = "pt"): string {
 }
 
 describe("BoardScreen com dados (card 239)", () => {
-  const emptyHint = "Nada guardado. Use Guardar link (G) para guardar um link ou assunto.";
-
-  it("sem nada guardado, explica como guardar", () => {
-    expect(renderBoard({ pending: 1, inbox: [], lanes: [lane] })).toContain(emptyHint);
-  });
-
-  it("com algo guardado, na caixa de entrada ou numa faixa, a frase sai", () => {
-    expect(renderBoard({ pending: 1, inbox: [savedCard], lanes: [lane] })).not.toContain(emptyHint);
+  it("a coluna Guardado só aparece com algo guardado, na caixa de entrada ou numa faixa", () => {
+    expect(renderBoard({ pending: 1, inbox: [], lanes: [lane] })).not.toContain("Guardado");
+    expect(renderBoard({ pending: 1, inbox: [savedCard], lanes: [lane] })).toContain("Guardado");
     const inLane = { ...lane, columns: { ...lane.columns, saved: [card] } };
-    expect(renderBoard({ pending: 1, inbox: [], lanes: [inLane] })).not.toContain(emptyHint);
+    expect(renderBoard({ pending: 1, inbox: [], lanes: [inLane] })).toContain("Guardado");
   });
 
   it("seletor e Guardar link ficam no mesmo bloco do cabeçalho, para quebrar de linha juntos", () => {
@@ -85,6 +80,5 @@ describe("BoardScreen com dados (card 239)", () => {
     expect(html).toContain("No subject");
     expect(html).toContain("1 saved item");
     expect(html).not.toContain("Guardar link");
-    expect(renderBoard({ pending: 0, inbox: [], lanes: [lane] }, "en")).toContain("Nothing saved yet. Use Save link (G) to save a link or subject.");
   });
 });

@@ -73,14 +73,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.emptySavedText {
-  margin: 0;
-  padding: 0 0 20px 6px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 .message {
   padding: 40px;
   color: var(--text-secondary);
