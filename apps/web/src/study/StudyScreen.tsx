@@ -74,7 +74,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
           <TopBar title={course.title} titleLang={courseLang}>
             <ContextChips lessonTitle={lessonTitle} lessonTitleLang={lessonLang} />
           </TopBar>
-          <div className={styles.scroll} ref={scrollRef}>
+          <div className={`${styles.scroll} scroll-fade`} ref={scrollRef}>
             <div className={entries.length === 0 && !turn ? `${styles.thread} ${styles.empty}` : styles.thread} ref={contentRef}>
               <MessageList answer={answer} entries={entries} turn={turn} opening={entries.length === 0 && !turn ? text.opening : null} openingTitle={text.openingTitle} suggestions={course.total > 0 ? text.suggestions : []} onSuggest={(suggestion) => setPicked((last) => ({ text: suggestion, count: last.count + 1 }))} onRetry={() => retry(entries, context)} />
             </div>

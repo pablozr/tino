@@ -1,7 +1,14 @@
+/* A barra fica parada e só o texto rola; a fita, por cima dos dois, segue essa rolagem. */
+.screen {
+  timeline-scope: --reading;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .bar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   flex: none;
   display: flex;
   flex-wrap: wrap;
@@ -9,16 +16,7 @@
   justify-content: space-between;
   gap: 8px;
   min-height: var(--h-topbar);
-  padding: 0 24px;
-  background: var(--sticky);
-  backdrop-filter: var(--sticky-filter, none);
-}
-
-/* Janela baixa (zoom 200%): a barra quebra em várias linhas e, fixa, tomaria um terço da altura. */
-@media (max-height: 400px) {
-  .bar {
-    position: static;
-  }
+  padding: 0 24px 0 60px;
 }
 
 .crumbs,
@@ -89,7 +87,21 @@
 .body {
   display: flex;
   flex-wrap: wrap;
-  flex-grow: 1;
+  flex: 1;
+  align-content: flex-start;
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  scroll-timeline: --reading;
+}
+
+/* Janela baixa (zoom 200%): a barra quebra em várias linhas e, fixa, tomaria um terço da altura. Tudo rola junto. */
+@media (max-height: 400px) {
+  .screen,
+  .body {
+    flex: none;
+    overflow: visible;
+  }
 }
 
 .article {
@@ -154,21 +166,20 @@
 
 /* A fita desce pela margem conforme a leitura anda; no fim da aula ela chega ao pé da página. */
 .ribbon {
-  position: sticky;
-  top: var(--h-topbar);
-  align-self: flex-start;
-  flex: none;
+  position: absolute;
+  top: 0;
+  left: 24px;
+  z-index: 1;
   width: 18px;
-  height: calc(100vh - var(--h-topbar) - 56px);
-  margin-left: 24px;
+  height: calc(100% - 40px);
   background: linear-gradient(90deg, var(--ribbon-deep), var(--accent) 30%, var(--accent) 72%, var(--ribbon-deep));
-  clip-path: polygon(0 0, 100% 0, 100% 72px, 50% 64px, 0 72px);
+  clip-path: polygon(0 0, 100% 0, 100% 104px, 50% 96px, 0 104px);
 }
 
 @supports (animation-timeline: scroll()) {
   .ribbon {
     animation: read linear both;
-    animation-timeline: scroll();
+    animation-timeline: --reading;
   }
 }
 
@@ -181,6 +192,10 @@
 @media (max-width: 760px) {
   .ribbon {
     display: none;
+  }
+
+  .bar {
+    padding-left: 24px;
   }
 
   .article {

@@ -1,6 +1,6 @@
 .aside {
   position: sticky;
-  top: var(--h-topbar);
+  top: 0;
   align-self: flex-start;
   display: flex;
   flex: 1 1 240px;

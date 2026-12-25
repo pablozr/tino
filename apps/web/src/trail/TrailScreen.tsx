@@ -55,7 +55,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <div className={styles.scroll}>
+          <div className={`${styles.scroll} scroll-fade`}>
             <div className={styles.content}>
               <p role="status" className={styles.secondary}>{text.loading}</p>
             </div>
@@ -106,7 +106,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   return (
     <>
       <TopBar title={data.title} large>{back}</TopBar>
-      <div className={styles.scroll}>
+      <div className={`${styles.scroll} scroll-fade`}>
         {data.mapped === "none" ? (
           <section aria-label={text.mapLabel} className={styles.empty}>
             <p className={styles.secondary}>

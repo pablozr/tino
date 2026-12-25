@@ -70,27 +70,29 @@ export function App() {
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
         ) : (
           <div ref={panelGlass} className={floating ? `${styles.panel} ${styles.floating}` : styles.panel}>
-            {route.screen === "today" ? <TodayScreen floating={floating} /> : null}
-            {route.screen === "lesson" ? (
-              <LessonScreen
-                key={`${route.courseId}/${route.lessonId}`}
-                courseId={route.courseId}
-                lessonId={route.lessonId}
-                fromToday={route.from === "today"}
-              />
-            ) : null}
-            {route.screen === "review" ? (
-              <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
-            ) : null}
-            {route.screen === "tutor" ? <TutorScreen
-                key={route.saved ?? ""}
-                ask={route.ask}
-                draft={route.draft}
-                saved={route.saved}
-              /> : null}
-            {route.screen === "trail" ? <TrailScreen key={route.courseId} courseId={route.courseId} /> : null}
-            {route.screen === "board" ? <BoardScreen /> : null}
-            {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
+            <div className={floating ? styles.content : `${styles.content} scroll-fade`}>
+              {route.screen === "today" ? <TodayScreen floating={floating} /> : null}
+              {route.screen === "lesson" ? (
+                <LessonScreen
+                  key={`${route.courseId}/${route.lessonId}`}
+                  courseId={route.courseId}
+                  lessonId={route.lessonId}
+                  fromToday={route.from === "today"}
+                />
+              ) : null}
+              {route.screen === "review" ? (
+                <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
+              ) : null}
+              {route.screen === "tutor" ? <TutorScreen
+                  key={route.saved ?? ""}
+                  ask={route.ask}
+                  draft={route.draft}
+                  saved={route.saved}
+                /> : null}
+              {route.screen === "trail" ? <TrailScreen key={route.courseId} courseId={route.courseId} /> : null}
+              {route.screen === "board" ? <BoardScreen /> : null}
+              {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
+            </div>
           </div>
         )}
       </main>

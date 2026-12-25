@@ -72,7 +72,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
     <>
       {header}
       <div className={styles.body}>
-        <div className={styles.scroll} ref={scrollRef}>
+        <div className={`${styles.scroll} scroll-fade`} ref={scrollRef}>
           <div className={empty ? `${styles.thread} ${styles.empty}` : styles.thread} ref={empty ? null : contentRef}>
             {saved ? (
               <SavedFocus id={saved} onReady={ask === "guardado" ? () => askOnce(t.savedQuestion) : undefined} fallback={

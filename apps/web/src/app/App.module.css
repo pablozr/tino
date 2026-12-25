@@ -24,18 +24,32 @@
 }
 
 .panel {
-  /* Posicionado: o que é absolute lá dentro (ex.: título .sr-only das notas) rola com o painel, não com a página. */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  /* A margem das telas (--page-gutter) mede este painel. */
+  container-type: inline-size;
+  box-shadow: var(--shadow);
+}
+
+.content {
+  /* O corte de cima é a borda do painel; só a base esmaece. */
+  --fade-start: 0px;
+  /* Posicionado: o que é absolute lá dentro (ex.: título .sr-only das notas) rola com o conteúdo, não com a página. */
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  /* A margem das telas (--page-gutter) mede este painel. */
-  container-type: inline-size;
-  box-shadow: var(--shadow);
+}
+
+.floating .content {
+  overflow: visible;
 }
 
 /* Hoje sobre a imagem de fundo: o painel some e cada cartão é uma peça de vidro. */
