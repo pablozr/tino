@@ -2,60 +2,49 @@
 
 `apps/web/src/ui/tokens.css` is the source of truth. This file only explains it; if the two disagree, the CSS wins.
 
-## Palette "Charred cedar"
+## Themes
 
-A warm near-black with a single ember accent. Core ramp: `#0A0908`, `#12100E`, `#1C1916`, `#2A2420`, `#4A3F36`.
+Settings > Appearance offers Night (default), Day and Automatic (follows Windows). The choice lives in `localStorage` (`tino-theme`) and reaches the CSS as `data-theme` on `<html>`; the desktop app also recolors the Windows caption buttons. Day changes colors only: sizes, radii and fonts are shared. Windows high contrast replaces both themes with system colors.
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--canvas` | `#0A0908` | Window background behind the panels |
-| `--bg` | `#0E0C0B` | App background, text on filled status icons |
-| `--sidebar` | `#100E0D` | Sidebar |
-| `--surface` | `#12100E` | Panels and cards |
-| `--surface-2` | `#171412` | Raised elements (composer, code blocks) |
-| `--hover` | `#171412` | Hover state |
-| `--active` | `#1C1916` | Pressed or selected state |
-| `--border` | `#1F1B18` | Default borders |
-| `--border-strong` | `#2A2420` | Emphasized borders, scrollbar thumb |
-| `--card-hover-border` | `#3A312A` | Card border on hover |
-| `--text` | `#EDE7DF` | Headings and primary text |
-| `--text-body` | `#C9C0B4` | Body text |
-| `--text-secondary` | `#9A8E81` | Secondary text |
-| `--icon-tertiary` | `#85796D` | Quiet icons |
-| `--accent-text` | `#E0A47C` | Accent-colored text |
-| `--accent-bg` | `rgba(212, 137, 90, 0.13)` | Accent tint |
-| `--progress-mid` | `#3A312A` | In-progress segment |
-| `--segment-active` | `#1F1B18` | Active segmented control |
+A warm near-black by night, a warm paper gray by day, with one ember accent in both. The window background holds the sidebar; the page sits on a single raised panel.
 
-## Accent ember
+| Token | Night | Day | Role |
+| --- | --- | --- | --- |
+| `--canvas`, `--bg`, `--sidebar` | `#0D0B0A` | `#E6E4E1` | Window background and sidebar |
+| `--surface` | `#1A1715` | `#FBFAF9` | The page panel |
+| `--surface-2`, `--hover` | `#24201D` | `#F1EFEC` | Raised elements and hover |
+| `--well` | `#13100F` | `#EFEDE9` | Sunken areas: board columns, segmented controls |
+| `--card` | `#24201D` | `#FFFFFF` | Cards that sit on a well |
+| `--active` | `#2F2A26` | `#E6E3DF` | Pressed or selected state |
+| `--text` | `#F4EEE6` | `#1D1714` | Headings and primary text |
+| `--text-body` | `#D6CCC0` | `#3F3732` | Body text |
+| `--text-secondary` | `#A99D90` | `#62584F` | Secondary text |
+| `--accent` | `#E0925F` | `#B2542B` | Main action, current item, ribbon |
+| `--accent-text` | `#EAA97F` | `#9C4A24` | Accent-colored text |
+| `--on-accent` | `#1B0F08` | `#FFFFFF` | Text and icons on an accent fill |
+| `--ok` | `#8CC49D` | `#286B40` | Right, done |
+| `--partial` | `#E2B56B` | `#8B5F0F` | Partly right, due for review |
+| `--miss` | `#E58370` | `#B03F2C` | Wrong |
 
-`--accent` is `#D4895A`. It is a light color, so light text on it fails contrast. Anything drawn on an accent fill (button label, icon) uses `--on-accent` (`#0A0908`). Bars and dots without text need no foreground.
-
-## Status colors
-
-| Status | Color | Tint |
-| --- | --- | --- |
-| `--ok` | `#7DB88F` | `--ok-bg` |
-| `--partial` | `#D9A85B` | `--partial-bg` |
-| `--miss` | `#D7705F` | `--miss-bg` |
+Each status color has a tint (`--ok-bg`, `--partial-bg`, `--miss-bg`). Status always comes with an icon or a word, never color alone.
 
 ## Typography
 
-- UI: Inter Variable (`@fontsource-variable/inter`), 13px base.
+- Reading and titles: Literata Variable (`--font-read`), a serif made for long reading. Page titles, lesson text, the "Tino" wordmark.
+- Interface: Inter Variable (`--font-ui`), 14px base.
 - Code and data: no bundled mono font; the system stack `ui-monospace, "Cascadia Code", Consolas, monospace`.
-- Code blocks in lessons: 12.5px everywhere (explanation, Example, exercise context, correction, check answer). The chat keeps its own size.
 
 ## Radii
 
-4px (`--radius-sm`), 6px (`--radius`), 8px (`--radius-lg`), 10px (`--radius-xl`), 14px (`--radius-panel`), and pill (`999px`).
+6px (`--radius-sm`), 9px (`--radius`), 12px (`--radius-lg`), 14px (`--radius-xl`), 16px (`--radius-panel`), and pill (`999px`).
 
-## Texture rules
+## Covers
 
-"Smolder grain" is an ember radial glow from the bottom-left plus film grain at low opacity (about 8%, overlay blend), defined on `body` and `body::before` in `global.css`.
+Every study gets a cloth-bound cover (`apps/web/src/covers`), drawn as SVG from the study's id and name: the same study always gets the same cover. Covers keep their own colors in both themes, like a real book. They are decorative, so screen readers skip them.
 
-- Only on the window background and empty states.
-- Never behind body text, code or tables: panels stay opaque.
-- Never animated.
+## Ribbon
+
+The ribbon bookmark from the brand means "you pick up from here". It hangs at the top of Today, over the large covers, and beside a lesson, where it grows as you read. Don't use it as plain decoration elsewhere.
 
 ## Brand mark "Retoma"
 
@@ -66,7 +55,7 @@ A closed book with a ribbon bookmark: you pick up where you left off. Chosen by 
 | 16 and 24 px | micro (`apps/web/src/ui/brand/tino-retoma-micro.svg`) | Sidebar and chat author (`BrandMark`), favicon (`apps/web/public/favicon.svg`), tray (`apps/desktop/assets/tray.png`, `tray@2x.png`) |
 | 32 px and up | master drawing | `apps/desktop/assets/tino.ico` (16, 24, 32, 48 and 256 px): window, taskbar, NSIS installer and uninstaller |
 
-- Colors come from the palette: cover `#1C1916` to `#3A312A`, ribbon `--accent` `#D4895A` to `--accent-text` `#E0A47C`, pages `--text` `#EDE7DF`. The darker spine stop `#6B4430` exists only inside the mark. The SVG keeps fixed hex values (like the provider logos) because it must look the same outside the app, in the favicon and the `.ico`.
-- In the sidebar the mark is 16 px, 8 px from the word "Tino" in Inter 600. It is decorative: `aria-hidden="true"` and `focusable="false"`, so screen readers read only the word.
+- Colors are fixed in both themes: cover `#1C1916` to `#3A312A`, ribbon `#D4895A` to `#E0A47C`, pages `#EDE7DF`. The darker spine stop `#6B4430` exists only inside the mark. The SVG keeps fixed hex values (like the provider logos) because it must look the same outside the app, in the favicon and the `.ico`.
+- In the sidebar the mark is 16 px, 8 px from the word "Tino" in Literata 500. It is decorative: `aria-hidden="true"` and `focusable="false"`, so screen readers read only the word.
 - Don't recolor, outline, rotate or put the mark on the accent fill. Don't redraw it from icons: `BrandMark` copies the micro paths, and a test keeps them equal.
 - `Tino.exe` and its Start menu and desktop shortcuts carry the mark too: the build edits the exe resources without signing it (`signExecutable: false`, ADR 0015).
