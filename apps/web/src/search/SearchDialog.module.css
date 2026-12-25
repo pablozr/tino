@@ -41,7 +41,7 @@
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-panel);
-  background: var(--surface-2);
+  background: var(--pop);
   box-shadow: var(--shadow-pop);
 }
 

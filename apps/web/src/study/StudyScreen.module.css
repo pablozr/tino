@@ -14,6 +14,10 @@
   min-height: 0;
 }
 
+:global([data-backdrop]) .body {
+  gap: 12px;
+}
+
 .card {
   flex: 1;
   display: flex;
@@ -69,6 +73,7 @@
 
   /* Pelo menos a altura toda; se título, mensagens e caixa não couberem, cresce e a tela rola. */
   .card {
+    --glass: off;
     flex: none;
     min-height: 100%;
   }

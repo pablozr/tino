@@ -84,7 +84,7 @@
   padding: 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface-2);
+  background: var(--pop);
   box-shadow: var(--shadow);
   /* A altura máxima vem do componente, que mede o espaço acima do botão. A folga mostra o título e a nota do grupo com foco. */
   overflow-y: auto;

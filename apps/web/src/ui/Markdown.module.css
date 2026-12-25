@@ -59,7 +59,7 @@
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--inset);
 }
 
 .markdown pre code {

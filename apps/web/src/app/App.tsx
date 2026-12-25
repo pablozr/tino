@@ -11,6 +11,9 @@ import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { UpdateNotice } from "../layout/UpdateNotice.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { VaultIssuesNotice } from "../layout/VaultIssuesNotice.tsx";
+import { Backdrop } from "../appearance/Backdrop.tsx";
+import { useFloatingCards } from "../appearance/backdrop.ts";
+import { useGlass } from "../appearance/glass.ts";
 import { BoardScreen } from "../board/BoardScreen.tsx";
 import { SearchDialog } from "../search/SearchDialog.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
@@ -29,6 +32,8 @@ export function App() {
   const { connected, stalled } = useServerEvents();
   const overview = useOverview().data;
   const [searching, setSearching] = useState(false);
+  const floating = useFloatingCards() && route.screen === "today";
+  const panelGlass = useGlass(floating ? null : "panel");
 
   useEffect(() => {
     const ensure = () => {
@@ -51,6 +56,7 @@ export function App() {
 
   return (
     <div className={route.screen === "review" ? `${styles.app} ${styles.focus}` : styles.app} data-window-bar={integrated ? route.screen : undefined}>
+      <Backdrop />
       <SkipLink />
       {integrated ? <WindowBar /> : null}
       {/* A revisão ocupa a janela inteira: Esc ou Sair voltam para Hoje. */}
@@ -63,8 +69,8 @@ export function App() {
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
         ) : (
-          <div className={styles.panel}>
-            {route.screen === "today" ? <TodayScreen /> : null}
+          <div ref={panelGlass} className={floating ? `${styles.panel} ${styles.floating}` : styles.panel}>
+            {route.screen === "today" ? <TodayScreen floating={floating} /> : null}
             {route.screen === "lesson" ? (
               <LessonScreen
                 key={`${route.courseId}/${route.lessonId}`}

@@ -48,7 +48,7 @@
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--inset);
   color: var(--text);
   font-size: 14px;
   line-height: 1.6;

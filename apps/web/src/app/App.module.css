@@ -38,6 +38,18 @@
   box-shadow: var(--shadow);
 }
 
+/* Hoje sobre a imagem de fundo: o painel some e cada cartão é uma peça de vidro. */
+.floating {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+
+:global([data-backdrop]) .app {
+  gap: 12px;
+  padding: 12px;
+}
+
 @media (max-width: 640px) {
   .app {
     padding: 8px;
@@ -55,6 +67,10 @@
   /* Os botões do Windows não acompanham o zoom: a barra segue a altura deles. */
   --bar-height: env(titlebar-area-height, 32px);
   padding-top: calc(var(--bar-height) + 4px);
+}
+
+:global([data-backdrop]) .app[data-window-bar] {
+  padding-top: calc(var(--bar-height) + 12px);
 }
 
 /* Pop-ups de atualização, no canto de cima para não cobrir a caixa de mensagem. Entre um e outro, o clique passa para a tela. */

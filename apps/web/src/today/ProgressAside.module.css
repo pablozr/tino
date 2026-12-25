@@ -94,6 +94,37 @@
   font-size: 13px;
 }
 
+/* Cartões soltos sobre a imagem de fundo. */
+.floating {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+
+.floating > * {
+  align-self: stretch;
+  align-content: center;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.floating .trail {
+  align-items: center;
+}
+
+.floating .history {
+  justify-content: center;
+}
+
+:global([data-backdrop]) .grid > :last-child {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
 /* Alto contraste do Windows: o fundo some e os 14 quadrados sumiriam; borda para todos, cheio para dia com sessão. */
 @media (forced-colors: active) {
   .cell,

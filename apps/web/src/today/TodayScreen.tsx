@@ -1,5 +1,6 @@
 import type { SessionItem } from "@tino/core";
 import { useState } from "react";
+import { useGlass } from "../appearance/glass.ts";
 import { routeHref } from "../app/routes.ts";
 import { Cover } from "../covers/Cover.tsx";
 import { contentLang } from "../language/content-language.ts";
@@ -26,10 +27,11 @@ function focusRow(item: SessionItem) {
   document.querySelector<HTMLElement>(sessionRowSelector(item.id))?.focus();
 }
 
-export function TodayScreen() {
+export function TodayScreen({ floating = false }: { floating?: boolean }) {
   const language = useLanguage();
   const text = todayMessages[language];
   const { today, setStatus } = useToday();
+  const glass = useGlass(floating ? "card" : null);
   const [selectedId, setSelectedId] = useState<string>();
   const [recallId, setRecallId] = useState<string>();
 
@@ -82,76 +84,78 @@ export function TodayScreen() {
 
   return (
     <>
-      <div className={styles.frame}>
-        <div className={styles.day}>
-          <span className={styles.ribbon} aria-hidden="true" />
-          <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
-        </div>
+      <div className={floating ? `${styles.frame} ${styles.floating}` : styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
-            {today.isPending ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
-            {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
-            {data && (data.needsInterview || items.length === 0) ? (
-              <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
-            ) : null}
-            {session && !data?.needsInterview && items.length > 0 ? (
-              <section aria-label={text.sessionLabel} className={styles.session}>
-                <div className={styles.heading}>
-                  <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : sessionTitle(minutes, language)}</h2>
-                  {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
-                  <p className={styles.rationale} lang={contentLang(session.rationale)}>{session.rationale}</p>
-                  {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
-                  {session.generation.state === "running" ? (
-                    <p className={styles.notice}>{text.adjusting}</p>
-                  ) : null}
-                </div>
-                <div className={styles.strip} aria-hidden="true">
-                  {items.map((item) => (
-                    <span
-                      key={item.id}
-                      className={styles.part}
-                      data-state={item.id === current?.id ? "current" : item.status}
-                      style={{ flexGrow: item.minutes }}
-                    />
-                  ))}
-                </div>
-                <div className={styles.actions}>
-                  {current ? (
-                    <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
-                      {reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
-                    </Button>
-                  ) : null}
-                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
-                    {text.whyOrder}
-                  </a>
-                </div>
-                <SessionList
-                  items={items}
-                  selectedId={selected?.id}
-                  currentId={current?.id}
-                  onSelect={setSelectedId}
-                  onOpen={open}
-                />
-                {nextReview ? <p className={styles.nextReview}>{nextReview}</p> : null}
-                {recall?.kind === "recall" ? (
-                  <RecallPanel
-                    key={recall.id}
-                    question={recall.question}
-                    answer={recall.answer}
-                    onNext={() => {
-                      setStatus.mutate({ id: recall.id, status: "done" });
-                      setRecallId(undefined);
-                      setSelectedId(undefined);
-                      // O painel some: o foco vai para o próximo item a fazer ou, se este era o último, para a linha dele.
-                      focusRow(pending.find((item) => item.id !== recall.id) ?? recall);
-                    }}
+            <div ref={glass} className={styles.sheet}>
+              <div className={styles.day}>
+                <span className={styles.ribbon} aria-hidden="true" />
+                <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
+              </div>
+              {today.isPending ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
+              {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
+              {data && (data.needsInterview || items.length === 0) ? (
+                <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
+              ) : null}
+              {session && !data?.needsInterview && items.length > 0 ? (
+                <section aria-label={text.sessionLabel} className={styles.session}>
+                  <div className={styles.heading}>
+                    <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : sessionTitle(minutes, language)}</h2>
+                    {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
+                    <p className={styles.rationale} lang={contentLang(session.rationale)}>{session.rationale}</p>
+                    {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
+                    {session.generation.state === "running" ? (
+                      <p className={styles.notice}>{text.adjusting}</p>
+                    ) : null}
+                  </div>
+                  <div className={styles.strip} aria-hidden="true">
+                    {items.map((item) => (
+                      <span
+                        key={item.id}
+                        className={styles.part}
+                        data-state={item.id === current?.id ? "current" : item.status}
+                        style={{ flexGrow: item.minutes }}
+                      />
+                    ))}
+                  </div>
+                  <div className={styles.actions}>
+                    {current ? (
+                      <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
+                        {reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
+                      </Button>
+                    ) : null}
+                    <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
+                      {text.whyOrder}
+                    </a>
+                  </div>
+                  <SessionList
+                    items={items}
+                    selectedId={selected?.id}
+                    currentId={current?.id}
+                    onSelect={setSelectedId}
+                    onOpen={open}
                   />
-                ) : null}
-              </section>
-            ) : null}
+                  {nextReview ? <p className={styles.nextReview}>{nextReview}</p> : null}
+                  {recall?.kind === "recall" ? (
+                    <RecallPanel
+                      key={recall.id}
+                      question={recall.question}
+                      answer={recall.answer}
+                      onNext={() => {
+                        setStatus.mutate({ id: recall.id, status: "done" });
+                        setRecallId(undefined);
+                        setSelectedId(undefined);
+                        // O painel some: o foco vai para o próximo item a fazer ou, se este era o último, para a linha dele.
+                        focusRow(pending.find((item) => item.id !== recall.id) ?? recall);
+                      }}
+                    />
+                  ) : null}
+                </section>
+              ) : null}
+            </div>
             {data?.andamento.course ? <Cover id={data.andamento.course.id} title={data.andamento.course.title} ribbon className={styles.cover} /> : null}
           </div>
-          {today.isPending || data ? <ProgressAside andamento={data?.andamento} /> : null}
+          {today.isPending || data ? <ProgressAside andamento={data?.andamento} floating={floating} /> : null}
         </div>
       </div>
     </>

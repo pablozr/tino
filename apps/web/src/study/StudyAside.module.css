@@ -14,6 +14,7 @@
 /* Empilhada embaixo da conversa (ver StudyScreen.module.css): altura do conteúdo, sem rolagem própria. */
 @container (max-width: 639.98px) {
   .aside {
+    --glass: off;
     flex: none;
     overflow: visible;
     padding: 24px;

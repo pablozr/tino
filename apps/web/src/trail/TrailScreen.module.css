@@ -55,7 +55,7 @@
   margin: 0;
   padding: 14px 18px;
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
+  background: var(--pop);
   box-shadow: var(--shadow-pop);
   color: var(--text);
 }

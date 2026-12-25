@@ -17,6 +17,11 @@
   stroke-linejoin: round;
 }
 
+/* Sobre o vidro, um contorno opaco viraria uma mancha em volta do nome. */
+:global([data-backdrop]) .label {
+  stroke-opacity: 0.3;
+}
+
 .labelBelow {
   font-size: 11px;
 }

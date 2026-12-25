@@ -10,7 +10,7 @@
   padding: 14px 16px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface-2);
+  background: var(--pop);
   box-shadow: var(--shadow);
   pointer-events: auto;
 }

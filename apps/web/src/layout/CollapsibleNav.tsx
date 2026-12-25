@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useGlass } from "../appearance/glass.ts";
 import { useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { layoutMessages } from "./messages.ts";
@@ -15,6 +16,7 @@ export function CollapsibleNav({ label, className, children }: { label: string; 
   const text = useMessages(layoutMessages).nav;
   const [open, setOpen] = useState(false);
   const navId = useId();
+  const glass = useGlass("side");
   const shellRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -54,6 +56,7 @@ export function CollapsibleNav({ label, className, children }: { label: string; 
         <span className="sr-only">{text.menu}</span>
       </button>
       <nav
+        ref={glass}
         id={navId}
         aria-label={label}
         className={className}

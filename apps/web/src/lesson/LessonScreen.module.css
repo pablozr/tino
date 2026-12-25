@@ -10,7 +10,8 @@
   gap: 8px;
   min-height: var(--h-topbar);
   padding: 0 24px;
-  background: var(--surface);
+  background: var(--sticky);
+  backdrop-filter: var(--sticky-filter, none);
 }
 
 /* Janela baixa (zoom 200%): a barra quebra em várias linhas e, fixa, tomaria um terço da altura. */

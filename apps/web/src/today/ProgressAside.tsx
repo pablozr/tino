@@ -1,4 +1,5 @@
 import type { TodayAndamento } from "@tino/core";
+import { useGlass } from "../appearance/glass.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
@@ -8,15 +9,16 @@ import { sessionCount } from "./format.ts";
 import { todayMessages } from "./messages.ts";
 import styles from "./ProgressAside.module.css";
 
-export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+export function ProgressAside({ andamento, floating = false }: { andamento: TodayAndamento | undefined; floating?: boolean }) {
   const language = useLanguage();
+  const glass = useGlass(floating ? "tile" : null);
   const text = todayMessages[language];
-  if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
+  if (!andamento) return <div aria-hidden="true" className={floating ? `${styles.aside} ${styles.floating}` : styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (
-    <aside aria-label={text.progressLabel} className={styles.aside}>
-      <dl className={styles.facts}>
+    <aside aria-label={text.progressLabel} className={floating ? `${styles.aside} ${styles.floating}` : styles.aside}>
+      <dl ref={glass} className={styles.facts}>
         {plan ? (
           <>
             <dt>{text.plan}</dt>
@@ -37,7 +39,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
         ) : null}
       </dl>
       {trail ? (
-        <a href={routeHref({ screen: "trail", courseId: trail.courseId })} className={styles.trail}>
+        <a href={routeHref({ screen: "trail", courseId: trail.courseId })} ref={glass} className={styles.trail}>
           <Icon name="play" className={styles.trailIcon} />
           <span>
             {text.nextTrailPrefix}{" "}
@@ -47,7 +49,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
           </span>
         </a>
       ) : null}
-      <div className={styles.history}>
+      <div ref={glass} className={styles.history}>
         <div className={styles.historyHeader}>
           <span className={styles.label}>{text.last14Days}</span>
           <span className={styles.number}>{sessionCount(sessions14, language)}</span>

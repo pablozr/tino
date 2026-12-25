@@ -9,6 +9,14 @@
   overflow-y: auto;
 }
 
+/* Sobre a imagem de fundo, a barra é uma peça de vidro (na janela estreita, continua o menu sólido abaixo). */
+:global([data-backdrop]) .sidebar {
+  padding: 18px 10px 10px;
+  border-radius: var(--radius-panel);
+  background: var(--canvas);
+  box-shadow: var(--shadow);
+}
+
 /* Com espaço, o invólucro some do layout e a barra fica como sempre. */
 .shell {
   display: contents;
@@ -50,7 +58,8 @@
     display: none;
   }
 
-  .sidebar[data-open="true"] {
+  .sidebar.sidebar[data-open="true"] {
+    --glass: off;
     position: fixed;
     top: calc(var(--bar-height, 0px) + 8px);
     bottom: 8px;
@@ -92,7 +101,7 @@
   padding: 0 8px 0 10px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--nav-active);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--text-secondary);
   font-size: 13px;
@@ -130,7 +139,7 @@
 }
 
 .item[aria-current="page"] {
-  background: var(--surface);
+  background: var(--nav-active);
   color: var(--text);
 }
 
@@ -180,7 +189,7 @@
 }
 
 .study:has(a[aria-current="page"]) {
-  background: var(--surface);
+  background: var(--nav-active);
 }
 
 .study:hover .studyLink {
@@ -280,7 +289,7 @@
   list-style: none;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
+  background: var(--pop);
   box-shadow: var(--shadow-pop);
 }
 
@@ -332,7 +341,7 @@
 }
 
 .sub a:hover {
-  background: var(--surface);
+  background: var(--nav-active);
   color: var(--text);
 }
 
@@ -363,7 +372,7 @@
 }
 
 .showMore:hover {
-  background: var(--surface);
+  background: var(--nav-active);
   color: var(--text-body);
 }
 

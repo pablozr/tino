@@ -9,14 +9,14 @@
 .day {
   position: relative;
   flex: none;
-  padding-left: calc(var(--page-gutter) - 24px);
+  margin-bottom: 28px;
 }
 
 /* A fita do livro, pendurada na borda da página: marca o dia aberto. */
 .ribbon {
   position: absolute;
   top: 0;
-  left: var(--page-gutter);
+  left: 0;
   width: 26px;
   height: 92px;
   background: linear-gradient(90deg, var(--ribbon-deep), var(--accent) 30%, var(--accent) 72%, var(--ribbon-deep));
@@ -32,7 +32,7 @@
 
 .day header {
   min-height: 92px;
-  padding-left: 70px;
+  padding-left: 46px;
   gap: 12px;
 }
 
@@ -42,7 +42,7 @@
   flex-grow: 1;
   gap: 48px;
   width: 100%;
-  padding: 28px var(--page-gutter) 48px;
+  padding: 0 var(--page-gutter) 48px;
 }
 
 .main {
@@ -146,7 +146,7 @@
 
 .cover {
   width: clamp(168px, 21cqw, 248px);
-  margin: 8px 12px 0 0;
+  margin: 128px 12px 0 0;
   animation: settle 0.6s var(--ease) both;
 }
 
@@ -171,6 +171,65 @@
 
 .whyLink:hover {
   color: var(--text);
+}
+
+/* Sobre a imagem de fundo: o dia e a sessão num cartão, e o andamento nos cartões de baixo. O resto é paisagem. */
+.floating,
+.floating .body,
+.floating .main {
+  min-height: 0;
+}
+
+.floating .body {
+  gap: 12px;
+  padding: 0;
+}
+
+.floating .main {
+  display: flex;
+}
+
+.floating .sheet {
+  align-self: flex-start;
+  width: min(560px, 100%);
+  max-height: 100%;
+  padding: 0 34px 22px;
+  overflow: auto;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.floating .day {
+  margin-bottom: 22px;
+}
+
+.floating .day header {
+  min-height: 70px;
+  padding-left: 40px;
+}
+
+.floating .day h1 {
+  font-size: 19px;
+}
+
+.floating .ribbon {
+  width: 22px;
+  height: 74px;
+}
+
+.floating .session {
+  gap: 22px;
+}
+
+/* As linhas da lista têm fundo próprio: a margem alinha o texto delas ao do cartão. */
+.floating .session ol,
+.floating .session ul {
+  margin: 0 -14px;
+}
+
+.floating .cover {
+  display: none;
 }
 
 @container (max-width: 719.98px) {
