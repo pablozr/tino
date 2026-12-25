@@ -2,6 +2,11 @@
 
 Todas as mudanças notáveis do Tino. Gerado por git-cliff a partir dos Conventional Commits.
 
+## v0.2.0 - 2026-12-25
+
+### Features
+
+- List models from the installed CLIs and offer updates in pop-ups (#321)
 ## v0.1.1 - 2026-12-16
 
 ### Features
