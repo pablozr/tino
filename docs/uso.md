@@ -50,6 +50,14 @@ A primeira abertura grava o idioma: português se já houver estudos ou se o Win
 
 A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. Os termos em inglês estão no [glossário em inglês](glossary.md). Em desenvolvimento, `npm run dev` e `npm run desktop` guardam essas escolhas em `.cache/preferencia-dev`, separadas das do Tino instalado.
 
+### Aparência
+
+Em **Configurações**, na seção **Aparência**, escolha o tema (**Noite**, **Dia** ou **Igual ao Windows**) e a imagem de fundo: a serra, que já vem ligada, quatro pinturas, uma imagem sua ou **Sem fundo**. Na serra, cada lanterna na água é uma aula do estudo atual, e ela acende quando você termina a aula.
+
+**Usar minha imagem** aceita JPG, PNG e WebP. O Tino guarda uma cópia reduzida só neste computador, fora da pasta dos estudos, e não a envia a ninguém. Se o Windows estiver com os efeitos de transparência desligados, as telas ficam opacas e a imagem aparece só em volta delas. No modo de alto contraste, não há imagem de fundo.
+
+As pinturas são de Frederic Church, Hokusai e Claude Monet. As reproduções são de domínio público (CC0), do Cleveland Museum of Art.
+
 ## Atualizar e desinstalar
 
 **Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
