@@ -56,9 +56,9 @@ describe("loadConfig", () => {
     expect(load([], { TINO_LANGUAGE_CHOICE: "0" }).languageChoice).toBe(false);
   });
 
-  it("habilita a escolha no chat com a mesma variavel da interface", () => {
-    expect(load([]).enginePicker).toBe(false);
-    expect(load([], { VITE_TINO_ENGINE_PICKER: "1" }).enginePicker).toBe(true);
+  it("a escolha no chat vem ligada e só desliga com a mesma variável da interface", () => {
+    expect(load([]).enginePicker).toBe(true);
+    expect(load([], { VITE_TINO_ENGINE_PICKER: "0" }).enginePicker).toBe(false);
   });
 
   it("o arquivo do índice muda com a pasta de dados", () => {

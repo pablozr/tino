@@ -75,10 +75,10 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Nome curto do modelo a partir do id do catálogo: "claude-sonnet-5-5" vira "Sonnet 5.5", "gpt-6.2-sol" vira "GPT-6.2 Sol". */
 export function modelName(id: string, language: Language) {
-  const claude = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(id);
-  if (claude) return `${capital(claude[1] ?? "")} ${claude[2]}.${claude[3]}`;
-  const gpt = /^gpt-([\d.]+)-([a-z]+)$/.exec(id);
-  if (gpt) return `GPT-${gpt[1]} ${capital(gpt[2] ?? "")}`;
+  const claude = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
+  if (claude) return `${capital(claude[1] ?? "")} ${claude[2]}${claude[3] ? `.${claude[3]}` : ""}`;
+  const gpt = /^gpt-([\d.]+)(?:-([a-z]+))?$/.exec(id);
+  if (gpt) return `GPT-${gpt[1]}${gpt[2] ? ` ${capital(gpt[2])}` : ""}`;
   if (id === "default") return tutorMessages[language].picker.claudeDefault;
   if (/^[a-z]+$/.test(id)) return capital(id);
   return id;

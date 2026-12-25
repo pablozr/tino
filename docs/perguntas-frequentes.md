@@ -30,7 +30,7 @@ Com o instalador, abra **Configurações do Windows → Aplicativos → Tino** e
 
 ## Como o Tino se atualiza?
 
-Numa versão com o atualizador, o app instalado confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos; se uma tentativa falhar, ele tenta de novo na próxima checagem. Quando a atualização está pronta, o aviso também oferece **Reiniciar agora** se o **Quadro** ou as **Configurações** estiverem abertos e não houver uma atividade de estudo em andamento. Para tentar na hora, em **Configurações > Sobre**, escolha **Procurar atualização**; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."** O zip portátil só avisa da versão nova; em **Configurações > Sobre**, **Procurar atualização** mostra a versão disponível e o link para baixar. Esses avisos, a consulta periódica e a nova tentativa só valem nas versões que já incluírem o atualizador; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
+Numa versão com o atualizador, o app instalado confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos; se uma tentativa falhar, ele tenta de novo na próxima checagem. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Para tentar na hora, em **Configurações > Sobre**, escolha **Procurar atualização**; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."** O zip portátil só avisa da versão nova; em **Configurações > Sobre**, **Procurar atualização** mostra a versão disponível e o link para baixar. Esses avisos, a consulta periódica e a nova tentativa só valem nas versões que já incluírem o atualizador; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
 
 ## O Windows avisou que o app não é seguro. E agora?
 
@@ -50,7 +50,7 @@ Só o que a tarefa precisa vai para o Claude ou o Codex: a sua mensagem, até 12
 
 ## Que provedor e modelo estou usando?
 
-Em **Configurações**, na seção **Provedores**, você vê o estado de cada um. O seletor de provedor, modelo e esforço fica na caixa de mensagem da conversa, e a escolha fica salva. Por padrão, a conversa continua respondendo com o Claude configurado; para aplicar a preferência salva, o servidor precisa ser iniciado com `VITE_TINO_ENGINE_PICKER=1`. O Codex é um piloto só da conversa e vem desligado. [Uso](uso.md#preferência-local-do-seletor) e [Primeiros passos](primeiros-passos.md)
+Em **Configurações**, na seção **Provedores**, você vê o estado de cada um. O seletor de provedor, modelo e esforço fica na caixa de mensagem da conversa, e a escolha fica salva e vale a partir da próxima mensagem. Sem escolha, a conversa responde com o Claude configurado. O Codex é um piloto só da conversa e vem desligado. [Uso](uso.md#preferência-local-do-seletor) e [Primeiros passos](primeiros-passos.md)
 
 ## Como faço o Narrador ler as fórmulas?
 

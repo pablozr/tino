@@ -30,7 +30,7 @@ In each chat, Tino sends the model:
 
 When the answer needs more data, the tutor reads the local files through tools. In that case, the model also receives your profile, the plan, the text of a lesson it looks up, including the exercise and the answer key when it is time for them, and search results with title, excerpt and relative path. The whole courses folder is never sent.
 
-If you ask for research, the search terms and the pages visited go to the web. Looking up the title of a saved link also contacts the public site.
+If you ask for research, the search terms and the pages visited go to the web. Looking up the title of a saved link also contacts the public site. To tell you about new versions of Claude Code and Codex, Tino queries the public npm registry without sending any of your data.
 
 In the Codex pilot, only the chat can use Codex. It receives the same chat context, runs with reading tools and without web search, and uses the sign-in from your ChatGPT account. The other tasks stay with Claude.
 

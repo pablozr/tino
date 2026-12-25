@@ -35,7 +35,7 @@ export function chatRoutes(deps: {
         log(error instanceof Error ? error.message : String(error));
         return null;
       });
-      const choice = saved?.engineId === "claude" ? chatPreference?.catalog.catalogPreference(saved) : null;
+      const choice = saved?.engineId === "claude" ? await chatPreference?.catalog.catalogPreference(saved) : null;
       const model = modelNameSchema.safeParse(choice?.modelId);
       const modelChoice = choice && model.success ? { model: model.data, effort: choice.effort } : undefined;
       await runChatTurn({

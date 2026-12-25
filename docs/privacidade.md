@@ -30,7 +30,7 @@ Em cada conversa, o Tino envia ao modelo:
 
 Quando a resposta precisa de mais dados, o orientador lê os arquivos locais por ferramentas. Nesse caso, também vão para o modelo o perfil, o plano, o texto de uma aula consultada, inclusive exercício e gabarito quando for a hora, e resultados de busca com título, trecho e caminho relativo. A pasta dos estudos inteira não é enviada.
 
-Se você pedir uma pesquisa, os termos de busca e as páginas acessadas vão para a web. A consulta do título de um link guardado também acessa o site público.
+Se você pedir uma pesquisa, os termos de busca e as páginas acessadas vão para a web. A consulta do título de um link guardado também acessa o site público. Para avisar de versões novas do Claude Code e do Codex, o Tino consulta o registro público do npm, sem enviar dados seus.
 
 No piloto do Codex, só o chat pode usar o Codex. Ele recebe o mesmo contexto da conversa, roda com ferramentas de leitura e sem busca na web, e usa o login da sua conta ChatGPT. As outras tarefas continuam no Claude.
 

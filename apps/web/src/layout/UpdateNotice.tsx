@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
+import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { layoutMessages } from "./messages.ts";
@@ -68,65 +69,66 @@ function useUpdateStatus(bridge: UpdateBridge | undefined): DesktopUpdateStatus 
   return status;
 }
 
+const RESTART_TRIES = 10;
+const RESTART_WAIT_MS = 300;
+
+/** O desktop só reinicia com o Quadro ou as Configurações abertos e sem gravação em curso: abre o Quadro e insiste um pouco. */
+async function restartFromBoard(bridge: UpdateBridge, canRestart: boolean): Promise<boolean> {
+  if (!canRestart) location.hash = routeHref({ screen: "board" });
+  for (let attempt = 0; attempt < RESTART_TRIES; attempt++) {
+    if (!canRestart || attempt > 0) await new Promise((resolve) => setTimeout(resolve, RESTART_WAIT_MS));
+    if (await bridge.restart().catch(() => false)) return true;
+  }
+  return false;
+}
+
 /**
- * Aviso discreto da atualização. A região `role="status"` existe desde o início, vazia nos estados silenciosos
- * (nenhum, baixando, erro), para o leitor de tela anunciar quando o texto aparece.
+ * Pop-up da atualização do Tino. A região `role="status"` existe desde o início, vazia nos estados silenciosos
+ * (nenhum, baixando, erro), para o leitor de tela anunciar quando o texto aparece. "Depois" vale até o app reabrir.
  */
 export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBridge }) {
   const text = useMessages(layoutMessages).update;
   const status = useUpdateStatus(bridge);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const hintId = useId();
+  const [dismissed, setDismissed] = useState(false);
   if (!bridge) return null;
 
-  const restart = () => {
-    if (status.state !== "ready" || !status.canRestart || busy) return;
+  const update = () => {
+    if (status.state !== "ready" || busy) return;
     setBusy(true);
-    bridge
-      .restart()
-      .catch(() => false)
-      .then((ok) => {
-        setFailed(!ok);
-        setBusy(false);
-      });
+    setFailed(false);
+    void restartFromBoard(bridge, status.canRestart).then((ok) => {
+      setFailed(!ok);
+      setBusy(false);
+    });
   };
+  const later = <Button aria-disabled={busy} onClick={() => { if (!busy) setDismissed(true); }}>{text.later}</Button>;
 
   return (
     <div role="status" className={styles.region}>
-      {status.state === "ready" ? (
+      {status.state === "ready" && !dismissed ? (
         <div className={styles.notice}>
-          <p className={styles.text}>{text.ready}</p>
-          <Button
-            variant="outline"
-            className={styles.action}
-            aria-disabled={!status.canRestart || busy}
-            aria-describedby={!status.canRestart ? hintId : undefined}
-            onClick={restart}
-          >
-            {text.restart}
-          </Button>
-          <a className={styles.link} href="https://github.com/pablozr/tino/releases/latest" target="_blank" rel="noreferrer">
-            {text.notes}
-          </a>
-          {!status.canRestart ? (
-            <p id={hintId} className={styles.hint}>
-              {text.finishSession}
-            </p>
-          ) : null}
-          {failed && status.canRestart ? (
-            <p className={styles.hint}>{text.restartFailed}</p>
-          ) : null}
+          <p className={styles.title}>{text.ready}</p>
+          <p className={styles.text}>{failed ? text.restartFailed : text.body}</p>
+          <div className={styles.actions}>
+            <Button variant="primary" aria-disabled={busy} onClick={update}>{busy ? text.updating : text.now}</Button>
+            {later}
+            <a className={styles.link} href="https://github.com/pablozr/tino/releases/latest" target="_blank" rel="noreferrer">
+              {text.notes}
+            </a>
+          </div>
         </div>
       ) : null}
-      {status.state === "portable" ? (
+      {status.state === "portable" && !dismissed ? (
         <div className={styles.notice}>
-          <p className={styles.text}>
-            {text.available(status.version)}{" "}
+          <p className={styles.title}>{text.available(status.version)}</p>
+          <div className={styles.actions}>
             <a className={styles.link} href={status.releaseUrl} target="_blank" rel="noreferrer">
               {text.download}
             </a>
-          </p>
+            {later}
+          </div>
         </div>
       ) : null}
     </div>

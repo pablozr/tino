@@ -14,7 +14,7 @@ claude auth login
 
 Sign in with your subscription account and come back to Tino. If you have signed in before, you can skip this step.
 
-In **Settings → Providers**, choose **Check sign-in**. In the chat, the picker saves your choice of provider, model and effort. By default, the chat uses the configured Claude model. To apply the saved choice, start the server with `VITE_TINO_ENGINE_PICKER=1`. To use Codex, also turn on the pilot, which covers only the chat and is off by default. See [Providers and models](../README.md#providers-and-models).
+In **Settings → Providers**, choose **Check sign-in**. In the chat, the picker saves your choice of provider, model and effort. It applies from the next message; until you choose, the chat uses the configured Claude model. To use Codex, also turn on the pilot, which covers only the chat and is off by default. See [Providers and models](../README.md#providers-and-models).
 
 ![The Chat screen explains the Claude Code sign-in and asks for your subject and daily time](design/prints/getting-started/01-sign-in-to-claude.png)
 

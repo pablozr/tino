@@ -6,6 +6,7 @@ export { runClaudeStructuredQuery as runStructuredQuery } from "./runtime/claude
 export { createClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
 export { createCodexRuntime } from "./runtime/codex/codex-runtime.ts";
 export type { ModelRuntime } from "./runtime/model-runtime.ts";
+export { listClaudeModels } from "./runtime/claude/list-models.ts";
 export { defaultQueryFn } from "./runtime/claude/query-fn.ts";
 export type { QueryFn } from "./runtime/claude/query-fn.ts";
 export { TOOL_PREFIX, WEB_TOOLS } from "./runtime/claude/agent-options.ts";
