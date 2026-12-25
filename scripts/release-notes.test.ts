@@ -77,7 +77,7 @@ test("a prévia em português coincide com a publicação e só inclui PRs desde
   assert.doesNotMatch(notes(), /\/pull\/[1-6]/);
 });
 
-test("os rótulos dos PRs da 0.1.1 dizem o que mudou para quem usa", (t) => {
+test("os rótulos dos PRs dizem o que mudou para quem usa", (t) => {
   const { git, commit, generate } = historyFixture(t);
   commit("feat(web): show today (#1)");
   git("tag", "v0.1.0");
@@ -87,6 +87,7 @@ test("os rótulos dos PRs da 0.1.1 dizem o que mudou para quem usa", (t) => {
   commit("fix(web): warn when the clipboard refuses a copy (#314)");
   commit("fix(agent): ask one question mark per interview message (#301)");
   commit("fix(web): clarify missing lesson and broken vault errors (#307)");
+  commit("feat: list models from the installed CLIs and offer updates in pop-ups (#321)");
 
   const lines = generate("--pt-br", "--ref", "HEAD").split("\n").filter((line) => line.startsWith("- "));
   const expected: [number, string][] = [
@@ -96,6 +97,7 @@ test("os rótulos dos PRs da 0.1.1 dizem o que mudou para quem usa", (t) => {
     [314, "Aviso quando o Windows não deixa copiar um texto; o texto continua na tela para copiar à mão."],
     [301, "A entrevista inicial faz uma pergunta por mensagem."],
     [307, "Aviso claro quando a aula não existe ou um arquivo da pasta dos estudos está com problema, sem apagar nada."],
+    [321, "O seletor mostra os modelos que o Claude Code e o Codex instalados oferecem, e um pop-up avisa e atualiza o Tino, o Claude Code e o Codex com um clique."],
   ];
   for (const [number, label] of expected) {
     assert.ok(lines.some((line) => line.includes(label) && line.includes(`/pull/${number}`)), `rótulo do #${number}: ${lines.join(" | ")}`);
