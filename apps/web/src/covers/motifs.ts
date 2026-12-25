@@ -2,7 +2,7 @@
 export const COVER = { width: 200, height: 280 } as const;
 
 /** Uma estampa: três caminhos, como três passadas de prensa. `line` e `fill` na folha principal, `accent` na segunda cor. */
-export type Stamp = { line: string; fill: string; accent: string; weight: number };
+type Stamp = { line: string; fill: string; accent: string; weight: number };
 type Random = () => number;
 
 const n = (value: number) => String(Math.round(value * 10) / 10);

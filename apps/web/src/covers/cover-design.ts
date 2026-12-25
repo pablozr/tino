@@ -1,4 +1,4 @@
-import { motifs, type Stamp } from "./motifs.ts";
+import { motifs } from "./motifs.ts";
 
 /** Tecidos com a cor da folha prensada e a da segunda passada. `cover-design.test.ts` garante título legível em todos. */
 export const cloths = [
@@ -86,6 +86,6 @@ export function coverDesign(id: string, title: string) {
   const motif = subjects.find(([pattern]) => pattern.test(plain))?.[1] ?? abstract[(seed >>> 8) % abstract.length] ?? "weave";
   // O sol nasce no pé da capa e os astros giram no alto: cada um pede o título do lado vazio.
   const layout = motif === "sunrise" ? "band" : motif === "orbits" ? "foot" : (layoutNames[(seed >>> 16) % layoutNames.length] ?? "plate");
-  const stamp: Stamp = motifs[motif](randomFrom(seed));
+  const stamp = motifs[motif](randomFrom(seed));
   return { motif, layout, stamp, cloth: cloths[seed % cloths.length] ?? cloths[0] };
 }
