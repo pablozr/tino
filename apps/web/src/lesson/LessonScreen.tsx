@@ -98,6 +98,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
         ) : null}
       </header>
       <div className={styles.body}>
+        <span className={styles.ribbon} aria-hidden="true" />
         <article className={styles.article}>
           <div className={styles.content}>
             <LessonOutlineLine outline={outline} courseId={courseId} lessonId={lessonId} />

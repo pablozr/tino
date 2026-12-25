@@ -1,8 +1,6 @@
 .callout {
-  padding: 16px 18px 18px;
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--ok);
-  border-radius: var(--radius-lg);
+  padding: 24px 28px 26px;
+  border-radius: var(--radius-xl);
   background: var(--surface-2);
   scroll-margin-top: 72px;
 }
@@ -10,18 +8,16 @@
 .label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 12px;
   color: var(--ok);
-  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .text {
   min-width: 0;
   color: var(--text-body);
-  font-size: 14.5px;
-  line-height: 1.7;
+  font-family: var(--font-read);
+  font-size: 17px;
+  line-height: 1.65;
 }

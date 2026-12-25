@@ -10,7 +10,6 @@
   gap: 8px;
   min-height: var(--h-topbar);
   padding: 0 24px;
-  border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 
@@ -97,47 +96,48 @@
   flex: 999 1 460px;
   justify-content: center;
   min-width: 0;
-  padding: 56px 40px 64px;
+  padding: 64px 48px 96px;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 36px;
   width: 100%;
-  max-width: 640px;
+  max-width: 660px;
 }
 
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+  gap: 18px;
+  padding-bottom: 8px;
 }
 
 .title {
   margin: 0;
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-family: var(--font-read);
+  font-size: clamp(32px, 4.2vw, 48px);
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
 .objective {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.6;
+  font-family: var(--font-read);
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1.5;
 }
 
 .finish {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 28px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
+  gap: 16px;
+  margin-top: 12px;
 }
 
 .error,
@@ -149,4 +149,47 @@
 .message {
   padding: 40px;
   font-size: 14px;
+}
+
+/* A fita desce pela margem conforme a leitura anda; no fim da aula ela chega ao pé da página. */
+.ribbon {
+  position: sticky;
+  top: var(--h-topbar);
+  align-self: flex-start;
+  flex: none;
+  width: 18px;
+  height: calc(100vh - var(--h-topbar) - 56px);
+  margin-left: 24px;
+  background: linear-gradient(90deg, var(--ribbon-deep), var(--accent) 30%, var(--accent) 72%, var(--ribbon-deep));
+  clip-path: polygon(0 0, 100% 0, 100% 72px, 50% 64px, 0 72px);
+}
+
+@supports (animation-timeline: scroll()) {
+  .ribbon {
+    animation: read linear both;
+    animation-timeline: scroll();
+  }
+}
+
+@keyframes read {
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  }
+}
+
+@media (max-width: 760px) {
+  .ribbon {
+    display: none;
+  }
+
+  .article {
+    padding: 36px 20px 64px;
+  }
+}
+
+@media (forced-colors: active) {
+  .ribbon {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
