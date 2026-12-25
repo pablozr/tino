@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App.tsx";
 import { ErrorBoundary } from "./app/ErrorBoundary.tsx";
+import { startBackdrop } from "./appearance/backdrop.ts";
 import { startTheme } from "./appearance/theme.ts";
 import { LanguageProvider } from "./language/LanguageProvider.tsx";
 
@@ -20,6 +21,7 @@ const queryClient = new QueryClient({
 });
 
 startTheme();
+startBackdrop();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

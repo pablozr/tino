@@ -9,6 +9,11 @@
   --surface-2: #24201D;
   /* O fundo rebaixado de colunas e seletores, e o cartão que fica sobre ele. */
   --well: #13100F;
+  /* Papéis da superfície que mudam quando há imagem de fundo (ver o fim do arquivo). */
+  --nav-active: var(--surface);
+  --inset: var(--surface);
+  --sticky: var(--surface);
+  --pop: var(--surface-2);
   --card: #24201D;
   --hover: #24201D;
   --active: #2F2A26;
@@ -95,6 +100,56 @@
   --node-lock: #7B7068;
   --shadow: 0 24px 50px -24px rgba(50, 30, 20, 0.35);
   --shadow-pop: 0 18px 44px -14px rgba(50, 30, 20, 0.4);
+}
+
+/*
+ * Com imagem de fundo (appearance/), as peças são vidro: o que fica sobre elas vira camada translúcida, e o texto fica
+ * um pouco mais forte. Menus e avisos (--pop) continuam sólidos, porque cobrem texto.
+ */
+:root[data-backdrop] {
+  --sticky-filter: blur(20px);
+  --pop: #24201D;
+  --surface-2: rgba(255, 246, 238, 0.085);
+  --card: rgba(255, 246, 238, 0.095);
+  --well: rgba(0, 0, 0, 0.2);
+  --inset: rgba(0, 0, 0, 0.24);
+  --hover: rgba(255, 246, 238, 0.1);
+  --active: rgba(255, 246, 238, 0.15);
+  --nav-active: rgba(255, 246, 238, 0.15);
+  --segment-active: rgba(255, 246, 238, 0.18);
+  --sticky: rgba(17, 14, 14, 0.55);
+  --border: rgba(255, 244, 232, 0.13);
+  --border-strong: rgba(255, 244, 232, 0.24);
+  --text-body: #E9E1D8;
+  --text-secondary: #D3CAC1;
+  --icon-tertiary: #CBC1B7;
+  --accent: #EB9C68;
+  --accent-text: #F3B78F;
+  --node-lock: #B9AEA3;
+  --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.18);
+  --radius-panel: 22px;
+}
+
+:root[data-backdrop][data-theme="light"] {
+  --pop: #F1EFEC;
+  --surface-2: rgba(255, 255, 255, 0.42);
+  --card: rgba(255, 255, 255, 0.62);
+  --well: rgba(60, 40, 25, 0.07);
+  --inset: rgba(255, 255, 255, 0.5);
+  --hover: rgba(255, 255, 255, 0.5);
+  --active: rgba(255, 255, 255, 0.72);
+  --nav-active: rgba(255, 255, 255, 0.72);
+  --segment-active: rgba(255, 255, 255, 0.85);
+  --sticky: rgba(252, 249, 246, 0.5);
+  --border: rgba(60, 35, 20, 0.13);
+  --border-strong: rgba(60, 35, 20, 0.24);
+  --text-body: #362E29;
+  --text-secondary: #4E453E;
+  --icon-tertiary: #51483F;
+  --accent: #B2542B;
+  --accent-text: #8A3D19;
+  --node-lock: #6B6058;
+  --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 /*
