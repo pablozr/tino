@@ -8,7 +8,7 @@ export type LanguagePreference = { current(): Promise<Language> };
 const pt = {
   streak: {
     trailing: (days: number) => `Você está há ${days} dias sem sessão.`,
-    gap: (days: number) => `Sua maior pausa nos últimos 14 dias foi de ${days} dias.`,
+    back: "Você voltou hoje.",
   },
   board: {
     review: (cards: number) => (cards === 1 ? "Revisão · 1 cartão" : `Revisão · ${cards} cartões`),
@@ -27,7 +27,7 @@ const pt = {
 const en: typeof pt = {
   streak: {
     trailing: (days) => `You haven't had a session for ${days} days.`,
-    gap: (days) => `Your longest break in the last 14 days was ${days} days.`,
+    back: "You're back today.",
   },
   board: {
     review: (cards) => (cards === 1 ? "Review · 1 card" : `Review · ${cards} cards`),
