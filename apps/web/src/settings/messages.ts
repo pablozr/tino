@@ -1,6 +1,17 @@
 const pt = {
   title: "Configurações",
-  appearance: { title: "Aparência", dark: "Noite", light: "Dia", auto: "Igual ao Windows" },
+  appearance: { title: "Aparência", dark: "Noite", light: "Dia", auto: "Igual ao Windows",
+    theme: "Tema",
+    backdrop: "Imagem de fundo",
+    backdropLead: "Aparece atrás das telas, através do vidro. Na serra, cada lanterna na água é uma aula do estudo atual: ela acende quando você termina a aula.",
+    serra: "Serra", church: "Crepúsculo", hokusai: "Fuji vermelho", monet: "Nenúfares", pourville: "Maré baixa", own: "Minha imagem", none: "Sem fundo",
+    by: { church: "Frederic Church", hokusai: "Hokusai", monet: "Claude Monet", pourville: "Claude Monet" },
+    upload: "Usar minha imagem",
+    replace: "Trocar minha imagem",
+    remove: "Remover minha imagem",
+    privacy: "Sua imagem fica só neste computador.",
+    imageError: "Não deu para usar essa imagem. Tente uma foto em JPG, PNG ou WebP.",
+  },
   language: {
     title: "Idioma",
     saveError: "Não deu para trocar o idioma. Tente de novo.",
@@ -76,7 +87,18 @@ const pt = {
 
 const en: typeof pt = {
   title: "Settings",
-  appearance: { title: "Appearance", dark: "Night", light: "Day", auto: "Same as Windows" },
+  appearance: { title: "Appearance", dark: "Night", light: "Day", auto: "Same as Windows",
+    theme: "Theme",
+    backdrop: "Background image",
+    backdropLead: "Shows behind the screens, through the glass. In the mountains, each lantern on the water is a lesson of your current study: it lights up when you finish the lesson.",
+    serra: "Mountains", church: "Twilight", hokusai: "Red Fuji", monet: "Water lilies", pourville: "Low tide", own: "My image", none: "No background",
+    by: { church: "Frederic Church", hokusai: "Hokusai", monet: "Claude Monet", pourville: "Claude Monet" },
+    upload: "Use my image",
+    replace: "Change my image",
+    remove: "Remove my image",
+    privacy: "Your image stays on this computer.",
+    imageError: "Couldn't use this image. Try a JPG, PNG or WebP photo.",
+  },
   language: {
     title: "Language",
     saveError: "Couldn't change the language. Try again.",
