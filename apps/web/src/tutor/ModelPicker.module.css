@@ -182,6 +182,7 @@
 
 .mark svg,
 .segmentMark {
+  --check: var(--accent);
   width: 14px;
   height: 14px;
 }
