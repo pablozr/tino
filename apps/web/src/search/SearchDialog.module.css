@@ -1,0 +1,168 @@
+.dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(560px, 76vh);
+  margin: 12vh auto auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--canvas) 62%, transparent);
+}
+
+.dialog[open] {
+  animation: open 0.2s var(--ease);
+}
+
+.dialog[open]::backdrop {
+  animation: fade 0.2s;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-pop);
+}
+
+.field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+}
+
+/* O campo é o único com foco e a caixa inteira é dele: a moldura do diálogo já o marca. */
+.field input:focus-visible {
+  outline: none;
+}
+
+.field input::placeholder {
+  color: var(--icon-tertiary);
+  opacity: 1;
+}
+
+.list {
+  min-height: 0;
+  padding: 6px 8px 10px;
+  overflow-y: auto;
+}
+
+.group {
+  padding: 12px 12px 6px;
+  color: var(--icon-tertiary);
+  font-size: 12px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.option[aria-selected="true"] {
+  background: var(--active);
+  color: var(--text);
+}
+
+.mark {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 22px;
+  color: var(--text-secondary);
+}
+
+.cover {
+  width: 22px;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  flex: 0 1 auto;
+  min-width: 48px;
+  max-width: 45%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  margin: 0;
+  padding: 20px 20px 6px;
+  color: var(--text-secondary);
+}
+
+.hints {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open],
+  .dialog[open]::backdrop {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .option[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

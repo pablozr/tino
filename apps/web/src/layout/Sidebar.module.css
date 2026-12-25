@@ -3,9 +3,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 220px;
+  width: 244px;
   height: 100%;
-  padding: 4px 4px 12px;
+  padding: 12px 8px 8px;
   overflow-y: auto;
 }
 
@@ -57,14 +57,14 @@
     left: 48px;
     z-index: 30;
     display: flex;
-    width: 220px;
+    width: 260px;
     max-width: calc(100vw - 56px);
     height: auto;
     padding: 8px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-panel);
     background: var(--sidebar);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--shadow-pop);
   }
 }
 
@@ -75,31 +75,62 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 8px;
-  margin-bottom: 10px;
-  font-weight: 600;
+  gap: 10px;
+  padding: 0 10px 16px;
+  font-family: var(--font-read);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: var(--h-nav);
+  margin-bottom: 12px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.search kbd {
+  margin-left: auto;
+}
+
+.search:hover {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex: none;
+  gap: 11px;
   height: var(--h-nav);
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: var(--radius);
   color: var(--text-secondary);
   font-weight: 500;
   text-decoration: none;
+  transition: background 0.15s, color 0.15s;
 }
 
+/* Sobre o fundo da janela, o item escolhido tem a cor da página aberta ao lado. */
 .item:hover {
-  background: var(--hover);
+  color: var(--text);
 }
 
 .item[aria-current="page"] {
-  background: var(--active);
+  background: var(--surface);
   color: var(--text);
 }
 
@@ -111,43 +142,59 @@
 }
 
 .section {
-  padding: 18px 8px 6px;
+  padding: 22px 10px 8px;
   color: var(--text-secondary);
   font-size: 12px;
 }
 
+.studyText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .courseTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* O tempo desde o último estudo fica ao lado do link, não dentro dele (card 258). */
 .study {
   position: relative;
-  display: grid;
-  /* Reserva o espaço das opções mesmo quando não há data de estudo. */
-  grid-template-columns: minmax(0, 1fr) minmax(26px, max-content);
-  align-items: center;
   border-radius: var(--radius);
 }
 
-.study:hover,
-.study:focus-within {
-  background: var(--hover);
+.study:has(a[aria-current="page"]) {
+  background: var(--surface);
 }
 
-.study:has(a[aria-current="page"]) {
-  background: var(--active);
+.study:hover .studyLink {
+  color: var(--text);
 }
 
 .studyLink {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 26px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  min-height: var(--h-nav);
-  padding: 4px 8px;
+  gap: 12px;
+  padding: 8px 10px;
   border-radius: var(--radius);
-  color: var(--text-body);
+  color: var(--text-secondary);
   text-decoration: none;
 }
 
@@ -155,13 +202,17 @@
   color: var(--text);
 }
 
-.ring {
-  width: 14px;
-  height: 14px;
+.cover {
+  width: 26px;
 }
 
-.dots,
-.ringCount {
+.ring {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.dots {
   display: none;
 }
 
@@ -171,25 +222,28 @@
 }
 
 .when {
-  padding-right: 8px;
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 .more {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 6px;
+  bottom: 2px;
+  right: 4px;
   /* Shift+Tab precisa alcançar Opções antes de o estudo receber foco. */
   display: inline-flex;
   opacity: 0;
   pointer-events: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -227,7 +281,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-pop);
 }
 
 .menu button {
@@ -235,8 +289,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
+  height: 34px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -250,30 +304,40 @@
 }
 
 .sub {
-  margin: 2px 0 4px 26px;
+  margin: 2px 0 6px 22px;
   padding-left: 8px;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-strong);
 }
 
+/* A altura acompanha o nome da aula: um nome longo ocupa duas linhas sem invadir o vizinho. */
 .sub a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 6px;
+  display: grid;
+  grid-template-columns: 5px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
   text-decoration: none;
 }
 
+.subTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .sub a:hover {
-  background: var(--hover);
-  color: var(--text-body);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .dot {
-  flex: none;
+  transform: translateY(-2.5px);
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -287,8 +351,9 @@
 .showMore {
   display: flex;
   align-items: center;
-  height: 28px;
-  padding: 0 8px;
+  flex: none;
+  height: 32px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -298,7 +363,7 @@
 }
 
 .showMore:hover {
-  background: var(--hover);
+  background: var(--surface);
   color: var(--text-body);
 }
 
@@ -350,6 +415,10 @@
 
 /* Alto contraste do Windows: o fundo é forçado e a tela atual sumiria; ela ganha Highlight. */
 @media (forced-colors: active) {
+  .search {
+    border: 1px solid ButtonText;
+  }
+
   .item[aria-current="page"],
   .studyLink[aria-current="page"] {
     forced-color-adjust: none;
@@ -385,8 +454,7 @@
     stroke-dasharray: none;
   }
 
-  .dots,
-  .ringCount {
+  .dots {
     display: inline;
   }
 

@@ -2,7 +2,11 @@
   display: flex;
   gap: 8px;
   height: 100vh;
-  padding: 8px;
+  padding: 10px 10px 10px 4px;
+}
+
+.focus {
+  padding-left: 10px;
 }
 
 .main {
@@ -27,16 +31,30 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
+  /* A margem das telas (--page-gutter) mede este painel. */
+  container-type: inline-size;
   box-shadow: var(--shadow);
+}
+
+@media (max-width: 640px) {
+  .app {
+    padding: 8px;
+  }
+}
+
+/* Sem cor de fundo própria no alto contraste, a página precisa da borda. */
+@media (forced-colors: active) {
+  .panel {
+    border: 1px solid CanvasText;
+  }
 }
 
 .app[data-window-bar] {
   /* Os botões do Windows não acompanham o zoom: a barra segue a altura deles. */
   --bar-height: env(titlebar-area-height, 32px);
-  padding-top: calc(var(--bar-height) + 8px);
+  padding-top: calc(var(--bar-height) + 4px);
 }
 
 /* Pop-ups de atualização, no canto de cima para não cobrir a caixa de mensagem. Entre um e outro, o clique passa para a tela. */

@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { Cover } from "../covers/Cover.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -10,11 +11,6 @@ import { relativeTime, spokenRelativeTime } from "./studies.ts";
 
 const RING_RADIUS = 5.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-
-// O arco ou a abertura abaixo de 2 px não distingue bem os extremos em cores forçadas.
-function needsCount({ done, total }: OverviewCourse) {
-  return done > 0 && done < total && (RING_LENGTH * Math.min(done, total - done)) / total < 2;
-}
 
 function Ring({ done, total }: { done: number; total: number }) {
   const complete = total > 0 && done === total;
@@ -124,7 +120,6 @@ export function SidebarCourse({
   // Texto maior do mesmo curso, para desempatar um título curto ("Consenso"); o título com idioma próprio não muda.
   const courseText = [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)];
   const titleLang = contentLang(course.title, ...courseText);
-  const labelTail = [text.lessonsDone(course.done, course.total), ...(course.lastActivityAt ? [spokenRelativeTime(course.lastActivityAt, now, language)] : [])].join(", ");
   const closeMenu = () => setMenuOpen(false);
   const escapeMenu = () => {
     setMenuOpen(false);
@@ -144,7 +139,10 @@ export function SidebarCourse({
       <div
         className={styles.study}
         onKeyDown={(event) => {
-          if (!menuOpen || event.key !== "Escape") return;
+          if (!menuOpen) return;
+          // As setas também movem a lista da tela atrás do menu; com ele aberto, não saem daqui.
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") event.stopPropagation();
+          if (event.key !== "Escape") return;
           event.stopPropagation();
           escapeMenu();
         }}
@@ -155,16 +153,21 @@ export function SidebarCourse({
           aria-labelledby={`${titleId} ${metaId}`}
           className={styles.studyLink}
         >
-          <Ring done={course.done} total={course.total} />
+          <Cover id={course.id} title={course.title} mini className={styles.cover} />
           {/* O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias". O título leva o idioma do
               próprio texto; o progresso e o tempo ficam com o idioma da interface. */}
-          <span id={titleId} className={styles.courseTitle} lang={titleLang}>
-            {course.title}<span className="sr-only">,</span>
-            {needsCount(course) ? (
-              <span className={styles.ringCount} aria-hidden="true"> {text.ringCount(course.done, course.total)}</span>
-            ) : null}
+          <span className={styles.studyText}>
+            <span id={titleId} className={styles.courseTitle} lang={titleLang}>
+              {course.title}<span className="sr-only">,</span>
+            </span>{" "}
+            <span id={metaId} className={styles.progress}>
+              <Ring done={course.done} total={course.total} />
+              <span>
+                {text.lessonsDone(course.done, course.total)}
+                {course.lastActivityAt ? <span className="sr-only">, {spokenRelativeTime(course.lastActivityAt, now, language)}</span> : null}
+              </span>
+            </span>
           </span>
-          <span id={metaId} className="sr-only">{labelTail}</span>
         </a>
         {/* Fora do link (card 258): o nome do link diz o tempo por extenso, e a forma curta ("há 3 d") dentro dele
             deixaria o texto visível fora do nome (WCAG 2.5.3). Aqui ela é só visual; o leitor de tela já ouviu "há 3 dias". */}
@@ -205,7 +208,7 @@ export function SidebarCourse({
           {subLessons.map(({ lesson, on }) => (
             <a key={lesson.id} href={routeHref({ screen: "study", courseId: course.id, lesson: lesson.id })} lang={contentLang(lesson.title, ...courseText)}>
               <span className={on ? `${styles.dot} ${styles.dotOn}` : styles.dot} />
-              {lesson.title}
+              <span className={styles.subTitle}>{lesson.title}</span>
             </a>
           ))}
         </div>

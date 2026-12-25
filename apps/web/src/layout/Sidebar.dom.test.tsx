@@ -69,7 +69,7 @@ function render(courses: Course[], language: Language = "pt", counts = { todayRe
     root.render(
       <LanguageContext value={language}>
         <QueryClientProvider client={client}>
-          <Sidebar connected={language === "pt"} />
+          <Sidebar connected={language === "pt"} onSearch={() => {}} />
         </QueryClientProvider>
       </LanguageContext>,
     ),

@@ -1,5 +1,5 @@
 import { WindowBar, useWindowBar } from "../layout/WindowBar.tsx";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EngineUpdateNotice } from "../layout/EngineUpdateNotice.tsx";
@@ -12,6 +12,7 @@ import { UpdateNotice } from "../layout/UpdateNotice.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { VaultIssuesNotice } from "../layout/VaultIssuesNotice.tsx";
 import { BoardScreen } from "../board/BoardScreen.tsx";
+import { SearchDialog } from "../search/SearchDialog.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
 import { SettingsScreen } from "../settings/SettingsScreen.tsx";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
@@ -27,6 +28,7 @@ export function App() {
   const integrated = useWindowBar();
   const { connected, stalled } = useServerEvents();
   const overview = useOverview().data;
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     const ensure = () => {
@@ -37,11 +39,22 @@ export function App() {
     return () => document.removeEventListener("visibilitychange", ensure);
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      setSearching(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
-    <div className={styles.app} data-window-bar={integrated ? route.screen : undefined}>
+    <div className={route.screen === "review" ? `${styles.app} ${styles.focus}` : styles.app} data-window-bar={integrated ? route.screen : undefined}>
       <SkipLink />
-      {integrated ? <WindowBar screen={route.screen} /> : null}
-      <Sidebar connected={connected} />
+      {integrated ? <WindowBar /> : null}
+      {/* A revisão ocupa a janela inteira: Esc ou Sair voltam para Hoje. */}
+      {route.screen === "review" ? null : <Sidebar connected={connected} onSearch={() => setSearching(true)} />}
       <main id={contentId} tabIndex={-1} className={styles.main}>
         {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
         {overview ? <VaultIssuesNotice issues={overview.issues} /> : null}
@@ -75,6 +88,7 @@ export function App() {
           </div>
         )}
       </main>
+      {searching ? <SearchDialog overview={overview} onClose={() => setSearching(false)} /> : null}
       <div className={styles.popups}>
         <UpdateNotice />
         <EngineUpdateNotice />
