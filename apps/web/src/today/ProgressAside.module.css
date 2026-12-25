@@ -1,26 +1,31 @@
 .aside {
-  flex: 1 1 260px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 40px 24px;
-  border-left: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 32px clamp(32px, 5cqw, 64px);
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.aside:empty {
+  min-height: 120px;
 }
 
 .facts {
+  align-self: start;
   margin: 0;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 20px;
 }
 
-.facts dt {
+.facts dt,
+.label {
   color: var(--text-secondary);
 }
 
 .facts dd {
   margin: 0;
-  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .number {
@@ -28,20 +33,20 @@
 }
 
 .trail {
+  align-self: start;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
   color: var(--text);
-  font-size: 13px;
   text-decoration: none;
+  transition: background 0.15s;
 }
 
 .trail:hover {
-  border-color: var(--card-hover-border);
+  background: var(--active);
 }
 
 .trailIcon {
@@ -52,28 +57,26 @@
 .history {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .historyHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-}
-
-.label {
-  color: var(--text-secondary);
+  gap: 4px 12px;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(14, minmax(0, 1fr));
   gap: 4px;
 }
 
 .cell,
 .cellOn {
-  height: 20px;
-  border-radius: 3px;
+  height: 32px;
+  border-radius: 4px;
   background: var(--active);
 }
 
@@ -81,29 +84,26 @@
   background: var(--accent);
 }
 
+/* O último quadrado é hoje. */
+.grid > :last-child {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--icon-tertiary);
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 /* Alto contraste do Windows: o fundo some e os 14 quadrados sumiriam; borda para todos, cheio para dia com sessão. */
 @media (forced-colors: active) {
   .cell,
-  .cellOn {
+  .cellOn,
+  .trail {
     border: 1px solid CanvasText;
   }
 
   .cellOn {
     forced-color-adjust: none;
     background: CanvasText;
-  }
-}
-
-.note {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-/* Sessão (460 px) + Andamento (260 px) não cabem: o Andamento vai para baixo, alinhado à sessão e sem esticar. */
-@container (max-width: 719.98px) {
-  .aside {
-    max-width: 400px;
-    padding: 8px 40px 40px;
-    border-left: 0;
   }
 }

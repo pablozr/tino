@@ -1,22 +1,23 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
 }
 
 .question {
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-family: var(--font-read);
+  font-size: 18px;
+  line-height: 1.45;
 }
 
 .answer {
   margin: 0;
   color: var(--accent-text);
-  font-size: 14px;
+  font-family: var(--font-read);
+  font-size: 17px;
   line-height: 1.6;
 }

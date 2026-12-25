@@ -1,6 +1,7 @@
 import type { SessionItem } from "@tino/core";
 import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { Cover } from "../covers/Cover.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -81,8 +82,11 @@ export function TodayScreen() {
 
   return (
     <>
-      <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
       <div className={styles.frame}>
+        <div className={styles.day}>
+          <span className={styles.ribbon} aria-hidden="true" />
+          <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
+        </div>
         <div className={styles.body}>
           <div className={styles.main}>
             {today.isPending ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
@@ -100,6 +104,26 @@ export function TodayScreen() {
                   {session.generation.state === "running" ? (
                     <p className={styles.notice}>{text.adjusting}</p>
                   ) : null}
+                </div>
+                <div className={styles.strip} aria-hidden="true">
+                  {items.map((item) => (
+                    <span
+                      key={item.id}
+                      className={styles.part}
+                      data-state={item.id === current?.id ? "current" : item.status}
+                      style={{ flexGrow: item.minutes }}
+                    />
+                  ))}
+                </div>
+                <div className={styles.actions}>
+                  {current ? (
+                    <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
+                      {reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
+                    </Button>
+                  ) : null}
+                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
+                    {text.whyOrder}
+                  </a>
                 </div>
                 <SessionList
                   items={items}
@@ -123,18 +147,9 @@ export function TodayScreen() {
                     }}
                   />
                 ) : null}
-                <div className={styles.actions}>
-                  {current ? (
-                    <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
-                      {reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
-                    </Button>
-                  ) : null}
-                  <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
-                    {text.whyOrder}
-                  </a>
-                </div>
               </section>
             ) : null}
+            {data?.andamento.course ? <Cover id={data.andamento.course.id} title={data.andamento.course.title} ribbon className={styles.cover} /> : null}
           </div>
           {today.isPending || data ? <ProgressAside andamento={data?.andamento} /> : null}
         </div>
