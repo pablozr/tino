@@ -65,6 +65,7 @@ function releaseSections(ref: string, publicNotes: boolean): Section[] {
 
 // Os títulos dos PRs seguem a convenção em inglês. Agrupe-os por assunto sem reproduzir texto livre.
 const topics: [RegExp, string][] = [
+  [/list models from the installed CLIs/i, "O seletor mostra os modelos que o Claude Code e o Codex instalados oferecem, e um pop-up avisa e atualiza o Tino, o Claude Code e o Codex com um clique."],
   [/explain missing Claude Code states/i, "Claude Code ausente ou sem login: o Tino mostra o que fazer e permite tentar de novo a correção pendente."],
   [/clipboard refuses a copy/i, "Aviso quando o Windows não deixa copiar um texto; o texto continua na tela para copiar à mão."],
   [/ask one question mark per interview message/i, "A entrevista inicial faz uma pergunta por mensagem."],
