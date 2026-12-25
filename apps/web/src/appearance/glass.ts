@@ -10,7 +10,7 @@ import { drawLanterns } from "./lanterns.ts";
 /** Medidas em px do CSS. `band`: largura da borda que entorta a imagem; `depth`: quanto entorta; `extra`: tinta a mais. */
 const looks = {
   side: { band: 20, depth: 50, blur: 13, extra: 0.04 },
-  panel: { band: 18, depth: 44, blur: 22, extra: 0.11 },
+  panel: { band: 18, depth: 44, blur: 34, extra: 0.03 },
   card: { band: 24, depth: 60, blur: 13, extra: 0 },
   tile: { band: 16, depth: 36, blur: 13, extra: 0 },
 };
@@ -20,6 +20,8 @@ const tints = { dark: [17, 14, 14], light: [252, 249, 246] } as const;
 const saturation = 1.45;
 /** O fundo desfocado é guardado reduzido (1 ponto = 6 px), com folga em volta para o desfoque não escurecer a borda. */
 const cell = 6;
+/** A borda entorta uma imagem já um pouco desfocada: detalhe fino, entortado, viraria manchas repetidas. */
+const edgeBlur = 5;
 const margin = 12;
 
 type Scene = {
@@ -160,7 +162,7 @@ function erase(rect: DOMRect | null) {
 }
 
 function paintGlass(current: Scene, rect: DOMRect, cssRadius: number, look: Look) {
-  const { ratio, light, source, context } = current;
+  const { ratio, light, context } = current;
   const left = Math.round(rect.x * ratio);
   const top = Math.round(rect.y * ratio);
   const width = Math.round(rect.width * ratio);
@@ -169,6 +171,8 @@ function paintGlass(current: Scene, rect: DOMRect, cssRadius: number, look: Look
   if (!tile || width < 1 || height < 1) return;
   const blurred = blurredScene(current, look.blur);
   const area = [margin + rect.x / cell, margin + rect.y / cell, rect.width / cell, rect.height / cell] as const;
+  tile.drawImage(blurredScene(current, edgeBlur).canvas, ...area, 0, 0, width, height);
+  const edge = tile.getImageData(0, 0, width, height).data;
   tile.drawImage(blurred.canvas, ...area, 0, 0, width, height);
 
   const behind = blurred.getImageData(...(area.map(Math.round) as [number, number, number, number])).data;
@@ -180,7 +184,6 @@ function paintGlass(current: Scene, rect: DOMRect, cssRadius: number, look: Look
   tile.fillRect(0, 0, width, height);
 
   const out = tile.getImageData(0, 0, width, height);
-  const sharp = source.getImageData(left, top, width, height).data;
   const band = look.band * ratio;
   const radius = cssRadius * ratio;
   const reach = Math.ceil(Math.max(band, radius));
@@ -199,7 +202,6 @@ function paintGlass(current: Scene, rect: DOMRect, cssRadius: number, look: Look
       const sy = Math.min(height - 1, Math.max(0, Math.round(y - normalY * bend)));
       const from = (sy * width + sx) * 4;
       const lens = Math.min(1, Math.max(0, near * 1.5 - 0.12));
-      const gray = 0.21 * sharp[from]! + 0.72 * sharp[from + 1]! + 0.07 * sharp[from + 2]!;
       // Filete de luz na borda, mais forte nos cantos de cima à esquerda e de baixo à direita.
       const along = (x / width + y / height) / 2;
       const rim = along < 0.28 ? r1 + ((r2 - r1) * along) / 0.28 : along < 0.55 ? r2 + ((r3 - r2) * (along - 0.28)) / 0.27 : r3 + ((r4 - r3) * (along - 0.55)) / 0.45;
@@ -208,8 +210,7 @@ function paintGlass(current: Scene, rect: DOMRect, cssRadius: number, look: Look
       const white = onRim + (1 - onRim) * glow;
       const to = (y * width + x) * 4;
       for (let channel = 0; channel < 3; channel++) {
-        const vivid = Math.min(255, Math.max(0, gray + (sharp[from + channel]! - gray) * saturation));
-        const glass = out.data[to + channel]! * (1 - lens) + (vivid * (1 - alpha) + tint[channel]! * alpha) * lens;
+        const glass = out.data[to + channel]! * (1 - lens) + (edge[from + channel]! * (1 - alpha) + tint[channel]! * alpha) * lens;
         out.data[to + channel] = glass + (255 - glass) * white;
       }
     }
