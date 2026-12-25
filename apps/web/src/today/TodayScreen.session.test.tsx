@@ -33,7 +33,7 @@ function render(today: TodayResponse) {
 
 describe("TodayScreen com a sessão do dia", () => {
   it("mostra o título pelos minutos, o motivo, os itens e o Começar", () => {
-    const html = render({ session, needsInterview: false, andamento });
+    const html = render({ session: { ...session, items: session.items.map((item) => ({ ...item, status: "pending" as const })) }, needsInterview: false, andamento });
     expect(html).toContain(sessionTitle(20, "pt"));
     expect(html).toContain("Primeiro a revisão, depois a aula nova.");
     expect(html).toContain("Filas e idempotência");
@@ -41,6 +41,13 @@ describe("TodayScreen com a sessão do dia", () => {
     expect(html).toContain('href="#/orientador?ask=ordem"');
     expect(html).not.toContain("Começar a conversa");
     expect(html).not.toContain("O orientador está ajustando");
+  });
+
+  it("com um item já feito, conta o que falta e oferece continuar", () => {
+    const html = render({ session, needsInterview: false, andamento });
+    expect(html).toContain("Faltam 15 minutos");
+    expect(html).toContain("Continuar");
+    expect(html).not.toContain("Começar");
   });
 
   it("\"Por que essa ordem?\" usa a classe de link (cor de link e sublinhado), não a de texto cinza (card 241)", () => {
@@ -102,14 +109,14 @@ describe("TodayScreen com a sessão do dia", () => {
     });
 
     it("com lembrete e revisão, mas sem aula, continua sendo dia de revisão", () => {
-      const html = render({ session: { ...reviewDay, items: [session.items[0]!, review] }, needsInterview: false, andamento });
+      const html = render({ session: { ...reviewDay, items: [{ ...session.items[0]!, status: "pending" as const }, review] }, needsInterview: false, andamento });
       expect(html).toContain("Hoje é dia de revisão");
-      expect(html).toContain("Começar a revisão");
+      expect(html).toContain("Começar");
     });
 
     it("com aula no dia, mantém o título pelos minutos e o Começar de sempre", () => {
-      const html = render({ session: { ...session, items: [review, ...session.items] }, needsInterview: false, andamento });
-      expect(html).toContain(sessionTitle(23, "pt"));
+      const html = render({ session: { ...session, items: [review, session.items[1]!] }, needsInterview: false, andamento });
+      expect(html).toContain(sessionTitle(18, "pt"));
       expect(html).not.toContain("Hoje é dia de revisão");
       expect(html).not.toContain("Começar a revisão");
     });

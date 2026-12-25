@@ -47,6 +47,7 @@ export function TodayScreen({ floating = false }: { floating?: boolean }) {
   // O resumo conta só o que falta: itens e cartões já feitos saem da conta.
   const pending = items.filter((item) => item.status === "pending");
   const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
+  const started = current !== undefined && pending.length < items.length;
   const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
   // Sem nada pendente hoje, a tela diz quando os cartões voltam.
   const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : undefined;
@@ -100,7 +101,7 @@ export function TodayScreen({ floating = false }: { floating?: boolean }) {
               {session && !data?.needsInterview && items.length > 0 ? (
                 <section aria-label={text.sessionLabel} className={styles.session}>
                   <div className={styles.heading}>
-                    <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : sessionTitle(minutes, language)}</h2>
+                    <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : started ? text.remainingTitle(pendingMinutes) : sessionTitle(minutes, language)}</h2>
                     {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
                     <p className={styles.rationale} lang={contentLang(session.rationale)}>{session.rationale}</p>
                     {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
@@ -121,7 +122,7 @@ export function TodayScreen({ floating = false }: { floating?: boolean }) {
                   <div className={styles.actions}>
                     {current ? (
                       <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
-                        {reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
+                        {started ? text.continueSession : reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
                       </Button>
                     ) : null}
                     <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
