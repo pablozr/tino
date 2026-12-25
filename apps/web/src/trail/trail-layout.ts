@@ -4,15 +4,18 @@ import { trailMessages } from "./messages.ts";
 const WIDTH = 360;
 const RADIUS = 28;
 const BAND_HEIGHT = 56;
-const FIRST_ROW = 70;
-const ROW_GAP = 110;
+const FIRST_ROW = 58;
+const ROW_GAP = 128;
+/** Fileira de dois ou três: o rótulo fica embaixo do nó e pede mais espaço até a próxima. */
+const LABEL_BELOW = 34;
 const BALLOON_GAP = 48;
-const UNIT_TAIL = 80;
-const ZIGZAG = [180, 236, 180, 124];
+const UNIT_TAIL = 64;
+/** O nó sozinho alterna de lado, e o rótulo ocupa o lado livre: a fita nunca passa por cima do texto. */
+const ZIGZAG = [116, 244];
 const PAIR = [115, 245];
 const TRIPLE = [80, 180, 280];
 const CHAR_WIDTH = 6.4;
-const BAND_TITLE_CHARS = 33;
+const BAND_TITLE_CHARS = 36;
 
 /** Quebra o texto em até `maxLines` linhas de `maxChars` letras, com reticências no que sobrar. */
 export function fitLines(text: string, maxChars: number, maxLines: number): string[] {
@@ -68,7 +71,7 @@ export function layoutTrail(trail: Trail, language: Language = "pt") {
     firmCount: number;
     total: number;
   }[] = [];
-  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean; label: string; lines: string[]; row: number }[] = [];
+  const nodes: { node: TrailNode; unit: TrailUnit; x: number; y: number; isNext: boolean; label: string; lines: string[]; row: number; side: "left" | "right" | "below" }[] = [];
   let cursor = 14;
 
   trail.units.forEach((unit, index) => {
@@ -87,19 +90,22 @@ export function layoutTrail(trail: Trail, language: Language = "pt") {
     });
     let y = bandY + BAND_HEIGHT + FIRST_ROW;
     let singles = 0;
-    rowsOf(unit).forEach((row, rowIndex) => {
+    const rows = rowsOf(unit);
+    rows.forEach((row, rowIndex) => {
       const carriesNext = row.some((node) => hasNext && node.id === trail.next?.nodeId);
-      if (rowIndex > 0) y += ROW_GAP;
+      if (rowIndex > 0) y += ROW_GAP + ((rows[rowIndex - 1]?.length ?? 1) > 1 ? LABEL_BELOW : 0);
       if (carriesNext) y += BALLOON_GAP;
-      const slot = row.length === 1 ? 220 : row.length === 2 ? 130 : 100;
-      const xs = row.length === 1 ? [ZIGZAG[singles++ % ZIGZAG.length] ?? 180] : row.length === 2 ? PAIR : TRIPLE;
+      const slot = row.length === 1 ? 176 : row.length === 2 ? 130 : 100;
+      const xs = row.length === 1 ? [ZIGZAG[singles++ % ZIGZAG.length] ?? 116] : row.length === 2 ? PAIR : TRIPLE;
       row.forEach((node, i) => {
         const label = node.state === "fragil" ? `${node.label} · ${trailMessages[language].reviewSuffix}` : node.label;
         const lines = fitLines(label, Math.floor((slot - 8) / CHAR_WIDTH), 2);
-        nodes.push({ node, unit, x: xs[i] ?? 180, y, isNext: carriesNext && node.id === trail.next?.nodeId, label, lines, row: rowIndex });
+        const x = xs[i] ?? 180;
+        const side = row.length > 1 ? "below" : x < WIDTH / 2 ? "right" : "left";
+        nodes.push({ node, unit, x, y, isNext: carriesNext && node.id === trail.next?.nodeId, label, lines, row: rowIndex, side });
       });
     });
-    cursor = y + UNIT_TAIL;
+    cursor = y + UNIT_TAIL + ((rows.at(-1)?.length ?? 1) > 1 ? LABEL_BELOW : 0);
   });
 
   const byId = new Map(nodes.map((n) => [n.node.id, n]));
@@ -109,11 +115,12 @@ export function layoutTrail(trail: Trail, language: Language = "pt") {
       const source = byId.get(required);
       // Só fileiras vizinhas da mesma unidade: linha mais longa atravessaria outros nós.
       if (!source || source.unit !== target.unit || target.row !== source.row + 1) continue;
-      const mid = (source.y + target.y) / 2;
+      const start = source.y + (source.side === "below" ? 46 + source.lines.length * 14 : RADIUS);
+      const mid = (start + target.y) / 2;
       const open = target.node.state === "liberado" || target.node.state === "andamento" || target.isNext;
       edges.push({
         key: `${source.node.id}>${target.node.id}`,
-        d: `M${source.x} ${source.y + RADIUS}C${source.x} ${mid} ${target.x} ${mid} ${target.x} ${target.y - RADIUS}`,
+        d: `M${source.x} ${start}C${source.x} ${mid} ${target.x} ${mid} ${target.x} ${target.y - RADIUS}`,
         kind: target.node.state === "trancado" ? "locked" : source.node.state === "firme" ? "firm" : open ? "open" : "muted",
       });
     }
