@@ -98,18 +98,27 @@ async function runStatus(
     .filter((key) => allowed.test(key) || (configDir === undefined && key.toUpperCase() === configVar))
     .map((key) => [key, process.env[key]]));
   if (configDir !== undefined) env[configVar] = configDir;
+  return runCli(executable, statusArgs, { env, timeout, maxBuffer: 4_096 });
+}
+
+/** Roda a CLI com argumentos fixos do código. Sem resposta a tempo, encerra a árvore e devolve `undefined`. */
+export async function runCli(
+  executable: string,
+  cliArgs: string[],
+  { env, timeout, maxBuffer }: { env: NodeJS.ProcessEnv; timeout: number; maxBuffer: number },
+): Promise<CommandResult | undefined> {
   const windows = process.platform === "win32";
   const systemRoot = windows ? Object.entries(env).find(([key]) => key.toUpperCase() === "SYSTEMROOT")?.[1] : undefined;
   const systemBin = systemRoot && /^[a-z]:[\\/]/i.test(systemRoot) ? join(systemRoot, "System32") : undefined;
   if (windows && !systemBin) return undefined;
   const batch = windows && /\.(cmd|bat)$/i.test(executable);
   let command = executable;
-  let args: string[] = statusArgs;
+  let args = cliArgs;
   if (batch && systemBin) {
     if (/["%!\r\n^&|<>]/.test(executable)) return undefined;
     command = join(systemBin, "cmd.exe");
     // O shim do npm no Windows precisa do cmd. Nenhum dado da requisição entra no comando.
-    args = ["/d", "/v:off", "/s", "/c", `""${executable}" ${statusArgs.join(" ")}"`];
+    args = ["/d", "/v:off", "/s", "/c", `""${executable}" ${cliArgs.join(" ")}"`];
   }
 
   return new Promise<CommandResult | undefined>((resolve) => {
@@ -117,7 +126,7 @@ async function runStatus(
     const child = execFile(command, args, {
       env,
       timeout: windows ? 0 : timeout,
-      maxBuffer: 4_096,
+      maxBuffer,
       windowsHide: true,
       windowsVerbatimArguments: batch,
     }, (error, stdout, stderr) => {

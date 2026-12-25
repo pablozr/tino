@@ -73,7 +73,7 @@ The tutor, the grading of written answers, research and update downloads need th
 
 The installed app looks for updates when it opens and every 4 hours. It downloads the new version in the background and installs it when you leave through **Quit** on the Tino icon while the **Board** or **Settings** is open. Closing the window with the **X** only hides the app and doesn't install the update.
 
-When the update is ready, the notice also offers **Restart now** if the **Board** or **Settings** is open and no study activity is in progress. If the button isn't available, use **Quit** with one of those screens open.
+When it is ready, a pop-up offers **Update now**: Tino closes and opens again already updated, and any text you haven't sent is lost. If a reply or a save is in progress, it asks you to wait and try again. **Later** hides the notice until the next time you open the app.
 
 If the check or the download fails, for example because you are offline, the server is down or the file is corrupted, Tino installs nothing. You stay on the current version, with your courses, and it tries again at the next check. To try right away in the installed app, open **Settings → About** and choose **Check for updates**. If that doesn't work, you see **"Couldn't check for updates. Try again."**
 

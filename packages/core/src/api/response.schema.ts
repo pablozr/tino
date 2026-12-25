@@ -72,6 +72,11 @@ export const enginesResponseSchema = z.object({
   ])),
 });
 
+/** GET e POST /api/engines/updates: só as CLIs instaladas que têm versão mais nova publicada. */
+export const engineUpdatesResponseSchema = z.object({
+  updates: z.array(z.object({ engineId: selectorEngineIdSchema, installed: z.string().min(1), latest: z.string().min(1) })),
+});
+
 /** Corpo de toda resposta de erro da API. */
 export const apiErrorBodySchema = z.object({
   error: z.object({

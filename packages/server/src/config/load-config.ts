@@ -67,7 +67,7 @@ export function loadConfig(argv: string[], env: Record<string, string | undefine
     webDist: webDist === undefined ? null : resolve(cwd, webDist),
     tutor: flags.tutor ?? "claude",
     parent: flags.parent ?? "none",
-    enginePicker: env.VITE_TINO_ENGINE_PICKER === "1",
+    enginePicker: env.VITE_TINO_ENGINE_PICKER !== "0",
     enginePreferenceFile: resolve(cwd, preferenceDir, "engine-preference.json"),
     languageChoice: env.TINO_LANGUAGE_CHOICE !== "0",
     languageFile: resolve(cwd, preferenceDir, "language.json"),

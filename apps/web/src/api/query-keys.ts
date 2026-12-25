@@ -12,6 +12,7 @@ export const queryKeys = {
   mistakes: ["mistakes"],
   calibration: ["calibration"],
   engines: ["engines"],
+  engineUpdates: ["engine-updates"],
   enginePreference: ["enginePreference"],
   language: ["language"],
 };

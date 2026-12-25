@@ -15,7 +15,7 @@ Os termos que aparecem na interface, em linguagem simples. A mesma palavra quer 
 | **Plano** | O roteiro do estudo por semanas, escrito pelo orientador. | No resumo **Andamento**, na tela Hoje. |
 | **Orientador** | O agente que conversa com você, faz a entrevista inicial, monta o plano, escreve aulas e monta o mapa. | Na tela **Conversa** e nos avisos das outras telas. |
 | **Provedor** | O serviço de IA que responde no Tino: Claude ou, no piloto da conversa, Codex. Por padrão, a conversa usa o Claude configurado. Conectar é entrar na sua conta; o Tino não pede nem guarda senha. | Em **Configurações**, na seção **Provedores**, e no seletor da conversa. |
-| **Modelo** | A versão do provedor escolhida para responder, como um Sonnet ou um GPT. A escolha fica salva no seletor; por padrão, a conversa ainda responde com o Claude configurado. | No seletor **Provedor, modelo e esforço**, na caixa de mensagem. |
+| **Modelo** | A versão do provedor escolhida para responder, como um Sonnet ou um GPT. A escolha fica salva no seletor; sem escolha, a conversa responde com o Claude configurado. | No seletor **Provedor, modelo e esforço**, na caixa de mensagem. |
 | **Esforço** | Quanto o modelo pode pensar antes de responder: padrão, baixo, médio ou alto, conforme o modelo. | No mesmo seletor, em **Esforço**. |
 | **Login** | Entrar na sua conta do provedor pelo programa oficial no computador. O Tino só confere o estado, sem ler credenciais. | Em **Configurações**, nos passos de conexão de cada provedor. |
 | **Pasta dos estudos** | A pasta no seu computador onde ficam os estudos, o progresso e as conversas. Nos documentos técnicos e no código, ela se chama **cofre**. | No aviso **Privacidade**, na lateral, e em **Configurações > Sobre**. |

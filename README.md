@@ -72,7 +72,7 @@ Codex uses the isolated profile `%LOCALAPPDATA%\Tino\codex-pilot`, and the comma
 
 Back in **Providers**, select **Check sign-in**. In **Chat**, the picker next to the message box saves your preferred provider, model and effort level. The options depend on the provider and model.
 
-By default, chat uses the configured Claude model. To apply your saved preference, start the server with `VITE_TINO_ENGINE_PICKER=1`. The Codex pilot must also be enabled to use Codex. Check the timestamp next to a reply to see which provider and model answered.
+Your choice applies from the next message. Until you choose, chat uses the configured Claude model. The Codex pilot must also be enabled to use Codex. Check the timestamp next to a reply to see which provider and model answered.
 
 | Check your account in Settings | Choose a model in chat |
 | :--- | :--- |

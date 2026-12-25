@@ -30,7 +30,7 @@ If you used the installer, open **Windows Settings → Apps → Tino** and choos
 
 ## How does Tino update itself?
 
-In a version with the updater, the installed app checks when it opens and every 4 hours, downloads in the background and installs when you leave through **Quit** while the **Board** or **Settings** is open. When the update is ready, a notice also offers **Restart now**. If an attempt fails, it tries again at the next check. To check yourself, choose **Check for updates** in **Settings → About**; if it says "Couldn't check for updates. Try again.", check your connection and try again. The portable zip only tells you about the new version. These notices, the regular checks and the new attempts work only in versions that already include the updater; in earlier ones, download the new installer. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
+In a version with the updater, the installed app checks when it opens and every 4 hours, downloads in the background and installs when you leave through **Quit** while the **Board** or **Settings** is open. When it is ready, a pop-up offers **Update now**: Tino closes and opens again already updated, and any text you haven't sent is lost. If a reply or a save is in progress, it asks you to wait and try again. **Later** hides the notice until the next time you open the app. If an attempt fails, it tries again at the next check. To check yourself, choose **Check for updates** in **Settings → About**; if it says "Couldn't check for updates. Try again.", check your connection and try again. The portable zip only tells you about the new version. These notices, the regular checks and the new attempts work only in versions that already include the updater; in earlier ones, download the new installer. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
 
 ## Windows says the app isn't safe. What now?
 
@@ -50,7 +50,7 @@ A **course** is the subject you are learning; a **lesson** is one unit of the co
 
 ## Which provider and model am I using?
 
-In **Settings**, the **Providers** section shows the status of each one. The picker for provider, model and effort is in the chat's message box, and your choice is saved. By default, though, the chat uses the configured Claude model: to apply the saved choice, start the server with `VITE_TINO_ENGINE_PICKER=1`. To see which provider and model answered, check the timestamp next to the reply. [Getting started](getting-started.md) and [Usage (in Portuguese)](uso.md)
+In **Settings**, the **Providers** section shows the status of each one. The picker for provider, model and effort is in the chat's message box, and your choice is saved and applies from the next message. Until you choose, the chat uses the configured Claude model. To see which provider and model answered, check the timestamp next to the reply. [Getting started](getting-started.md) and [Usage (in Portuguese)](uso.md)
 
 ## How do I get Narrator to read formulas?
 

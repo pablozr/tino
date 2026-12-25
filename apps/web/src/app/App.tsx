@@ -2,6 +2,7 @@ import { WindowBar, useWindowBar } from "../layout/WindowBar.tsx";
 import { useEffect } from "react";
 import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
+import { EngineUpdateNotice } from "../layout/EngineUpdateNotice.tsx";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
 import { ServerNotice } from "../layout/ServerNotice.tsx";
 import { ProviderNotice } from "../settings/ProviderNotice.tsx";
@@ -46,7 +47,6 @@ export function App() {
         {overview ? <VaultIssuesNotice issues={overview.issues} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen !== "tutor" && route.screen !== "study" && route.screen !== "settings" ? <ProviderNotice /> : null}
-        <UpdateNotice />
         {route.screen === "study" ? (
           <StudyScreen key={`${route.courseId}|${route.lesson ?? ""}`} courseId={route.courseId} lesson={route.lesson} />
         ) : (
@@ -75,6 +75,10 @@ export function App() {
           </div>
         )}
       </main>
+      <div className={styles.popups}>
+        <UpdateNotice />
+        <EngineUpdateNotice />
+      </div>
     </div>
   );
 }

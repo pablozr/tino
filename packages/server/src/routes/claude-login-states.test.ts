@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { loadConfig } from "../config/load-config.ts";
+import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { createApp } from "../http/create-app.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { engineRoutes } from "./engine.routes.ts";
@@ -19,7 +20,7 @@ it("Claude ausente, sem login e conectado: o catálogo acompanha cada estado com
   if (!config.ok) throw new Error(config.error.message);
   const server = await startTestServer((port) =>
     createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [
-      engineRoutes(config.value.models, { file: join(fixture.path, "engine-preference.json"), vaultDir: join(fixture.path, "vault") }, () => bin),
+      engineRoutes(createEngineCatalog(config.value.models), { file: join(fixture.path, "engine-preference.json"), vaultDir: join(fixture.path, "vault") }, () => bin),
     ] }),
   );
   const claude = async (fresh = true) => {

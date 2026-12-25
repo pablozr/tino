@@ -4,6 +4,8 @@ import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
+import { cliModelReaders } from "./config/cli-models.ts";
+import { createCliUpdates } from "./config/cli-updates.ts";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
 import { codexPilotProfile, ensureCodexPilotHome } from "./config/codex-pilot.ts";
 import { enginePreferenceStore } from "./config/engine-preference.ts";
@@ -55,16 +57,19 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const engineStorage = { file: config.enginePreferenceFile, vaultDir: config.dataDir };
   const preferences = enginePreferenceStore(engineStorage);
   const language = createLanguagePreference({ file: config.languageFile, vaultDir: config.dataDir, enabled: config.languageChoice ?? false });
-  const catalog = createEngineCatalog(config.models);
+  const pilotProfile = codexPilotProfile(config.enginePreferenceFile);
+  const resolvePilotHome = () => ensureCodexPilotHome(pilotProfile, config.dataDir);
+  // O orientador fictício não abre as CLIs reais.
+  const catalog = createEngineCatalog(config.models, config.tutor === "claude"
+    ? { ...cliModelReaders({ cwd: config.dataDir, resolveCodexHome: resolvePilotHome }), log }
+    : undefined);
   const chatPreference = config.enginePicker && config.tutor === "claude"
     ? { store: preferences, catalog }
     : undefined;
-  const pilotProfile = codexPilotProfile(config.enginePreferenceFile);
-  const resolvePilotHome = () => ensureCodexPilotHome(pilotProfile, config.dataDir);
   const selectChatRuntime: NonNullable<Parameters<typeof createClaudeTutor>[0]["selectChatRuntime"]> = async () => {
     const preference = await preferences.read();
     if (preference?.engineId !== "codex") return null;
-    if (!mcp || !catalog.catalogPreference(preference)) {
+    if (!mcp || !(await catalog.catalogPreference(preference))) {
       throw new Error("Piloto Codex indisponível.");
     }
     const executable = await findOnPath("codex", process.env.PATH, true);
@@ -110,7 +115,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     language,
     routers: config.mcpDesktop ? [] : [
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
-      engineRoutes(config.models, engineStorage, undefined, resolvePilotHome, language),
+      engineRoutes(catalog, engineStorage, undefined, resolvePilotHome, language, config.tutor === "claude" ? createCliUpdates(log) : undefined),
       languageRoutes(language),
       overviewRoutes({ vault, tutor, now, language }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),

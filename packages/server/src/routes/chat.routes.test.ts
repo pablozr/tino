@@ -38,7 +38,7 @@ it("usa Claude por padrão e registra Codex na conversa só quando selecionado",
     vault, index: createFakeIndex(), cwd: root, env: {}, models: DEFAULT_MODELS, queryFn: fake.queryFn,
     async selectChatRuntime() {
       const preference = await store.read();
-      const choice = preference?.engineId === "codex" ? chatPreference.catalog.catalogPreference(preference) : null;
+      const choice = preference?.engineId === "codex" ? await chatPreference.catalog.catalogPreference(preference) : null;
       return choice ? {
         model: choice.modelId,
         open: () => createCodexRuntime({

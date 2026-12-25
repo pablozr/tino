@@ -7,6 +7,7 @@ import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { expect, it, vi } from "vitest";
 import { codexPilotLoginCommand, codexPilotProfile, ensureCodexPilotHome } from "../config/codex-pilot.ts";
+import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { readClaudeLoginStatus, readCodexLoginStatus } from "../config/provider-login-status.ts";
 import { loadConfig } from "../config/load-config.ts";
 import { createApp } from "../http/create-app.ts";
@@ -44,7 +45,7 @@ async function openCodexRoutes(fixturePath: string) {
   const setPilotHome = (next: string | null) => { pilotHome = next; };
   const server = await startTestServer((port) =>
     createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [
-      engineRoutes(config.value.models, storage, () => path, () => Promise.resolve(pilotHome)),
+      engineRoutes(createEngineCatalog(config.value.models), storage, () => path, () => Promise.resolve(pilotHome)),
     ] }),
   );
   const efforts = ["default", "low", "medium", "high"];
@@ -206,7 +207,7 @@ it("consulta o perfil do piloto quando o piloto está ativo, mesmo antes de salv
   let pilotAvailable = true;
   const server = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: () => {},
-    routers: [engineRoutes(config.value.models, { file, vaultDir }, () => fixture.path, () => pilotAvailable ? ensureCodexPilotHome(profile, vaultDir) : Promise.resolve(null))],
+    routers: [engineRoutes(createEngineCatalog(config.value.models), { file, vaultDir }, () => fixture.path, () => pilotAvailable ? ensureCodexPilotHome(profile, vaultDir) : Promise.resolve(null))],
   }));
   async function loginStatus(path = "/api/engines") {
     const response = await send(server.port, { path });
@@ -272,7 +273,7 @@ it.runIf(process.platform === "win32")("cria a pasta ausente e o comando informa
 
   const server = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: () => {},
-    routers: [engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir }, () => binDir, () => ensureCodexPilotHome(profile, vaultDir))],
+    routers: [engineRoutes(createEngineCatalog(config.value.models), { file: config.value.enginePreferenceFile, vaultDir }, () => binDir, () => ensureCodexPilotHome(profile, vaultDir))],
   }));
   vi.stubEnv("CODEX_HOME", defaultHome);
   async function readEngines(path = "/api/engines") {
@@ -368,7 +369,7 @@ it.each(claudeStatusCases)("informa a conta Claude pelo comando de status sem ab
   if (!config.ok) throw new Error(config.error.message);
   const server = await startTestServer((port) =>
     createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [
-      engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir: config.value.dataDir }, () => fixture.path),
+      engineRoutes(createEngineCatalog(config.value.models), { file: config.value.enginePreferenceFile, vaultDir: config.value.dataDir }, () => fixture.path),
     ] }),
   );
   const correctArgs = windows
@@ -425,7 +426,7 @@ it.each([false, true])("persiste a escolha fora do cofre após reinício (pasta 
   const openServer = () => startTestServer((port) =>
     createApp({
       port, devOrigins: false, webDist: null, log: () => {},
-      routers: [engineRoutes(config.value.models, { file, vaultDir }, () => undefined)],
+      routers: [engineRoutes(createEngineCatalog(config.value.models), { file, vaultDir }, () => undefined)],
     }),
   );
   const preference = { engineId: "codex", modelId: "gpt-6.2-astra", effort: "high" };
@@ -497,7 +498,7 @@ it.each(["direta", "link"])("recusa gravar dentro do cofre com pasta local %s", 
   const server = await startTestServer((port) =>
     createApp({
       port, devOrigins: false, webDist: null, log: () => {},
-      routers: [engineRoutes(config.value.models, { file: config.value.enginePreferenceFile, vaultDir })],
+      routers: [engineRoutes(createEngineCatalog(config.value.models), { file: config.value.enginePreferenceFile, vaultDir })],
     }),
   );
   try {

@@ -226,6 +226,9 @@ describe("modelName", () => {
   it("encurta os ids do catálogo", () => {
     expect(modelName("claude-sonnet-5-5", "pt")).toBe("Sonnet 5.5");
     expect(modelName("gpt-6.2-astra", "pt")).toBe("GPT-6.2 Astra");
+    expect(modelName("claude-opus-5", "pt")).toBe("Opus 5");
+    expect(modelName("claude-haiku-4-5-20251001", "pt")).toBe("Haiku 4.5");
+    expect(modelName("gpt-5.5", "pt")).toBe("GPT-5.5");
     expect(modelName("haiku", "pt")).toBe("Haiku");
     expect(modelName("default", "pt")).toBe("Padrão do Claude");
     expect(modelName("claude-3-7-sonnet-latest", "pt")).toBe("claude-3-7-sonnet-latest");

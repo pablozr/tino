@@ -73,7 +73,7 @@ O orientador, a correção de respostas escritas, a pesquisa e o download de atu
 
 O Tino instalado procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você sai com o **Sair** no ícone do Tino, com o **Quadro** ou as **Configurações** abertas. Fechar a janela no **X** só oculta o app e não instala a atualização.
 
-Quando a atualização está pronta, o aviso também oferece **Reiniciar agora** se o **Quadro** ou as **Configurações** estiverem abertos e não houver uma atividade de estudo em andamento. Se o botão não estiver disponível, use **Sair** com uma dessas telas abertas.
+Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura.
 
 Se a consulta ou o download falhar, por exemplo sem internet, com o servidor fora do ar ou com o arquivo corrompido, o Tino não instala nada. Você continua na versão atual, com os seus estudos, e ele tenta de novo na próxima checagem. Para tentar na hora no app instalado, abra **Configurações > Sobre** e clique em **Procurar atualização**. Se não der, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
 
