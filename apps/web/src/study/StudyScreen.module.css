@@ -21,13 +21,14 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .scroll {
+  /* Posicionado: os textos .sr-only (absolute) rolam aqui dentro, sem criar uma segunda rolagem no painel. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -61,6 +62,7 @@
    ela ocupa a altura toda e a trilha vem logo abaixo, na mesma rolagem. */
 @container (max-width: 639.98px) {
   .body {
+    position: relative;
     flex-direction: column;
     overflow-y: auto;
   }
@@ -84,4 +86,12 @@
   .composer {
     padding: 8px 16px 16px;
   }
+}
+
+/* Conversa vazia: a abertura fica no meio da altura livre. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
 }

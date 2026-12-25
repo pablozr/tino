@@ -49,14 +49,14 @@ function checkLink(text: string, href: string) {
 }
 
 it("sem estudos oferece criar um", () => {
-  render(<Sidebar connected />);
+  render(<Sidebar connected onSearch={() => {}} />);
   expect(document.body.textContent).toContain("escolhe um assunto");
   checkLink("Criar estudo", "#/orientador");
 });
 
 it("com todos arquivados mantém acesso à lista", () => {
   client.setQueryData(queryKeys.overview, { courses: [{ id: "sd", title: "Filas", archived: true, lastActivityAt: null, lessons: [], planned: [], total: 0, done: 0 }] });
-  render(<Sidebar connected />);
+  render(<Sidebar connected onSearch={() => {}} />);
   expect(document.body.textContent).toContain("Todos os seus estudos estão arquivados");
   expect(document.querySelector("summary")?.textContent).toContain("Arquivados");
   checkLink("Criar estudo", "#/orientador");
@@ -104,6 +104,17 @@ it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (
   expect(document.body.textContent).toContain(profileExists ? "ainda não enviou" : "Antes da primeira sessão");
   focusMessage("Escrever mensagem");
   expect(document.querySelector("textarea")?.value).toBe("Meu rascunho");
+});
+
+it("um pedido pronto vai para a caixa, com o foco, sem enviar", () => {
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  client.setQueryData(queryKeys.overview, { profileExists: true, tutor: { lastApiKeySource: "oauth" } });
+  client.setQueryData(queryKeys.conversation, { entries: [] });
+  render(<TutorScreen ask={undefined} draft={undefined} saved={undefined} />);
+  act(() => Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "O que eu estudo hoje?")?.click());
+  expect(document.activeElement).toBe(document.querySelector("textarea"));
+  expect(document.querySelector("textarea")?.value).toBe("O que eu estudo hoje?");
+  expect(send).not.toHaveBeenCalled();
 });
 
 it.each(["guardado", undefined])("conversa vazia mantém o aviso de guardado no topo (ask=%s)", (ask) => {

@@ -28,9 +28,9 @@ describe("ContextChips (card 242)", () => {
   });
 
   it("o leitor de tela ouve o mesmo de antes", () => {
-    expect(spoken(renderToStaticMarkup(<ContextChips />))).toBe("Lendo perfil plano hoje");
+    expect(spoken(renderToStaticMarkup(<ContextChips />))).toBe("Com base em perfil plano hoje");
     expect(spoken(renderToStaticMarkup(<ContextChips lessonTitle="Filas e idempotência" />))).toBe(
-      "Lendo perfil plano hoje Filas e idempotência",
+      "Com base em perfil plano hoje Filas e idempotência",
     );
   });
 
@@ -40,7 +40,7 @@ describe("ContextChips (card 242)", () => {
         <ContextChips lessonTitle="Queues" />
       </LanguageContext>,
     );
-    expect(spoken(html)).toBe("Reading profile plan today Queues");
-    expect(html).not.toContain("Lendo");
+    expect(spoken(html)).toBe("Based on profile plan today Queues");
+    expect(html).not.toContain("Com base em");
   });
 });

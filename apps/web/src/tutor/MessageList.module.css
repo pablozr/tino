@@ -1,17 +1,17 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 36px;
 }
 
 .user {
   align-self: flex-end;
   max-width: 82%;
-  padding: 9px 13px;
-  border-radius: var(--radius-xl);
+  padding: 11px 16px;
+  border-radius: 18px 18px 6px 18px;
   background: var(--active);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -21,14 +21,14 @@
   flex-direction: column;
   gap: 14px;
   color: var(--text-body);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
 .secondary {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .who {
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 10px;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .metaButton {

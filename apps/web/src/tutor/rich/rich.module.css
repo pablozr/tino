@@ -137,7 +137,7 @@
   display: flex;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(212, 137, 90, 0.25);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: var(--radius-lg);
   background: var(--accent-bg);
   color: var(--text-body);

@@ -1,5 +1,7 @@
 const pt = {
   title: "Estudo",
+  openingTitle: "Por onde seguimos?",
+  suggestions: ["Escreva a próxima aula.", "Faça três perguntas sobre o que já estudei.", "Explique de outro jeito: "],
   opening: "Esta é a conversa do estudo. Ainda não há mensagens aqui. Pergunte sobre as aulas ou peça a próxima.",
   notFoundAction: "Voltar ao Hoje",
   notFoundText: "Estudo não encontrado. Este link não corresponde a nenhum estudo da pasta dos estudos.",
@@ -16,6 +18,8 @@ const pt = {
 
 const en: typeof pt = {
   title: "Course",
+  openingTitle: "Where do we go next?",
+  suggestions: ["Write the next lesson.", "Ask me three questions about what I have studied.", "Explain in another way: "],
   opening: "This is the course conversation. There are no messages here yet. Ask about the lessons or request the next one.",
   notFoundAction: "Back to Today",
   notFoundText: "Course not found. This link does not match any course in the courses folder.",

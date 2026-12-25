@@ -26,7 +26,7 @@ const course: OverviewCourse = {
 };
 
 describe("StudyScreen", () => {
-  it("mostra o Lendo na barra de título, como na Conversa, e não no campo de mensagem", () => {
+  it("mostra o contexto na barra de título, como na Conversa, e não no campo de mensagem", () => {
     const client = new QueryClient();
     client.setQueryData(queryKeys.overview, { courses: [course] });
     client.setQueryData([...queryKeys.conversation, "sd"], { entries: [] });
@@ -37,9 +37,9 @@ describe("StudyScreen", () => {
     );
     const header = html.slice(0, html.indexOf("</header>"));
     expect(header).toContain("Sistemas distribuídos");
-    expect(header).toContain("Lendo");
+    expect(header).toContain("Com base em");
     expect(header).toContain("Filas");
-    expect(html.split("Lendo")).toHaveLength(2);
+    expect(html.split("Com base em")).toHaveLength(2);
   });
 
   it("em inglês, traduz a abertura, o campo de mensagem, o estudo não encontrado e o carregamento", () => {

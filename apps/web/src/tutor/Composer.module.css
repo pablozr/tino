@@ -5,14 +5,15 @@
 .composer {
   width: 100%;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-panel);
+  border-radius: 18px;
   background: var(--surface-2);
   box-shadow: var(--shadow);
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .composer:focus-within {
   border-color: var(--accent);
+  box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .input {
@@ -21,12 +22,12 @@
   width: 100%;
   min-height: 52px;
   max-height: 200px;
-  padding: 12px 14px 4px;
+  padding: 15px 18px 4px;
   resize: none;
   border: 0;
   background: transparent;
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
 .input::placeholder {
@@ -41,7 +42,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px 8px 10px;
+  padding: 6px 10px 10px 12px;
 }
 
 .send {
@@ -49,11 +50,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   margin-left: auto;
   border: 0;
-  border-radius: 9px;
+  border-radius: 11px;
   background: var(--accent);
   color: var(--on-accent);
   cursor: pointer;
@@ -72,10 +73,10 @@
 .hint {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  margin: 6px 0 0;
+  gap: 16px;
+  margin: 10px 0 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* Janela baixa (a mínima é 960×600): o campo começa com uma linha e cresce com o texto, e a linha de atalhos sai
@@ -138,13 +139,12 @@
   align-items: center;
   gap: 6px 10px;
   margin: 0 0 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--partial);
+  padding: 10px 14px;
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--partial-bg);
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -154,7 +154,6 @@
 
 /* Login não confirmado: aviso neutro, sem a cor de alerta, porque o envio continua livre. */
 .unsure {
-  border-left-color: var(--border-strong);
   background: var(--surface-2);
 }
 
