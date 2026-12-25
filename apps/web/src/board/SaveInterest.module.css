@@ -15,7 +15,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background: var(--surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-pop);
 }
 
 .input {

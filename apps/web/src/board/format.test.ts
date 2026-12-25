@@ -10,7 +10,7 @@ describe("cardHint", () => {
     expect(cardHint({ ...card, completedAt: "2026-11-30T12:00:00.000Z" }, "done", "pt")).toBe("concluída 30 nov");
     expect(cardHint({ ...card, completedAt: "2026-11-30T12:00:00.000Z", result: { right: 4, total: 5, backToReview: false } }, "done", "pt")).toBe("acertou 4 de 5");
     expect(cardHint({ ...card, result: { right: 2, total: 5, backToReview: true } }, "done", "pt")).toBe("acertou 2 de 5 · voltou para revisão");
-    expect(cardHint({ ...card, kind: "planned", minutes: null }, "todo", "pt")).toBe("ainda não escrita");
+    expect(cardHint({ ...card, kind: "planned", minutes: null }, "todo", "pt")).toBe("planejada");
     expect(cardHint({ ...card, minutes: null }, "todo", "pt")).toBeNull();
   });
 });
@@ -52,7 +52,7 @@ describe("em inglês", () => {
     expect(cardHint({ ...card, completedAt: "2026-11-30T12:00:00.000Z" }, "done", "en")).toBe("completed Nov 30");
     expect(cardHint(card, "done", "en")).toBe("completed");
     expect(cardHint({ ...card, result: { right: 2, total: 5, backToReview: true } }, "done", "en")).toBe("2 of 5 correct · back in review");
-    expect(cardHint({ ...card, kind: "planned", minutes: null }, "todo", "en")).toBe("not written yet");
+    expect(cardHint({ ...card, kind: "planned", minutes: null }, "todo", "en")).toBe("planned");
     expect(idleLabel(5, "en")).toBe("idle for 5 days");
   });
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
@@ -39,7 +39,7 @@ export function BoardScreen() {
   if (!data) {
     return (
       <>
-        <TopBar title={text.title} />
+        <TopBar title={text.title} large />
         {isError ? (
           <ErrorState
             className={styles.message}
@@ -58,9 +58,12 @@ export function BoardScreen() {
 
   const empty = savedTotal === 0 && data.lanes.every((lane) => columnKeys.every((key) => lane.columns[key].length === 0));
 
+  // Sem nada guardado, a coluna Guardado sai e a frase abaixo dos títulos diz como guardar.
+  const columns = savedTotal === 0 ? columnKeys.filter((key) => key !== "saved") : columnKeys;
+
   return (
     <>
-      <TopBar title={text.title}>
+      <TopBar title={text.title} large>
         <span className={styles.pending}>
           {text.pending(data.pending)}
         </span>
@@ -77,10 +80,10 @@ export function BoardScreen() {
           <SaveInterest />
         </div>
       </TopBar>
-      <div className={styles.board}>
+      <div className={styles.board} style={{ "--columns": columns.length } as CSSProperties}>
         {/* Só visual: cada coluna de cada faixa já tem o próprio título para o leitor de tela */}
         <div className={styles.heads} aria-hidden="true">
-          {columnKeys.map((key) => (
+          {columns.map((key) => (
             <span key={key} className={styles.head}>
               {text.columns[key]}
               <span className={styles.count}>{key === "saved" ? savedTotal : data.lanes.reduce((sum, lane) => sum + lane.columns[key].length, 0)}</span>
@@ -92,19 +95,17 @@ export function BoardScreen() {
             {text.emptyText}
           </EmptyState>
         ) : savedTotal === 0 ? (
-          <div className={styles.emptySaved}>
-            <p className={styles.emptySavedText}>{text.noSaved}</p>
-          </div>
+          <p className={styles.emptySavedText}>{text.noSaved}</p>
         ) : null}
         {empty ? null : grouped ? (
           <>
             <InboxLane cards={data.inbox} />
             {data.lanes.map((lane) => (
-              <BoardLane key={lane.courseId} lanes={[lane]} titled />
+              <BoardLane key={lane.courseId} lanes={[lane]} titled columns={columns} />
             ))}
           </>
         ) : (
-          <BoardLane lanes={data.lanes} titled={false} inbox={data.inbox} />
+          <BoardLane lanes={data.lanes} titled={false} columns={columns} inbox={data.inbox} />
         )}
       </div>
     </>

@@ -1,11 +1,14 @@
 .pending {
   flex-grow: 1;
-  font-size: 12px;
+  padding: 0 0 6px 8px;
+  font-size: 14px;
 }
 
 /* Card 239: seletor e Guardar link num bloco só, à direita; se faltar espaço, o bloco inteiro desce de linha. */
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   margin-left: auto;
@@ -14,20 +17,22 @@
 .segmented {
   display: flex;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--well);
 }
 
 .option {
-  height: 24px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 
 .option[aria-pressed="true"] {
@@ -37,22 +42,28 @@
 
 /* Mede a largura do Quadro: abaixo dela as colunas refluem (ver BoardLane.module.css). */
 .board {
-  padding: 24px;
+  padding: 0 var(--page-gutter) 48px;
   container-type: inline-size;
 }
 
 .heads {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  padding-bottom: 12px;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 0;
+  margin-bottom: 12px;
+  background: var(--surface);
 }
 
 .head {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  padding-left: 6px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -61,18 +72,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Guardado vazio (card 239): a frase ocupa a coluna Guardado; em quadro estreito, a linha toda. */
-.emptySaved {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  padding-bottom: 12px;
-}
-
 .emptySavedText {
   margin: 0;
+  padding: 0 0 20px 6px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -87,9 +91,15 @@
   .heads {
     display: none;
   }
+}
 
-  .emptySaved {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 640px) {
+  .pending {
+    padding-left: 0;
+  }
+
+  .option {
+    padding: 0 8px;
   }
 }
 
