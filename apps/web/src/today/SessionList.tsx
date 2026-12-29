@@ -9,7 +9,7 @@ import { todayMessages } from "./messages.ts";
 import styles from "./SessionList.module.css";
 
 /** "Revisão: Replicação com líder" ou "Review: Leader replication": o prefixo é da interface, o resto é o título da aula. */
-function titleParts(item: SessionItem, language: Language): { prefix?: string; text: string } {
+export function titleParts(item: SessionItem, language: Language): { prefix?: string; text: string } {
   if (item.kind === "review") {
     // O título pode vir no idioma antigo por um instante depois da troca; os dois prefixos são reconhecidos.
     for (const source of ["pt", "en"] as const) {

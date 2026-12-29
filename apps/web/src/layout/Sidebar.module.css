@@ -110,8 +110,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* O espaço acima fica na margem: o título recebe o foco quando a lista esvazia, e o contorno o abraça. */
 .section {
-  padding: 18px 8px 6px;
+  margin-top: 14px;
+  padding: 4px 8px 6px;
+  border-radius: var(--radius);
   color: var(--text-secondary);
   font-size: 12px;
 }
@@ -342,7 +345,7 @@
 }
 
 .offline {
-  margin: 0;
+  margin: 10px 0 0;
   padding: 0 8px;
   color: var(--text-secondary);
   font-size: 12px;

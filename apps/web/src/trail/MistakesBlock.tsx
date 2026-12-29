@@ -1,5 +1,6 @@
 import type { RecurringMistake, TrailUnit } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useLanguage } from "../language/language.ts";
 import { trailMessages } from "./messages.ts";
 import styles from "./MistakesBlock.module.css";
@@ -14,6 +15,7 @@ export function MistakesBlock({
   units: TrailUnit[];
 }) {
   const text = trailMessages[useLanguage()];
+  const { lang } = useContentTags();
   if (mistakes.length === 0) return null;
   return (
     <section aria-label={text.mistakesLabel} className={styles.block}>
@@ -24,15 +26,16 @@ export function MistakesBlock({
       <ul className={styles.list}>
         {mistakes.map((mistake) => {
           const lessonId = mistake.lessons[0]?.lessonId;
+          const unitTitle = units.find((unit) => unit.lessonId === lessonId)?.title;
           return (
             <li key={mistake.id} className={styles.item}>
               <div className={styles.row}>
-                <span className={styles.label}>{mistake.label}</span>
+                <span className={styles.label} lang={lang(mistake.label)}>{mistake.label}</span>
                 <span className={styles.count}>{text.times(mistake.count)}</span>
               </div>
               {lessonId ? (
-                <a href={routeHref({ screen: "lesson", courseId, lessonId })} className={styles.link}>
-                  {units.find((unit) => unit.lessonId === lessonId)?.title ?? lessonId}
+                <a href={routeHref({ screen: "lesson", courseId, lessonId })} className={styles.link} lang={lang(unitTitle ?? "")}>
+                  {unitTitle ?? lessonId}
                 </a>
               ) : null}
             </li>

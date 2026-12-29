@@ -1,5 +1,6 @@
-import type { Language, Trail, TrailNode, TrailNodeState, TrailUnit } from "@tino/core";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { Trail, TrailNode, TrailNodeState, TrailUnit } from "@tino/core";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useLanguage } from "../language/language.ts";
 import { trailMessages } from "./messages.ts";
 import { layoutTrail } from "./trail-layout.ts";
@@ -98,6 +99,24 @@ function inkFor(state: TrailNodeState, next: boolean): string {
   return "var(--text-body)";
 }
 
+type NamePart = { text: string; lang?: string | undefined };
+
+/**
+ * O nome lido em partes: o título fica com o idioma do conteúdo e o resto com o da interface. Não é desenhado;
+ * quem usa aponta para as partes com `aria-labelledby={nameIds(id, partes)}`.
+ */
+function SpokenName({ id, parts }: { id: string; parts: NamePart[] }) {
+  return parts.map((part, index) => (
+    <text key={index} id={`${id}-${index}`} display="none" lang={part.lang}>
+      {part.text}
+    </text>
+  ));
+}
+
+function nameIds(id: string, parts: NamePart[]): string {
+  return parts.map((_, index) => `${id}-${index}`).join(" ");
+}
+
 export function TrailMap({
   trail,
   hrefFor,
@@ -110,13 +129,17 @@ export function TrailMap({
   const language = useLanguage();
   const text = trailMessages[language];
   const layout = layoutTrail(trail, language);
+  const { lang } = useContentTags();
+  const baseId = useId();
+  const trailName = [{ text: text.trailOf }, { text: trail.title, lang: lang(trail.title) }];
   const nextRef = useRef<SVGGElement>(null);
   useEffect(() => {
     nextRef.current?.scrollIntoView({ block: "center" });
   }, [trail.courseId]);
   return (
     <div className={styles.column}>
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className={styles.svg} role="group" aria-label={text.trailLabel(trail.title)}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className={styles.svg} role="group" aria-labelledby={nameIds(baseId, trailName)}>
+        <SpokenName id={baseId} parts={trailName} />
         <g style={{ ...none, strokeWidth: 4, strokeLinecap: "round" }}>
           {layout.edges.map((edge) => (
             <path key={edge.key} d={edge.d} style={edgeStyle[edge.kind]} />
@@ -125,16 +148,23 @@ export function TrailMap({
         {layout.bands.map((band) => {
           const look = bandStyle[band.tone];
           const muted = band.tone === "neutral";
+          const bandId = `${baseId}-u${band.index}`;
+          const name = [
+            { text: text.unit(band.index + 1) },
+            { text: `${band.title},`, lang: lang(band.title) },
+            { text: text.unitFirm(band.firmCount, band.total) },
+          ];
           // Cada unidade é um grupo com nome completo; a faixa desenhada (título encurtado) fica fora da leitura.
           return (
-            <g key={band.lessonId} role="group" aria-label={text.unitLabel(band.index + 1, band.title, band.firmCount, band.total)}>
+            <g key={band.lessonId} role="group" aria-labelledby={nameIds(bandId, name)}>
+              <SpokenName id={bandId} parts={name} />
               <g aria-hidden="true">
-                <title>{band.title}</title>
+                <title lang={lang(band.title)}>{band.title}</title>
                 <rect x={16} y={band.y} width={328} height={56} rx={12} style={{ fill: look.fill, stroke: look.stroke }} />
                 <text x={32} y={band.y + 22} className={styles.eyebrow} style={{ fill: muted ? "var(--text-secondary)" : look.ink, opacity: muted ? 1 : 0.65 }}>
                   {text.unitEyebrow} {band.index + 1}
                 </text>
-                <text x={32} y={band.y + 42} className={styles.bandTitle} style={{ fill: look.ink }}>
+                <text x={32} y={band.y + 42} className={styles.bandTitle} lang={lang(band.title)} style={{ fill: look.ink }}>
                   {band.shortTitle}
                 </text>
                 <text x={328} y={band.y + 33} className={styles.bandCount} style={{ fill: muted ? "var(--text-secondary)" : look.ink, fontWeight: muted ? 400 : 600 }}>
@@ -150,12 +180,17 @@ export function TrailMap({
   );
 
   function renderNode({ node, unit, x, y, isNext, label, lines }: (typeof layout.nodes)[number]) {
+    const nodeLang = lang(node.label);
+    const nodeId = `${baseId}-n-${unit.lessonId}-${node.id}`;
+    // O nome lido diz o estado que a cor e o ícone mostram, sempre depois de vírgula: o "·" do rótulo visível vira pausa estranha no Narrador.
+    const state = node.state === "trancado" ? text.locked : text.nodeState(node.state, isNext);
+    const name: NamePart[] = state === "" ? [{ text: node.label, lang: nodeLang }] : [{ text: `${node.label},`, lang: nodeLang }, { text: state }];
     const body: ReactNode = (
       <g ref={isNext ? nextRef : undefined}>
-        <title>{label}</title>
+        <title lang={nodeLang}>{label}</title>
         <Disc state={node.state} next={isNext} />
         {isNext ? <Balloon label={text.balloon} /> : null}
-        <text y={isNext ? 55 : 50} className={styles.label} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
+        <text y={isNext ? 55 : 50} className={styles.label} lang={nodeLang} style={{ fill: inkFor(node.state, isNext), fontWeight: isNext ? 600 : 400 }}>
           {lines.map((line, i) => (
             <tspan key={i} x={0} dy={i === 0 ? 0 : 14}>
               {line}
@@ -171,7 +206,7 @@ export function TrailMap({
           transform={`translate(${x} ${y})`}
           role="button"
           tabIndex={0}
-          aria-label={text.locked(node.label)}
+          aria-labelledby={nameIds(nodeId, name)}
           className={styles.locked}
           onClick={() => onLocked(node)}
           onKeyDown={(event) => {
@@ -181,6 +216,7 @@ export function TrailMap({
             }
           }}
         >
+          <SpokenName id={nodeId} parts={name} />
           {body}
         </g>
       );
@@ -188,14 +224,10 @@ export function TrailMap({
     const href = hrefFor(node, unit);
     if (href === null) return <g key={node.id} transform={`translate(${x} ${y})`}>{body}</g>;
     return (
-      <a key={node.id} href={href} className={styles.link} aria-label={spokenLabel(node.label, node.state, isNext, language)}>
+      <a key={node.id} href={href} className={styles.link} aria-labelledby={nameIds(nodeId, name)}>
+        <SpokenName id={nodeId} parts={name} />
         <g transform={`translate(${x} ${y})`}>{body}</g>
       </a>
     );
   }
-}
-
-// O nome lido diz o estado que a cor e o ícone mostram, sempre depois de vírgula: o "·" do rótulo visível vira pausa estranha no Narrador.
-export function spokenLabel(label: string, state: TrailNodeState, next: boolean, language: Language = "pt"): string {
-  return trailMessages[language].spoken(label, state, next);
 }

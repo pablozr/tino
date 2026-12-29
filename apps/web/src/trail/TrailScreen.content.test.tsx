@@ -90,7 +90,7 @@ describe("TrailScreen com a trilha carregada", () => {
   it("deixa a região de aviso montada e vazia antes de um clique em nó trancado, depois do mapa", () => {
     const html = render(trail);
     expect(html).toContain('<p role="status" class="sr-only"></p>');
-    expect(html.indexOf('role="status"')).toBeGreaterThan(html.indexOf("Trilha de Sistemas distribuídos"));
+    expect(html.indexOf('role="status"')).toBeGreaterThan(html.indexOf("</svg>"));
   });
 
   it("sem mapa, explica e oferece montar", () => {

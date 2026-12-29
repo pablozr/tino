@@ -1,4 +1,5 @@
 import { type Ref, useId, useState } from "react";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { lessonMessages } from "./messages.ts";
@@ -21,13 +22,14 @@ export function FollowUpQuestion({
   ref?: Ref<HTMLTextAreaElement>;
 }) {
   const t = useMessages(lessonMessages);
+  const { lang } = useContentTags();
   const [text, setText] = useState("");
   const questionId = useId();
 
   return (
     <section aria-label={t.followUp.label} className={styles.reasoning}>
       <h3 className={styles.title}>{t.followUp.title}</h3>
-      <p id={questionId} className={styles.reply}>“{question}”</p>
+      <p id={questionId} className={styles.reply} lang={lang(question)}>“{question}”</p>
       <textarea ref={ref} aria-labelledby={questionId} className={styles.textarea} rows={4} value={text} readOnly={pending} onChange={(e) => setText(e.target.value)} />
       <div className={styles.actions}>
         <Button variant="primary" disabled={text.trim() === ""} aria-disabled={pending} onClick={() => !pending && onSend(text.trim())}>

@@ -2,6 +2,7 @@ import type { Assessment, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -60,6 +61,7 @@ export function ReviewSummary({
   takeFocus?: boolean;
 }) {
   const t = useMessages(reviewMessages);
+  const { lang } = useContentTags();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -152,7 +154,7 @@ export function ReviewSummary({
           const row = (
             <>
               <Icon name={icon} className={tone === "wait" ? styles.spin : undefined} />
-              <span className={styles.prompt}>{card.prompt}</span>
+              <span className={styles.prompt} lang={lang(card.prompt)}>{card.prompt}</span>
               <span className={styles.status} style={{ color }}>
                 {tone === "todo" ? "…" : status}
               </span>

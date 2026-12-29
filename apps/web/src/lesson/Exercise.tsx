@@ -2,6 +2,7 @@ import type { Confidence, PublicLesson, SubmitExerciseResponse } from "@tino/cor
 import { useEffect, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
+import { useContentTags } from "../language/ContentLanguage.tsx";
 import { useMessages } from "../language/language.ts";
 import { useProviderLogin } from "../settings/providerLogin.ts";
 import { LoginSteps } from "../tutor/LoginSteps.tsx";
@@ -32,6 +33,7 @@ export function Exercise({
   result: SubmitExerciseResponse | null;
 }) {
   const t = useMessages(lessonMessages);
+  const { language, lang } = useContentTags();
   const { options, answerLabel } = exercise;
   const kind = exerciseKinds[exercise.kind];
   const [option, setOption] = useState<number>();
@@ -114,10 +116,10 @@ export function Exercise({
         <Icon name={kind.icon} />
         <span>{t.kinds[exercise.kind]}</span>
       </div>
-      <h2 className={styles.prompt}>{exercise.prompt}</h2>
+      <h2 className={styles.prompt} lang={lang(exercise.prompt)}>{exercise.prompt}</h2>
       {exercise.context ? (
         <div className={styles.context}>
-          <Markdown highlight>{exercise.context}</Markdown>
+          <Markdown highlight contentLanguage={language(exercise.context)}>{exercise.context}</Markdown>
         </div>
       ) : null}
       {question !== null ? (
@@ -187,7 +189,7 @@ export function Exercise({
                 onClick={() => setOption(number)}
               >
                 <Icon name={mark ?? (picked === number ? "circleDot" : "circle")} />
-                <span className={styles.optionLabel}>{label}</span>
+                <span className={styles.optionLabel} lang={lang(label)}>{label}</span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {locked ? null : <Kbd hidden>{number}</Kbd>}
               </button>
@@ -197,11 +199,11 @@ export function Exercise({
       ) : null}
       {hasField && !(reveal && hasCriteria) ? (
         <label className={styles.field}>
-          <span className={styles.fieldLabel}>{answerLabel ?? t.exercise.yourAnswer}</span>
+          <span className={styles.fieldLabel} lang={answerLabel === undefined ? undefined : lang(answerLabel)}>{answerLabel ?? t.exercise.yourAnswer}</span>
           {options ? (
-            <input type="text" className={styles.input} value={shownText} readOnly={locked} onChange={(e) => setText(e.target.value)} />
+            <input type="text" className={styles.input} value={shownText} lang={locked ? lang(shownText) : undefined} readOnly={locked} onChange={(e) => setText(e.target.value)} />
           ) : (
-            <textarea className={styles.textarea} rows={5} value={shownText} readOnly={locked} onChange={(e) => setText(e.target.value)} />
+            <textarea className={styles.textarea} rows={5} value={shownText} lang={locked ? lang(shownText) : undefined} readOnly={locked} onChange={(e) => setText(e.target.value)} />
           )}
         </label>
       ) : null}
@@ -214,15 +216,15 @@ export function Exercise({
             <Kbd hidden>R</Kbd>
           </summary>
           <div className={styles.rubricBody}>
-            {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
+            {rubric.expectedOption && options ? <p className={styles.rubricOption} lang={lang(options[rubric.expectedOption - 1] ?? "")}>{options[rubric.expectedOption - 1]}</p> : null}
             {hasCriteria ? null : (
               <ul className={styles.criteria}>
                 {rubric.criteria.map((criterion) => (
-                  <li key={criterion}>{criterion}</li>
+                  <li key={criterion} lang={lang(criterion)}>{criterion}</li>
                 ))}
               </ul>
             )}
-            {rubric.explanation ? <Markdown highlight>{rubric.explanation}</Markdown> : null}
+            {rubric.explanation ? <Markdown highlight contentLanguage={language(rubric.explanation)}>{rubric.explanation}</Markdown> : null}
           </div>
         </details>
       ) : null}
