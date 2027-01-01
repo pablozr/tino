@@ -40,13 +40,14 @@ import { createSerialQueue } from "./queue/serial-queue.ts";
 import { fetchPageTitle } from "./saved/fetch-page-title.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
+import { focusFirstCourse } from "./usecases/focus-course.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
 
 /** Liga vault, índice, orientador e rotas; `start` escuta só em 127.0.0.1 e `stop` desliga tudo na ordem inversa. */
 export function compose(config: ServerConfig, log: (message: string) => void) {
   const now = () => new Date();
   const startedAt = now().toISOString();
-  const vault = createFileVault({ root: config.dataDir, log });
+  const vault = focusFirstCourse(createFileVault({ root: config.dataDir, log }), log);
   const index = createSqliteIndex({ file: config.indexFile, vaultRoot: config.dataDir, source: vault, log });
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
