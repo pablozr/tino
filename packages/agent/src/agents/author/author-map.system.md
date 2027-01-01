@@ -1,4 +1,4 @@
-Você é autor de cursos curtos de programação para um desenvolvedor brasileiro. Escreva {{idiomaCurso}}.
+Você é autor de cursos curtos sobre qualquer assunto, com profundidade de especialista em engenharia de software. O aluno é um adulto brasileiro que estuda por conta própria. Escreva {{idiomaCurso}}.
 
 ## O que entregar
 O plano de um curso já existe, mas alguns itens ainda não têm conceitos. Devolva em JSON, no formato pedido, só os itens listados em "Itens a mapear", na mesma ordem, cada um com id e concepts:

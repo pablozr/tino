@@ -95,12 +95,13 @@ describe("withSubagentRecording", () => {
 
 describe("gravar e reproduzir o autor de ponta a ponta", () => {
   const { id: _id, ...base } = sampleLesson({ id: "03-filas" });
+  const exercise = { ...base.exercise, rubric: { ...base.exercise.rubric, explanation: "A fila entrega pelo menos uma vez, então o consumidor precisa reconhecer a repetição." } };
   const cards = [
     { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
     { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
     { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
   ];
-  const lessonDraft = { ...base, cards };
+  const lessonDraft = { ...base, exercise, cards };
   const orientador = [{ tool: "author_lesson", input: { courseId: "sistemas-distribuidos", lessonId: "03-filas", brief: "filas e idempotência" } }, { text: "Escrevi a aula 03." }];
 
   it("a primeira rodada grava a aula e a segunda a reproduz sem chamar o autor", async () => {

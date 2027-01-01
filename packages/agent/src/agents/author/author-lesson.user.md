@@ -11,6 +11,9 @@ Aulas já escritas (possíveis pré-requisitos):
 Conceitos desta aula no plano:
 {{planConcepts}}
 
+O que o aluno já demonstrou neste curso (domínio de 0 a 100):
+{{studentLevel}}
+
 Padrões de erro já declarados nas aulas deste curso:
 {{knownMistakes}}
 

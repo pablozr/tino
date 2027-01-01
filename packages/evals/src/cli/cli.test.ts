@@ -261,6 +261,7 @@ describe("saídas gravadas do autor", () => {
     await cp(join(sourceRepo, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
 
     const { id: _id, ...base } = sampleLesson({ id: "03-filas" });
+    const exercise = { ...base.exercise, rubric: { ...base.exercise.rubric, explanation: "A fila entrega pelo menos uma vez, então o consumidor precisa reconhecer a repetição." } };
     const cards = [
       { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
       { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
@@ -268,7 +269,7 @@ describe("saídas gravadas do autor", () => {
     ];
     const orientador = [{ tool: "author_lesson", input: { courseId: "sistemas-distribuidos", lessonId: "03-filas", brief: "filas e idempotência" } }, { text: "Escrevi a aula 03." }];
 
-    expect(await main(["--case", "authoring-write-planned-lesson", "--trials", "1"], { root, repoRoot, queryFn: createFakeQueryFn([orientador, [{ result: "success", structured: { ...base, cards } }]]), out, env: {} })).toBe(0);
+    expect(await main(["--case", "authoring-write-planned-lesson", "--trials", "1"], { root, repoRoot, queryFn: createFakeQueryFn([orientador, [{ result: "success", structured: { ...base, exercise, cards } }]]), out, env: {} })).toBe(0);
     expect(text()).toContain("Gravação de subagentes: recordings/subagents/authoring-write-planned-lesson.json");
 
     lines = [];

@@ -1,4 +1,4 @@
-import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptLabel, conceptLevel, conceptMapDraftSchema, conceptMapTargets, conceptStats, declaredMistakes, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Language, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
@@ -61,6 +61,18 @@ async function draftWithRepair<D, R>(
 const planConcepts = (concepts: OutlineConcept[] | undefined) =>
   concepts?.map((c) => `- ${c.id}: ${c.label}${c.requires?.length ? ` (depende de: ${c.requires.join(", ")})` : ""}`).join("\n") ?? "(o plano não define conceitos para esta aula)";
 
+const LEVEL_LABEL = { firme: "firme", andamento: "em andamento", fragil: "frágil" } as const;
+
+/** O que as notas dizem de cada conceito já avaliado no curso. */
+async function studentLevel(ctx: ToolContext, course: Course, lessons: Lesson[]): Promise<string> {
+  const [assessments, reviewState] = await Promise.all([ctx.vault.listAssessments(), ctx.vault.readReviewState()]);
+  const written = writtenLessonConcepts(course, new Map(lessons.map((l) => [l.id, l])));
+  const labels = new Map(course.outline.flatMap((o) => (o.concepts ?? []).map((c) => [c.id, c.label] as const)));
+  const lines = conceptStats(assessments, written, reviewState, ctx.now()).map((s) => `- ${labels.get(s.concept) ?? conceptLabel(s.concept)}: ${LEVEL_LABEL[conceptLevel(s)]} (domínio ${s.mastery})`);
+  return lines.join("\n") || "(nenhum conceito avaliado ainda)";
+}
+
+const NO_PROFILE = "(o aluno ainda não tem perfil)";
 const UPSTREAM_ACTION = "Avise o aluno que a escrita falhou e ofereça tentar de novo; não repita a chamada agora.";
 
 export async function authorLesson(ctx: ToolContext, input: { courseId: string; lessonId: string; brief: string }): Promise<ToolOutcome> {
@@ -76,6 +88,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const readable = writtenLessons.flatMap((r) => (r.ok ? [r.value] : []));
   const known = declaredMistakes(readable);
   const listingIncomplete = issues.some((issue) => issue.path.startsWith(`cursos/${courseId}/`));
+  const profile = await ctx.vault.readProfile();
   const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
   ctx.emit({ type: "status", text: writingLessonStatus(lessonId) });
@@ -90,10 +103,12 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
       written: lessonSummaries({ course: course.value, lessonId, brief, written, readable: listingIncomplete ? [] : readable }),
       planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
+      studentLevel: await studentLevel(ctx, course.value, readable),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
       studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
       brief,
     },
+    profile: profile?.body ?? NO_PROFILE,
     language,
     validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft),
   });
@@ -131,7 +146,7 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
     system: "author-course.system",
     user: "author-course.user",
     vars: { courseId, brief },
-    profile: profile?.body ?? "(o aluno ainda não tem perfil)",
+    profile: profile?.body ?? NO_PROFILE,
     language,
     validate: (draft) => buildCourse(courseId, ctx.now(), draft),
   });

@@ -1,10 +1,11 @@
-import { cardSchema, checkOutlineConcepts, courseSchema, lessonSchema, outlineConceptsSchema, outlineItemSchema } from "@tino/core";
+import { cardSchema, checkOutlineConcepts, courseSchema, lessonSchema, outlineConceptsSchema, outlineItemSchema, rubricSchema } from "@tino/core";
 import { z } from "zod";
 
 const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
 
-/** O id da aula vem do pedido e o tipo do cartão vem da presença de opções. */
+/** O id da aula vem do pedido e o tipo do cartão vem da presença de opções. A explicação do exercício é exigida só de aula nova. */
 export const lessonDraftSchema = lessonSchema.omit({ id: true }).extend({
+  exercise: z.object({ ...lessonSchema.shape.exercise.shape, rubric: rubricSchema.required({ explanation: true }) }),
   cards: z.array(z.object(cardDraftShape)).min(3).max(5),
 });
 
