@@ -1,6 +1,6 @@
 /**
- * Rascunhos da caixa de mensagem enquanto o app está aberto (card 234, flag `enginePicker`): quem escreve, vai
- * a Configurações pelo aviso de provedor e volta encontra o texto. Vive só na memória da tela; nada é gravado.
+ * Rascunhos enquanto o app está aberto: caixa de mensagem (card 234) e campos da aula (exercício e checagem).
+ * Quem escreve, vai a outra tela e volta encontra o texto. Vive só na memória da tela; nada é gravado.
  */
 const drafts = new Map<string, string>();
 

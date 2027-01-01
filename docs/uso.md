@@ -14,15 +14,48 @@ O Tino desenha a fórmula em MathML, que expõe sua estrutura ao leitor de tela.
 
 Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar uma fórmula, ele mostra o LaTeX original como código. Na conversa, a expressão aparece como texto.
 
-## Revisar quando não há aula nova
+## Ver o que fazer agora
 
-Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
+O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte, e **Sessão de hoje** abre a lista completa do dia.
+
+Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Agora** e o resumo da revisão mostram quantas respostas estão sem nota. Escolha **Corrigir agora** para tentar de novo. O cartão só volta à revisão depois de ter nota. Se você apagar uma aula ou um cartão no cofre, eles saem da revisão do dia.
+
+- **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova.
+- **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
+- **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista ou escreva em **Quero aprender…** para levar o pedido à conversa.
+
+**Só tenho 10 minutos**, ao lado do botão, troca o passo por um que cabe nesse tempo: alguns cartões ou, sem cartões, uma parte da aula. A revisão abre só com os cartões mostrados e termina neles; os outros continuam para depois. **Ver o passo completo** desfaz a troca. A opção não aparece quando o passo já leva 10 minutos ou menos.
+
+Com uma rotina semanal, a tela muda em dois momentos:
+
+- **Dia livre:** a tela diz que hoje não é dia de estudo e oferece uma revisão curta, se você quiser. Sem cartões, oferece o próximo passo do estudo.
+- **Semana passada:** na primeira vez que você abre o Tino em uma semana nova (de segunda a domingo), um bloco conta em quantos dias você estudou e quantas aulas concluiu. Se um dia combinado não teve estudo nas duas últimas semanas, ele propõe tirar esse dia. **Manter** deixa a rotina como está, **Tirar** remove o dia e **Editar** abre a lista de dias. O bloco fica ali até você responder e depois só volta na semana seguinte. Semanas mais antigas não se acumulam.
+
+Sem rotina, nada disso aparece.
+
+O **foco** é o estudo de onde vem a próxima aula. Para trocar, abra outro estudo e clique em **Definir como foco**.
+
+Os links guardados, o andamento do plano e os últimos 14 dias ficam em **Guardados**, no fim da barra lateral.
 
 ## Buscar e pedir aulas
 
 Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou uma tela pelo nome.
 
-Na **Trilha**, quando o próximo passo é uma aula que ainda não foi escrita, ele aparece com **Pedir aula**. Ele abre a conversa com o orientador e a mensagem já escrita; envie para ele escrever a aula.
+No **Estudo**, o caminho das aulas fica no centro e a conversa do curso ao lado. O botão **Conversa** recolhe e reabre a conversa; em janela estreita, **Aulas** e **Conversa** alternam o que aparece. Quando a aula aberta no caminho ainda não foi escrita, **Pedir aula** põe a mensagem pronta nessa conversa; envie para o orientador escrever a aula.
+
+Cada aula do caminho diz em palavras o que as suas respostas já provaram:
+
+- **Sem prova**: ainda não há resposta.
+- **Prova incompleta**: há respostas, mas a conta não fechou.
+- **Provado**: depois do último erro, você acertou em 2 dias diferentes, e um dos acertos veio 7 dias ou mais depois da vez anterior.
+- **Hora de rever**: já foi provado, mas um cartão venceu.
+- **Errou na última**: a última resposta corrigida foi errada, e a conta recomeçou.
+
+**Aula concluída** é outra coisa: você terminou a aula, tenha provado ou não. Abra a aula para ver a conta em uma frase e, em **respostas**, a data e o resultado de cada uma. Quando um acerto não conta, o motivo aparece ao lado, como chute ou mesmo dia de outro acerto.
+
+Se a próxima aula depende de uma que você errou na última vez ou que está na hora de rever, uma linha acima dela sugere qual rever e leva até lá. É só um aviso: a próxima aula continua aberta.
+
+Embaixo do caminho, **Como estou indo** reúne os erros frequentes, a lembrança depois de 7 dias e a comparação entre certeza e acerto. Os guardados do curso ficam logo depois. Cada parte só aparece quando tem dados.
 
 ## Catálogo local de motores
 
@@ -60,9 +93,17 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **Dia** ou **Igual ao Windows**.
 
+### Lembrete diário
+
+No app de desktop instalado ou no zip portátil, em **Configurações**, na seção **Lembrete diário**, ligue o lembrete e escolha o horário. Ele vem desligado, com o horário em 19:00. A partir desse horário, se houver cartões para rever e você ainda não tiver estudado no dia, o Tino mostra uma notificação do Windows, no máximo uma vez por dia. Clicar nela abre a tela **Agora**.
+
+Se você tem uma rotina semanal, valem os dias e as horas dela no lugar do horário das Configurações: o aviso sai só em dia de estudo com hora marcada, e também quando há só uma aula para fazer.
+
+O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o computador estiver dormindo ou o app fechado no horário, o aviso aparece quando voltar, no mesmo dia. A consulta só lê os seus estudos e não chama a IA. A escolha fica em `%APPDATA%\Tino\reminder.json`.
+
 ## Atualizar e desinstalar
 
-**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com **Guardados** ou **Configurações** na tela, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
 
 **Claude Code e Codex.** Ao abrir e a cada 30 minutos, o Tino compara a versão instalada de cada CLI com a publicada no npm. Se houver uma mais nova, um pop-up oferece **Atualizar agora**, que roda `claude update` ou `codex update` neste computador e relê a lista de modelos. Nada é atualizado sem o clique. `GET /api/engines/updates` lista as versões novas, e o `POST` com `engineId` atualiza.
 
@@ -70,7 +111,17 @@ Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **
 
 **Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
 
-**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`, assim como as cópias de segurança dos estudos. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+
+## Cópias de segurança
+
+Ao abrir o app, e quando o dia vira com ele aberto, o Tino copia a pasta dos estudos para `%LOCALAPPDATA%\Tino\backups`, uma vez por dia. Ficam as 7 cópias diárias mais recentes e mais 4 semanais. Se a pasta dos estudos encolher para menos da metade, as cópias maiores não são descartadas. Uma cópia feita com o relógio adiantado continua na lista e não impede a cópia do dia certo.
+
+Em **Configurações > Cópias de segurança**, **Restaurar** pede confirmação, guarda o estado atual numa cópia marcada **Antes de restaurar** (ficam pelo menos todas as dos últimos 7 dias e as 5 mais recentes das anteriores) e repõe os arquivos. O que foi criado depois da cópia continua na pasta: um arquivo que você apagou de propósito volta, e nenhum arquivo novo é removido.
+
+Se um arquivo estiver bloqueado, for somente leitura ou tiver um link no caminho, nada muda e o Tino diz qual é. Se o app for fechado no meio da troca dos arquivos, ele termina a restauração ao abrir de novo. Se não conseguir, abre com um aviso: restaure uma das cópias para resolver. A marcada **Antes da restauração que parou** tem os estudos como estavam antes da primeira tentativa. Se você estudou entre uma tentativa e outra, isso está na cópia **Antes de restaurar** mais recente.
+
+As cópias cobrem arquivo apagado, estragado ou uma edição infeliz. Elas ficam no mesmo computador, então **não protegem contra perda do disco**. Para isso, copie a pasta dos estudos para outro lugar.
 
 ## Consultar a privacidade
 

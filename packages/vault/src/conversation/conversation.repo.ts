@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { conversationEntrySchema } from "@tino/core";
 import type { ConversationEntry } from "@tino/core";
+import { exclusive } from "../fs/exclusive.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
 import { readText } from "../fs/read-files.ts";
@@ -10,9 +11,6 @@ import { conversationFile, courseConversationFile, relativeToRoot } from "../fs/
 import { openVaultFile, vaultPathInfo } from "../fs/vault-path.ts";
 
 export function createConversationRepo(root: string, book: IssueBook) {
-  // Gravações serializadas: a ordem das chamadas é a ordem das linhas no arquivo.
-  let queue: Promise<unknown> = Promise.resolve();
-
   async function readEntries(file: string): Promise<ConversationEntry[]> {
     const rel = relativeToRoot(root, file);
     const text = await readText(root, file);
@@ -32,7 +30,8 @@ export function createConversationRepo(root: string, book: IssueBook) {
 
   async function appendEntry(file: string, entry: ConversationEntry): Promise<void> {
     const line = `${serializeJson(conversationEntrySchema, entry, "entrada da conversa")}\n`;
-    const run = queue.then(async () => {
+    // A ordem das chamadas é a ordem das linhas, e nenhuma entra no meio de uma cópia ou restauração.
+    await exclusive(async () => {
       vaultPathInfo(root, file, "file");
       await mkdir(dirname(file), { recursive: true });
       const handle = await openVaultFile(root, file, constants.O_APPEND | constants.O_RDWR | constants.O_CREAT);
@@ -46,8 +45,6 @@ export function createConversationRepo(root: string, book: IssueBook) {
         await handle.close();
       }
     });
-    queue = run.catch(() => undefined);
-    await run;
   }
 
   return {

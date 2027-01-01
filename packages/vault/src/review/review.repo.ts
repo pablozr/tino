@@ -15,7 +15,7 @@ export function createReviewRepo(root: string, book: IssueBook) {
     if (text === null) return emptyReviewState();
     const parsed = parseJsonText(text, reviewStateSchema);
     if (!parsed.ok) {
-      await quarantine(root, book, file, `revisao.json inválido: ${parsed.error.message}`);
+      await quarantine(root, book, file, text, `revisao.json inválido: ${parsed.error.message}`);
       return emptyReviewState();
     }
     book.clear(rel);

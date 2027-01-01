@@ -4,7 +4,7 @@ import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Confidence } from "../calibration/calibration.types.ts";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
-import { addDays, toLocalDate } from "../shared/date.rules.ts";
+import { addDays, daysBetween, toLocalDate } from "../shared/date.rules.ts";
 import { REVIEW_SCORE } from "./review.schema.ts";
 import type { FsrsCardState, ReviewCard, ReviewState } from "./review.types.ts";
 
@@ -12,6 +12,10 @@ import type { FsrsCardState, ReviewCard, ReviewState } from "./review.types.ts";
 const scheduler = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz: false }));
 
 export const REVIEW_TIME_LIMIT_MS = { selecao: 20_000, texto: 90_000 } as const;
+
+/** Tempo estimado de um cartão e quantos cabem na revisão de um dia. */
+export const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
+export const MAX_REVIEW_CARDS = 10;
 
 /** Chave do cartão em `revisao.json`: `curso/aula#cartao`. */
 export function reviewCardKey(ref: LessonRef, cardId: string): string {
@@ -131,7 +135,7 @@ const EARLY_WINDOW_DAYS = 2;
  * os mais atrasados; sobrando espaço, até 3 cartões dessas aulas que vencem em até 2 dias entram antecipados.
  * O cartão já avaliado hoje não volta hoje, nem se a sessão do dia for montada de novo.
  */
-export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = 10): string[] {
+export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = MAX_REVIEW_CARDS): string[] {
   const today = toLocalDate(now);
   const ratedToday = (card: ReviewCard) => card.fsrs.lastReview !== null && toLocalDate(new Date(card.fsrs.lastReview)) === today;
   const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null && !ratedToday(card));
@@ -155,4 +159,26 @@ export function dueCards(state: ReviewState, now: Date, baseLessonKeys: Readonly
     .slice(0, Math.max(0, room))
     .map(([key]) => key);
   return [...due, ...early];
+}
+
+/** Dias sem ver o cartão a partir dos quais acertar mostra que o aluno aprendeu, e não só que acabou de ler. */
+export const DELAYED_RECALL_DAYS = 7;
+
+/** Dias locais entre duas respostas. */
+export function daysBetweenReviews(previousAt: string, at: string): number {
+  return daysBetween(toLocalDate(new Date(previousAt)), toLocalDate(new Date(at)));
+}
+
+/**
+ * Respostas do curso desde `since` dadas `DELAYED_RECALL_DAYS` ou mais depois da resposta anterior ao mesmo cartão, e quantas
+ * foram lembradas (Good ou Easy). A primeira resposta fica de fora: o arquivo não guarda quando o cartão foi visto antes dela.
+ */
+export function delayedRecall(state: ReviewState, courseId: string, since: string): { graded: number; right: number } {
+  const delayed = Object.entries(state.cards)
+    .filter(([key]) => parseReviewCardKey(key).courseId === courseId)
+    .flatMap(([, card]) => card.log.filter((entry, i) => {
+      const previous = card.log[i - 1];
+      return previous !== undefined && toLocalDate(new Date(entry.at)) >= since && daysBetweenReviews(previous.at, entry.at) >= DELAYED_RECALL_DAYS;
+    }));
+  return { graded: delayed.length, right: delayed.filter((entry) => entry.rating >= Rating.Good).length };
 }

@@ -46,13 +46,18 @@
   container-type: inline-size;
 }
 
+.progress {
+  padding: 0 var(--page-gutter) 48px;
+  container-type: inline-size;
+}
+
 .heads {
   position: sticky;
   top: 0;
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   padding: 10px 0;
   margin-bottom: 14px;
   border-bottom: 1px solid var(--border);
@@ -63,18 +68,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 6px;
+  padding: 0 14px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .count {
+  margin-left: auto;
+  font-weight: 400;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .message {
-  padding: 40px;
+  margin: 0;
+  padding: 0 var(--page-gutter) 40px;
   color: var(--text-secondary);
   font-size: 14px;
 }

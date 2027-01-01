@@ -8,7 +8,7 @@ export function shortDate(iso: string, language: Language): string {
   return language === "pt" ? text.replace(" de ", " ").replace(".", "") : text;
 }
 
-export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "done", language: Language): string | null {
+export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "done", language: Language): string {
   const text = boardMessages[language];
   if (card.kind === "planned") return text.notWritten;
   if (column === "done" && card.result) {
@@ -17,7 +17,7 @@ export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "d
   if (column === "done") return card.completedAt ? text.completedOn(shortDate(card.completedAt, language)) : text.completed;
   const minutes = card.minutes === null ? null : `${card.minutes} min`;
   if (column === "week") return minutes ? `${text.today} · ${minutes}` : text.today;
-  return minutes;
+  return minutes ? `${text.ready} · ${minutes}` : text.ready;
 }
 
 export function idleLabel(idleDays: number | null, language: Language): string | null {

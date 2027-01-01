@@ -63,6 +63,10 @@ const today: TodayResponse = {
     streakNote: null,
     trail: null,
   },
+  nextStep: {
+    now: { kind: "start_lesson", lessonRef: ref, title: "Filas e idempotência", courseTitle: "Sistemas distribuídos", minutes: 15, reason: { code: "next_lesson", done: 1, total: 3 } },
+    then: null,
+  },
 };
 const lessonCard = { id: "a", kind: "lesson" as const, title: "Filas e idempotência", minutes: 15, lessonRef: ref, scheduledFor: null, completedAt: null, result: null, saved: null };
 const savedCard = {
@@ -154,10 +158,10 @@ function renderApp(hash: string, cold = false) {
 
 describe("acessibilidade automática das telas principais (card 257)", () => {
   it.each([
-    ["Hoje", "#/hoje", "Filas e idempotência"],
+    ["Agora", "#/hoje", "Filas e idempotência"],
     ["Conversa", "#/orientador", "Vamos começar pela entrega pelo menos uma vez."],
     ["Estudo", "#/estudo/sd?lesson=02-filas", "Sistemas distribuídos"],
-    ["Quadro", "#/quadro", "Arquitetura hexagonal"],
+    ["Guardados", "#/quadro", "Arquitetura hexagonal"],
   ])("%s", async (scene, hash, expected) => {
     renderApp(hash);
     // Confere que a tela certa abriu com os dados fictícios, e não um "carregando" ou um erro.
@@ -169,7 +173,7 @@ describe("acessibilidade automática das telas principais (card 257)", () => {
 describe("abertura com o servidor lento", () => {
   it.each([
     ["#/hoje", "Abrindo o dia…", "Filas e idempotência"],
-    ["#/trilha/sd", "Abrindo a trilha…", "Montar o mapa"],
+    ["#/trilha/sd", "Abrindo o estudo…", "Montar o mapa"],
     ["#/orientador", "Abrindo a conversa…", "Pergunte o que estudar hoje"],
   ])("%s mantém o aviso até chegar o conteúdo", async (hash, message, expected) => {
     vi.useRealTimers();

@@ -3,6 +3,7 @@ import { addDays, applyAssessment, assessmentId, assessmentMistake, checkOption,
 import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
+import { answerable, openReviewLessons, readLessonCards } from "./read-lesson-cards.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 
 /**
@@ -95,7 +96,8 @@ export async function answerCard(
   }
   await vault.writeToday(updated);
 
-  const unanswered = updated.items.some((i) => i.kind === "review" && i.cards.some((c) => c.status === "pending"));
+  const live = answerable(updated, await readLessonCards(vault, openReviewLessons(updated)));
+  const unanswered = live.items.some((i) => i.kind === "review" && i.cards.some((c) => c.status === "pending"));
   if (!unanswered) deps.gradePending().catch((err: unknown) => deps.log(`gradePending falhou: ${err instanceof Error ? err.message : String(err)}`));
   return { assessment, rubric: card.rubric };
 }

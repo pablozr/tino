@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleCards, sampleLesson } from "../lesson/lesson.test-data.ts";
 import { addDays, toLocalDate } from "../shared/date.rules.ts";
-import { REVIEW_TIME_LIMIT_MS, applyRating, dueCards, emptyReviewState, newReviewCard, nextReviewDay, ratingFor, seedCards } from "./review.rules.ts";
+import { REVIEW_TIME_LIMIT_MS, applyRating, delayedRecall, dueCards, emptyReviewState, newReviewCard, nextReviewDay, ratingFor, seedCards } from "./review.rules.ts";
 import { reviewStateSchema } from "./review.schema.ts";
 import type { ReviewState } from "./review.types.ts";
 
@@ -208,6 +208,29 @@ describe("dueCards", () => {
       );
       expect(dueCards(state, at, base)).toEqual([]);
     });
+  });
+});
+
+describe("delayedRecall", () => {
+  const card = (...log: [days: number, rating: 1 | 2 | 3 | 4][]) => ({
+    ...newReviewCard("texto", now),
+    log: log.map(([days, rating]) => ({ at: later(days).toISOString(), rating, assessmentId: null })),
+  });
+  const state = (cards: ReviewState["cards"]): ReviewState => ({ version: 1, cards });
+
+  it("conta só a resposta dada 7 dias ou mais depois da anterior", () => {
+    const review = state({ "c/01-a#um": card([0, 3], [6, 3], [13, 4]), "c/01-a#dois": card([0, 3], [7, 1]) });
+    expect(delayedRecall(review, "c", "2026-11-01")).toEqual({ graded: 2, right: 1 });
+  });
+
+  it("resposta parcial ou chute certo (Hard) não conta como lembrança", () => {
+    expect(delayedRecall(state({ "c/01-a#um": card([0, 3], [8, 2]) }), "c", "2026-11-01")).toEqual({ graded: 1, right: 0 });
+  });
+
+  it("ignora a primeira resposta, outro curso e o que veio antes da janela", () => {
+    const review = state({ "c/01-a#um": card([30, 4]), "c-2/01-a#um": card([0, 3], [9, 4]), "c/02-b#um": card([0, 3], [9, 4]) });
+    expect(delayedRecall(review, "c", toLocalDate(later(10)))).toEqual({ graded: 0, right: 0 });
+    expect(delayedRecall(review, "c", toLocalDate(later(9)))).toEqual({ graded: 1, right: 1 });
   });
 });
 

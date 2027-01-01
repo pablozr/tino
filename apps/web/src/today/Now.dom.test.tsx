@@ -1,0 +1,611 @@
+// @vitest-environment happy-dom
+// A tela Agora: um passo, o motivo, um botão. Cobre cada `kind`, o Enter, o preparo da aula e a escolha do rumo.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { NextStepItem, OverviewResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
+import { cancelPreparation, dismissPreparation } from "./preparation.ts";
+import { TodayScreen } from "./TodayScreen.tsx";
+
+const ref = (lessonId: string, courseId = "sd") => ({ courseId, lessonId });
+const course = (id: string, title: string, done: number, total: number, archived = false): OverviewResponse["courses"][number] => ({
+  id,
+  title,
+  goal: "",
+  lessons: [{ id: "02-filas", title: "Filas", summary: "", minutes: 20 }] as OverviewResponse["courses"][number]["lessons"],
+  planned: [],
+  total,
+  done,
+  completed: [],
+  next: null,
+  archived,
+  lastActivityAt: null,
+});
+const overview: OverviewResponse = {
+  profileExists: true,
+  courses: [course("sd", "Sistemas distribuídos", 2, 9), course("ingles", "Inglês técnico", 0, 4), course("velho", "Redes", 1, 3, true)],
+  todayRemaining: 0,
+  boardPending: 0,
+  issues: [],
+  tutor: { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null },
+};
+const counts = { done: 2, total: 9 };
+const lesson = { lessonRef: ref("03-consenso"), title: "Consenso", courseTitle: "Sistemas distribuídos" };
+const steps = {
+  review: { kind: "review", lessons: [{ lessonRef: ref("02-filas"), cards: 6 }], minutes: 6, reason: { code: "cards_due", due: 6, early: 0, requiredByNext: 6 } },
+  continueReview: { kind: "continue_review", lessons: [{ lessonRef: ref("02-filas"), cards: 4 }, { lessonRef: ref("01-b"), cards: 1 }], minutes: 5, reason: { code: "review_started", answered: 2, total: 7 } },
+  continueLesson: { kind: "continue_lesson", ...lesson, minutes: 20, reason: { code: "lesson_started", ...counts } },
+  start: { kind: "start_lesson", ...lesson, minutes: 20, reason: { code: "next_lesson", ...counts } },
+  prepare: { kind: "prepare_lesson", ...lesson, minutes: 20, reason: { code: "lesson_not_written", ...counts } },
+  noFocus: { kind: "choose_direction", minutes: null, reason: { code: "no_focus" } },
+  finished: { kind: "choose_direction", minutes: null, reason: { code: "course_finished", done: 9, total: 9 } },
+} satisfies Record<string, NextStepItem>;
+
+function todayWith(now: NextStepItem, then: NextStepItem | null = null): TodayResponse {
+  return {
+    session: null,
+    needsInterview: false,
+    andamento: { plan: null, course: { id: "sd", title: "Sistemas distribuídos", ...counts }, last14: [true], sessions14: 1, streakNote: "3 dias seguidos", trail: null },
+    nextStep: { now, then },
+  };
+}
+
+let root: Root;
+let host: HTMLElement;
+let client: QueryClient;
+let visit = 0;
+/** O que o servidor responde; `calls` guarda o que foi pedido. */
+let today: TodayResponse;
+let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
+let answer: (path: string) => Promise<Response> | Response;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  location.hash = "#/hoje";
+  calls = [];
+  answer = () => new Response(null, { status: 204 });
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const path = url.replace(/^https?:\/\/[^/]+/, "");
+    if (path === "/api/today") return Response.json(today);
+    if (path === "/api/overview") return Response.json(overview);
+    calls.push({ method: init?.method ?? "GET", path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
+    return answer(path);
+  });
+  host = document.body.appendChild(document.createElement("main"));
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => {
+    cancelPreparation();
+    dismissPreparation();
+  });
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+async function open(now: NextStepItem, then: NextStepItem | null = null, language: "pt" | "en" = "pt") {
+  today = todayWith(now, then);
+  await show(language);
+}
+
+async function show(language: "pt" | "en" = "pt") {
+  client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.today, today);
+  client.setQueryData(queryKeys.overview, overview);
+  await act(async () => root.render(<LanguageContext value={language}><QueryClientProvider key={++visit} client={client}><TodayScreen /></QueryClientProvider></LanguageContext>));
+}
+
+const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+const buttons = () => [...host.querySelectorAll("button")];
+const button = (name: string) => buttons().find((item) => item.textContent?.startsWith(name));
+const primary = () => [...host.querySelectorAll<HTMLButtonElement>("button[class*='primary']")];
+const title = () => host.querySelector("h2")?.textContent;
+const enter = (target: EventTarget = document.body, init: KeyboardEventInit = {}) =>
+  act(async () => void target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init })));
+
+describe("respostas sem nota", () => {
+  it("sem nada à espera não mostra aviso", async () => {
+    await open(steps.start);
+    expect(button("Corrigir agora")).toBeUndefined();
+  });
+
+  it("só corrige quando a pessoa pede, e diz quando não deu", async () => {
+    today = { ...todayWith(steps.start), ungraded: 2 };
+    await show();
+    expect(host.textContent).toContain("2 respostas de texto ainda estão sem nota.");
+    expect(calls).toEqual([]);
+    answer = () => Response.json({ remaining: 2 });
+    await act(async () => button("Corrigir agora")!.click());
+    await settle();
+    expect(calls.map(({ method, path }) => [method, path])).toEqual([["POST", "/api/reviews/grade"]]);
+    expect(host.textContent).toContain("2 respostas continuam sem nota");
+    expect(button("Tentar corrigir de novo")).toBeDefined();
+  });
+});
+
+describe("foco ao corrigir", () => {
+  it("quando o aviso some com o foco no botão, o foco vai para o título da tela", async () => {
+    today = { ...todayWith(steps.start), ungraded: 1 };
+    await show();
+    button("Corrigir agora")!.focus();
+    await act(async () => client.setQueryData(queryKeys.today, todayWith(steps.start)));
+    await settle();
+    expect(button("Corrigir agora")).toBeUndefined();
+    expect(document.activeElement?.tagName).toBe("H1");
+  });
+});
+
+describe("o passo de agora", () => {
+  it.each([
+    ["review", steps.review, "Revisar 6 cartões de Filas", "6 cartões vencem hoje; a próxima aula depende deles.", "Cerca de 6 min.", "Começar a revisão", "#/revisao/sd/02-filas"],
+    ["continue_review", steps.continueReview, "Revisar mais 5 cartões de 2 aulas", "Você já respondeu 2 de 7 cartões desta revisão.", "Cerca de 5 min.", "Continuar a revisão", "#/revisao"],
+    ["continue_lesson", steps.continueLesson, "Continuar a aula 03: Consenso", "Você já fez o exercício desta aula e ainda não a concluiu.", "Cerca de 20 min.", "Continuar a aula", "#/aula/sd/03-consenso?from=today"],
+    ["start_lesson", steps.start, "Começar a aula 03: Consenso", "É a próxima aula do estudo em foco; você concluiu 2 de 9.", "Cerca de 20 min.", "Começar a aula", "#/aula/sd/03-consenso?from=today"],
+  ] as const)("%s: diz o que fazer, quanto leva e por quê, e um só botão (clique ou Enter) leva lá", async (_kind, step, name, reason, minutes, action, href) => {
+    await open(step);
+    expect(host.querySelector("h1")?.textContent).toBe("Agora");
+    expect(title()).toBe(name);
+    expect(host.textContent).toContain(reason);
+    expect(host.textContent).toContain(minutes);
+    expect(primary()).toHaveLength(1);
+    expect(primary()[0]?.textContent).toContain(action);
+    await act(async () => primary()[0]!.click());
+    expect(location.hash).toBe(href);
+    location.hash = "#/hoje";
+    await enter();
+    expect(location.hash).toBe(href);
+  });
+
+  it("o motivo separa o que venceu, o que entrou antes e o que a próxima aula exige", async () => {
+    await open({ ...steps.review, reason: { code: "cards_due", due: 1, early: 2, requiredByNext: 1 } });
+    expect(host.textContent).toContain("1 cartão vence hoje e 2 entram adiantados; a próxima aula depende de 1 deles.");
+    await open({ ...steps.review, reason: { code: "cards_due", due: 3, early: 0, requiredByNext: 0 } });
+    expect(host.textContent).toContain("3 cartões vencem hoje.");
+    expect(host.textContent).not.toContain("depende");
+  });
+
+  it("Enter com foco em outro controle é dele, e tecla segurada não conta", async () => {
+    await open(steps.start);
+    const link = host.querySelector<HTMLElement>("dl a")!;
+    link.focus();
+    await enter(link);
+    expect(location.hash).toBe("#/hoje");
+    await enter(document.body, { repeat: true });
+    expect(location.hash).toBe("#/hoje");
+  });
+
+  it("mostra o que vem depois e o foco atual, sem um segundo botão principal", async () => {
+    await open(steps.review, steps.start);
+    const facts = [...host.querySelectorAll("dl > *")].map((item) => item.textContent);
+    expect(facts).toEqual(["Depois disso", "Começar a aula 03: Consenso · 20 min", "Foco", "Sistemas distribuídos · 2 de 9 aulas"]);
+    expect(host.querySelector("dl a")?.getAttribute("href")).toBe("#/estudo/sd");
+    expect(primary()).toHaveLength(1);
+  });
+
+  it("não traz os últimos 14 dias nem a sequência", async () => {
+    await open(steps.start);
+    expect(host.textContent).not.toMatch(/14 dias|seguidos/);
+  });
+
+  it("em inglês", async () => {
+    await open(steps.review, steps.prepare, "en");
+    expect(host.querySelector("h1")?.textContent).toBe("Now");
+    expect(title()).toBe("Review 6 cards from Filas");
+    expect(host.textContent).toContain("6 cards are due today; the next lesson depends on them.");
+    expect(host.textContent).toContain("Prepare lesson 03: Consenso");
+    expect(primary()[0]?.textContent).toContain("Start the review");
+  });
+});
+
+describe("a sessão de hoje", () => {
+  const session: NonNullable<TodayResponse["session"]> = {
+    version: 1,
+    date: "2026-12-11",
+    source: "agent",
+    rationale: "Primeiro a aula, depois o lembrete.",
+    notice: null,
+    generation: { state: "done", attemptedAt: null, finishedAt: null, errorKind: null },
+    items: [
+      { id: "a", kind: "lesson", title: "Consenso", minutes: 20, status: "pending", lessonRef: ref("03-consenso") },
+      { id: "b", kind: "recall", title: "Lembrar", minutes: 5, status: "pending", lessonRef: ref("02-filas"), question: "O que é fila?", answer: "Uma ordem." },
+    ],
+  };
+
+  it("fica recolhida, com quantos itens e minutos faltam; j abre e leva o foco à linha", async () => {
+    today = { ...todayWith(steps.start), session };
+    await show();
+    const details = host.querySelector("details")!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toContain("2 itens · 25 min");
+    expect(details.textContent).toContain("Primeiro a aula, depois o lembrete.");
+    await act(async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true })));
+    expect(details.open).toBe(true);
+    expect((document.activeElement as HTMLElement).dataset.sessionRow).toBe("a");
+    await act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true })));
+    expect((document.activeElement as HTMLElement).dataset.sessionRow).toBe("b");
+  });
+
+  it("o lembrete continua respondível ali", async () => {
+    today = { ...todayWith(steps.start), session };
+    await show();
+    await act(async () => host.querySelector<HTMLElement>("[data-session-row='b']")!.click());
+    await act(async () => button("Mostrar resposta")!.click());
+    await act(async () => button("Próximo")!.click());
+    expect(calls).toMatchObject([{ method: "POST", path: "/api/today/items/b/status", body: { status: "done" } }]);
+  });
+});
+
+describe("preparar a aula", () => {
+  const path = "/api/courses/sd/lessons/03-consenso/prepare";
+  const refuse = (status: number, message: string) => Response.json({ error: { code: status === 409 ? "conflict" : "upstream_failed", message } }, { status });
+
+  it("prepara, avisa que demora e que pode sair, e no fim oferece começar sem navegar sozinho", async () => {
+    const written = Promise.withResolvers<Response>();
+    answer = () => written.promise;
+    await open(steps.prepare);
+    expect(title()).toBe("Preparar a aula 03: Consenso");
+    expect(host.textContent).toContain("A aula está no plano, mas ainda não foi escrita.");
+    await enter();
+    await enter(); // repetir não manda outro pedido nem cancela
+    expect(calls).toMatchObject([{ method: "POST", path, body: {} }]);
+    expect(host.querySelector("[role='status']")?.textContent).toContain("Escrevendo a aula");
+    expect(host.textContent).toContain("alguns minutos");
+    expect(host.textContent).toContain("Você pode sair desta tela");
+    expect(host.textContent).not.toMatch(/%/);
+    expect(primary()).toHaveLength(0);
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+
+    today = todayWith(steps.start);
+    written.resolve(new Response(null, { status: 204 }));
+    await settle();
+    expect(location.hash).toBe("#/hoje");
+    expect(host.querySelector("[role='status']")?.textContent).toContain("A aula está pronta.");
+    expect(primary()[0]?.textContent).toContain("Começar a aula");
+    await act(async () => primary()[0]!.click());
+    expect(location.hash).toBe("#/aula/sd/03-consenso?from=today");
+  });
+
+  it("sair da tela não cancela: ao voltar, a escrita continua à vista", async () => {
+    answer = () => new Promise<Response>(() => {});
+    await open(steps.prepare);
+    await enter();
+    await act(async () => root.render(<p>outra tela</p>));
+    expect(calls[0]?.signal?.aborted).toBe(false);
+    await open(steps.prepare);
+    expect(host.textContent).toContain("Escrevendo a aula");
+    expect(button("Cancelar")).toBeDefined();
+  });
+
+  it.each([
+    ["falha", 502, "Não deu para escrever a aula. Nada foi gravado."],
+    ["409", 409, "Esta aula já está sendo escrita."],
+  ])("%s: explica com a frase do servidor e deixa tentar de novo", async (_name, status, message) => {
+    answer = () => refuse(status, message);
+    await open(steps.prepare);
+    await enter();
+    await settle();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain(message);
+    answer = () => new Promise<Response>(() => {});
+    expect(primary()[0]?.textContent).toContain("Tentar de novo");
+    await act(async () => primary()[0]!.click());
+    expect(calls).toHaveLength(2);
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(host.textContent).toContain("Escrevendo a aula");
+  });
+
+  it("sem resposta do servidor, não afirma que nada foi gravado", async () => {
+    answer = () => Promise.reject(new TypeError("fetch failed"));
+    await open(steps.prepare);
+    await enter();
+    await settle();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("A conexão com o Tino caiu");
+    expect(host.textContent).not.toContain("fetch failed");
+  });
+
+  it("cancelar interrompe o pedido e volta a oferecer o preparo", async () => {
+    answer = () =>
+      new Promise((_resolve, reject) => {
+        calls.at(-1)!.signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    await open(steps.prepare);
+    await enter();
+    await act(async () => button("Cancelar")!.click());
+    await settle();
+    expect(calls[0]?.signal?.aborted).toBe(true);
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(primary()[0]?.textContent).toContain("Preparar a aula");
+  });
+
+  it("se outro passo vira o de agora, a escrita aparece ao lado e ainda dá para cancelar", async () => {
+    answer = () => new Promise<Response>(() => {});
+    await open(steps.prepare);
+    await enter();
+    await open(steps.review, steps.prepare);
+    expect(title()).toContain("Revisar 6 cartões");
+    expect(host.textContent).toContain("Escrevendo a aula 03: Consenso");
+    expect(button("Cancelar")).toBeDefined();
+    expect(primary()).toHaveLength(1);
+  });
+});
+
+describe("escolher o rumo", () => {
+  async function type(value: string) {
+    const input = host.querySelector("input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+  const submit = () => act(async () => void host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+
+  it("sem foco: lista os estudos ativos e escolher um grava o foco", async () => {
+    await open(steps.noFocus);
+    expect(title()).toBe("Escolha o que estudar");
+    expect(host.textContent).not.toContain("Redes");
+    expect(host.querySelector("dl")).toBeNull();
+    today = todayWith(steps.start);
+    await act(async () => button("Inglês técnico")!.click());
+    await settle();
+    expect(calls).toMatchObject([{ method: "PUT", path: "/api/focus", body: { courseId: "ingles" } }]);
+    expect(title()).toBe("Começar a aula 03: Consenso");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+  });
+
+  it("foco recusado: mostra a frase do servidor e mantém a lista", async () => {
+    answer = () => Response.json({ error: { code: "conflict", message: "Este estudo está arquivado." } }, { status: 409 });
+    await open(steps.noFocus);
+    await act(async () => button("Inglês técnico")!.click());
+    await settle();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Este estudo está arquivado.");
+    expect(button("Inglês técnico")).toBeDefined();
+  });
+
+  it("\"Quero aprender\" leva o pedido escrito para a conversa, sem enviar", async () => {
+    await open(steps.noFocus);
+    await type("  filas & mensageria ");
+    await submit();
+    expect(new URLSearchParams(location.hash.split("?")[1]).get("draft")).toBe("Quero aprender filas & mensageria");
+    expect(calls).toEqual([]);
+  });
+
+  it("vazio, o botão e o Enter levam ao campo", async () => {
+    await open(steps.noFocus);
+    await enter();
+    expect(document.activeElement).toBe(host.querySelector("input"));
+    expect(location.hash).toBe("#/hoje");
+  });
+
+  it("curso terminado: reconhece o término e não oferece o mesmo estudo", async () => {
+    await open(steps.finished);
+    expect(title()).toBe("Você terminou Sistemas distribuídos");
+    expect(host.textContent).toContain("As 9 aulas estão concluídas.");
+    expect(button("Sistemas distribuídos")).toBeUndefined();
+    expect(button("Inglês técnico")).toBeDefined();
+  });
+
+  it("antes da primeira conversa, diz o que contar e só mostra o campo", async () => {
+    today = { ...todayWith(steps.noFocus), needsInterview: true, andamento: { ...todayWith(steps.noFocus).andamento, course: null } };
+    const courses = overview.courses;
+    overview.courses = [];
+    try {
+      await show();
+      expect(title()).toBe("O que você quer aprender?");
+      expect(host.textContent).toContain("quanto tempo por dia");
+      expect(host.querySelectorAll("ul button")).toHaveLength(0);
+      expect(primary()).toHaveLength(1);
+    } finally {
+      overview.courses = courses;
+    }
+  });
+});
+
+const shortReview: ShortStep = { kind: "review", minutes: 4, cards: [{ lessonRef: ref("02-filas"), cardId: "c1" }, { lessonRef: ref("02-filas"), cardId: "c2" }], remaining: 9 };
+const shortHref = "#/revisao?cartao=sd%2F02-filas%2Fc1&cartao=sd%2F02-filas%2Fc2";
+const short = (step: ShortStep) => () => Response.json({ ...today, shortStep: step });
+const longReview = { ...steps.review, minutes: 25 };
+
+describe("só tenho 10 minutos", () => {
+  const ask = "Só tenho 10 minutos";
+
+  it("troca o passo pela parte da revisão que cabe, abre só esses cartões e dá para voltar", async () => {
+    answer = short(shortReview);
+    await open(longReview, steps.start);
+    expect(calls).toEqual([]);
+    await act(async () => button(ask)!.click());
+    await settle();
+    expect(calls).toMatchObject([{ method: "GET", path: "/api/today?minutes=10" }]);
+    expect(title()).toBe("Revisar 2 cartões de Filas");
+    expect(host.textContent).toContain("Cerca de 4 min. Os outros 9 cartões ficam para depois.");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+    expect(primary()).toHaveLength(1);
+    await enter();
+    expect(location.hash).toBe(shortHref);
+
+    location.hash = "#/hoje";
+    await act(async () => button("Ver o passo completo")!.click());
+    expect(title()).toBe("Revisar 6 cartões de Filas");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+    expect(button(ask)).toBeDefined();
+  });
+
+  it("sem cartões, a própria aula, dita como parte", async () => {
+    answer = short(steps.start);
+    await open(steps.start);
+    await act(async () => button(ask)!.click());
+    await settle();
+    expect(title()).toBe("Começar a aula 03: Consenso");
+    expect(host.textContent).toContain("Não há cartões para revisar. Faça só uma parte da aula; o resto fica para outro dia.");
+  });
+
+  it("se a consulta falha, avisa e mantém o passo", async () => {
+    answer = () => new Response(null, { status: 500 });
+    await open(longReview);
+    await act(async () => button(ask)!.click());
+    await settle();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Não deu para buscar um passo curto.");
+    expect(title()).toBe("Revisar 6 cartões de Filas");
+  });
+
+  it("não aparece quando o passo já cabe, no preparo e na escolha do rumo", async () => {
+    for (const step of [steps.review, steps.prepare, steps.noFocus]) {
+      await open(step);
+      expect(button(ask)).toBeUndefined();
+    }
+  });
+});
+
+describe("dia livre", () => {
+  const free = { source: "routine" as const, free: true, minutes: null, cue: null, time: null, next: null };
+  const openFree = async (now: NextStepItem, step?: ShortStep) => {
+    today = { ...todayWith(now, steps.start), studyDay: free };
+    answer = step ? short(step) : () => new Response(null, { status: 500 });
+    await show();
+    await settle();
+  };
+
+  it("diz que é dia livre e oferece a revisão curta, com botão neutro e sem atalho", async () => {
+    await openFree(longReview, shortReview);
+    expect(title()).toBe("Hoje é seu dia livre");
+    expect(host.textContent).toContain("Se quiser, há uma revisão curta: Revisar 2 cartões de Filas · 4 min");
+    expect(host.textContent).not.toContain("Depois disso");
+    expect(primary()).toHaveLength(0);
+    expect(button("Só tenho 10 minutos")).toBeUndefined();
+    await enter();
+    expect(location.hash).toBe("#/hoje");
+    await act(async () => button("Começar a revisão")!.click());
+    expect(location.hash).toBe(shortHref);
+  });
+
+  it("sem revisão, deixa adiantar a aula; sem o passo curto, vale o passo inteiro", async () => {
+    await openFree(steps.start, steps.start);
+    expect(host.textContent).toContain("Se quiser adiantar: Começar a aula 03: Consenso · 20 min");
+    await openFree(longReview);
+    expect(host.textContent).toContain("Revisar 6 cartões de Filas · 25 min");
+  });
+
+  it("ao escolher o rumo, só acrescenta a frase", async () => {
+    await openFree(steps.noFocus);
+    expect(title()).toBe("Escolha o que estudar");
+    expect(host.textContent).toContain("Hoje é seu dia livre");
+    expect(primary()).toHaveLength(0);
+  });
+
+  it("sem rotina, nada muda", async () => {
+    today = { ...todayWith(steps.start), studyDay: { ...free, source: "plan", free: false, minutes: 20 } };
+    await show();
+    expect(title()).toBe("Começar a aula 03: Consenso");
+    expect(host.textContent).not.toContain("dia livre");
+    expect(primary()).toHaveLength(1);
+  });
+});
+
+describe("fechamento da semana", () => {
+  const closing: WeekClosing = { week: "2026-12-14", revision: "rev", weekdays: [1, 3, 6], studied: 2, agreed: { total: 3, studied: 2 }, lessons: 1, fulfilled: true, drop: null };
+  const openWeek = async (part: Partial<WeekClosing> = {}, language: "pt" | "en" = "pt") => {
+    today = { ...todayWith(steps.start), weekClosing: { ...closing, ...part } };
+    await show(language);
+  };
+  const block = () => host.querySelector("section[aria-labelledby]");
+  const saved = () => { today = todayWith(steps.start); return Response.json({ routine: { version: 1, days: [], slack: 0, closedWeek: null }, revision: "b", issue: null }); };
+
+  it.each([
+    ["dias e aulas", {}, "Você estudou em 2 dos 3 dias combinados e concluiu 1 aula. Semana cumprida."],
+    ["sem folga que cubra", { studied: 1, agreed: { total: 3, studied: 1 }, lessons: 0, fulfilled: false }, "Você estudou em 1 dos 3 dias combinados."],
+    ["um só dia combinado", { studied: 1, agreed: { total: 1, studied: 1 }, lessons: 2 }, "Você estudou no dia combinado e concluiu 2 aulas. Semana cumprida."],
+    ["dias a mais", { studied: 4, lessons: 0 }, "Você estudou em 2 dos 3 dias combinados. Também estudou em 2 outros dias. Semana cumprida."],
+    ["só fora dos combinados", { studied: 1, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Você estudou em 1 dia."],
+    ["rotina sem data", { studied: 3, agreed: null, fulfilled: false }, "Você estudou em 3 dias e concluiu 1 aula."],
+    ["sem estudo", { studied: 0, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Não houve estudo na semana passada. Nada se acumulou: esta semana começa do zero."],
+  ] as [string, Partial<WeekClosing>, string][])("só fatos: %s", async (_name, part, sentence) => {
+    await openWeek(part);
+    expect(block()?.querySelector("p")?.textContent).toBe(sentence);
+    expect(block()?.textContent).not.toMatch(/atras|%|falt|perd/i);
+    expect(primary()).toHaveLength(1);
+    expect(title()).toBe("Começar a aula 03: Consenso");
+  });
+
+  it("propõe tirar o dia que não aconteceu, e tirar grava e some com o bloco", async () => {
+    await openWeek({ drop: 6 });
+    expect(block()?.textContent).toContain("O sábado não teve estudo nas duas últimas semanas. Quer tirar esse dia da rotina?");
+    answer = saved;
+    const remove = button("Tirar o sábado")!;
+    remove.focus();
+    await act(async () => remove.click());
+    await settle();
+    expect(calls).toMatchObject([{ method: "POST", path: "/api/routine/close-week", body: { week: "2026-12-14", revision: "rev", change: { action: "remove", weekday: 6 } } }]);
+    expect(block()).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+  });
+
+  it("manter fecha a semana sem mudar os dias", async () => {
+    await openWeek();
+    expect(button("Tirar")).toBeUndefined();
+    answer = saved;
+    await act(async () => button("Manter")!.click());
+    await settle();
+    expect(calls[0]?.body).toEqual({ week: "2026-12-14", revision: "rev", change: { action: "keep" } });
+    expect(block()).toBeNull();
+  });
+
+  it("editar marca os dias ali mesmo; cancelar volta ao botão e nenhum dia não é salvo", async () => {
+    await openWeek();
+    await act(async () => button("Editar")!.click());
+    const boxes = [...host.querySelectorAll<HTMLInputElement>("input[type='checkbox']")];
+    expect(boxes.map((box) => box.labels?.[0]?.textContent)).toEqual(["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]);
+    expect(boxes.map((box) => box.checked)).toEqual([true, false, true, false, false, true, false]);
+    expect(document.activeElement).toBe(boxes[0]);
+    await act(async () => button("Cancelar")!.click());
+    expect(document.activeElement).toBe(button("Editar"));
+
+    await act(async () => button("Editar")!.click());
+    const box = (index: number) => host.querySelectorAll<HTMLInputElement>("input[type='checkbox']")[index]!;
+    for (const index of [0, 2, 5]) await act(async () => box(index).click());
+    await act(async () => button("Salvar")!.click());
+    expect(calls).toEqual([]);
+    expect(host.textContent).toContain("Escolha ao menos um dia.");
+    await act(async () => box(6).click());
+    await act(async () => box(1).click());
+    answer = saved;
+    await act(async () => button("Salvar")!.click());
+    await settle();
+    expect(calls[0]?.body).toMatchObject({ change: { action: "edit", weekdays: [2, 0] } });
+  });
+
+  it("se a rotina muda com os dias abertos, as marcas passam a ser as do arquivo", async () => {
+    await openWeek();
+    await act(async () => button("Editar")!.click());
+    answer = () => {
+      today = { ...today, weekClosing: { ...closing, revision: "rev2", weekdays: [1, 2, 3, 6] } };
+      return Response.json({ error: { code: "conflict", message: "O arquivo rotina.json mudou." } }, { status: 409 });
+    };
+    await act(async () => button("Salvar")!.click());
+    await settle();
+    expect(block()?.querySelector("[role='alert']")?.textContent).toBe("O arquivo rotina.json mudou.");
+    await act(async () => button("Salvar")!.click());
+    await settle();
+    expect(calls.map((call) => call.body)).toMatchObject([
+      { revision: "rev", change: { weekdays: [1, 3, 6] } },
+      { revision: "rev2", change: { weekdays: [1, 2, 3, 6] } },
+    ]);
+  });
+
+  it("recusado, mostra a frase do servidor e mantém o bloco", async () => {
+    await openWeek();
+    answer = () => Response.json({ error: { code: "conflict", message: "O arquivo rotina.json mudou." } }, { status: 409 });
+    await act(async () => button("Manter")!.click());
+    await settle();
+    expect(block()?.querySelector("[role='alert']")?.textContent).toBe("O arquivo rotina.json mudou.");
+    expect(button("Manter")).toBeDefined();
+  });
+
+  it("em inglês", async () => {
+    await openWeek({ drop: 1 }, "en");
+    expect(block()?.textContent).toContain("You studied on 2 of the 3 agreed days and finished 1 lesson.");
+    expect(button("Remove Monday")).toBeDefined();
+  });
+});

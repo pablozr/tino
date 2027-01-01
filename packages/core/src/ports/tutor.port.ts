@@ -27,6 +27,13 @@ export interface TutorPort {
     lessons: ReadonlyMap<string, Lesson>;
     signal: AbortSignalLike;
   }): Promise<Result<Course, { kind: TutorErrorKind; message: string }>>;
+  /** Escreve e grava uma aula do plano, sem passar pelo chat. Falha não grava nada; aula que já existe conta como pronta. Usa a fila de escrita por conta própria. */
+  prepareLesson(input: {
+    courseId: string;
+    lessonId: string;
+    brief: string;
+    signal: AbortSignalLike;
+  }): Promise<Result<null, { kind: TutorErrorKind; message: string }>>;
   status(): TutorStatus;
   close(): Promise<void>;
 }

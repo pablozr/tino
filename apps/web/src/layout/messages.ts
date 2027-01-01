@@ -5,12 +5,11 @@ type Screen = ReturnType<typeof parseRoute>["screen"];
 const pt = {
   // O nome de cada tela na faixa da janela; o menu usa os mesmos.
   screens: {
-    today: "Hoje",
-    board: "Quadro",
+    today: "Agora",
+    board: "Guardados",
     settings: "Configurações",
-    tutor: "Conversa",
+    tutor: "Conversar",
     study: "Estudo",
-    trail: "Trilha",
     lesson: "Aula",
     review: "Revisão",
   } satisfies Record<Screen, string>,
@@ -84,6 +83,11 @@ const pt = {
     openStudies: "Abrir pasta dos estudos",
     dismiss: "Continuar",
   },
+  restore: {
+    title: "Uma restauração dos seus estudos não terminou",
+    body: "Alguns arquivos podem ser da cópia e outros de antes. Nada foi apagado: a cópia marcada \"Antes da restauração que parou\" é de antes da primeira tentativa, e o que você estudou depois dela está na cópia \"Antes de restaurar\" mais recente. Se nenhuma estiver marcada, escolha pela data. Restaurar qualquer cópia por inteiro também resolve.",
+    open: "Ver cópias nas configurações",
+  },
   now: "agora",
   yesterday: "ontem",
   // Forma curta da barra lateral, com as unidades abreviadas para não cortar o nome do curso.
@@ -106,12 +110,11 @@ const pt = {
 
 const en: typeof pt = {
   screens: {
-    today: "Today",
-    board: "Board",
+    today: "Now",
+    board: "Saved",
     settings: "Settings",
     tutor: "Chat",
     study: "Course",
-    trail: "Learning path",
     lesson: "Lesson",
     review: "Review",
   },
@@ -181,6 +184,11 @@ const en: typeof pt = {
     filesLabel: "Files with problems",
     openStudies: "Open courses folder",
     dismiss: "Continue",
+  },
+  restore: {
+    title: "A restore of your courses didn't finish",
+    body: "Some files may come from the copy and others from before. Nothing was deleted: the copy marked \"Before the restore that stopped\" is from before the first attempt, and anything you studied after it is in the latest \"Before restore\" copy. If none is marked, choose by date. Fully restoring any copy also fixes it.",
+    open: "See copies in settings",
   },
   now: "just now",
   yesterday: "yesterday",

@@ -131,6 +131,24 @@
   transition: background 0.15s, color 0.15s;
 }
 
+.saved {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.saved:hover,
+.saved[aria-current="page"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
 /* O item escolhido pesa mais que o item sob o mouse. */
 .item:hover {
   background: var(--hover);

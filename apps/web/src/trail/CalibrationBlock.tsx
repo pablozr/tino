@@ -12,7 +12,7 @@ export function CalibrationBlock({ calibration, units }: { calibration: Calibrat
   return (
     <section aria-label={text.calibrationLabel}>
       <div className={styles.head}>
-        <h2 className={styles.title}>{text.calibrationTitle}</h2>
+        <h3 className={styles.title}>{text.calibrationTitle}</h3>
         <span className={styles.window}>{text.calibrationWindow(CALIBRATION.windowDays)}</span>
       </div>
       <ul className={styles.list}>
@@ -29,7 +29,7 @@ export function CalibrationBlock({ calibration, units }: { calibration: Calibrat
       </ul>
       {calibration.overconfident.length > 0 ? (
         <>
-          <h3 className={styles.subtitle}>{text.overconfident}</h3>
+          <h4 className={styles.subtitle}>{text.overconfident}</h4>
           <ul className={styles.list}>
             {calibration.overconfident.map(({ concept, count }) => (
               <li key={concept} className={styles.item}>

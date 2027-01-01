@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { confidenceSchema } from "../calibration/calibration.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { routineSchema } from "../routine/routine.schema.ts";
+import { weekChangeSchema } from "../routine/week-closing.schema.ts";
 import { courseIdSchema } from "../shared/id.schema.ts";
 import { savedIdSchema } from "../saved/saved.schema.ts";
 import { itemStatusSchema } from "../session/session.schema.ts";
@@ -32,9 +34,21 @@ export const answerCardRequestSchema = submitExerciseRequestSchema.extend({ ...l
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: a segunda resposta ou pular a pergunta. */
 export const followUpRequestSchema = z.union([z.object({ text: z.string().trim().min(1).max(8000) }), z.object({ skip: z.literal(true) })]);
 
+/** GET /api/today: `?minutes=10` pede também o passo que cabe nesse tempo. */
+export const todayQuerySchema = z.object({ minutes: z.string().regex(/^\d+$/, "minutos devem ser um número inteiro").transform(Number).pipe(z.number().min(1).max(90)).optional() });
+
 export const itemStatusRequestSchema = z.object({ status: itemStatusSchema });
 
 export const completeLessonRequestSchema = lessonRefSchema;
 
 /** POST /api/courses/:course/archive */
 export const archiveCourseRequestSchema = z.object({ archived: z.boolean() });
+
+/** PUT /api/focus */
+export const focusCourseRequestSchema = z.object({ courseId: courseIdSchema });
+
+/** PUT /api/routine: a rotina inteira e a `revision` da última leitura (null = ainda não havia arquivo). */
+export const routineRequestSchema = z.object({ routine: routineSchema, revision: z.string().nullable() });
+
+/** POST /api/routine/close-week: a semana e a `revision` que vieram em `weekClosing`, e o que fazer com a rotina. */
+export const closeWeekRequestSchema = z.object({ week: routineSchema.shape.closedWeek.unwrap(), revision: z.string().min(1), change: weekChangeSchema });

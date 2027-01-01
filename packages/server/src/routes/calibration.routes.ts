@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { CALIBRATION, addDays, confidenceCalibration, courseIdSchema, toLocalDate, writtenLessonConcepts } from "@tino/core";
+import { CALIBRATION, addDays, confidenceCalibration, courseIdSchema, delayedRecall, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { CalibrationResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
@@ -15,8 +15,11 @@ export function calibrationRoutes(deps: { vault: VaultPort; now: () => Date; lan
     const course = await deps.vault.readCourse(courseId);
     if (!course.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
     const since = addDays(toLocalDate(deps.now()), -CALIBRATION.windowDays);
-    const [lessons, assessments] = await Promise.all([readOutlineLessons(deps.vault, course.value), deps.vault.listAssessments({ from: since })]);
-    const body: CalibrationResponse = confidenceCalibration(assessments, writtenLessonConcepts(course.value, lessons), since);
+    const [lessons, assessments, reviewState] = await Promise.all([readOutlineLessons(deps.vault, course.value), deps.vault.listAssessments({ from: since }), deps.vault.readReviewState()]);
+    const body: CalibrationResponse = {
+      ...confidenceCalibration(assessments, writtenLessonConcepts(course.value, lessons), since),
+      delayedRecall: delayedRecall(reviewState, courseId, since),
+    };
     res.json(body);
   });
   return router;

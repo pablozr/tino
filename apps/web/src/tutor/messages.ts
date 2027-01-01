@@ -20,8 +20,8 @@ const pt = {
     greeting: "Você ainda não enviou mensagens nesta conversa. Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.",
     loginFirst:
       "O orientador usa o login do Claude Code. Se você ainda não entrou, abra o Terminal, execute `claude auth login`, entre com a conta da sua assinatura e volte aqui.",
-    savedMissing: "Este assunto não está mais entre os guardados. Escolha outro no quadro.",
-    seeBoard: "Ver quadro",
+    savedMissing: "Este assunto não está mais entre os guardados. Escolha outro em Guardados.",
+    seeBoard: "Ver guardados",
     savedInFocus: "Guardado em foco",
   },
   context: { reading: "Com base em", profile: "perfil", plan: "plano", today: "hoje" },
@@ -156,8 +156,8 @@ const en: typeof pt = {
     greeting: "You haven't sent any messages in this chat yet. Ask what to study today, ask a question or paste a link to save.",
     loginFirst:
       "The tutor uses your Claude Code sign-in. If you haven't signed in yet, open Terminal, run `claude auth login`, sign in with your subscription account and come back here.",
-    savedMissing: "This item is no longer in your saved list. Choose another one on the board.",
-    seeBoard: "See the board",
+    savedMissing: "This item is no longer in your saved list. Choose another one in Saved.",
+    seeBoard: "See saved items",
     savedInFocus: "Saved item in focus",
   },
   context: { reading: "Based on", profile: "profile", plan: "plan", today: "today" },

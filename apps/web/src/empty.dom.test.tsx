@@ -7,13 +7,11 @@ import { queryKeys } from "./api/query-keys.ts";
 import { BoardScreen } from "./board/BoardScreen.tsx";
 import { Sidebar } from "./layout/Sidebar.tsx";
 import { ReviewScreen } from "./review/ReviewScreen.tsx";
-import { TodayScreen } from "./today/TodayScreen.tsx";
 import { StudyScreen } from "./study/StudyScreen.tsx";
 import { ModelPicker } from "./tutor/ModelPicker.tsx";
 import * as scroll from "./tutor/follow-scroll.ts";
 import * as chatTurns from "./tutor/chat-turns.ts";
 import { TutorScreen } from "./tutor/TutorScreen.tsx";
-import { TrailScreen } from "./trail/TrailScreen.tsx";
 
 let root: Root;
 let client: QueryClient;
@@ -62,16 +60,15 @@ it("com todos arquivados mantém acesso à lista", () => {
   checkLink("Criar estudo", "#/orientador");
 });
 
-it("explica o histórico sem sessões e mantém a ação do primeiro estudo", () => {
-  render(<TodayScreen />);
+it("explica o histórico sem sessões, junto dos guardados", () => {
+  render(<BoardScreen />);
   expect(document.body.textContent).toContain("Nenhuma sessão registrada");
-  expect(document.body.textContent).toContain("Criar meu primeiro estudo");
   checkLink("Planejar uma sessão", "#/orientador");
 });
 
 it("sem cartões no quadro oferece planejar ou guardar", () => {
   render(<BoardScreen />);
-  expect(document.body.textContent).toContain("Ainda não há cartões");
+  expect(document.body.textContent).toContain("Ainda não há nenhum");
   expect(document.querySelector('[aria-keyshortcuts="G"]')).not.toBeNull();
   checkLink("Planejar um estudo", "#/orientador");
 });
@@ -79,21 +76,14 @@ it("sem cartões no quadro oferece planejar ou guardar", () => {
 it("sem revisão da aula explica quando os cartões aparecem", () => {
   render(<ReviewScreen courseId="sd" lessonId="01-intro" />);
   expect(document.body.textContent).toContain("dia de rever a aula");
-  checkLink("Voltar ao Hoje", "#/hoje");
-});
-
-it("sem o curso da trilha oferece voltar ao Hoje", async () => {
-  await client.prefetchQuery({ queryKey: [...queryKeys.trail, "sd"], queryFn: () => Promise.reject(new Error("404")) });
-  render(<TrailScreen courseId="sd" />);
-  expect(document.body.textContent).toContain("Este estudo não foi encontrado");
-  checkLink("Voltar ao Hoje", "#/hoje");
+  checkLink("Voltar a Agora", "#/hoje");
 });
 
 function focusMessage(label: string) {
   const action = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === label);
   expect(action).toBeDefined();
   action?.focus();
-  action?.click();
+  act(() => action?.click());
   expect(document.activeElement).toBe(document.querySelector("textarea"));
 }
 
@@ -124,7 +114,7 @@ it.each(["guardado", undefined])("conversa vazia mantém o aviso de guardado no 
   render(<TutorScreen ask={ask} draft={undefined} saved="2026-12-12-exemplo" />);
   expect(follow).not.toHaveBeenCalled();
   expect(send).not.toHaveBeenCalled();
-  checkLink("Ver quadro", "#/quadro");
+  checkLink("Ver guardados", "#/quadro");
 });
 
 it("guardado ausente oferece o quadro sem enviar a pergunta", () => {
@@ -135,7 +125,7 @@ it("guardado ausente oferece o quadro sem enviar a pergunta", () => {
   expect(send).not.toHaveBeenCalled();
   expect(follow).toHaveBeenCalled();
   expect(document.body.textContent).toContain("não está mais entre os guardados");
-  checkLink("Ver quadro", "#/quadro");
+  checkLink("Ver guardados", "#/quadro");
 });
 
 it("espera a consulta do quadro e pergunta só uma vez pelo guardado confirmado", async () => {
@@ -175,7 +165,7 @@ it("estudo sem aulas e sem mensagens oferece escrever no próprio estudo", () =>
 it("estudo ausente tem saída", () => {
   render(<StudyScreen courseId="sd" lesson={undefined} />);
   expect(document.body.textContent).toContain("Estudo não encontrado");
-  checkLink("Voltar ao Hoje", "#/hoje");
+  checkLink("Voltar a Agora", "#/hoje");
 });
 
 it("catálogo vazio não fica carregando", () => {

@@ -6,10 +6,6 @@
   border-top: 1px solid var(--border);
 }
 
-.aside:empty {
-  min-height: 120px;
-}
-
 .facts {
   align-self: start;
   margin: 0;
