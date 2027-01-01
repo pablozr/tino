@@ -32,6 +32,7 @@ import { mistakesRoutes } from "./routes/mistakes.routes.ts";
 import { overviewRoutes } from "./routes/overview.routes.ts";
 import { progressRoutes } from "./routes/progress.routes.ts";
 import { reviewRoutes } from "./routes/review.routes.ts";
+import { routineRoutes } from "./routes/routine.routes.ts";
 import { savedRoutes } from "./routes/saved.routes.ts";
 import { studyRoutes } from "./routes/study.routes.ts";
 import { todayRoutes } from "./routes/today.routes.ts";
@@ -123,6 +124,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       lessonRoutes({ vault, tutor, grader, now, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),
+      routineRoutes({ vault, serialize, language }),
       trailRoutes({ vault, tutor, serialize, now, language }),
       mistakesRoutes({ vault, index, now, language }),
       calibrationRoutes({ vault, now, language }),

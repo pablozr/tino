@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { confidenceSchema } from "../calibration/calibration.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { routineSchema } from "../routine/routine.schema.ts";
 import { courseIdSchema } from "../shared/id.schema.ts";
 import { savedIdSchema } from "../saved/saved.schema.ts";
 import { itemStatusSchema } from "../session/session.schema.ts";
@@ -41,3 +42,6 @@ export const archiveCourseRequestSchema = z.object({ archived: z.boolean() });
 
 /** PUT /api/focus */
 export const focusCourseRequestSchema = z.object({ courseId: courseIdSchema });
+
+/** PUT /api/routine: a rotina inteira e a `revision` da última leitura (null = ainda não havia arquivo). */
+export const routineRequestSchema = z.object({ routine: routineSchema, revision: z.string().nullable() });

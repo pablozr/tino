@@ -9,6 +9,7 @@ import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/less
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
+import { routineSchema } from "../routine/routine.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
 import { nextStepSchema } from "../session/next-step.schema.ts";
@@ -165,6 +166,9 @@ export const reviewAssessmentsResponseSchema = z.object({ assessments: z.array(a
 
 /** GET /api/board */
 export const boardResponseSchema = boardSchema;
+
+/** GET e PUT /api/routine. Com `issue`, o arquivo está inválido e `routine` vem vazia. */
+export const routineResponseSchema = z.object({ routine: routineSchema, revision: z.string().nullable(), issue: vaultIssueSchema.nullable() });
 
 /** POST /api/saved */
 export const savedResponseSchema = z.object({ item: savedItemSchema });

@@ -16,6 +16,7 @@ import type {
   overviewCourseSchema,
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
+  routineResponseSchema,
   savedResponseSchema,
   serverEventSchema,
   submitExerciseResponseSchema,
@@ -26,7 +27,7 @@ import type {
   trailResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, focusCourseRequestSchema, followUpRequestSchema, itemStatusRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, focusCourseRequestSchema, followUpRequestSchema, itemStatusRequestSchema, routineRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type SubmitExerciseRequest = z.infer<typeof submitExerciseRequestSchema>;
@@ -36,6 +37,7 @@ export type ItemStatusRequest = z.infer<typeof itemStatusRequestSchema>;
 export type SaveRequest = z.infer<typeof saveRequestSchema>;
 export type ArchiveCourseRequest = z.infer<typeof archiveCourseRequestSchema>;
 export type FocusCourseRequest = z.infer<typeof focusCourseRequestSchema>;
+export type RoutineRequest = z.infer<typeof routineRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type SelectorEngineId = z.infer<typeof selectorEngineIdSchema>;
@@ -56,6 +58,7 @@ export type SubmitExerciseResponse = z.infer<typeof submitExerciseResponseSchema
 export type FollowUpResponse = z.infer<typeof followUpResponseSchema>;
 export type AnswerCardResponse = z.infer<typeof answerCardResponseSchema>;
 export type ReviewAssessmentsResponse = z.infer<typeof reviewAssessmentsResponseSchema>;
+export type RoutineResponse = z.infer<typeof routineResponseSchema>;
 export type SavedResponse = z.infer<typeof savedResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
