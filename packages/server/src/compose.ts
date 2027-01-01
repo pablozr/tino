@@ -211,7 +211,8 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       dayWatch.stop();
       unwatch();
       await tutor.close();
-      // Cópia, restauração e gravações que já estavam na fila terminam antes de desligar.
+      // Espera a fila (cópia, restauração, gravações), mas main.ts encerra o processo em SHUTDOWN_LIMIT_MS, pronta ou não.
+      // Cortada ali, a cópia não vale e a restauração segue as regras da próxima abertura (ADR 0028).
       await serialize(async () => {});
       sse.closeAll();
       server.closeAllConnections();

@@ -11,16 +11,22 @@ A pasta dos estudos é a única fonte da verdade ([ADR 0004](0004-vault-arquivos
 
 - Uma cópia por dia, feita pelo servidor na fila das gravações, em pastas comuns (sem compactação nem dependência nova) em `backups/<hash da pasta>`, ao lado das preferências do computador. O índice não entra: é derivado.
 - Ficam 7 diárias e 4 semanais. Com a pasta encolhida para menos da metade, a rotação só descarta cópias também pequenas.
+- Um salto do relógio não apaga cópias sozinho: as diárias com data no futuro não saem nem ocupam o lugar das atuais, e a idade das "antes de restaurar" precisa ser confirmada pelas diárias.
 - Uma cópia só vale depois de conferir que todos os arquivos estão lá com o tamanho esperado e de mandar o conteúdo para o disco (`fsync`). O servidor só copia depois de conseguir a porta: uma segunda instância sai antes de tocar nas cópias.
-- Restaurar guarda antes o estado atual e **não apaga** arquivos que a cópia não tem. As cópias "antes de restaurar" dos últimos 7 dias ficam todas; das mais antigas, ficam 5.
+- Restaurar guarda antes o estado atual e **não apaga** arquivos que a cópia não tem. As cópias "antes de restaurar" dos últimos 7 dias ficam todas; das mais antigas, ficam 5. Uma cópia só conta como antiga se também houver 7 cópias diárias feitas depois dela.
 - Antes da primeira troca, a restauração confere se todos os destinos aceitam gravação e grava um marcador (`restauracao.json`) na pasta das cópias. O marcador sai no fim.
-  - Se o app foi encerrado no meio, a próxima abertura guarda uma nova cópia do estado atual e conclui a restauração antes de ler ou gravar os estudos. Os pedidos esperam.
+  - Se o app foi encerrado no meio, a próxima abertura guarda uma nova cópia do estado atual e conclui a restauração antes de ler ou gravar os estudos. Os pedidos esperam. É uma tentativa só, anotada no marcador antes de começar: se ela também for cortada, ou se não der para anotá-la, o app só avisa.
   - Se a restauração falhou com o app aberto, ou não deu para concluir, o app abre e avisa, sem tentar sozinho de novo: a pessoa pode ter estudado depois do aviso, e concluir mais tarde cobriria esse estudo. Ela escolhe a cópia e restaura outra vez.
+  - A falha é anotada por cima do marcador, sem pedir espaço novo ao disco. Se nem isso der, o marcador é removido: o aviso pode não voltar na próxima abertura, mas nada é coberto.
+  - O marcador guarda a cópia feita antes da **primeira** tentativa, e as tentativas seguintes a levam adiante: as cópias delas já podem ser a mistura. A lista marca essa cópia. Se o marcador ficou ilegível, nenhuma é marcada.
+  - Um arquivo igual ao da cópia não é gravado, então não impede a restauração mesmo com link físico. Se fosse mudar, a restauração recusa e diz que o motivo é o link.
   - As cópias citadas no marcador ficam fora da rotação.
 - Mensagens da conversa e a separação de arquivo quebrado gravam fora da fila do servidor; no pacote do vault, elas, a cópia e a restauração nunca rodam ao mesmo tempo (`exclusive`).
 
 ## Consequências
 
+- Desligar espera a cópia ou a restauração em andamento por no máximo 1,5 s; depois o processo encerra assim mesmo. A cópia cortada não vale, e a restauração cortada segue a regra da próxima abertura.
+- Com o relógio adiantado por vários dias e depois acertado, as cópias com data no futuro ocupam espaço até essa data chegar.
 - Não protege contra perda do disco.
 - Apagar algo dos estudos não apaga das cópias existentes.
 - Restaurar não desfaz criações: um arquivo novo que atrapalhe precisa ser removido à mão.
