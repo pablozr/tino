@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatLessonMarkdown, parseLessonMarkdown } from "./lesson.format.ts";
-import { sampleCards, sampleLesson } from "./lesson.test-data.ts";
+import { sampleCards, sampleLesson, sampleSteps } from "./lesson.test-data.ts";
 
 describe("formato da aula", () => {
   it("faz ida e volta sem perder nada", () => {
@@ -116,5 +116,50 @@ describe("formato da aula", () => {
     const parsed = parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson));
     expect(parsed).toEqual({ ok: true, value: lesson });
     if (parsed.ok) expect(parsed.value.explanation).toContain("## linha que parece seção");
+  });
+});
+
+describe("formato da aula em passos", () => {
+  const md = formatLessonMarkdown(sampleLesson({ steps: sampleSteps() }));
+  const messageOf = (text: string) => {
+    const parsed = parseLessonMarkdown("03-filas", text);
+    return parsed.ok ? null : parsed.error.message;
+  };
+
+  it("faz ida e volta sem perder nada, com palpite presente ou ausente", () => {
+    const lesson = sampleLesson({ steps: sampleSteps() });
+    expect(parseLessonMarkdown(lesson.id, md)).toEqual({ ok: true, value: lesson });
+  });
+
+  it("guarda o texto de cada passo no corpo, entre a abertura e o fechamento", () => {
+    const [frontmatter = "", body = ""] = md.split("\n---\n");
+    expect(frontmatter).not.toContain("A fila entrega de novo");
+    expect(body.match(/^## .+$/gm)).toEqual(["## Explicação", "## Passo: aviso-perdido", "## Passo: chave", "## Exemplo"]);
+  });
+
+  it("recusa passo sem texto, fora de ordem ou que o frontmatter não declara", () => {
+    expect(messageOf(md.replace("## Passo: chave", "### Passo: chave"))).toContain('Falta a seção "## Passo: chave"');
+    expect(messageOf(md.replace("A chave dá ao consumidor a memória que falta à fila.", ""))).toContain('"## Passo: chave" está vazia');
+    expect(messageOf(md.replace("## Passo: chave", "## Passo: outro"))).toContain('"## Passo: outro" não é aceita');
+    const swapped = md.replace("## Passo: chave", "## X").replace("## Passo: aviso-perdido", "## Passo: chave").replace("## X", "## Passo: aviso-perdido");
+    expect(messageOf(swapped)).toContain("nesta ordem");
+    expect(messageOf(md.replace("## Exemplo", "## Passo: chave\n\nrepetido\n\n## Exemplo"))).toContain("nesta ordem");
+  });
+
+  it("recusa seção de passo em aula sem passos", () => {
+    const plain = formatLessonMarkdown(sampleLesson());
+    expect(messageOf(plain.replace("## Exemplo", "## Passo: chave\n\ntexto\n\n## Exemplo"))).toContain("não é aceita");
+  });
+
+  it("faz ida e volta com o segundo caso do cartão", () => {
+    const [selection, text, other] = sampleCards();
+    const lesson = sampleLesson({
+      cards: [
+        { ...selection!, variant: { prompt: "E num tópico?", options: ["Uma", "Várias"], rubric: { expectedOption: 2, criteria: ["Escolhe várias"] } } },
+        { ...text!, variant: { prompt: "E num e-mail?", rubric: { criteria: ["Evita envio duplo"] } } },
+        other!,
+      ],
+    });
+    expect(parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson))).toEqual({ ok: true, value: lesson });
   });
 });

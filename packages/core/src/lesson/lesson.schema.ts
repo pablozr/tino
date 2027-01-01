@@ -15,10 +15,10 @@ export const rubricSchema = z.object({
   misconceptions: z.array(misconceptionSchema).optional(),
 });
 
-function checkMisconceptions(rubric: z.infer<typeof rubricSchema>, options: string[] | undefined, ctx: z.RefinementCtx) {
+function checkMisconceptions(rubric: z.infer<typeof rubricSchema>, options: string[] | undefined, ctx: z.RefinementCtx, path: string[] = []) {
   const { misconceptions, expectedOption } = rubric;
   if (!misconceptions) return;
-  const issue = (message: string) => ctx.addIssue({ code: "custom", path: ["rubric", "misconceptions"], message });
+  const issue = (message: string) => ctx.addIssue({ code: "custom", path: [...path, "rubric", "misconceptions"], message });
   if (!options) {
     issue("misconceptions só vale quando há options");
     return;
@@ -68,7 +68,70 @@ export const checkSchema = z.object({
   answer: z.string().min(1),
 });
 
+const exactlyOneCorrect = (options: { correct: boolean }[]) => options.filter((option) => option.correct).length === 1;
+const ONE_CORRECT = "marque exatamente uma opção com correct: true";
+
+const predictionSchema = z.object({
+  question: z.string().min(1),
+  options: z
+    .array(z.object({ text: z.string().min(1), correct: z.boolean() }))
+    .length(3)
+    .refine(exactlyOneCorrect, ONE_CORRECT),
+});
+
+const stepCheckOptionSchema = z
+  .object({ text: z.string().min(1), correct: z.boolean(), repair: z.string().min(1).optional() })
+  .superRefine((option, ctx) => {
+    if (!option.correct && option.repair === undefined) ctx.addIssue({ code: "custom", path: ["repair"], message: "toda opção errada exige repair" });
+    if (option.correct && option.repair !== undefined) ctx.addIssue({ code: "custom", path: ["repair"], message: "a opção correta não aceita repair; use why" });
+  });
+
+export const stepCheckSchema = z.object({
+  question: z.string().min(1),
+  options: z.array(stepCheckOptionSchema).length(3).refine(exactlyOneCorrect, ONE_CORRECT),
+  why: z.string().min(1),
+});
+
+const stepShape = {
+  id: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "id do passo deve usar letras minúsculas, números e hífens")
+    .max(32),
+  title: z.string().min(1),
+  prediction: predictionSchema.optional(),
+  check: stepCheckSchema,
+  secondCase: stepCheckSchema,
+};
+
+const uniqueStepIds = (steps: { id: string }[]) => new Set(steps.map((step) => step.id)).size === steps.length;
+const REPEATED_STEP_IDS = "ids de passo repetidos";
+
+export const lessonStepSchema = z.object({ ...stepShape, text: z.string().min(1) });
+
 export const cardKindSchema = z.enum(["selecao", "texto"]);
+
+const cardQuestionShape = {
+  prompt: z.string().min(1),
+  options: z.array(z.string().min(1)).min(2).max(6).optional(),
+  rubric: rubricSchema,
+};
+
+/** Segundo caso da mesma ideia, do mesmo tipo do cartão. */
+export const cardVariantSchema = z.object(cardQuestionShape);
+
+function checkCardQuestion(kind: z.infer<typeof cardKindSchema>, { options, rubric }: z.infer<typeof cardVariantSchema>, ctx: z.RefinementCtx, path: string[] = []) {
+  const issue = (field: string[], message: string) => ctx.addIssue({ code: "custom", path: [...path, ...field], message });
+  const expected = rubric.expectedOption;
+  if (kind === "texto") {
+    if (options) issue(["options"], "cartões de texto não aceitam options");
+    if (expected !== undefined) issue(["rubric", "expectedOption"], "cartões de texto não aceitam expectedOption");
+  } else if (!options) {
+    issue(["options"], "cartões de seleção exigem options");
+  } else if (expected === undefined || expected > options.length) {
+    issue(["rubric", "expectedOption"], `expectedOption deve estar entre 1 e ${options.length}`);
+  }
+  checkMisconceptions(rubric, options, ctx, path);
+}
 
 export const cardSchema = z
   .object({
@@ -78,26 +141,12 @@ export const cardSchema = z
       .max(32)
       .refine((id) => id !== "check", 'o id "check" é reservado ao cartão derivado do check'),
     kind: cardKindSchema,
-    prompt: z.string().min(1),
-    options: z.array(z.string().min(1)).min(2).max(6).optional(),
-    rubric: rubricSchema,
+    ...cardQuestionShape,
+    variant: cardVariantSchema.optional(),
   })
   .superRefine((card, ctx) => {
-    if (card.kind === "texto") {
-      if (card.options) ctx.addIssue({ code: "custom", path: ["options"], message: "cartões de texto não aceitam options" });
-      if (card.rubric.expectedOption !== undefined) {
-        ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: "cartões de texto não aceitam expectedOption" });
-      }
-      checkMisconceptions(card.rubric, card.options, ctx);
-      return;
-    }
-    const expected = card.rubric.expectedOption;
-    if (!card.options) {
-      ctx.addIssue({ code: "custom", path: ["options"], message: "cartões de seleção exigem options" });
-    } else if (expected === undefined || expected > card.options.length) {
-      ctx.addIssue({ code: "custom", path: ["rubric", "expectedOption"], message: `expectedOption deve estar entre 1 e ${card.options.length}` });
-    }
-    checkMisconceptions(card.rubric, card.options, ctx);
+    checkCardQuestion(card.kind, card, ctx);
+    if (card.variant) checkCardQuestion(card.kind, card.variant, ctx, ["variant"]);
   });
 
 export const cardsSchema = z
@@ -118,6 +167,8 @@ export const lessonFrontmatterSchema = z.object({
     .max(8)
     .refine((ids) => new Set(ids).size === ids.length, "conceitos repetidos")
     .optional(),
+  /** O texto de cada passo fica no corpo do arquivo, na seção "## Passo: <id>". */
+  steps: z.array(z.object(stepShape)).min(1).max(3).refine(uniqueStepIds, REPEATED_STEP_IDS).optional(),
   exercise: exerciseSchema,
   check: checkSchema.optional(),
   cards: cardsSchema.optional(),
@@ -125,8 +176,11 @@ export const lessonFrontmatterSchema = z.object({
 
 export const lessonSchema = lessonFrontmatterSchema.extend({
   id: lessonIdSchema,
+  /** Com `steps`, é a abertura: o problema que a aula resolve. Sem, é a explicação inteira. */
   explanation: z.string().min(1),
+  /** Com `steps`, é o fechamento: o caso completo, o limite e a alternativa. */
   example: z.string().min(1),
+  steps: z.array(lessonStepSchema).min(1).max(3).refine(uniqueStepIds, REPEATED_STEP_IDS).optional(),
 });
 
 export const publicLessonSchema = lessonSchema.omit({ exercise: true, cards: true }).extend({ exercise: publicExerciseSchema });
