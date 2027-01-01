@@ -22,7 +22,9 @@ Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoj
 
 Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou uma tela pelo nome.
 
-Na **Trilha**, quando o próximo passo é uma aula que ainda não foi escrita, ele aparece com **Pedir aula**. Ele abre a conversa com o orientador e a mensagem já escrita; envie para ele escrever a aula.
+No **Estudo**, o caminho das aulas fica no centro e a conversa do curso ao lado. O botão **Conversa** recolhe e reabre a conversa; em janela estreita, **Aulas** e **Conversa** alternam o que aparece. Quando a aula aberta no caminho ainda não foi escrita, **Pedir aula** põe a mensagem pronta nessa conversa; envie para o orientador escrever a aula.
+
+Embaixo do caminho, **Como estou indo** reúne os erros frequentes e a comparação entre certeza e acerto. Os guardados do curso ficam logo depois. Cada parte só aparece quando tem dados.
 
 ## Catálogo local de motores
 
