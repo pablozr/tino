@@ -97,8 +97,22 @@ export function createEnsureToday(deps: {
     }
     if (repaired || Object.keys(state.cards).length !== seededBefore) await vault.writeReviewState(state);
 
+    // Órfãos (aula ilegível ou cartão que saiu da aula) ficam no arquivo, mas não podem ocupar as vagas do corte.
+    const refs = new Map(Object.keys(state.cards).map((key) => {
+      const { courseId, lessonId } = parseReviewCardKey(key);
+      return [lessonRefKey({ courseId, lessonId }), { courseId, lessonId }] as const;
+    }));
+    const lessons = new Map(await Promise.all([...refs].map(async ([key, ref]) => {
+      const found = await vault.readLesson(ref);
+      return [key, found.ok ? { title: found.value.title, cards: lessonCards(found.value) } : null] as const;
+    })));
+    const usable = Object.entries(state.cards).filter(([key]) => {
+      const { courseId, lessonId, cardId } = parseReviewCardKey(key);
+      return lessons.get(lessonRefKey({ courseId, lessonId }))?.cards.some((card) => card.id === cardId) === true;
+    });
+
     const byLesson = new Map<string, { courseId: string; lessonId: string; cardIds: string[] }>();
-    for (const key of dueCards(state, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS)) {
+    for (const key of dueCards({ ...state, cards: Object.fromEntries(usable) }, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS)) {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
       const lessonKey = lessonRefKey({ courseId, lessonId });
       const group = byLesson.get(lessonKey) ?? { courseId, lessonId, cardIds: [] };
@@ -106,15 +120,14 @@ export function createEnsureToday(deps: {
     }
 
     const reviews: ReviewItem[] = [];
-    for (const { courseId, lessonId, cardIds } of byLesson.values()) {
-      const lesson = await vault.readLesson({ courseId, lessonId });
-      if (!lesson.ok) continue;
-      const cards = lessonCards(lesson.value).filter((card) => cardIds.includes(card.id));
-      if (cards.length === 0) continue;
+    for (const [lessonKey, { courseId, lessonId, cardIds }] of byLesson) {
+      const lesson = lessons.get(lessonKey);
+      if (lesson == null) continue;
+      const cards = lesson.cards.filter((card) => cardIds.includes(card.id));
       reviews.push({
         id: `review-${courseId}-${lessonId}`,
         kind: "review",
-        title: `Revisão: ${lesson.value.title}`,
+        title: `Revisão: ${lesson.title}`,
         minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0),
         status: "pending",
         lessonRef: { courseId, lessonId },

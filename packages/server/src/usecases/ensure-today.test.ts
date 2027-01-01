@@ -250,6 +250,22 @@ describe("createEnsureToday", () => {
     expect(review?.kind === "review" && review.cards.map((c) => c.id).sort()).toEqual(["c1", "c2", "c4"]);
   });
 
+  it("cartões órfãos (aula apagada ou cartão removido) não ocupam as vagas do dia e continuam no arquivo", async () => {
+    const { vault } = await vaults.make();
+    const old = newReviewCard("texto", new Date(2026, 9, 1));
+    const orphans = Object.fromEntries([
+      ...Array.from({ length: 9 }, (_, n) => [`apagado/01-primeira#c${n}`, old] as const),
+      ["exemplo/01-primeira#removido", old] as const,
+    ]);
+    await vault.writeReviewState({ version: 1, cards: { ...orphans, "exemplo/01-primeira#check": newReviewCard("texto", new Date(2026, 10, 1)) } });
+
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+
+    const [review] = (await vault.readToday())!.items;
+    expect(review).toMatchObject({ id: "review-exemplo-01-primeira", cards: [{ id: "check" }] });
+    expect(Object.keys((await vault.readReviewState()).cards)).toHaveLength(11);
+  });
+
   it("limita a revisão a 10 cartões por dia", async () => {
     const { vault, root } = await vaults.make();
     const first = await readFile(join(root, "cursos", "exemplo", "01-primeira.md"), "utf-8");
