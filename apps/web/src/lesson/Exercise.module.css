@@ -17,18 +17,16 @@
 
 .prompt {
   margin: 0;
-  font-family: var(--font-read);
-  font-size: 25px;
-  font-weight: 400;
+  font-size: 19px;
+  font-weight: 600;
   letter-spacing: -0.012em;
-  line-height: 1.32;
+  line-height: 1.45;
   text-wrap: pretty;
 }
 
 .context {
   color: var(--text-body);
-  font-family: var(--font-read);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
 }
 

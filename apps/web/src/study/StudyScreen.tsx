@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useGlass } from "../appearance/glass.ts";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
@@ -22,7 +21,6 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   const overview = useOverview();
   const conversation = useConversation(courseId);
   const { turn, send, retry, stop, answer } = useChat(courseId);
-  const glass = useGlass("panel");
   const { scrollRef, contentRef } = useFollowScroll(turn?.startedAt);
   const course = overview.data?.courses.find((c) => c.id === courseId);
   const entries = conversation.data?.entries;
@@ -70,7 +68,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   return (
     <div className={styles.frame}>
       <div className={styles.body}>
-        <div ref={glass} className={styles.card}>
+        <div className={styles.card}>
           <TopBar title={course.title} titleLang={courseLang}>
             <ContextChips lessonTitle={lessonTitle} lessonTitleLang={lessonLang} />
           </TopBar>

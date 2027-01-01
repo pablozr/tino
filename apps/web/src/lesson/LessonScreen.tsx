@@ -60,7 +60,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
 
   return (
     <div className={styles.screen}>
-      <span className={styles.ribbon} aria-hidden="true" />
+      <span className={styles.reading} aria-hidden="true" />
       <header className={styles.bar}>
         <div className={styles.crumbs}>
           <span className={styles.course}>{data.courseTitle}</span>

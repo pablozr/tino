@@ -23,9 +23,8 @@
 }
 
 .ring b {
-  font-family: var(--font-read);
-  font-size: 28px;
-  font-weight: 500;
+  font-size: 24px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -42,11 +41,10 @@
 
 .title {
   margin: 0;
-  font-family: var(--font-read);
-  font-size: 32px;
-  font-weight: 400;
+  font-size: 24px;
+  font-weight: 600;
   letter-spacing: -0.018em;
-  line-height: 1.15;
+  line-height: 1.25;
 }
 
 .stats {

@@ -16,14 +16,13 @@
 
 .question {
   margin: 0;
-  font-family: var(--font-read);
-  font-size: 21px;
+  font-size: 17px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
 .answer {
   color: var(--accent-text);
-  font-family: var(--font-read);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
 }

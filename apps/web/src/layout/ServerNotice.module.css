@@ -19,10 +19,3 @@
   color: var(--text-body);
   font-size: 12px;
 }
-
-/* Solto sobre a imagem de fundo: sólido, porque é aviso e precisa ser lido. */
-:global([data-backdrop]) .notice {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: linear-gradient(var(--miss-bg), var(--miss-bg)), var(--pop);
-}

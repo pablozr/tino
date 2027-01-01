@@ -1,5 +1,4 @@
 import type { OverviewCourse } from "@tino/core";
-import { useGlass } from "../appearance/glass.ts";
 import { routeHref } from "../app/routes.ts";
 import { Cover } from "../covers/Cover.tsx";
 import { contentLang } from "../language/content-language.ts";
@@ -11,11 +10,10 @@ import styles from "./StudyAside.module.css";
 
 export function StudyAside({ course }: { course: OverviewCourse }) {
   const text = studyMessages[useLanguage()];
-  const glass = useGlass("panel");
   // Texto maior do mesmo curso para desempatar títulos curtos; cada título com idioma próprio não muda.
   const courseText = [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)];
   return (
-    <aside ref={glass} aria-label={text.title} className={styles.aside}>
+    <aside aria-label={text.title} className={styles.aside}>
       <Cover id={course.id} title={course.title} ribbon className={styles.cover} />
       <div className={styles.header}>
         <span className={styles.label}>{text.lessons}</span>

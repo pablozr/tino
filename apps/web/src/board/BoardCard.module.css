@@ -3,21 +3,22 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
   color: var(--text);
   font-size: 14px;
   line-height: 1.4;
   text-decoration: none;
-  transition: background 0.15s;
+  transition: border-color 0.15s;
 }
 
 .card:hover {
-  background: var(--active);
+  border-color: var(--card-hover-border);
 }
 
 .muted {
+  border-color: transparent;
   background: transparent;
   color: var(--text-secondary);
 }

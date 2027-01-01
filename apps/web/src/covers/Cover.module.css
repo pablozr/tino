@@ -65,7 +65,7 @@
 
 .title {
   color: var(--foil);
-  font-family: var(--font-read);
+  font-family: var(--font-cover);
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.08;
@@ -112,7 +112,7 @@
   bottom: -9.5%;
   width: 6.5%;
   height: 11%;
-  background: linear-gradient(90deg, var(--ribbon-deep), var(--ribbon) 35%, var(--ribbon) 70%, var(--ribbon-deep));
+  background: var(--accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
 

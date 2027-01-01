@@ -1,6 +1,5 @@
 import type { SessionItem } from "@tino/core";
 import { useState } from "react";
-import { useGlass } from "../appearance/glass.ts";
 import { routeHref } from "../app/routes.ts";
 import { Cover } from "../covers/Cover.tsx";
 import { contentLang } from "../language/content-language.ts";
@@ -27,11 +26,10 @@ function focusRow(item: SessionItem) {
   document.querySelector<HTMLElement>(sessionRowSelector(item.id))?.focus();
 }
 
-export function TodayScreen({ floating = false }: { floating?: boolean }) {
+export function TodayScreen() {
   const language = useLanguage();
   const text = todayMessages[language];
   const { today, setStatus } = useToday();
-  const glass = useGlass(floating ? "card" : null);
   const [selectedId, setSelectedId] = useState<string>();
   const [recallId, setRecallId] = useState<string>();
 
@@ -85,12 +83,11 @@ export function TodayScreen({ floating = false }: { floating?: boolean }) {
 
   return (
     <>
-      <div className={floating ? `${styles.frame} ${styles.floating}` : styles.frame}>
+      <div className={styles.frame}>
         <div className={styles.body}>
           <div className={styles.main}>
-            <div ref={glass} className={styles.sheet}>
+            <div>
               <div className={styles.day}>
-                <span className={styles.ribbon} aria-hidden="true" />
                 <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
               </div>
               {today.isPending ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
@@ -156,7 +153,7 @@ export function TodayScreen({ floating = false }: { floating?: boolean }) {
             </div>
             {data?.andamento.course ? <Cover id={data.andamento.course.id} title={data.andamento.course.title} ribbon className={styles.cover} /> : null}
           </div>
-          {today.isPending || data ? <ProgressAside andamento={data?.andamento} floating={floating} /> : null}
+          {today.isPending || data ? <ProgressAside andamento={data?.andamento} /> : null}
         </div>
       </div>
     </>

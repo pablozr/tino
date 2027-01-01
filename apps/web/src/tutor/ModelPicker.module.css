@@ -12,7 +12,7 @@
   height: var(--h-btn);
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
@@ -85,7 +85,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background: var(--pop);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-pop);
   /* A altura máxima vem do componente, que mede o espaço acima do botão. A folga mostra o título e a nota do grupo com foco. */
   overflow-y: auto;
   /* Card 359: a roda que passa do fim do painel não rola a página atrás, que levaria o painel junto. */

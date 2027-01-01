@@ -5,15 +5,14 @@
 .composer {
   width: 100%;
   border: 1px solid var(--border-strong);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   background: var(--surface-2);
   box-shadow: var(--shadow);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s;
 }
 
 .composer:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: var(--card-hover-border);
 }
 
 .input {
@@ -50,11 +49,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--radius);
   background: var(--accent);
   color: var(--on-accent);
   cursor: pointer;

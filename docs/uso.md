@@ -52,11 +52,7 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 ### Aparência
 
-Em **Configurações**, na seção **Aparência**, escolha o tema (**Noite**, **Dia** ou **Igual ao Windows**) e a imagem de fundo: a serra, que já vem ligada, quatro pinturas, uma imagem sua ou **Sem fundo**. Na serra, cada lanterna na água é uma aula do estudo atual, e ela acende quando você termina a aula.
-
-**Usar minha imagem** aceita JPG, PNG e WebP. O Tino guarda uma cópia reduzida só neste computador, fora da pasta dos estudos, e não a envia a ninguém. Se o Windows estiver com os efeitos de transparência desligados, as telas ficam opacas e a imagem aparece só em volta delas. No modo de alto contraste, não há imagem de fundo.
-
-As pinturas são de Frederic Church, Hokusai e Claude Monet. As reproduções são de domínio público (CC0), do Cleveland Museum of Art.
+Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **Dia** ou **Igual ao Windows**.
 
 ## Atualizar e desinstalar
 
