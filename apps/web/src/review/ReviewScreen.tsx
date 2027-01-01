@@ -12,6 +12,7 @@ import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { interleave } from "./interleave.ts";
 import { reviewMessages } from "./messages.ts";
+import { RetryCardView } from "./RetryCardView.tsx";
 import { ReviewCardView } from "./ReviewCardView.tsx";
 import styles from "./ReviewScreen.module.css";
 import { ReviewSummary } from "./ReviewSummary.tsx";
@@ -84,6 +85,7 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
   });
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<Record<string, AnswerCardResponse>>({});
+  const [retries, setRetries] = useState<typeof queue>();
   const remote = useReviewAssessments(lessons.map((item) => item.lessonRef));
   useHotkey(["Escape"], goToToday, true);
 
@@ -92,10 +94,15 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
     return fromServer?.status === "corrigida" ? fromServer : (results[key]?.assessment ?? fromServer);
   }
 
+  // O que já se sabe errado quando a fila acaba volta uma vez; correção pendente não entra.
+  const missed = queue.filter((entry) => results[entry.key] && cardTone(assessmentOf(entry)) === "miss");
+  if (retries === undefined && index >= queue.length) setRetries(missed);
+
   if (mixed && cards.length === 0) return <ReviewStatus state="empty" />;
 
   const assessments = cards.map(assessmentOf);
   const current = queue[index];
+  const retry = retries?.[index - queue.length];
   const lessonName = (item: ReviewItem) => (mixed ? titleParts(item, language).text : undefined);
 
   return (
@@ -108,12 +115,13 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
         </div>
         <div className={styles.right}>
           {current ? <span className={styles.count}>{t.screen.cardCount(cards.findIndex((entry) => entry.key === current.key) + 1, cards.length)}</span> : null}
+          {retry ? <span className={styles.count}>{t.screen.retryCount(index - queue.length + 1, retries!.length)}</span> : null}
           <div className={styles.segs} role="progressbar" aria-label={t.screen.progress} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={assessments.filter((a) => a !== undefined).length}>
             {cards.map((entry, i) => (
               <span key={entry.key} className={styles[entry.key === current?.key ? "now" : cardTone(assessments[i])]} />
             ))}
           </div>
-          {current ? (
+          {current || retry ? (
             <Button aria-keyshortcuts="Escape" onClick={goToToday}>
               {t.screen.exit} <Kbd hidden>Esc</Kbd>
             </Button>
@@ -129,9 +137,18 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
               item={current.item}
               from={lessonName(current.item)}
               result={results[current.key]}
-              isLast={index === queue.length - 1}
+              isLast={index === queue.length - 1 && missed.length === 0}
               focusPrompt={index > 0}
               onAnswered={(result) => setResults((all) => ({ ...all, [current.key]: result }))}
+              onNext={() => setIndex((i) => i + 1)}
+            />
+          ) : retry ? (
+            <RetryCardView
+              key={retry.key}
+              card={retry.card}
+              rubric={results[retry.key]!.rubric}
+              from={lessonName(retry.item)}
+              isLast={index - queue.length === retries!.length - 1}
               onNext={() => setIndex((i) => i + 1)}
             />
           ) : (

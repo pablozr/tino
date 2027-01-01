@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Card 501: a revisão misturada.
+// Card 501: a revisão misturada e a repetição de treino dos cartões errados.
 import type { AnswerCardRequest, Assessment, ReviewItem, TodayResponse } from "@tino/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
@@ -133,7 +133,38 @@ it("fixa a ordem na entrada, mesmo que o Hoje volte diferente", async () => {
   expect(prompt()).toBe("Pergunta C1");
 });
 
-it("texto na misturada mostra De: antes de seguir", async () => {
+it("repete o errado uma vez no fim, sem chamar a API nem mudar o progresso", async () => {
+  await open([filas, cache]);
+  await choose(2);
+  await next();
+  await choose(1);
+  await next();
+  await choose(1);
+  expect(button(/^Ver resumo/)).toBeUndefined();
+  await next();
+
+  expect(text()).toContain("De novo, sem valer nota");
+  expect(prompt()).toBe("Pergunta F1");
+  expect(host.innerHTML).not.toMatch(/Filas|Cache|Porque sim/);
+  expect(document.activeElement).toBe(host.querySelector("h2"));
+  const bar = host.querySelector("[role=progressbar]")!;
+  expect(bar.getAttribute("aria-valuenow")).toBe("3");
+  expect(button(/^Sair/)).toBeDefined();
+
+  await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  await flush();
+  expect(text()).toContain("Certa resposta");
+  expect(text()).toContain("Porque sim.");
+  expect(text()).toContain("De: Filas");
+  expect(document.activeElement).toBe(button(/^Ver resumo/));
+  await next();
+
+  expect(text()).toContain("Revisão concluída");
+  expect(text()).toContain("2/3");
+  expect(posts).toHaveLength(3);
+});
+
+it("texto com correção pendente não repete; na misturada mostra De: antes de seguir", async () => {
   await open([item("sd", "02-filas", "Filas", [written("t1", "Explique filas")]), cache]);
   await click(button(/^Tenho certeza/));
   expect(prompt()).toBe("Explique filas");
@@ -145,6 +176,26 @@ it("texto na misturada mostra De: antes de seguir", async () => {
   await choose(1);
   await next();
   expect(text()).toContain("Revisão concluída");
+  expect(text()).not.toContain("De novo");
+});
+
+it("na revisão por aula o texto segue sozinho e o erro corrigido pelo servidor volta no fim", async () => {
+  const lesson = item("sd", "02-filas", "Filas", [written("t1", "Explique filas"), choice("c1", "Pergunta F1")]);
+  await open([lesson, cache], lesson);
+  expect(host.querySelector("h1")?.textContent).toBe("Revisão: Filas");
+  graded["02-filas"] = [assessment({ ...lesson.lessonRef, cardId: "t1" }, "corrigida", 0)];
+  await click(button(/^Tenho certeza/));
+  expect(prompt()).toBe("Pergunta F1");
+  await choose(1);
+  await next();
+  expect(text()).toContain("De novo, sem valer nota");
+  expect(prompt()).toBe("Explique filas");
+  await click(button(/^Mostrar resposta/));
+  expect(text()).toContain("Critério esperado");
+  expect(text()).not.toContain("De:");
+  await next();
+  expect(text()).toContain("Revisão concluída");
+  expect(posts).toHaveLength(2);
 });
 
 it("acompanha as correções de todas as aulas da sessão", async () => {
