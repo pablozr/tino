@@ -9,7 +9,7 @@ export const loginCommand = "claude auth login";
 
 export function replyErrorMessage(error: NonNullable<Turn["error"]>, partial: boolean, language: Language): string {
   const t = tutorMessages[language].error;
-  const reason = t.reasons[error.kind] ?? t.reasons.unknown;
+  const reason = error.tino ? t.tino : (t.reasons[error.kind] ?? t.reasons.unknown);
   return partial ? t.partial(reason) : t.none(reason);
 }
 

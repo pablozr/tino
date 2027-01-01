@@ -71,6 +71,8 @@ const pt = {
     chose: (group: string, option: string) => `${group}: ${option}.`,
   },
   reply: {
+    unanswered: "Ficou sem resposta.",
+    stillAnswering: "O orientador ainda está respondendo.",
     write: "Escrever mensagem",
     redo: "Refazer",
     interrupted: "Interrompido",
@@ -101,6 +103,7 @@ const pt = {
   error: {
     partial: (reason: string) => `A resposta parou no meio: ${reason}.`,
     none: (reason: string) => `O orientador não respondeu: ${reason}.`,
+    tino: "a conexão com o Tino caiu",
     reasons: {
       limit: "um limite ou um problema de cobrança",
       auth: "falta entrar na sua conta",
@@ -204,6 +207,8 @@ const en: typeof pt = {
     chose: (group, option) => `${group}: ${option}.`,
   },
   reply: {
+    unanswered: "This went unanswered.",
+    stillAnswering: "The tutor is still replying.",
     write: "Write a message",
     redo: "Redo",
     interrupted: "Interrupted",
@@ -234,6 +239,7 @@ const en: typeof pt = {
   error: {
     partial: (reason) => `The reply stopped halfway: ${reason}.`,
     none: (reason) => `The tutor didn't reply: ${reason}.`,
+    tino: "the connection to Tino dropped",
     reasons: {
       limit: "a limit or a billing problem",
       auth: "you need to sign in to your account",

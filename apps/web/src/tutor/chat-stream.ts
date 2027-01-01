@@ -39,7 +39,8 @@ export function startTurn(user: string, baseline: number, nowMs: number) {
     lastActivityAt: nowMs,
     status: null as string | null,
     actions: [] as AgentAction[],
-    error: null as NonNullable<ConversationEntry["error"]> | null,
+    /** `tino`: quem caiu foi a ligação com o servidor do Tino. */
+    error: null as (NonNullable<ConversationEntry["error"]> & { tino?: true }) | null,
   };
 }
 

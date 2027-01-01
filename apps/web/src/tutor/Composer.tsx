@@ -17,7 +17,7 @@ import { useSendBlock } from "./useSendBlock.ts";
 
 type ComposerProps = {
   initialDraft: string;
-  /** Guarda o rascunho com esta chave enquanto o app está aberto. */
+  /** Guarda o rascunho com esta chave; quem envia apaga o guardado quando o servidor aceita a mensagem. */
   draftKey?: string;
   placeholder?: string;
   /** Pega o foco ao montar. Falso quando a caixa não é o centro da tela. */
@@ -109,7 +109,8 @@ function ComposerView({
     if (running) return onStop();
     const message = draft.trim();
     if (!message || blocked || offline) return;
-    setDraft("");
+    // Só a caixa esvazia: o guardado fica até o envio ser aceito (chat-turns).
+    setDraftState("");
     onSend(message);
   }
 
