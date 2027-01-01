@@ -24,7 +24,7 @@ import {
 } from "@tino/core";
 import { createFileVault } from "@tino/vault";
 import type { Course, RecurringMistake, TutorErrorKind } from "@tino/core";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleLesson, sampleSteps } from "../../../core/src/lesson/lesson.test-data.ts";
@@ -166,6 +166,27 @@ describe("rotas", () => {
     expect(body.profileExists).toBe(true);
     expect(body.courses[0]).toMatchObject({ id: "exemplo", done: 1, completed: ["01-primeira"], next: { id: "02-segunda" }, archived: false });
     expect(body.courses[0]?.lastActivityAt).toEqual(expect.any(String));
+  });
+
+  it("o contador do menu segue a tela Agora: sem a revisão de aula apagada e sem a sessão de outro dia", async () => {
+    const port = await boot();
+    const left = async () => overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json).todayRemaining;
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const before = await left();
+    await rm(join(vaultRoot, "cursos", "exemplo", "01-primeira.md"));
+    expect(await left()).toBe(before - 1);
+
+    const vault = createFileVault({ root: vaultRoot });
+    await vault.writeToday({ ...(await vault.readToday())!, date: "2026-11-29" });
+    expect(await left()).toBe(0);
+  });
+
+  it("o menu continua abrindo quando o cofre recusa o arquivo de uma aula em revisão", async () => {
+    const port = await boot();
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const lesson = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    await link(lesson, join(vaultRoot, "segundo-nome.md"));
+    expect((await send(port, { path: "/api/overview" })).status).toBe(200);
   });
 
   it("POST /api/courses/:course/archive arquiva, desarquiva e é idempotente", async () => {
@@ -443,6 +464,21 @@ describe("rotas", () => {
     const grade = await send(port, { method: "POST", path: "/api/reviews/grade", headers: json, body: "{}" });
     expect(gradeReviewsResponseSchema.parse(grade.json)).toEqual({ remaining: 0 });
     expect(oneByOne).toHaveBeenCalledTimes(3);
+  });
+
+  it("exercícios na frente da fila não encerram o pedido antes de chegar aos cartões", async () => {
+    const port = await boot();
+    const vault = createFileVault({ root: vaultRoot });
+    const gradeAll = grader.grade.bind(grader);
+    vi.spyOn(grader, "grade").mockImplementation((input) => gradeAll({ ...input, items: input.items.slice(0, 1) }));
+    const lesson = { courseId: "exemplo", lessonId: "01-primeira" };
+    const targets = [{ target: "exercise" as const, ...lesson }, { target: "exercise" as const, ...lesson }, { target: "card" as const, ...lesson, cardId: "check" }];
+    for (const [n, item] of targets.entries()) {
+      const answeredAt = new Date(Date.UTC(2026, 10, 1, 12, n)).toISOString();
+      await vault.saveAssessment({ id: assessmentId(item, answeredAt), item, answer: { text: "É Primeira." }, answeredAt, elapsedMs: 1, status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null });
+    }
+    const grade = await send(port, { method: "POST", path: "/api/reviews/grade", headers: json, body: "{}" });
+    expect(gradeReviewsResponseSchema.parse(grade.json)).toEqual({ remaining: 0 });
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {

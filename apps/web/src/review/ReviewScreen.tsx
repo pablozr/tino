@@ -26,6 +26,9 @@ function goToToday() {
 /** Sem `courseId` e `lessonId`, é a revisão misturada: os cartões pendentes de todas as aulas do dia ou, com `cards`, só esses. */
 export function ReviewScreen({ courseId, lessonId, cards }: { courseId?: string | undefined; lessonId?: string | undefined; cards?: ReviewCardRef[] | undefined }) {
   const { today } = useToday();
+  const [started, setStarted] = useState<ReviewItem[]>();
+  // Aberta, a revisão não depende mais do Hoje: se a aula some no meio, o texto ainda não enviado continua na tela.
+  if (started) return <ReviewSession items={started} mixed={courseId === undefined} />;
   if (today.data === undefined) return <ReviewStatus state={today.isError ? "error" : "loading"} />;
   const mixed = courseId === undefined;
   const ofDay = (today.data.session?.items ?? []).filter(
@@ -33,7 +36,8 @@ export function ReviewScreen({ courseId, lessonId, cards }: { courseId?: string 
   );
   const items = cards ? onlyCards(ofDay, cards) : ofDay;
   if (items.length === 0) return <ReviewStatus state={mixed ? "empty" : "missing"} />;
-  return <ReviewSession key={mixed ? "mixed" : items[0]!.id} items={items} mixed={mixed} />;
+  setStarted(items);
+  return null;
 }
 
 function onlyCards(items: ReviewItem[], cards: ReviewCardRef[]): ReviewItem[] {
