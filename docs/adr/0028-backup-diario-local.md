@@ -11,7 +11,13 @@ A pasta dos estudos é a única fonte da verdade ([ADR 0004](0004-vault-arquivos
 
 - Uma cópia por dia, feita pelo servidor na fila das gravações, em pastas comuns (sem compactação nem dependência nova) em `backups/<hash da pasta>`, ao lado das preferências do computador. O índice não entra: é derivado.
 - Ficam 7 diárias e 4 semanais. Com a pasta encolhida para menos da metade, a rotação só descarta cópias também pequenas.
-- Restaurar guarda antes o estado atual e **não apaga** arquivos que a cópia não tem.
+- Uma cópia só vale depois de conferir que todos os arquivos estão lá com o tamanho esperado e de mandar o conteúdo para o disco (`fsync`). O servidor só copia depois de conseguir a porta: uma segunda instância sai antes de tocar nas cópias.
+- Restaurar guarda antes o estado atual e **não apaga** arquivos que a cópia não tem. As cópias "antes de restaurar" dos últimos 7 dias ficam todas; das mais antigas, ficam 5.
+- Antes da primeira troca, a restauração confere se todos os destinos aceitam gravação e grava um marcador (`restauracao.json`) na pasta das cópias. O marcador sai no fim.
+  - Se o app foi encerrado no meio, a próxima abertura guarda uma nova cópia do estado atual e conclui a restauração antes de ler ou gravar os estudos. Os pedidos esperam.
+  - Se a restauração falhou com o app aberto, ou não deu para concluir, o app abre e avisa, sem tentar sozinho de novo: a pessoa pode ter estudado depois do aviso, e concluir mais tarde cobriria esse estudo. Ela escolhe a cópia e restaura outra vez.
+  - As cópias citadas no marcador ficam fora da rotação.
+- Mensagens da conversa e a separação de arquivo quebrado gravam fora da fila do servidor; no pacote do vault, elas, a cópia e a restauração nunca rodam ao mesmo tempo (`exclusive`).
 
 ## Consequências
 
@@ -19,4 +25,6 @@ A pasta dos estudos é a única fonte da verdade ([ADR 0004](0004-vault-arquivos
 - Apagar algo dos estudos não apaga das cópias existentes.
 - Restaurar não desfaz criações: um arquivo novo que atrapalhe precisa ser removido à mão.
 - Um arquivo travado faz a cópia do dia falhar inteira; nova tentativa ao reabrir o app ou na virada do dia.
-- Uma conversa em andamento e o plano gravado por ferramenta do agente não passam pela fila, então podem ser escritos durante a cópia ou a restauração.
+- A primeira cópia do dia segura as gravações pedidas enquanto ela roda, conversa inclusive: 8,6 s medidos com 2.000 arquivos, antes do `fsync`, que soma algum tempo. A leitura não espera.
+- Uma resposta do orientador em andamento durante a restauração pode deixar a pergunta só na cópia "antes de restaurar" e a resposta nos estudos.
+- A proteção vale para um servidor. Editores externos e outro processo do Tino sobre a mesma pasta não esperam.
