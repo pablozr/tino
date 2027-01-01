@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiBase, getJson, postForJson, postJson, serverPort, serverPortBusy } from "./client.ts";
+import { ApiError, apiBase, getJson, postForJson, postJson, putJson, serverPort, serverPortBusy } from "./client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -83,6 +83,21 @@ describe("getJson e postJson", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ courseId: "a", lessonId: "01-b" }),
     });
+  });
+
+  it("envia JSON no PUT e leva o sinal de cancelar do POST", async () => {
+    vi.stubGlobal("location", { protocol: "http:", port: "47821", search: "" });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await putJson("/api/focus", { courseId: "a" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/focus", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ courseId: "a" }),
+    });
+    const { signal } = new AbortController();
+    await postJson("/api/x", {}, signal);
+    expect(fetchMock.mock.calls[1]?.[1]?.signal).toBe(signal);
   });
 
   it("valida o corpo da resposta de um POST", async () => {

@@ -142,16 +142,6 @@ button.item:hover {
   }
 }
 
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  color: var(--text-body);
-}
-
 .row {
   display: flex;
   flex-wrap: wrap;

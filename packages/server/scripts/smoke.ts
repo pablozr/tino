@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { cp, mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, followUpResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
+import { answerCardResponseSchema, boardResponseSchema, calibrationResponseSchema, chatStreamEventSchema, conversationResponseSchema, evidenceResponseSchema, followUpResponseSchema, lessonResponseSchema, reviewAssessmentsResponseSchema, submitExerciseResponseSchema, todayResponseSchema, trailResponseSchema } from "@tino/core";
 import { send } from "../src/testing/test-server.ts";
 import { SMOKE_HANG_TIMEOUT_MS, waitForSmokeReadiness, waitForSmokeShutdown } from "./smoke-readiness.ts";
 
@@ -41,7 +41,7 @@ try {
   check(ensured.status === 204, "POST /api/today/ensure não deu 204");
   const today = todayResponseSchema.parse((await send(PORT, { path: "/api/today" })).json);
   const items = today.session?.items ?? [];
-  check(today.session?.source === "agent" && today.session.generation.state === "done", "a sessão não foi gerada pelo orientador");
+  check(today.session?.source === "fallback", "abrir o dia deveria montar a sessão pelas regras, sem chamar a IA");
   check(items[0]?.kind === "review" && items[0].lessonRef.lessonId === "01-primeira", "o primeiro item deveria ser a revisão da aula 01");
   check(items[1]?.kind === "lesson" && items[1].lessonRef.lessonId === "02-segunda", "o segundo item deveria ser a aula 02");
 
@@ -58,6 +58,8 @@ try {
   check(followUpResponseSchema.safeParse(followUp.json).success, "o follow-up não devolveu a avaliação e a régua");
 
   check(calibrationResponseSchema.safeParse((await send(PORT, { path: "/api/courses/exemplo/calibration" })).json).success, "o GET da calibração não passou no esquema");
+  const evidence = evidenceResponseSchema.parse((await send(PORT, { path: "/api/courses/exemplo/evidence" })).json);
+  check(evidence.lessons[0]?.answers.some((a) => a.source === "exercise") === true, "o GET da prova não trouxe a resposta do exercício");
 
   const review = items[0];
   const card = review?.kind === "review" ? review.cards[0] : undefined;

@@ -46,7 +46,17 @@
   transition: background 0.15s, box-shadow 0.15s, color 0.15s;
 }
 
-.option:hover:not(:disabled) {
+/* No treino a lista de opções só se lê. */
+ul.options {
+  margin: 0;
+  padding: 0;
+}
+
+.option.static {
+  cursor: default;
+}
+
+.option:hover:not(:disabled):not(.static) {
   background: var(--active);
   color: var(--text);
 }
@@ -102,12 +112,20 @@
 }
 
 .explain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding: 20px 22px;
   border-radius: var(--radius-xl);
   background: var(--surface-2);
   color: var(--text-body);
   font-size: 16px;
   line-height: 1.6;
+}
+
+.explain ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
 }
 
 .explain b {

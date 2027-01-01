@@ -10,6 +10,7 @@ import { useHotkey } from "../ui/useHotkey.ts";
 import { reviewMessages } from "./messages.ts";
 import styles from "./ReviewSummary.module.css";
 import { cardTone } from "./tone.ts";
+import { UngradedAnswers } from "./UngradedAnswers.tsx";
 
 const RADIUS = 38;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -149,6 +150,8 @@ export function ReviewSummary({
               : t.summary.verdict.grade(assessment?.score);
           const color = tone === "wait" ? "var(--text-secondary)" : `var(--${tone})`;
           const detailed = !isSelection && assessment?.status === "corrigida" && assessment.criteria.length > 0;
+          // Na revisão misturada, aulas diferentes repetem o id do cartão.
+          const key = `${index}-${card.id}`;
           const row = (
             <>
               <Icon name={icon} className={tone === "wait" ? styles.spin : undefined} />
@@ -159,20 +162,20 @@ export function ReviewSummary({
             </>
           );
           return (
-            <div key={card.id} className={styles.entry}>
+            <div key={key} className={styles.entry}>
               {detailed ? (
                 <button
                   type="button"
                   className={styles.item}
-                  aria-expanded={expanded[card.id] === true}
-                  onClick={() => setExpanded((open) => ({ ...open, [card.id]: !open[card.id] }))}
+                  aria-expanded={expanded[key] === true}
+                  onClick={() => setExpanded((open) => ({ ...open, [key]: !open[key] }))}
                 >
                   {row}
                 </button>
               ) : (
                 <div className={styles.item}>{row}</div>
               )}
-              {detailed && expanded[card.id] ? (
+              {detailed && expanded[key] ? (
                 <div className={styles.detail}>
                   <GradedAnswer text={assessment.answer.text} criteria={assessment.criteria} />
                 </div>
@@ -182,12 +185,7 @@ export function ReviewSummary({
         })}
       </div>
 
-      {pendingCount > 0 ? (
-        <div className={styles.banner}>
-          <Icon name="clock" />
-          {pendingCount === 1 ? t.summary.pendingOne(pendingCount) : t.summary.pendingMany(pendingCount)}
-        </div>
-      ) : null}
+      {pendingCount > 0 ? <UngradedAnswers count={pendingCount} /> : null}
 
       <div className={styles.row}>
         <Button variant="primary" aria-keyshortcuts="Enter" onClick={goToToday}>

@@ -8,6 +8,7 @@ import type { QueryFn } from "./runtime/claude/query-fn.ts";
 import type { ModelRuntime } from "./runtime/model-runtime.ts";
 import type { AgentDeps } from "./tools/tool-context.ts";
 import { generateSession } from "./agents/session/generate-session.ts";
+import { prepareLesson } from "./agents/session/prepare-lesson.ts";
 import { createLiveConversation } from "./agents/tutor/live-conversation.ts";
 
 /** Orientador de estudo sobre o Claude Agent SDK. Roda com a assinatura do usuário: nenhuma `ANTHROPIC_*` chega ao SDK. */
@@ -50,6 +51,7 @@ export function createClaudeTutor(opts: {
     chat: (input) => conversation.chat(input),
     generateSession: (input) => generateSession(deps, input),
     buildConceptMap: (input) => authorConceptMap(deps, input),
+    prepareLesson: (input) => prepareLesson(deps, input),
     status: () => ({ apiKeyWasSet: cleaned.hadApiKey, authTokenWasSet: cleaned.hadAuthToken, lastApiKeySource: status.lastApiKeySource }),
     async close() {
       conversation.close();

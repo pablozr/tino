@@ -14,7 +14,7 @@ No. Tino is free and open source, under the MIT license. It has no account, subs
 
 ## Does Tino work offline?
 
-Partly. Your courses stay on your computer, so without a connection you can still open Tino, see **Today** and read your lessons. Multiple-choice answers are also checked on your computer. The tutor, the grading of written answers, research and updates need a connection. In the chat, you can keep writing: your draft is kept, and you send it yourself when the connection is back. Tino looks for updates again at the next check. [Troubleshooting updates](troubleshooting.md#the-update-failed)
+Partly. Your courses stay on your computer, so without a connection you can still open Tino, see **Now** and read your lessons. Multiple-choice answers are also checked on your computer. The tutor, the grading of written answers, research and updates need a connection. In the chat, you can keep writing: your draft is kept, and you send it yourself when the connection is back. Tino looks for updates again at the next check. [Troubleshooting updates](troubleshooting.md#the-update-failed)
 
 ## Where are my courses stored?
 
@@ -30,7 +30,7 @@ If you used the installer, open **Windows Settings → Apps → Tino** and choos
 
 ## How does Tino update itself?
 
-In a version with the updater, the installed app checks when it opens and every 4 hours, downloads in the background and installs when you leave through **Quit** while the **Board** or **Settings** is open. When it is ready, a pop-up offers **Update now**: Tino closes and opens again already updated, and any text you haven't sent is lost. If a reply or a save is in progress, it asks you to wait and try again. **Later** hides the notice until the next time you open the app. If an attempt fails, it tries again at the next check. To check yourself, choose **Check for updates** in **Settings → About**; if it says "Couldn't check for updates. Try again.", check your connection and try again. The portable zip only tells you about the new version. These notices, the regular checks and the new attempts work only in versions that already include the updater; in earlier ones, download the new installer. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
+In a version with the updater, the installed app checks when it opens and every 4 hours, downloads in the background and installs when you leave through **Quit** while **Saved** or **Settings** is open. When it is ready, a pop-up offers **Update now**: Tino closes and opens again already updated, and any text you haven't sent is lost. If a reply or a save is in progress, it asks you to wait and try again. **Later** hides the notice until the next time you open the app. If an attempt fails, it tries again at the next check. To check yourself, choose **Check for updates** in **Settings → About**; if it says "Couldn't check for updates. Try again.", check your connection and try again. The portable zip only tells you about the new version. These notices, the regular checks and the new attempts work only in versions that already include the updater; in earlier ones, download the new installer. [Update and uninstall (in Portuguese)](uso.md#atualizar-e-desinstalar)
 
 ## Windows says the app isn't safe. What now?
 
@@ -62,4 +62,4 @@ The technical usage logs are in `%LOCALAPPDATA%\Tino\logs`; the app diagnostics,
 
 ## How do I begin?
 
-The [Getting started](getting-started.md) guide shows how to sign in to Claude, and walks you through the first chat, the first course, the Today screen and the daily review.
+The [Getting started](getting-started.md) guide shows how to sign in to Claude, and walks you through the first chat, the first course, the Now screen and the daily review.

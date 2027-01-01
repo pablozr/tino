@@ -26,17 +26,17 @@ Na caixa de mensagem, escreva o assunto e o tempo que você tem por dia. Por exe
 
 ## 3. O primeiro estudo nasce na conversa
 
-Envie a mensagem. O orientador monta o primeiro curso, escolhe por onde começar e deixa a primeira sessão pronta. Responda às perguntas que ele fizer. O curso aparece na barra lateral, e os próximos passos ficam na tela Hoje.
+Envie a mensagem. O orientador monta o primeiro curso, escolhe por onde começar e deixa a primeira sessão pronta. Responda às perguntas que ele fizer. O curso aparece na barra lateral, e os próximos passos ficam na tela Agora.
 
 ![A conversa com a resposta do orientador e o primeiro curso criado](design/prints/primeiros-passos/03-primeiro-estudo.png)
 
-## 4. Veja o dia na tela Hoje
+## 4. Veja o dia na tela Agora
 
-Abra Hoje. A sessão do dia mostra quanto tempo vai levar e a ordem: primeiro a revisão, depois a próxima aula. Clique em Começar.
+Abra Agora. A tela mostra uma coisa para fazer, quanto tempo leva e por quê: primeiro a revisão, depois a próxima aula. Clique no botão para começar. Sessão de hoje abre a lista completa.
 
-![A tela Hoje com a sessão do dia, a revisão e a próxima aula](design/prints/primeiros-passos/04-tela-hoje.png)
+![A tela inicial com a sessão do dia, a revisão e a próxima aula](design/prints/primeiros-passos/04-tela-hoje.png)
 
-Se ainda não houver estudo, a tela Hoje explica que o primeiro estudo nasce na conversa, e o botão Criar meu primeiro estudo leva para lá.
+Se ainda não houver estudo, escreva em Quero aprender… o que você quer estudar e clique em Levar para a conversa.
 
 ## 5. Faça a revisão do dia
 
@@ -44,6 +44,6 @@ A revisão traz cartões do que você já aprendeu. Escolha uma resposta e diga 
 
 ![A revisão do dia com um cartão de seleção e as opções de certeza](design/prints/primeiros-passos/05-revisao-do-dia.png)
 
-Pronto. No dia seguinte, a tela Hoje mostra a próxima sessão.
+Pronto. No dia seguinte, a tela Agora mostra o próximo passo.
 
 Para usar o Tino só com teclado, com o Narrador do Windows ou com o alto contraste, veja [Acessibilidade](acessibilidade.md).

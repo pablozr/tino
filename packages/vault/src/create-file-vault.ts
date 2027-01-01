@@ -12,6 +12,7 @@ import { createProfileRepo } from "./profile/profile.repo.ts";
 import { createProgressRepo } from "./progress/progress.repo.ts";
 import { createReviewRepo } from "./review/review.repo.ts";
 import { createStudiesRepo } from "./course/studies.repo.ts";
+import { createRoutineRepo } from "./routine/routine.repo.ts";
 import { createSavedRepo } from "./saved/saved.repo.ts";
 import { createSessionRepo } from "./session/session.repo.ts";
 import { createWatcher } from "./watch/watcher.ts";
@@ -26,6 +27,7 @@ export function createFileVault(options: { root: string; log?: (message: string)
     ...createCourseRepo(root, book, log),
     ...createProgressRepo(root, book),
     ...createStudiesRepo(root, book),
+    ...createRoutineRepo(root, book),
     ...createReviewRepo(root, book),
     ...createAssessmentRepo(root, book, log),
     ...createProfileRepo(root, book),

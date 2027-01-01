@@ -63,13 +63,6 @@ export function SearchDialog({ overview, onClose }: { overview: OverviewResponse
       mark: <Icon name={screen} />,
       run: go(routeHref({ screen })),
     })),
-    // Sem busca, uma linha por trilha só repetiria a lista de estudos.
-    ...(asked ? courses.map((course) => ({
-      key: `trail-${course.id}`,
-      name: text.trail(course.title),
-      mark: <Icon name="book" />,
-      run: go(routeHref({ screen: "trail", courseId: course.id })),
-    })) : []),
   ];
   const actions: Item[] = [
     { key: "theme", name: text[nextTheme], mark: <Icon name={nextTheme === "light" ? "sun" : "moon"} />, run: () => setTheme(nextTheme) },

@@ -1,6 +1,7 @@
 import type { RunRecord, TutorEvent } from "@tino/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createClaudeTutor, DEFAULT_MODELS } from "./index.ts";
+import { tutorErrorMessage } from "./errors/classify-error.ts";
 import { createFakeQuery } from "./runtime/claude/fake-query.test-data.ts";
 import type { ModelRuntime } from "./runtime/model-runtime.ts";
 import { createMemoryIndex } from "./testing/memory-index.ts";
@@ -15,7 +16,13 @@ function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string,
   const fake = createFakeQuery(turns);
   const memory = createMemoryVault({ courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] });
   const runs: RunRecord[] = [];
-  const tutor = createClaudeTutor({ vault: memory.vault, index: createMemoryIndex(), cwd: ".", models: DEFAULT_MODELS, env, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00-03:00"), onRun: (r) => void runs.push(r) });
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialize = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task);
+    queue = run.catch(() => {});
+    return run;
+  };
+  const tutor = createClaudeTutor({ vault: memory.vault, index: createMemoryIndex(), cwd: ".", models: DEFAULT_MODELS, env, serialize, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00-03:00"), onRun: (r) => void runs.push(r) });
   return { fake, memory, runs, tutor };
 }
 
@@ -89,5 +96,40 @@ describe("createClaudeTutor", () => {
     const draft = { rationale: "x", items: [{ kind: "lesson", lessonRef: { courseId: "backend", lessonId: "01-filas" } }] };
     const { tutor } = setup([[{ tool: "propose_session", input: draft }, resultMessage()]]);
     expect(await tutor.generateSession({ date: "2026-11-30", dailyMinutes: 30, signal: new AbortController().signal })).toEqual({ ok: true, value: draft });
+  });
+
+  const prepare = { courseId: "backend", lessonId: "02-cache", brief: "Cache" };
+
+  it("prepareLesson escreve a aula pelo autor, sem abrir o chat", async () => {
+    const { fake, memory, runs, tutor } = setup([[resultMessage({ structured: lessonDraft })]]);
+    expect(await tutor.prepareLesson({ ...prepare, signal: new AbortController().signal })).toEqual({ ok: true, value: null });
+    expect(memory.writes).toEqual(["cursos/backend/02-cache.md"]);
+    expect(fake.calls.map((c) => c.options.model)).toEqual(["opus"]);
+    expect(runs.map((r) => [r.kind, r.parentRunId])).toEqual([["author", null]]);
+  });
+
+  it("prepareLesson grava uma só vez quando duas escritas da mesma aula terminam juntas", async () => {
+    const { memory, tutor } = setup([[resultMessage({ structured: lessonDraft })], [resultMessage({ structured: lessonDraft })]]);
+    const { signal } = new AbortController();
+    const results = await Promise.all([tutor.prepareLesson({ ...prepare, signal }), tutor.prepareLesson({ ...prepare, signal })]);
+    expect(results).toEqual([{ ok: true, value: null }, { ok: true, value: null }]);
+    expect(memory.writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+
+  it("prepareLesson devolve o tipo da falha com a mensagem para o aluno e não grava nada", async () => {
+    const { memory, tutor } = setup([[resultMessage({ subtype: "error_max_budget_usd" })]]);
+    const result = await tutor.prepareLesson({ ...prepare, signal: new AbortController().signal });
+    expect(result).toEqual({ ok: false, error: { kind: "limit", message: tutorErrorMessage("limit") } });
+    expect(memory.writes).toEqual([]);
+  });
+
+  it("prepareLesson interrompida não grava nada", async () => {
+    const { fake, memory, tutor } = setup([[{ hang: true }, resultMessage({ structured: lessonDraft })]]);
+    const abort = new AbortController();
+    const pending = tutor.prepareLesson({ ...prepare, signal: abort.signal });
+    await vi.waitFor(() => expect(fake.calls).toHaveLength(1));
+    abort.abort();
+    expect(await pending).toMatchObject({ ok: false });
+    expect(memory.writes).toEqual([]);
   });
 });

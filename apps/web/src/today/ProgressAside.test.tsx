@@ -60,7 +60,7 @@ describe("ProgressAside", () => {
         }}
       />,
     );
-    expect(html).toContain('href="#/trilha/sd"');
+    expect(html).toContain('href="#/estudo/sd"');
     expect(html).toContain(
       'Próximo na trilha: <span lang="pt-BR">Quórum</span> · <span lang="pt-BR">Sistemas distribuídos</span>',
     );

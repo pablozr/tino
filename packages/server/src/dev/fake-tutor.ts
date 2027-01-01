@@ -1,5 +1,5 @@
 import { applyConceptMap, conceptMapTargets, pickNextLesson } from "@tino/core";
-import type { TutorPort, VaultPort } from "@tino/core";
+import type { Lesson, TutorPort, VaultPort } from "@tino/core";
 
 const DEMO_REPLY = [
   "Modo de teste. Esta resposta mostra os blocos ricos do chat.",
@@ -9,9 +9,26 @@ const DEMO_REPLY = [
   '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="240"><rect width="120" height="40" rx="6" fill="#131417"/><circle cx="20" cy="20" r="8" fill="#5e6ad2"/><text x="38" y="25" font-size="12" fill="#e6e6e6">Exemplo</text></svg>\n```',
 ].join("\n\n");
 
+const demoLesson = (id: string, title: string): Lesson => ({
+  id,
+  title,
+  summary: `aula de teste sobre ${title}`,
+  objective: `Ver a aula "${title}" funcionando no app.`,
+  minutes: 10,
+  exercise: {
+    kind: "decidir",
+    prompt: "Qual opção está certa nesta aula de teste?",
+    options: ["A primeira", "A segunda"],
+    rubric: { expectedOption: 2, criteria: ["Escolhe a segunda opção"], explanation: "A segunda é a certa em toda aula de teste." },
+  },
+  check: { question: "Quem escreveu esta aula?", answer: "O modo de teste." },
+  explanation: "Modo de teste. Nenhuma IA escreveu este texto.",
+  example: "Um exemplo com `código`.",
+});
+
 /** Orientador de mentira para desenvolver e testar sem gastar a assinatura. `delayMs` espaça os eventos para ver o stream. */
-export function createFakeTutor(deps: { vault: VaultPort; delayMs: number }): TutorPort {
-  const { vault, delayMs } = deps;
+export function createFakeTutor(deps: { vault: VaultPort; serialize: <T>(task: () => Promise<T>) => Promise<T>; delayMs: number }): TutorPort {
+  const { vault, serialize, delayMs } = deps;
   const pause = () => new Promise<void>((resolve) => setTimeout(resolve, delayMs));
   return {
     async *chat() {
@@ -55,6 +72,14 @@ export function createFakeTutor(deps: { vault: VaultPort; delayMs: number }): Tu
       }
       const applied = applyConceptMap(course, lessons, { outline: outline.filter((o) => targets.has(o.id)) });
       return applied.ok ? applied : { ok: false, error: { kind: "invalid", message: applied.error.map((i) => i.message).join(" ") } };
+    },
+    async prepareLesson({ courseId, lessonId, brief, signal }) {
+      for (let i = 0; i < 20 && !signal.aborted; i++) await pause();
+      if (signal.aborted) return { ok: false, error: { kind: "unknown", message: "Preparo interrompido." } };
+      await serialize(async () => {
+        if (!(await vault.readLesson({ courseId, lessonId })).ok) await vault.writeLesson(courseId, demoLesson(lessonId, brief));
+      });
+      return { ok: true, value: null };
     },
     status: () => ({ apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null }),
     close: async () => {},

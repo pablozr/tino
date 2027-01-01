@@ -8,7 +8,7 @@ const healthSchema = z.object({ pid: z.number().int(), startedAt: z.string() });
 const todayScreen = `(() => {
   const section = [...document.querySelectorAll("main section[aria-label]")]
     .find((el) => ["Sessão de hoje", "Today's session"].includes(el.getAttribute("aria-label")));
-  return Boolean(section?.innerText.includes("Segunda"));
+  return Boolean(section?.textContent.includes("Segunda"));
 })()`;
 
 /** Três Recarregar (queda em pt, travamento em pt e em en) e Fechar na última queda. */
