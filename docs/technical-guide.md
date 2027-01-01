@@ -26,6 +26,10 @@ Courses, lessons and progress are `.md` and `.json` files in a data folder, so t
 - **Confidence.** You choose how sure you are when submitting an exercise or review answer. The trail compares confidence with accuracy and highlights concepts you answered incorrectly with high confidence. A correct guess comes back sooner in review.
 - **Reasoning question.** After grading a written exercise, the grader can ask one question about a weak step in your reasoning. You can answer or skip it before seeing the correction. The first answer determines the grade.
 
+### Lesson steps
+
+A lesson file may carry `steps` (1 to 3). Each step has an optional ungraded `prediction`, its text, a `check` on a new case and a `secondCase`. Questions live in the frontmatter and each step's text lives in a `## Passo: <id>` section between `## Explicação` and `## Exemplo`. Review cards may carry a `variant`, a second case of the same idea, and a lesson may list its `sources`. All of these are optional when reading, so older lessons stay valid, and required (except `prediction` and `sources`) in what the author writes. See the [file example](uso.md#editar-uma-aula-em-passos) and [ADR 0029](adr/0029-aulas-em-passos.md).
+
 ### Lesson formulas
 
 Lessons render LaTeX between `$$` markers as MathML, inline or in a separate block. MathML exposes the structure of a formula to screen readers. See the [formula guide](uso.md#ler-e-escrever-fórmulas-nas-aulas).
