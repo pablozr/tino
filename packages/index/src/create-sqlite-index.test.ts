@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -87,6 +87,47 @@ describe("createSqliteIndex", () => {
     fail = false;
     await index.sync();
     expect(index.status()).toMatchObject({ state: "ready", error: null });
+  });
+
+  it("nova falha reinicia a espera e consultas simultâneas na retomada recebem o resultado", async () => {
+    let fail = true;
+    const manifest = () => (fail ? Promise.reject(new Error("EBUSY")) : vault.source.manifest());
+    index = createSqliteIndex({ file: ":memory:", vaultRoot: "vault", source: { ...vault.source, manifest }, now: () => clock, maxAgeMs: 1000 });
+    const query = () => index.search({ text: "idempotencia", kinds: ["lesson"] });
+
+    await index.sync();
+    clock = new Date(clock.getTime() + 1001);
+    await expect(query()).rejects.toThrow("EBUSY");
+    fail = false;
+    await expect(query()).rejects.toThrow("EBUSY");
+    clock = new Date(clock.getTime() + 1001);
+    const results = await Promise.all([query(), query(), query()]);
+    expect(results.map((r) => r.length)).toEqual([1, 1, 1]);
+    expect(index.status()).toMatchObject({ state: "ready", error: null });
+  });
+
+  it("banco que não abriu é reaberto após o intervalo, mas não depois de fechado", async () => {
+    dir = await mkdtemp(join(tmpdir(), "tino-index-"));
+    const file = join(dir, "index.sqlite");
+    // Uma pasta no lugar do arquivo impede a abertura.
+    await mkdir(file);
+    create({ file, maxAgeMs: 1000 });
+    const query = () => index.search({ text: "idempotencia", kinds: ["lesson"] });
+    expect(index.status()).toMatchObject({ state: "degraded" });
+
+    clock = new Date(clock.getTime() + 1001);
+    await expect(query()).rejects.toThrow("degraded");
+    await rm(file, { recursive: true });
+    await expect(query()).rejects.toThrow("degraded");
+
+    clock = new Date(clock.getTime() + 1001);
+    const results = await Promise.all([query(), query()]);
+    expect(results.map((r) => r.length)).toEqual([1, 1]);
+    expect(index.status()).toMatchObject({ state: "ready", error: null });
+
+    index.close();
+    clock = new Date(clock.getTime() + 1001);
+    await expect(query()).rejects.toThrow("fechado");
   });
 
   it("índice fechado continua degradado, mesmo com uma sincronização em andamento", async () => {

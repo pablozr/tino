@@ -11,7 +11,7 @@ type TempRoots = {
 };
 
 /** Mesmo se o Vitest marcar timeout, o finally espera o corpo parar de usar as pastas. */
-export function vaultTest(name: string, run: (roots: TempRoots, context: TestContext) => Promise<void>) {
+export function vaultTest(name: string, run: (roots: TempRoots, context: TestContext) => Promise<void>, timeoutMs?: number) {
   it(name, async (context) => {
     const made: string[] = [];
     const closers: (() => void)[] = [];
@@ -37,7 +37,7 @@ export function vaultTest(name: string, run: (roots: TempRoots, context: TestCon
         if (failures.length) throw new AggregateError(failures, "Falha ao limpar as pastas do teste do cofre.");
       }
     }
-  });
+  }, timeoutMs);
 }
 
 export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {

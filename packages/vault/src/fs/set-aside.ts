@@ -4,7 +4,7 @@ import { access, copyFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import type { Result, VaultIssue } from "@tino/core";
 import { SET_ASIDE_NAME, relativeToRoot } from "./paths.ts";
-import { readText } from "./read-files.ts";
+import { readBytes, readText } from "./read-files.ts";
 import { vaultPathInfo } from "./vault-path.ts";
 
 /** Nome livre `<nome>.invalid-<ts>.<ext>` ao lado do arquivo. */
@@ -23,8 +23,24 @@ export async function asidePath(file: string): Promise<string> {
   }
 }
 
+async function hasCopy(root: string, file: string): Promise<boolean> {
+  const bytes = await readBytes(root, file);
+  for (const entry of entriesOf(root, dirname(file))) {
+    const match = SET_ASIDE_NAME.exec(entry.name);
+    if (!match || `${match[1]}.${match[2]}` !== basename(file)) continue;
+    try {
+      if (bytes !== null && (await readBytes(root, join(dirname(file), entry.name)))?.equals(bytes)) return true;
+    } catch {
+      // Cópia travada ou recusada não conta: melhor guardar outra que perder o texto.
+    }
+  }
+  return false;
+}
+
 async function copyAside(root: string, file: string): Promise<void> {
   vaultPathInfo(root, file, "file");
+  // Uma gravação que falha e é repetida não deixa uma cópia igual por tentativa.
+  if (await hasCopy(root, file)) return;
   const target = await asidePath(file);
   vaultPathInfo(root, target, "file");
   await copyFile(file, target, constants.COPYFILE_EXCL);

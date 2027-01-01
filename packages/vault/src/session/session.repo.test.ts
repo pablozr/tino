@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect } from "vitest";
 import { createIssueBook } from "../fs/issue-book.ts";
@@ -89,5 +89,21 @@ describe("session.repo", () => {
 
     const all = await repo.listSessions("2026-11-01");
     expect(all.map((s) => s.date)).toEqual(["2026-11-27", "2026-11-28", "2026-11-29"]);
+  });
+
+  vaultTest("arquivar ocupa o primeiro sufixo livre e não toca nos já arquivados", async (roots) => {
+    const { root, repo } = await setup(roots.make);
+    const dir = join(root, "sessoes");
+    await mkdir(dir);
+    await writeFile(join(dir, "2026-11-30.json"), "um");
+    await writeFile(join(dir, "2026-11-30-3.json"), "tres");
+    for (const rationale of ["b", "d"]) {
+      await repo.writeToday(sampleSession("2026-11-30", { rationale }));
+      await repo.archiveToday();
+    }
+    expect(await readFile(join(dir, "2026-11-30.json"), "utf8")).toBe("um");
+    expect(await readFile(join(dir, "2026-11-30-3.json"), "utf8")).toBe("tres");
+    expect(await readFile(join(dir, "2026-11-30-2.json"), "utf8")).toContain('"b"');
+    expect(await readFile(join(dir, "2026-11-30-4.json"), "utf8")).toContain('"d"');
   });
 });

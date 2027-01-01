@@ -30,6 +30,7 @@ export function createSqliteIndex(options: {
   let lastSyncAt: Date | null = null;
   let running: Promise<IndexSyncReport> | null = null;
   let runAgain = false;
+  let closed = false;
   // O primeiro sync de cada processo hasheia tudo (rede de segurança a cada abertura); os seguintes reaproveitam tamanho e mtime.
   let firstSyncDone = false;
 
@@ -92,9 +93,12 @@ export function createSqliteIndex(options: {
   }
 
   async function ensureFresh(): Promise<void> {
-    if (degradedReason !== null) {
+    if (db === null || degradedReason !== null) {
+      if (closed) return;
       // Um arquivo travado por instantes não pode desligar a busca: tenta de novo depois de um intervalo.
-      if (db !== null && failedAt !== null && now().getTime() - failedAt.getTime() > maxAgeMs) await sync();
+      if (failedAt !== null && now().getTime() - failedAt.getTime() <= maxAgeMs) return;
+      if (db === null) open();
+      await sync();
       return;
     }
     const expired = lastSyncAt === null || now().getTime() - lastSyncAt.getTime() > maxAgeMs;
@@ -160,6 +164,7 @@ export function createSqliteIndex(options: {
     },
 
     close() {
+      closed = true;
       db?.close();
       db = null;
       degradedReason = "índice fechado";
