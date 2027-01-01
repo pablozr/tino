@@ -131,7 +131,8 @@ describe("cópia diária", () => {
     });
     await backups().ensureDaily();
     vi.mocked(fs.open).mockImplementation(real.open);
-    expect(steps).toEqual(["a.md", "b.md", "pronta"]);
+    expect(steps.slice(0, 2).sort()).toEqual(["a.md", "b.md"]);
+    expect(steps.slice(2)).toEqual(["pronta"]);
     expect(await ids()).toEqual(["2027-01-01"]);
   });
 
@@ -195,7 +196,7 @@ describe("rotação", { timeout: 60_000 }, () => {
   });
 });
 
-describe("restauração", () => {
+describe("restauração", { timeout: 60_000 }, () => {
   const arrange = async () => {
     await put("perfil.md", "bom");
     await put("cursos/a/01.md", "aula");

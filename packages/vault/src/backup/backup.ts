@@ -16,6 +16,7 @@ const PRE_RESTORE = "antes-de-restaurar-";
 const STAGING = /^\.tmp-[0-9a-f]{12}$/;
 /** Um temporário mais novo que isto pode ser de outra instância que ainda está copiando. */
 const STALE_STAGING_MS = 86_400_000;
+const FLUSH_BATCH = 16;
 
 type Copy = Backup & { bytes: number };
 
@@ -117,7 +118,10 @@ export function createBackups(options: { root: string; dir: string; now: () => D
         expected.set(file, source.size);
         // `copyFile` leva junto o "somente leitura", que impediria o fsync.
         await chmod(target, source.mode | 0o200);
-        await retryBusy(() => flush(target));
+      }
+      // Em lotes: um fsync por vez multiplicaria o tempo da cópia.
+      for (let start = 0; start < files.length; start += FLUSH_BATCH) {
+        await Promise.all(files.slice(start, start + FLUSH_BATCH).map((file) => retryBusy(() => flush(join(staging, file)))));
       }
       for (const [file, size] of expected) {
         const copied = await lstat(join(staging, file)).catch(() => null);
