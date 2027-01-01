@@ -10,9 +10,10 @@ import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { routineSchema } from "../routine/routine.schema.ts";
+import { studyDaySchema } from "../routine/study-day.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
-import { nextStepSchema } from "../session/next-step.schema.ts";
+import { nextStepSchema, shortStepSchema } from "../session/next-step.schema.ts";
 import { todaySessionSchema, tutorErrorKindSchema } from "../session/session.schema.ts";
 import { modelConfigSchema, modelEffortSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
@@ -125,6 +126,10 @@ export const todayResponseSchema = z.object({
   nextReview: z.object({ date: isoDateSchema, cards: z.number().int().min(1) }).nullable().optional(),
   /** O que fazer agora e depois, calculado sem IA; o servidor sempre manda. */
   nextStep: nextStepSchema.optional(),
+  /** Hoje segundo a rotina: dia livre ou de estudo, quantos minutos e quando é o próximo. */
+  studyDay: studyDaySchema.optional(),
+  /** Só com `?minutes=`: o que cabe nesse tempo. */
+  shortStep: shortStepSchema.optional(),
 });
 
 /** GET /api/courses/:c/trail */

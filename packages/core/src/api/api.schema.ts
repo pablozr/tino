@@ -33,6 +33,9 @@ export const answerCardRequestSchema = submitExerciseRequestSchema.extend({ ...l
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: a segunda resposta ou pular a pergunta. */
 export const followUpRequestSchema = z.union([z.object({ text: z.string().trim().min(1).max(8000) }), z.object({ skip: z.literal(true) })]);
 
+/** GET /api/today: `?minutes=10` pede também o passo que cabe nesse tempo. */
+export const todayQuerySchema = z.object({ minutes: z.string().regex(/^\d+$/, "minutos devem ser um número inteiro").transform(Number).pipe(z.number().min(1).max(90)).optional() });
+
 export const itemStatusRequestSchema = z.object({ status: itemStatusSchema });
 
 export const completeLessonRequestSchema = lessonRefSchema;

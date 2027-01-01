@@ -6,8 +6,8 @@ import type { Progress } from "../progress/progress.types.ts";
 import { emptyReviewState, newReviewCard, reviewCardKey } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { Trail } from "../trail/trail.types.ts";
-import { nextStep } from "./next-step.rules.ts";
-import { nextStepSchema } from "./next-step.schema.ts";
+import { nextStep, shortStep } from "./next-step.rules.ts";
+import { nextStepSchema, shortStepSchema } from "./next-step.schema.ts";
 import type { NextStepInput } from "./next-step.types.ts";
 import type { ReviewItem, SessionItem, TodaySession } from "./session.types.ts";
 
@@ -163,5 +163,44 @@ describe("nextStep", () => {
     const withCards = run({ ...finished, reviewState: reviewState(dueIn(0, [ref("01-a"), "check", "texto"])) });
     expect(withCards.now.kind).toBe("review");
     expect(withCards.then).toEqual(choose);
+  });
+});
+
+describe("shortStep", () => {
+  function short(minutes: number, input: Partial<NextStepInput>) {
+    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], ...input }, minutes);
+    expect(shortStepSchema.parse(result)).toEqual(result);
+    return result;
+  }
+  const due = reviewState(dueIn(-1, ...["c1", "c2", "c3", "c4"].map((id): [LessonRef, string, "texto"] => [ref("01-a"), id, "texto"]), [ref("02-b"), "c1", "texto"], [ref("02-b"), "c2", "texto"]));
+  const today = session(reviewItem(ref("01-a"), ["pending", "pending", "pending", "pending"]), reviewItem(ref("02-b"), ["pending", "pending"]));
+
+  it("traz, na ordem da sessão, os cartões que cabem e quantos sobram", () => {
+    expect(short(10, { session: today, reviewState: due })).toEqual({
+      kind: "review",
+      minutes: 10,
+      cards: [...["c1", "c2", "c3", "c4"].map((cardId) => ({ lessonRef: ref("01-a"), cardId })), { lessonRef: ref("02-b"), cardId: "c1" }],
+      remaining: 1,
+    });
+  });
+
+  it("traz ao menos um cartão e só os que faltam", () => {
+    const started = session(reviewItem(ref("01-a"), ["answered", "pending", "pending"]));
+    expect(short(1, { session: started, reviewState: due })).toEqual({ kind: "review", minutes: 2, cards: [{ lessonRef: ref("01-a"), cardId: "c2" }], remaining: 1 });
+  });
+
+  it("a revisão vem antes até da aula começada", () => {
+    expect(short(10, { session: today, reviewState: due, focus: focus(["03-c"]), assessments: [exercise(ref("03-c"))] }).kind).toBe("review");
+  });
+
+  it("sem cartões, é a própria aula; sem aula, escolher o rumo", () => {
+    expect(short(10, { focus: focus(["01-a", "02-b"]) })).toMatchObject({ kind: "start_lesson", lessonRef: ref("01-a"), minutes: 15 });
+    expect(short(10, { focus: focus([], ["01-a"]) })).toMatchObject({ kind: "prepare_lesson", lessonRef: ref("01-a") });
+    expect(short(10, {})).toMatchObject({ kind: "choose_direction", reason: { code: "no_focus" } });
+  });
+
+  it("cartões só antecipados não tomam o lugar da aula", () => {
+    const early = reviewState(dueIn(2, [ref("01-a"), "c1", "texto"]));
+    expect(short(10, { session: session(reviewItem(ref("01-a"), ["pending"])), reviewState: early, focus: focus(["02-b"]) }).kind).toBe("start_lesson");
   });
 });
