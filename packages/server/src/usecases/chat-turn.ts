@@ -6,12 +6,31 @@ import { claudeCatalogId } from "../config/engine-catalog.ts";
 import { localizeConversationEntry, localizeErrorMessage } from "../conversation-messages.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
 
+/** Turnos em andamento, por cofre e conversa (a geral usa a chave vazia). */
+const running = new WeakMap<VaultPort, Map<string, number>>();
+
+export function isAnswering(vault: VaultPort, courseId = ""): boolean {
+  return (running.get(vault)?.get(courseId) ?? 0) > 0;
+}
+
+export async function runChatTurn(deps: Parameters<typeof answerTurn>[0]): Promise<void> {
+  const turns = running.get(deps.vault) ?? new Map<string, number>();
+  running.set(deps.vault, turns);
+  const key = deps.req.context?.courseId ?? "";
+  turns.set(key, (turns.get(key) ?? 0) + 1);
+  try {
+    await answerTurn(deps);
+  } finally {
+    turns.set(key, (turns.get(key) ?? 1) - 1);
+  }
+}
+
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
  * antes de o `done` sair. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
  * sem ele, a conversa geral do dia. O `signal` aborta quando o cliente fecha a conexão.
  */
-export async function runChatTurn(deps: {
+async function answerTurn(deps: {
   vault: VaultPort;
   tutor: TutorPort;
   req: ChatRequest;
@@ -38,17 +57,20 @@ export async function runChatTurn(deps: {
   const append = (entry: ConversationEntry) => (courseId ? vault.appendCourseConversation(courseId, entry) : vault.appendConversation(date, entry));
   const lessonRef = req.context?.lessonRef;
   const lesson = lessonRef ? await vault.readLesson(lessonRef) : null;
+  // "Tentar de novo" numa pergunta sem resposta: ela já está gravada e não entra duas vezes, no arquivo nem no contexto.
+  const last = recent.at(-1);
+  const unanswered = last?.role === "user" && last.text === req.message;
   const context = buildTutorContext({
     profileExists: profile !== null,
     ...(lessonRef && lesson?.ok ? { lesson: { ref: lessonRef, title: lesson.value.title, objective: lesson.value.objective } } : {}),
-    recent,
+    recent: unanswered ? recent.slice(0, -1) : recent,
     saved,
     ...(req.context?.savedId ? { savedId: req.context.savedId } : {}),
     ...(course && progress ? { study: { course, progress } } : {}),
   });
 
   if (signal.aborted) return;
-  await append({ at: now().toISOString(), role: "user", text: req.message });
+  if (!unanswered) await append({ at: now().toISOString(), role: "user", text: req.message });
 
   const started = now();
   let lastActivity: Date | null = null;
