@@ -1,16 +1,17 @@
-import { access } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename } from "node:path";
 import { issueFromZod } from "@tino/core";
 import type { Result } from "@tino/core";
 import type { ZodType } from "zod";
 import { renameWithRetry } from "./atomic-write.ts";
 import type { IssueBook } from "./issue-book.ts";
 import { relativeToRoot } from "./paths.ts";
+import { asidePath, keptNotice } from "./set-aside.ts";
 
 export function parseJsonText<T>(text: string, schema: ZodType<T>): Result<T> {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    // Alguns editores do Windows salvam com BOM, que o JSON.parse recusa.
+    raw = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
     return { ok: false, error: { message: "JSON malformado." } };
   }
@@ -27,18 +28,7 @@ export function serializeJson<T>(schema: ZodType<T>, value: unknown, label: stri
 
 /** Renomeia o arquivo inválido para <nome>.invalid-<ts>.json, sem apagar nada, e registra a issue. */
 export async function quarantine(root: string, book: IssueBook, file: string, reason: string): Promise<void> {
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const base = basename(file, ".json");
-  const dir = dirname(file);
-  let target = join(dir, `${base}.invalid-${stamp}.json`);
-  for (let n = 2; ; n++) {
-    try {
-      await access(target);
-    } catch {
-      break;
-    }
-    target = join(dir, `${base}.invalid-${stamp}-${n}.json`);
-  }
+  const target = await asidePath(file);
   try {
     await renameWithRetry(root, file, target);
   } catch (error) {
@@ -46,5 +36,5 @@ export async function quarantine(root: string, book: IssueBook, file: string, re
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
     throw error;
   }
-  book.set(relativeToRoot(root, file), `${reason} O arquivo foi guardado como ${basename(target)}.`);
+  book.set(relativeToRoot(root, file), `${reason} ${keptNotice(basename(file), [basename(target)])}`);
 }

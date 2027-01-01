@@ -39,15 +39,19 @@ function entriesOf(root: string, dir: string): Dirent[] {
   }
 }
 
-function keptNotice(file: string, kept: string[]): string {
-  const where = `guardado como ${kept.join(", ")}. Apagar ou mover o arquivo guardado dispensa este aviso.`;
-  return `O Tino foi gravar ${file}, que não podia ser lido. A versão anterior foi ${where}`;
+// Em .json o Tino segue com o estado vazio; em .md (aula e curso) ele grava uma versão nova por cima.
+export function keptNotice(file: string, kept: string[]): string {
+  const what = file.endsWith(".json")
+    ? `O Tino não conseguiu ler ${file}, e o histórico dele recomeçou do zero. O arquivo antigo está`
+    : `O Tino foi gravar ${file}, que não podia ser lido. A versão anterior foi`;
+  return `${what} guardado como ${kept.join(", ")}. Apagar ou mover o arquivo guardado dispensa este aviso.`;
 }
 
 /** Os problemas do book mais um aviso por arquivo com cópia guardada: vem do disco, então sobrevive a gravações e reinícios. */
 export function withSetAsideNotices(root: string, issues: VaultIssue[]): VaultIssue[] {
   const courses = entriesOf(root, join(root, "cursos")).filter((e) => e.isDirectory());
-  const dirs = courses.map((course) => join(root, "cursos", course.name));
+  // Só as pastas onde se guarda cópia: a raiz, as avaliações e cada curso.
+  const dirs = [root, join(root, "avaliacoes"), ...courses.map((course) => join(root, "cursos", course.name))];
   const kept = new Map<string, string[]>();
   for (const dir of dirs) {
     for (const entry of entriesOf(root, dir)) {
@@ -60,6 +64,8 @@ export function withSetAsideNotices(root: string, issues: VaultIssue[]): VaultIs
   const byPath = new Map(issues.map((issue) => [issue.path, issue.message]));
   for (const [path, names] of kept) {
     const current = byPath.get(path);
+    // Logo após a quarentena o book já traz o aviso, junto do motivo.
+    if (current !== undefined && names.every((name) => current.includes(name))) continue;
     const notice = keptNotice(basename(path), names);
     byPath.set(path, current === undefined ? notice : `${current} ${notice}`);
   }
