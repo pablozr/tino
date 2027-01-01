@@ -253,6 +253,11 @@ describe("nextReviewDay", () => {
     expect(nextReviewDay(state, today, true)).toEqual({ date: toLocalDate(later(3)), cards: 2 });
   });
 
+  it("não anuncia mais cartões do que a sessão de um dia leva", () => {
+    const cards = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c/a#${i}`, card(now)]));
+    expect(nextReviewDay({ version: 1, cards }, today, false)).toEqual({ date: today, cards: 10 });
+  });
+
   it("ignora cartões com correção pendente", () => {
     const state: ReviewState = { version: 1, cards: { "c/a#1": card(now, "av-1"), "c/a#2": card(later(4)) } };
     expect(nextReviewDay(state, today, true)).toEqual({ date: toLocalDate(later(4)), cards: 1 });
