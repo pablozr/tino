@@ -44,9 +44,9 @@ const today: TodayResponse = {
   },
 };
 
-function render(fromToday: boolean, language: "pt" | "en" = "pt") {
+function render(fromToday: boolean, language: "pt" | "en" = "pt", data = lesson) {
   const client = new QueryClient();
-  client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], lesson);
+  client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], data);
   client.setQueryData(queryKeys.today, today);
   return renderToStaticMarkup(
     <LanguageContext value={language}>
@@ -68,6 +68,13 @@ describe("LessonScreen com a aula carregada", () => {
     expect(html).toContain("O que você coloca no consumidor?");
     expect(html).toContain("O que torna um consumidor idempotente?");
     expect(html).toContain("03-filas.md");
+  });
+
+  it("diz qual erro a aula retoma só quando ele vem na resposta", () => {
+    const html = render(false, "pt", { ...lesson, resumes: { label: "acha que a fila entrega uma vez só", lessonId: "02-consistencia" } });
+    expect(html).toContain("Retoma um erro da aula 02:");
+    expect(html).toContain("acha que a fila entrega uma vez só");
+    expect(render(false)).not.toContain("Retoma");
   });
 
   it("fora da sessão do dia não mostra os passos", () => {

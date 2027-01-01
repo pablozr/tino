@@ -152,6 +152,8 @@ Cada aula do caminho diz em palavras o que as suas respostas já provaram:
 
 Se a próxima aula depende de uma que você errou na última vez ou que está na hora de rever, uma linha acima dela sugere qual rever e leva até lá. É só um aviso: a próxima aula continua aberta.
 
+Um erro que você ainda não corrigiu volta na próxima aula do curso, em outro caso, quando combina com o assunto dela. A aula avisa logo abaixo do objetivo, como em "Retoma um erro da aula 02". Ele sai da lista quando você acerta, sem chutar, a mesma pergunta ou outra que trata do mesmo erro.
+
 Embaixo do caminho, **Como estou indo** reúne os erros frequentes, a lembrança depois de 7 dias e a comparação entre certeza e acerto. Os guardados do curso ficam logo depois. Cada parte só aparece quando tem dados.
 
 ## Catálogo local de motores
