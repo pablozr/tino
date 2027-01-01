@@ -32,7 +32,7 @@ Envie a mensagem. O orientador monta o primeiro curso, escolhe por onde começar
 
 ## 4. Veja o dia na tela Agora
 
-Abra Agora. A tela mostra uma coisa para fazer, quanto tempo leva e por quê: primeiro a revisão, depois a próxima aula. Clique no botão para começar. Sessão de hoje abre a lista completa.
+Abra Agora. A tela mostra uma coisa para fazer, quanto tempo leva e por quê: primeiro a revisão, depois a próxima aula. Clique no botão para começar.
 
 ![A tela inicial com a sessão do dia, a revisão e a próxima aula](design/prints/primeiros-passos/04-tela-hoje.png)
 

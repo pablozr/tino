@@ -17,9 +17,9 @@ Abra [a demo no navegador](http://127.0.0.1:48157/). O cofre, o índice, os logs
 
 ## Percorrer as telas
 
-Os prints abaixo saíram deste roteiro, com o cofre fictício e o tutor de teste. A data e a hora na tela mudam conforme o dia em que você roda a demo. Os prints da tela inicial são de antes de ela se chamar **Agora**.
+Os prints abaixo saíram deste roteiro, com o cofre fictício e o tutor de teste. A data e a hora na tela mudam conforme o dia em que você roda a demo. Os prints da tela inicial são de antes de ela se chamar **Agora** e ainda mostram a lista **Sessão de hoje**, que saiu.
 
-1. **Aula.** Na lateral, abra **Agora** e expanda **Sessão de hoje**. Clique na linha **Replicação com líder** marcada como **Aula 04**. A outra linha, **Revisão: Replicação com líder**, abre os cartões. Na aula, leia o exemplo da Loja Aurora.
+1. **Aula.** Na lateral, abra **Sistemas distribuídos**, clique na aula 4, **Replicação**, e em **Começar**. **Agora** propõe outra ordem: primeiro a revisão, depois reler a aula 02, em que há um erro. Na aula, leia o exemplo da Loja Aurora.
 
    ![Tela inicial com a revisão e a aula 04 de Replicação com líder](demo-cofre-exemplo/01-hoje.png)
 
@@ -33,7 +33,7 @@ Os prints abaixo saíram deste roteiro, com o cofre fictício e o tutor de teste
 
    ![Tela inicial depois da aula, com a aula 04 marcada como feita](demo-cofre-exemplo/05-hoje-depois-da-aula.png)
 
-3. **Revisão.** Em **Agora**, abra **Sessão de hoje** e clique em **Revisão: Replicação com líder**. No primeiro cartão, escolha **A réplica promovida pode não ter a escrita confirmada**, clique em **Acho que sei** e em **Próximo cartão**. Nos dois cartões de texto, escreva “A réplica ainda não aplicou todas as escritas aceitas pelo líder” e “O cliente espera a réplica lenta e percebe mais latência”, nessa ordem. Envie cada resposta com **Acho que sei**. Os cartões de texto são corrigidos no fim: depois de **Acho que sei**, o Tino passa sozinho ao cartão seguinte, sem **Próximo cartão**. Confira **Revisão concluída**, com três cartões. Uma correção em texto pode aparecer como pendente por alguns instantes.
+3. **Revisão.** Em **Agora**, clique em **Começar a revisão**. No primeiro cartão, escolha **A réplica promovida pode não ter a escrita confirmada**, clique em **Acho que sei** e em **Próximo cartão**. Nos dois cartões de texto, escreva “A réplica ainda não aplicou todas as escritas aceitas pelo líder” e “O cliente espera a réplica lenta e percebe mais latência”, nessa ordem. Envie cada resposta com **Acho que sei**. Os cartões de texto são corrigidos no fim: depois de **Acho que sei**, o Tino passa sozinho ao cartão seguinte, sem **Próximo cartão**. Confira **Revisão concluída**, com três cartões. Uma correção em texto pode aparecer como pendente por alguns instantes.
 
    ![Primeiro cartão da revisão com a escolha certa](demo-cofre-exemplo/06-revisao-cartao-1.png)
 
