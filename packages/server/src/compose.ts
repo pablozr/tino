@@ -28,6 +28,7 @@ import { healthRoutes } from "./routes/health.routes.ts";
 import { languageRoutes } from "./routes/language.routes.ts";
 import { lessonRoutes } from "./routes/lesson.routes.ts";
 import { calibrationRoutes } from "./routes/calibration.routes.ts";
+import { evidenceRoutes } from "./routes/evidence.routes.ts";
 import { mistakesRoutes } from "./routes/mistakes.routes.ts";
 import { overviewRoutes } from "./routes/overview.routes.ts";
 import { progressRoutes } from "./routes/progress.routes.ts";
@@ -126,6 +127,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       trailRoutes({ vault, tutor, serialize, now, language }),
       mistakesRoutes({ vault, index, now, language }),
       calibrationRoutes({ vault, now, language }),
+      evidenceRoutes({ vault, now, language }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError, language }),
       boardRoutes({ vault, now, language }),
       savedRoutes({ vault, now, serialize, fetchTitle, log, language }),

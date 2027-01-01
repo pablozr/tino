@@ -32,7 +32,19 @@ Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou 
 
 No **Estudo**, o caminho das aulas fica no centro e a conversa do curso ao lado. O botão **Conversa** recolhe e reabre a conversa; em janela estreita, **Aulas** e **Conversa** alternam o que aparece. Quando a aula aberta no caminho ainda não foi escrita, **Pedir aula** põe a mensagem pronta nessa conversa; envie para o orientador escrever a aula.
 
-Embaixo do caminho, **Como estou indo** reúne os erros frequentes e a comparação entre certeza e acerto. Os guardados do curso ficam logo depois. Cada parte só aparece quando tem dados.
+Cada aula do caminho diz em palavras o que as suas respostas já provaram:
+
+- **Sem prova**: ainda não há resposta.
+- **Prova incompleta**: há respostas, mas a conta não fechou.
+- **Provado**: depois do último erro, você acertou em 2 dias diferentes, e um dos acertos veio 7 dias ou mais depois da vez anterior.
+- **Hora de rever**: já foi provado, mas um cartão venceu.
+- **Errou na última**: a última resposta corrigida foi errada, e a conta recomeçou.
+
+**Aula concluída** é outra coisa: você terminou a aula, tenha provado ou não. Abra a aula para ver a conta em uma frase e, em **respostas**, a data e o resultado de cada uma. Quando um acerto não conta, o motivo aparece ao lado, como chute ou mesmo dia de outro acerto.
+
+Se a próxima aula depende de uma que você errou na última vez ou que está na hora de rever, uma linha acima dela sugere qual rever e leva até lá. É só um aviso: a próxima aula continua aberta.
+
+Embaixo do caminho, **Como estou indo** reúne os erros frequentes, a lembrança depois de 7 dias e a comparação entre certeza e acerto. Os guardados do curso ficam logo depois. Cada parte só aparece quando tem dados.
 
 ## Catálogo local de motores
 

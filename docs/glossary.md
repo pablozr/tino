@@ -9,8 +9,9 @@ The words the English interface uses, in plain language. Each word means the sam
 | **Session** | Sessão | One day's activities: the reviews that are due and the next lesson. |
 | **Review** | Revisão | Going back to cards you have already studied, at intervals that grow when you answer correctly. |
 | **Card** | Cartão | One review question, either multiple choice or written. |
-| **Learning path** | Trilha | The order of a course's lessons and concepts, shown as a map. |
-| **Map** | Mapa | The drawing of the concepts in the learning path: solid, shaky, unlocked or locked. |
+| **Learning path** | Trilha | The course's lessons in the order of the plan, in the middle of the course screen. |
+| **Map** | Mapa | The concepts in each lesson and what each one needs, shown when you open a lesson in the path. |
+| **Evidence** | Prova | What your answers show you know about a lesson: no evidence, incomplete evidence, proven, time to review or wrong last time. Completing a lesson isn't evidence. |
 | **Plan** | Plano | The week-by-week outline of a course, written by the tutor. |
 | **Tutor** | Orientador | The agent that talks with you, runs the first interview, makes the plan and writes the lessons. |
 | **Provider** | Provedor | The AI service that answers in Tino: Claude or Codex. Tino never asks for or stores its password. |

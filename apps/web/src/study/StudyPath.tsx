@@ -11,11 +11,14 @@ import { CalibrationBlock } from "../trail/CalibrationBlock.tsx";
 import { MapNotice } from "../trail/MapNotice.tsx";
 import { MistakesBlock } from "../trail/MistakesBlock.tsx";
 import { trailMessages } from "../trail/messages.ts";
-import { TrailPath, unitState } from "../trail/TrailPath.tsx";
+import { RecallBlock } from "../trail/RecallBlock.tsx";
+import { TrailPath } from "../trail/TrailPath.tsx";
 import { UnitDetail } from "../trail/UnitDetail.tsx";
 import { useCalibration } from "../trail/useCalibration.ts";
+import { useEvidence } from "../trail/useEvidence.ts";
 import { useMistakes } from "../trail/useMistakes.ts";
 import { useTrail } from "../trail/useTrail.ts";
+import { WeakBase } from "../trail/WeakBase.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -46,6 +49,7 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
   const language = useLanguage();
   const text = trailMessages[language];
   const trail = useTrail(course.id);
+  const evidence = useEvidence(course.id).data;
   const { today } = useToday();
   // Sem escolha, abre a aula que pede atenção; `null` é a pessoa ter fechado a aula aberta.
   const [chosen, setChosen] = useState<string | null>();
@@ -62,21 +66,44 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
     );
   }
 
-  const focus = data.units.find((unit) => unit.lessonId === data.next?.lessonId) ?? data.units.find((unit) => unitState(unit) === "fragil") ?? data.units[0];
+  const proofOf = (lessonId: string) => evidence?.lessons.find((lesson) => lesson.lessonId === lessonId);
+  // A prova e o aviso da base seguem a mesma próxima aula do Hoje; sem ela, vale a da trilha.
+  const nextId = evidence ? evidence.nextLesson?.lessonId : data.next?.lessonId;
+  const next = data.units.find((unit) => unit.lessonId === nextId);
+  const focus = next ?? data.units.find((unit) => ["wrong_last", "review_due"].includes(proofOf(unit.lessonId)?.state ?? "")) ?? data.units[0];
   const unit = chosen === undefined ? focus : data.units.find((item) => item.lessonId === chosen);
-  const reviewToday = (today.data?.session?.items ?? []).some(
-    (item) => item.kind === "review" && item.lessonRef.courseId === course.id && item.lessonRef.lessonId === unit?.lessonId && item.cards.some((card) => card.status === "pending"),
-  );
+  // Só dá para revisar o que está na sessão de hoje.
+  const reviewToday = (lessonId: string) =>
+    (today.data?.session?.items ?? []).some(
+      (item) => item.kind === "review" && item.lessonRef.courseId === course.id && item.lessonRef.lessonId === lessonId && item.cards.some((card) => card.status === "pending"),
+    );
+  const base = evidence?.weakBase;
   return (
     <>
       {data.mapped === "full" ? null : <MapNotice courseId={course.id} mapped={data.mapped} />}
       <TrailPath
         trail={data}
+        evidence={evidence}
+        nextId={next?.lessonId}
         completed={course.completed}
         courseText={courseText}
         open={unit?.lessonId}
         onToggle={(lessonId) => setChosen(lessonId === unit?.lessonId ? null : lessonId)}
-        detail={unit ? <UnitDetail trail={data} unit={unit} courseText={courseText} reviewToday={reviewToday} onRequest={() => onRequest(boardMessages[language].draft(unit.title, data.title))} /> : null}
+        beforeNext={base && next ? <WeakBase courseId={course.id} base={base} nextTitle={next.title} courseText={courseText} reviewToday={reviewToday(base.lessonId)} /> : null}
+        detail={
+          unit ? (
+            <UnitDetail
+              trail={data}
+              unit={unit}
+              evidence={proofOf(unit.lessonId)}
+              completed={course.completed.includes(unit.lessonId)}
+              next={unit === next}
+              courseText={courseText}
+              reviewToday={reviewToday(unit.lessonId)}
+              onRequest={() => onRequest(boardMessages[language].draft(unit.title, data.title))}
+            />
+          ) : null
+        }
       />
     </>
   );
@@ -111,13 +138,14 @@ function More({ course }: { course: OverviewCourse }) {
   const units = useTrail(course.id).data?.units ?? [];
   const mistakes = useMistakes(course.id).data?.mistakes ?? [];
   const calibration = useCalibration(course.id).data;
-  const graded = calibration?.levels.some((level) => level.graded > 0) ?? false;
+  const graded = calibration !== undefined && (calibration.delayedRecall.graded > 0 || calibration.levels.some((level) => level.graded > 0));
   const saved = useBoard().data?.lanes.find((lane) => lane.courseId === course.id)?.columns.saved ?? [];
   return (
     <>
       {mistakes.length > 0 || graded ? (
         <Fold title={studyMessages[language].insights}>
           <MistakesBlock courseId={course.id} mistakes={mistakes} lessons={[...course.lessons, ...course.planned]} />
+          {calibration ? <RecallBlock recall={calibration.delayedRecall} /> : null}
           {calibration ? <CalibrationBlock calibration={calibration} units={units} /> : null}
         </Fold>
       ) : null}

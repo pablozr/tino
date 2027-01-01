@@ -3,7 +3,7 @@ import type { Card as FsrsCard } from "ts-fsrs";
 import type { Confidence } from "../calibration/calibration.types.ts";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
-import { addDays, toLocalDate } from "../shared/date.rules.ts";
+import { addDays, daysBetween, toLocalDate } from "../shared/date.rules.ts";
 import { REVIEW_SCORE } from "./review.schema.ts";
 import type { FsrsCardState, ReviewCard, ReviewState } from "./review.types.ts";
 
@@ -142,4 +142,26 @@ export function dueCards(state: ReviewState, now: Date, baseLessonKeys: Readonly
     .slice(0, Math.max(0, room))
     .map(([key]) => key);
   return [...due, ...early];
+}
+
+/** Dias sem ver o cartão a partir dos quais acertar mostra que o aluno aprendeu, e não só que acabou de ler. */
+export const DELAYED_RECALL_DAYS = 7;
+
+/** Dias locais entre duas respostas. */
+export function daysBetweenReviews(previousAt: string, at: string): number {
+  return daysBetween(toLocalDate(new Date(previousAt)), toLocalDate(new Date(at)));
+}
+
+/**
+ * Respostas do curso desde `since` dadas `DELAYED_RECALL_DAYS` ou mais depois da resposta anterior ao mesmo cartão, e quantas
+ * foram lembradas (Good ou Easy). A primeira resposta fica de fora: o arquivo não guarda quando o cartão foi visto antes dela.
+ */
+export function delayedRecall(state: ReviewState, courseId: string, since: string): { graded: number; right: number } {
+  const delayed = Object.entries(state.cards)
+    .filter(([key]) => parseReviewCardKey(key).courseId === courseId)
+    .flatMap(([, card]) => card.log.filter((entry, i) => {
+      const previous = card.log[i - 1];
+      return previous !== undefined && toLocalDate(new Date(entry.at)) >= since && daysBetweenReviews(previous.at, entry.at) >= DELAYED_RECALL_DAYS;
+    }));
+  return { graded: delayed.length, right: delayed.filter((entry) => entry.rating >= Rating.Good).length };
 }

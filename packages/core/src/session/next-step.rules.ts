@@ -1,7 +1,10 @@
 import { exerciseAssessment } from "../assessment/assessment.rules.ts";
+import type { Assessment } from "../assessment/assessment.types.ts";
+import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import { courseProgress } from "../progress/progress.rules.ts";
+import type { Progress } from "../progress/progress.types.ts";
 import { CARD_MINUTES, MAX_REVIEW_CARDS, dueCards, parseReviewCardKey, reviewCardKey } from "../review/review.rules.ts";
 import type { ReviewCard } from "../review/review.types.ts";
 import type { Trail } from "../trail/trail.types.ts";
@@ -59,7 +62,7 @@ function reviewStep(input: NextStepInput, nextLessonId: string | undefined): Ext
 }
 
 /** O que falta no curso em foco: a aula começada, as outras escritas e, por fim, a primeira só planejada. */
-function lessonSteps({ focus, progress, assessments }: NextStepInput): Extract<NextStepItem, { lessonRef: LessonRef }>[] {
+function lessonSteps({ focus, progress, assessments }: Pick<NextStepInput, "focus" | "progress" | "assessments">): Extract<NextStepItem, { lessonRef: LessonRef }>[] {
   if (focus === null) return [];
   const { course } = focus;
   const count = courseProgress(course, progress);
@@ -85,6 +88,12 @@ function lessonSteps({ focus, progress, assessments }: NextStepInput): Extract<N
     });
   }
   return steps;
+}
+
+/** A aula que o próximo passo sugere num curso, com ou sem foco; `null` quando não falta nenhuma. */
+export function nextLesson(course: CourseSummary, progress: Progress, assessments: Assessment[]): { lessonId: string; title: string } | null {
+  const step = lessonSteps({ focus: { course, trail: null }, progress, assessments })[0];
+  return step === undefined ? null : { lessonId: step.lessonRef.lessonId, title: step.title };
 }
 
 /**

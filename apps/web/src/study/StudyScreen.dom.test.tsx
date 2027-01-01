@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { BoardResponse, Calibration, OverviewCourse, RecurringMistake, TodayResponse, Trail } from "@tino/core";
+import type { BoardResponse, CalibrationResponse, CourseEvidence, EvidenceAnswer, OverviewCourse, RecurringMistake, TodayResponse, Trail } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,6 +58,42 @@ const trail: Trail = {
 const [intro, queues] = trail.units as [Trail["units"][number], Trail["units"][number]];
 const locked = (unit: Trail["units"][number]) => ({ ...unit, nodes: unit.nodes.map((node) => ({ ...node, state: "trancado" as const })) });
 
+type LessonProof = CourseEvidence["lessons"][number];
+
+const answered = (daysAgo: number, answer: Partial<EvidenceAnswer> = {}): EvidenceAnswer => ({
+  at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+  source: "card",
+  cardId: "c1",
+  result: "right",
+  confidence: null,
+  daysSincePrevious: null,
+  counted: true,
+  reason: null,
+  ...answer,
+});
+
+function proofOf(lessonId: string, state: LessonProof["state"], days = 0, spaced = 0, rest: Partial<LessonProof> = {}): LessonProof {
+  return {
+    lessonId,
+    title: lessonId,
+    written: true,
+    requires: [],
+    dependents: 0,
+    state,
+    proof: { days: { have: days, need: 2, missing: Math.max(0, 2 - days) }, spaced: { have: spaced, need: 1, missing: Math.max(0, 1 - spaced), minDays: 7 } },
+    cards: { total: 1, due: 0, waiting: 0, nextReviewAt: null },
+    answers: [],
+    ...rest,
+  };
+}
+
+const evidence: CourseEvidence = {
+  courseId: "sd",
+  nextLesson: { lessonId: "02-filas", title: "Filas", written: false },
+  weakBase: null,
+  lessons: [proofOf("01-intro", "incomplete", 1), proofOf("02-filas", "none")],
+};
+
 const today: TodayResponse = {
   needsInterview: false,
   andamento: { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null },
@@ -85,7 +121,8 @@ const today: TodayResponse = {
 const mistakes: RecurringMistake[] = [
   { id: "ordem", label: "acredita que a rede preserva a ordem", count: 3, lastAt: "2026-12-01T10:00:00.000Z", lessons: [{ courseId: "sd", lessonId: "01-intro" }] },
 ];
-const calibration: Calibration = {
+const calibration: CalibrationResponse = {
+  delayedRecall: { graded: 0, right: 0 },
   levels: [{ confidence: "certeza", graded: 4, right: 1 }],
   overconfident: [{ concept: "latencia", count: 2 }],
 };
@@ -133,6 +170,7 @@ type Options = {
   entries?: { at: string; role: "user"; text: string }[] | null;
   withReview?: boolean;
   insights?: boolean;
+  evidence?: Partial<CourseEvidence> | null;
   withSaved?: boolean;
   language?: "pt" | "en";
 };
@@ -141,6 +179,7 @@ function newClient(options: Options = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, retryOnMount: false } } });
   client.setQueryData(queryKeys.overview, { courses: [{ ...course, ...options.course }] });
   if (options.trail !== null) client.setQueryData([...queryKeys.trail, "sd"], options.trail ?? trail);
+  if (options.evidence !== null) client.setQueryData([...queryKeys.evidence, "sd"], { ...evidence, ...options.evidence });
   if (options.entries !== null) client.setQueryData([...queryKeys.conversation, "sd"], { entries: options.entries ?? [] });
   if (options.insights) {
     client.setQueryData([...queryKeys.mistakes, "sd"], { mistakes });
@@ -183,8 +222,7 @@ describe("caminho das aulas no Estudo", () => {
     expect(openUnit()).toBe(stop("Filas"));
     expect(stop("Filas").textContent).toContain("Próximo passo");
     expect(stop("Filas").textContent).toContain("planejada");
-    expect(stop("Introdução").textContent).toContain("1 para revisar");
-    expect(stop("Introdução").textContent).toContain("concluída");
+    expect(stop("Introdução").textContent).toContain("Prova incompleta · aula concluída");
     expect(host.textContent).not.toContain("Montar o mapa");
   });
 
@@ -197,9 +235,9 @@ describe("caminho das aulas no Estudo", () => {
     expect(openUnit()).toBeNull();
   });
 
-  it("diz o estado de cada conceito e o que falta para destrancar", () => {
+  it("lista os conceitos da aula e de que eles precisam, sem dar estado a cada um", () => {
     render();
-    expect([...detail().querySelectorAll("li")].map((item) => item.textContent)).toEqual(["filaa estudar", "backpressurePrecisa de: filatrancado"]);
+    expect([...detail().querySelectorAll("li")].map((item) => item.textContent)).toEqual(["fila", "backpressurePrecisa de: fila"]);
   });
 
   it("pedir a aula escreve o pedido na conversa ao lado, sem enviar nem apagar o rascunho", () => {
@@ -215,26 +253,27 @@ describe("caminho das aulas no Estudo", () => {
     expect(chat.send).not.toHaveBeenCalled();
   });
 
-  it("aula trancada e não escrita não oferece ação; escrita continua podendo ser aberta", () => {
-    render({ trail: { ...trail, next: { lessonId: "01-intro", nodeId: "latencia" }, units: [intro, locked(queues), { ...locked(queues), lessonId: "03-fim", title: "Fim", written: true }] } });
+  it("aula que ainda precisa de outra e não foi escrita não oferece ação; escrita continua podendo ser aberta", () => {
+    render({ evidence: { nextLesson: { lessonId: "01-intro", title: "Introdução", written: true } }, trail: { ...trail, next: { lessonId: "01-intro", nodeId: "latencia" }, units: [intro, locked(queues), { ...locked(queues), lessonId: "03-fim", title: "Fim", written: true }] } });
     click(stop("Filas"));
     expect(detail().querySelector("a, button")).toBeNull();
     click(stop("Fim"));
     expect(links()).toEqual([["Abrir a aula", "#/aula/sd/03-fim"]]);
   });
 
-  it("conceito frágil com revisão pendente hoje leva à revisão, e a aula segue a um clique", () => {
+  it("aula com revisão pendente hoje leva à revisão, e a aula segue a um clique", () => {
     render({ withReview: true });
     click(stop("Introdução"));
     expect(links()).toEqual([["Revisar", "#/revisao/sd/01-intro"], ["Abrir a aula", "#/aula/sd/01-intro"]]);
   });
 
   it("sem próximo passo, abre na aula que pede revisão; sem revisão, na primeira", () => {
-    const firm = { ...intro, nodes: [intro.nodes[0]!] };
-    render({ trail: { ...trail, next: null, units: [firm, { ...queues, nodes: [{ ...queues.nodes[0]!, state: "fragil" }] }] } });
-    expect(openUnit()).toBe(stop("Filas"));
-    expect(host.textContent).not.toContain("Próximo passo");
-    render({ trail: { ...trail, next: null, units: [firm, { ...firm, lessonId: "02-filas", title: "Filas" }] } });
+    for (const state of ["review_due", "wrong_last"] as const) {
+      render({ evidence: { nextLesson: null, lessons: [proofOf("01-intro", "proven", 2, 1), proofOf("02-filas", state)] } });
+      expect(openUnit()).toBe(stop("Filas"));
+      expect(host.textContent).not.toContain("Próximo passo");
+    }
+    render({ evidence: { nextLesson: null } });
     expect(openUnit()).toBe(stop("Introdução"));
   });
 
@@ -242,7 +281,7 @@ describe("caminho das aulas no Estudo", () => {
     const walked = () => [...host.querySelectorAll("ol > li")].map((li) => li.hasAttribute("data-walked"));
     render();
     expect(walked()).toEqual([true, false]);
-    render({ trail: { ...trail, next: null, units: [intro, locked(queues), { ...locked(queues), lessonId: "03-fim", title: "Fim" }] } });
+    render({ evidence: { nextLesson: null }, trail: { ...trail, units: [intro, locked(queues), { ...locked(queues), lessonId: "03-fim", title: "Fim" }] } });
     expect(walked()).toEqual([false, false, false]);
   });
 
@@ -275,6 +314,139 @@ describe("caminho das aulas no Estudo", () => {
     expect(button("Tentar de novo")).toBeDefined();
     expect(host.querySelector('a[href="#/aula/sd/01-intro"]')?.textContent).toContain("Introdução");
     expect(host.textContent).toContain("planejada");
+  });
+});
+
+describe("prova de cada aula", () => {
+  const status = (title: string) => stop(title).querySelector("[data-proof]")!;
+  const proof = () => detail().querySelector("p")!.textContent;
+  const openIntro = (lesson: LessonProof, language: "pt" | "en" = "pt") => {
+    render({ language, evidence: { lessons: [lesson] } });
+    click(stop("Introdução"));
+  };
+
+  it.each([
+    ["none", "Sem prova", "No evidence"],
+    ["incomplete", "Prova incompleta", "Incomplete evidence"],
+    ["proven", "Provado", "Proven"],
+    ["review_due", "Hora de rever", "Time to review"],
+    ["wrong_last", "Errou na última", "Wrong last time"],
+  ] as const)("%s aparece em palavras e com ícone, separado de aula concluída", (state, pt, en) => {
+    openIntro(proofOf("01-intro", state));
+    expect(status("Introdução").textContent).toBe(`${pt} · aula concluída`);
+    expect(status("Introdução").querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    openIntro(proofOf("01-intro", state), "en");
+    expect(status("Introdução").textContent).toBe(`${en} · lesson completed`);
+  });
+
+  it.each([
+    [proofOf("01-intro", "none"), "Você concluiu a aula, mas ainda não respondeu nada sobre ela. Ler não prova."],
+    [proofOf("01-intro", "incomplete"), "Nenhum acerto contou ainda; falta acertar em 2 dias, um deles depois de 7 dias."],
+    [proofOf("01-intro", "incomplete", 1), "Acertou em 1 de 2 dias; falta acertar de novo depois de 7 dias."],
+    [proofOf("01-intro", "incomplete", 3), "Acertou em 3 dias; falta acertar de novo depois de 7 dias."],
+    [proofOf("01-intro", "incomplete", 1, 1), "Acertou em 1 de 2 dias; falta acertar em mais um dia."],
+    [proofOf("01-intro", "proven", 2, 1), "Acertou em 2 dias, com um acerto depois de 7 dias ou mais."],
+    [proofOf("01-intro", "review_due", 2, 1), "Já foi provado, mas um cartão venceu. Acertar na revisão devolve a prova."],
+    [proofOf("01-intro", "wrong_last"), "Errou na última resposta e a conta recomeçou; falta acertar em 2 dias, um deles depois de 7 dias."],
+  ])("a conta cabe numa frase (%#)", (lesson, sentence) => {
+    openIntro(lesson);
+    expect(proof()).toBe(sentence);
+  });
+
+  it("diz quando o cartão volta, porque até lá não há o que revisar", () => {
+    const cards = (days: number) => ({ cards: { total: 1, due: 0, waiting: 0, nextReviewAt: answered(-days).at } });
+    openIntro(proofOf("01-intro", "incomplete", 1, 0, cards(3)));
+    expect(proof()).toContain("O próximo cartão volta em 3 dias.");
+    openIntro(proofOf("01-intro", "incomplete", 1, 0, cards(1)));
+    expect(proof()).toContain("O próximo cartão volta amanhã.");
+  });
+
+  it("guarda as respostas recolhidas, da mais nova para a mais antiga, com o resultado e por que não contou", () => {
+    const answers = [
+      answered(40, { source: "exercise", cardId: null, reason: "before_last_error", counted: false }),
+      answered(30, { result: "wrong", reason: "wrong", counted: false }),
+      answered(20),
+      answered(20, { reason: "same_day", counted: false }),
+      answered(19, { reason: "guess", counted: false }),
+      answered(18, { result: "partial", reason: "partial", counted: false }),
+      answered(17, { reason: "clock", counted: false }),
+      answered(16, { reason: "card_removed", counted: false }),
+      answered(8, { daysSincePrevious: 8 }),
+      answered(0, { result: "pending", reason: "pending", counted: false }),
+    ];
+    openIntro(proofOf("01-intro", "proven", 2, 1, { answers }));
+    const fold = detail().querySelector("details")!;
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector("summary")?.textContent).toBe("10 respostas");
+    const rows = [...fold.querySelectorAll("li")];
+    expect(rows.map((row) => row.querySelector("time")?.getAttribute("datetime"))).toEqual(answers.map((item) => item.at).reverse());
+    expect(rows.map((row) => row.textContent?.replace(row.querySelector("time")!.textContent!, ""))).toEqual([
+      "Cartão: esperando correção",
+      "Cartão: certoconta: 8 dias depois da anterior",
+      "Cartão: certonão conta: o cartão saiu da aula",
+      "Cartão: certonão conta: data fora de ordem",
+      "Cartão: em partenão conta: acertou só em parte",
+      "Cartão: certonão conta: foi chute",
+      "Cartão: certonão conta: mesmo dia de outro acerto",
+      "Cartão: certoconta",
+      "Cartão: erradoa conta recomeça aqui",
+      "Exercício: certonão conta: veio antes do último erro",
+    ]);
+  });
+
+  it("sem resposta, não há o que recolher", () => {
+    openIntro(proofOf("01-intro", "none"));
+    expect(detail().querySelector("details")).toBeNull();
+  });
+
+  it("se a prova falhar ou demorar, o caminho aparece sem os estados", async () => {
+    render({ evidence: null });
+    expect(stop("Introdução").textContent).toBe("Aula 1Introduçãoaula concluída");
+    const client = newClient({ evidence: null });
+    await fail(client, queryKeys.evidence);
+    render({}, client);
+    expect(stop("Filas").textContent).toContain("Próximo passo");
+    expect(stop("Filas").textContent).toContain("planejada");
+    expect(host.textContent).not.toContain("prova");
+    expect(button("Pedir aula")).toBeDefined();
+  });
+});
+
+describe("base fraca da próxima aula", () => {
+  const weakBase = (reason: "wrong_last" | "review_due", dependents = 2) => ({ evidence: { weakBase: { lessonId: "01-intro", title: "Introdução", reason, dependents } } });
+  const line = () => stop("Filas").closest("li")!.previousElementSibling!;
+
+  it("diz antes da próxima aula o que rever e por quê, com o caminho para a aula", () => {
+    render(weakBase("wrong_last"));
+    expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, reveja “Introdução”: você errou na última vez e 2 aulas dependem dela.");
+    expect(line().querySelector("a")?.textContent).toBe("Abrir a aula");
+    expect(line().querySelector("a")?.getAttribute("href")).toBe("#/aula/sd/01-intro");
+    expect(document.getElementById(line().querySelector("a")!.getAttribute("aria-describedby")!)).toBe(line().querySelector("p"));
+  });
+
+  it("com cartão na revisão de hoje, leva à revisão; a próxima aula continua disponível", () => {
+    render({ ...weakBase("review_due", 1), withReview: true });
+    expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, reveja “Introdução”: um cartão dela venceu e 1 aula depende dela.");
+    expect(line().querySelector("a")?.textContent).toBe("Revisar");
+    expect(line().querySelector("a")?.getAttribute("href")).toBe("#/revisao/sd/01-intro");
+    expect(openUnit()).toBe(stop("Filas"));
+    expect(button("Pedir aula")).toBeDefined();
+  });
+
+  it("nunca bloqueia: a próxima aula pode ser pedida mesmo com a base por firmar", () => {
+    render({ ...weakBase("wrong_last"), trail: { ...trail, next: null, units: [intro, locked(queues)] } });
+    expect(button("Pedir aula")).toBeDefined();
+  });
+
+  it("sem base fraca, nada aparece", () => {
+    render();
+    expect(host.textContent).not.toContain("Antes de");
+    expect(line()).toBe(stop("Introdução").closest("li"));
+  });
+
+  it("em inglês", () => {
+    render({ ...weakBase("wrong_last"), language: "en" });
+    expect(line().querySelector("p")?.textContent).toBe("Before “Filas”, review “Introdução”: you got it wrong last time and 2 lessons depend on it.");
   });
 });
 
@@ -405,6 +577,15 @@ describe("como estou indo e guardados", () => {
     expect(saved?.open).toBe(false);
     expect(saved?.querySelector("summary")?.textContent).toBe("1 guardado");
     expect(saved?.querySelector("a")?.getAttribute("href")).toBe("#/orientador?ask=guardado&saved=2026-12-12-kafka");
+  });
+
+  it("a lembrança depois de 7 dias aparece com dados, mesmo sem outro registro", () => {
+    const client = newClient();
+    client.setQueryData([...queryKeys.calibration, "sd"], { levels: [], overconfident: [], delayedRecall: { graded: 10, right: 8 } });
+    render({}, client);
+    expect(host.querySelector("details")?.textContent).toContain("lembrou 80% (8 de 10)");
+    render({ insights: true });
+    expect(host.querySelector("details")?.textContent).not.toContain("Lembrança depois de 7 dias");
   });
 
   it("somem quando não há dados", () => {

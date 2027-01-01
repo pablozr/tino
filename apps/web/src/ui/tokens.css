@@ -129,7 +129,6 @@
     --border-strong: GrayText;
     --card-hover-border: GrayText;
     --progress-mid: GrayText;
-    /* O cadeado fica sobre o disco trancado, que usa --border. */
     --text: CanvasText;
     --text-body: CanvasText;
     --text-secondary: CanvasText;
