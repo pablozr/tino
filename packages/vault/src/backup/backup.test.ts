@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
-import { chmod, link, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { chmod, link, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { emptyProgress } from "@tino/core";
@@ -23,7 +23,8 @@ let clock = new Date(2027, 0, 1, 10, 0, 0);
 const logs: string[] = [];
 
 beforeEach(async () => {
-  base = await mkdtemp(join(tmpdir(), "tino-backup-"));
+  // O cofre usa o caminho real; no CI do Windows a pasta temporária vem com nome curto (RUNNER~1) e os mocks não a reconheceriam.
+  base = await mkdtemp(join(await realpath(tmpdir()), "tino-backup-"));
   root = join(base, "estudos");
   dir = join(base, "backups");
   clock = new Date(2027, 0, 1, 10, 0, 0);
