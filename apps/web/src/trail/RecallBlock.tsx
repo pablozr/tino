@@ -11,7 +11,7 @@ export function RecallBlock({ recall: { graded, right } }: { recall: Calibration
   return (
     <section aria-label={text.recallTitle}>
       <div className={styles.head}>
-        <h2 className={styles.title}>{text.recallTitle}</h2>
+        <h3 className={styles.title}>{text.recallTitle}</h3>
         <span className={styles.window}>{text.calibrationWindow(CALIBRATION.windowDays)}</span>
       </div>
       <p className={styles.recall}>{text.recallRate(Math.round((right / graded) * 100), right, graded)}</p>

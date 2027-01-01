@@ -121,6 +121,24 @@
   color: var(--text-body);
 }
 
+.input:disabled,
+.textarea:disabled {
+  color: var(--text-secondary);
+}
+
+.unknown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.unknown input {
+  accent-color: var(--accent);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

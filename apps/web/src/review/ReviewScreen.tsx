@@ -103,6 +103,10 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
   const assessments = cards.map(assessmentOf);
   const current = queue[index];
   const retry = retries?.[index - queue.length];
+  const remoteOf = (entry: (typeof queue)[number]) => remote[lessons.indexOf(entry.item)];
+  const orderOf = (entry: (typeof queue)[number]) => remoteOf(entry)?.data?.optionOrders?.[entry.card.id];
+  // A ordem das opções vem do servidor: o cartão espera por ela para não trocar de lugar na frente da pessoa. Se a consulta falhar, vale a original.
+  const waitingOrder = current?.card.options !== undefined && remoteOf(current)?.isPending === true;
   const lessonName = (item: ReviewItem) => (mixed ? titleParts(item, language).text : undefined);
 
   return (
@@ -130,11 +134,14 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
       </header>
       <div className={styles.body}>
         <div className={styles.col}>
-          {current ? (
+          {current && waitingOrder ? (
+            <p>{t.screen.loading}</p>
+          ) : current ? (
             <ReviewCardView
               key={current.key}
               card={current.card}
               item={current.item}
+              optionOrder={orderOf(current)}
               from={lessonName(current.item)}
               result={results[current.key]}
               isLast={index === queue.length - 1 && missed.length === 0}
@@ -146,6 +153,7 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
             <RetryCardView
               key={retry.key}
               card={retry.card}
+              optionOrder={orderOf(retry)}
               rubric={results[retry.key]!.rubric}
               from={lessonName(retry.item)}
               isLast={index - queue.length === retries!.length - 1}

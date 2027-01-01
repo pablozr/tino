@@ -13,7 +13,6 @@ import { ModelPicker } from "./tutor/ModelPicker.tsx";
 import * as scroll from "./tutor/follow-scroll.ts";
 import * as chatTurns from "./tutor/chat-turns.ts";
 import { TutorScreen } from "./tutor/TutorScreen.tsx";
-import { TrailScreen } from "./trail/TrailScreen.tsx";
 
 let root: Root;
 let client: QueryClient;
@@ -82,18 +81,11 @@ it("sem revisão da aula explica quando os cartões aparecem", () => {
   checkLink("Voltar ao Hoje", "#/hoje");
 });
 
-it("sem o curso da trilha oferece voltar ao Hoje", async () => {
-  await client.prefetchQuery({ queryKey: [...queryKeys.trail, "sd"], queryFn: () => Promise.reject(new Error("404")) });
-  render(<TrailScreen courseId="sd" />);
-  expect(document.body.textContent).toContain("Este estudo não foi encontrado");
-  checkLink("Voltar ao Hoje", "#/hoje");
-});
-
 function focusMessage(label: string) {
   const action = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === label);
   expect(action).toBeDefined();
   action?.focus();
-  action?.click();
+  act(() => action?.click());
   expect(document.activeElement).toBe(document.querySelector("textarea"));
 }
 

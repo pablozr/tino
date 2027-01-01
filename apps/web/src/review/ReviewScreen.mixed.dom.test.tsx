@@ -95,6 +95,11 @@ async function choose(option: 1 | 2) {
   await click(host.querySelectorAll<HTMLElement>("[role=radio]")[option - 1]!);
   await click(button(/^Tenho certeza/));
 }
+const write = (value: string) => act(async () => {
+  const field = host.querySelector("textarea")!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+});
 const next = () => click(button(/^(Próximo cartão|Ver resumo)/));
 
 it("intercala as aulas, esconde o nome até responder e mostra De: depois", async () => {
@@ -166,6 +171,7 @@ it("repete o errado uma vez no fim, sem chamar a API nem mudar o progresso", asy
 
 it("texto com correção pendente não repete; na misturada mostra De: antes de seguir", async () => {
   await open([item("sd", "02-filas", "Filas", [written("t1", "Explique filas")]), cache]);
+  await write("Guarda mensagens");
   await click(button(/^Tenho certeza/));
   expect(prompt()).toBe("Explique filas");
   expect(text()).toContain("De: Filas");
@@ -179,12 +185,15 @@ it("texto com correção pendente não repete; na misturada mostra De: antes de 
   expect(text()).not.toContain("De novo");
 });
 
-it("na revisão por aula o texto segue sozinho e o erro corrigido pelo servidor volta no fim", async () => {
+it("na revisão por aula o texto espera a pessoa ler os critérios, e o erro corrigido pelo servidor volta no fim", async () => {
   const lesson = item("sd", "02-filas", "Filas", [written("t1", "Explique filas"), choice("c1", "Pergunta F1")]);
   await open([lesson, cache], lesson);
   expect(host.querySelector("h1")?.textContent).toBe("Revisão: Filas");
   graded["02-filas"] = [assessment({ ...lesson.lessonRef, cardId: "t1" }, "corrigida", 0)];
   await click(button(/^Tenho certeza/));
+  expect(prompt()).toBe("Explique filas");
+  expect(text()).toContain("Critério esperado");
+  await next();
   expect(prompt()).toBe("Pergunta F1");
   await choose(1);
   await next();
@@ -196,6 +205,36 @@ it("na revisão por aula o texto segue sozinho e o erro corrigido pelo servidor 
   await next();
   expect(text()).toContain("Revisão concluída");
   expect(posts).toHaveLength(2);
+});
+
+it("usa a ordem do servidor, na fila e na repetição, e não mostra o cartão antes dela", async () => {
+  const fetchNow = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") return fetchNow(url, init);
+    await held;
+    return Response.json({ assessments: [], optionOrders: { c1: [2, 1] } });
+  });
+  const labels = () => [...host.querySelectorAll("[role=radio], main li")].map((node) => node.textContent).join(" | ");
+  await open([cache]);
+  expect(prompt()).toBeUndefined();
+  expect(text()).toContain("Abrindo a revisão");
+  release();
+  await flush();
+  expect(labels()).toMatch(/^Errada.*\| Certa/);
+  await choose(1);
+  expect(posts[0]?.option).toBe(2);
+  await next();
+  expect(text()).toContain("De novo, sem valer nota");
+  expect(labels()).toMatch(/^Errada.*\| Certa/);
+});
+
+it("se a consulta da ordem falha, o cartão abre na ordem original", async () => {
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response("{}", { status: 500 })));
+  await open([cache]);
+  expect(prompt()).toBe("Pergunta C1");
+  expect(host.querySelector("[role=radio]")?.textContent).toContain("Certa resposta");
 });
 
 it("acompanha as correções de todas as aulas da sessão", async () => {

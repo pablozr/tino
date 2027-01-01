@@ -1,5 +1,6 @@
 import { courseSchema } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createFakeTutor } from "./fake-tutor.ts";
 
@@ -11,7 +12,7 @@ describe("createFakeTutor", () => {
     const { vault } = await vaults.make();
     const events = [];
     const context = { mode: "normal" as const, recent: [] };
-    for await (const ev of createFakeTutor({ vault, delayMs: 0 }).chat({ message: "oi", context, signal: new AbortController().signal })) events.push(ev);
+    for await (const ev of createFakeTutor({ vault, serialize: createSerialQueue(), delayMs: 0 }).chat({ message: "oi", context, signal: new AbortController().signal })) events.push(ev);
 
     const types = events.map((e) => e.type);
     expect(types[0]).toBe("status");
@@ -31,7 +32,7 @@ describe("createFakeTutor", () => {
 
   it("monta a sessão só com a próxima aula pendente", async () => {
     const { vault } = await vaults.make();
-    const result = await createFakeTutor({ vault, delayMs: 0 }).generateSession({ date: "2026-11-30", dailyMinutes: 25, signal: new AbortController().signal });
+    const result = await createFakeTutor({ vault, serialize: createSerialQueue(), delayMs: 0 }).generateSession({ date: "2026-11-30", dailyMinutes: 25, signal: new AbortController().signal });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -42,7 +43,7 @@ describe("createFakeTutor", () => {
     const { vault } = await vaults.make();
     const course = await vault.readCourse("exemplo");
     if (!course.ok) throw new Error(course.error.message);
-    const result = await createFakeTutor({ vault, delayMs: 0 }).buildConceptMap({ course: course.value, lessons: new Map(), signal: new AbortController().signal });
+    const result = await createFakeTutor({ vault, serialize: createSerialQueue(), delayMs: 0 }).buildConceptMap({ course: course.value, lessons: new Map(), signal: new AbortController().signal });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -52,5 +53,20 @@ describe("createFakeTutor", () => {
       [{ id: "02-segunda", label: "Segunda", requires: ["01-primeira"] }],
       [{ id: "03-terceira", label: "Terceira", requires: ["02-segunda"] }],
     ]);
+  });
+
+  it("prepara uma aula de teste válida, que entra no curso, e para sem gravar se o pedido for interrompido", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createFakeTutor({ vault, serialize: createSerialQueue(), delayMs: 0 });
+    const input = { courseId: "exemplo", lessonId: "03-terceira", brief: "Terceira" };
+
+    const abort = new AbortController();
+    abort.abort();
+    expect((await tutor.prepareLesson({ ...input, signal: abort.signal })).ok).toBe(false);
+    expect((await vault.readLesson(input)).ok).toBe(false);
+
+    expect(await tutor.prepareLesson({ ...input, signal: new AbortController().signal })).toEqual({ ok: true, value: null });
+    expect(await vault.readLesson(input)).toMatchObject({ ok: true, value: { title: "Terceira" } });
+    expect((await vault.listCourses("exemplo")).courses[0]?.planned).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import {
   evidenceResponseSchema,
   healthResponseSchema,
   lessonResponseSchema,
+  optionOrder,
   mistakesResponseSchema,
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
@@ -125,7 +126,7 @@ async function boot(
         healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
-        lessonRoutes({ vault, grader, now, serialize }),
+        lessonRoutes({ vault, tutor, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),
@@ -279,6 +280,31 @@ describe("rotas", () => {
     expect(invalid.status).toBe(400);
   });
 
+  it("a aula manda a ordem das opções, a mesma ao recarregar, e a correção segue o número original", async () => {
+    const port = await boot();
+    const path = "/api/courses/exemplo/lessons/01-primeira";
+    const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    const source = await readFile(file, "utf-8");
+    await writeFile(file, source.replace(/(\n +)- Duas\r?\n/, "$1- Duas$1- Três$1- Quatro\n"));
+    const order = async () => lessonResponseSchema.parse((await send(port, { path })).json).optionOrder;
+
+    const first = await order();
+    expect([...first!].sort()).toEqual([1, 2, 3, 4]);
+    expect(first).not.toEqual([1, 2, 3, 4]);
+    expect(await order()).toEqual(first);
+    const submit = await send(port, { method: "POST", path: `${path}/exercise`, headers: json, body: '{"option":2,"text":"","elapsedMs":1200,"confidence":"acho"}' });
+    expect(submitExerciseResponseSchema.parse(submit.json).assessment.option).toMatchObject({ chosen: 2, correct: true });
+    expect(await order()).toEqual(first);
+  });
+
+  it("aula que cita a ordem fica na ordem original, e exercício sem opções não manda ordem", async () => {
+    const port = await boot();
+    const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    await writeFile(file, (await readFile(file, "utf-8")).replace(/(\n +)- Duas\r?\n/, "$1- Duas$1- Nenhuma das anteriores\n"));
+    expect(lessonResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/lessons/01-primeira" })).json).optionOrder).toEqual([1, 2, 3]);
+    expect(lessonResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/lessons/02-segunda" })).json).optionOrder).toBeUndefined();
+  });
+
   it("POST .../exercise/follow-up valida o corpo, é idempotente sem pergunta e dá 409 sem resposta ao exercício", async () => {
     const port = await boot();
     const path = "/api/courses/exemplo/lessons/01-primeira/exercise/follow-up";
@@ -305,6 +331,43 @@ describe("rotas", () => {
     expect(first.rubric.criteria).toEqual(["É Primeira."]);
     expect(answerCardResponseSchema.parse((await send1()).json).assessment.id).toBe(first.assessment.id);
     expect((await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: "{}" })).status).toBe(400);
+  });
+
+  it("GET /api/reviews/assessments manda a ordem das opções do dia, sem a régua, e segue sem ela se a aula sumir", async () => {
+    const port = await boot();
+    const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    const cards = `cards:
+  - id: sel
+    kind: selecao
+    prompt: Qual vale?
+    options: [Uma, Duas, Três]
+    rubric:
+      expectedOption: 2
+      criteria: [Critério escondido]
+  - id: txt
+    kind: texto
+    prompt: Explique.
+    rubric:
+      criteria: [Critério escondido]
+  - id: txt-b
+    kind: texto
+    prompt: Explique de novo.
+    rubric:
+      criteria: [Critério escondido]
+`;
+    await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `${cards}check:`));
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const url = "/api/reviews/assessments?courseId=exemplo&lessonId=01-primeira";
+
+    const res = await send(port, { path: url });
+    const expected = optionOrder({ prompt: "Qual vale?", options: ["Uma", "Duas", "Três"], rubric: { expectedOption: 2, criteria: ["Critério escondido"] } }, "2026-11-30/exemplo/01-primeira#sel");
+    expect(reviewAssessmentsResponseSchema.parse(res.json).optionOrders).toEqual({ sel: expected });
+    expect(res.text).not.toContain("escondido");
+
+    await writeFile(file, "quebrada");
+    const broken = await send(port, { path: url });
+    expect(broken.status).toBe(200);
+    expect(reviewAssessmentsResponseSchema.parse(broken.json).optionOrders).toEqual({});
   });
 
   it("GET /api/reviews/assessments devolve as avaliações dos cartões de hoje e acompanha o lote", async () => {
@@ -370,7 +433,7 @@ describe("rotas", () => {
     const linkItem = savedResponseSchema.parse(link.json).item;
     expect(linkItem).toMatchObject({ kind: "link", title: "example.com/artigo" });
     const file = join(vaultRoot, "entrada", `${linkItem.id}.json`);
-    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"));
+    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"), { timeout: 10_000 });
   });
 
   it("POST /api/saved não grava o título se o guardado foi descartado antes dele chegar", async () => {

@@ -1,0 +1,149 @@
+import type { OverviewCourse } from "@tino/core";
+import { type ReactNode, useState } from "react";
+import { routeHref } from "../app/routes.ts";
+import { BoardCard } from "../board/BoardCard.tsx";
+import { boardMessages } from "../board/messages.ts";
+import { useBoard } from "../board/useBoard.ts";
+import { contentLang } from "../language/content-language.ts";
+import { useLanguage } from "../language/language.ts";
+import { useToday } from "../today/useToday.ts";
+import { CalibrationBlock } from "../trail/CalibrationBlock.tsx";
+import { MapNotice } from "../trail/MapNotice.tsx";
+import { MistakesBlock } from "../trail/MistakesBlock.tsx";
+import { trailMessages } from "../trail/messages.ts";
+import { RecallBlock } from "../trail/RecallBlock.tsx";
+import { TrailPath, unitState } from "../trail/TrailPath.tsx";
+import { UnitDetail } from "../trail/UnitDetail.tsx";
+import { useCalibration } from "../trail/useCalibration.ts";
+import { useMistakes } from "../trail/useMistakes.ts";
+import { useTrail } from "../trail/useTrail.ts";
+import { Button } from "../ui/Button.tsx";
+import { ErrorState } from "../ui/ErrorState.tsx";
+import { Icon } from "../ui/Icon.tsx";
+import { studyMessages } from "./messages.ts";
+import styles from "./StudyPath.module.css";
+
+type StudyPathProps = { course: OverviewCourse; courseText: string[]; onRequest: (message: string) => void; onWrite: () => void };
+
+/** O centro do Estudo: o caminho das aulas e, recolhido embaixo, o que ajuda a olhar para trás. */
+export function StudyPath({ course, courseText, onRequest, onWrite }: StudyPathProps) {
+  const text = studyMessages[useLanguage()];
+  return (
+    <div className={styles.content}>
+      {course.lessons.length + course.planned.length > 0 ? (
+        <Lessons course={course} courseText={courseText} onRequest={onRequest} />
+      ) : (
+        <div className={styles.empty}>
+          <p>{text.emptyPlan}</p>
+          <Button variant="outline" onClick={onWrite}>{text.writeRequest}</Button>
+        </div>
+      )}
+      <More course={course} />
+    </div>
+  );
+}
+
+function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrite">) {
+  const language = useLanguage();
+  const text = trailMessages[language];
+  const trail = useTrail(course.id);
+  const { today } = useToday();
+  // Sem escolha, abre a aula que pede atenção; `null` é a pessoa ter fechado a aula aberta.
+  const [chosen, setChosen] = useState<string | null>();
+  const data = trail.data;
+
+  if (!data) {
+    return trail.isError ? (
+      <>
+        <ErrorState message={text.loadError} onRetry={() => void trail.refetch()} todayHref={routeHref({ screen: "today" })} />
+        <LessonList course={course} courseText={courseText} />
+      </>
+    ) : (
+      <p role="status" className={styles.note}>{text.loading}</p>
+    );
+  }
+
+  const focus = data.units.find((unit) => unit.lessonId === data.next?.lessonId) ?? data.units.find((unit) => unitState(unit) === "fragil") ?? data.units[0];
+  const unit = chosen === undefined ? focus : data.units.find((item) => item.lessonId === chosen);
+  const reviewToday = (today.data?.session?.items ?? []).some(
+    (item) => item.kind === "review" && item.lessonRef.courseId === course.id && item.lessonRef.lessonId === unit?.lessonId && item.cards.some((card) => card.status === "pending"),
+  );
+  return (
+    <>
+      {data.mapped === "full" ? null : <MapNotice courseId={course.id} mapped={data.mapped} />}
+      <TrailPath
+        trail={data}
+        completed={course.completed}
+        courseText={courseText}
+        open={unit?.lessonId}
+        onToggle={(lessonId) => setChosen(lessonId === unit?.lessonId ? null : lessonId)}
+        detail={unit ? <UnitDetail trail={data} unit={unit} courseText={courseText} reviewToday={reviewToday} onRequest={() => onRequest(boardMessages[language].draft(unit.title, data.title))} /> : null}
+      />
+    </>
+  );
+}
+
+/** Sem a trilha, as aulas que a visão geral já conhece: escritas com link, planejadas marcadas. */
+function LessonList({ course, courseText }: { course: OverviewCourse; courseText: string[] }) {
+  const text = studyMessages[useLanguage()];
+  return (
+    <ul aria-label={text.lessons} className={styles.lessons}>
+      {course.lessons.map((lesson) => (
+        <li key={lesson.id}>
+          <a href={routeHref({ screen: "lesson", courseId: course.id, lessonId: lesson.id })} lang={contentLang(lesson.title, ...courseText)}>
+            <Icon name={course.completed.includes(lesson.id) ? "check" : "circle"} />
+            {lesson.title}
+          </a>
+        </li>
+      ))}
+      {course.planned.map((item) => (
+        <li key={item.id}>
+          <Icon name="circleDashed" />
+          <span lang={contentLang(item.title, ...courseText)}>{item.title}</span>
+          <span className={styles.note}>{text.planned}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function More({ course }: { course: OverviewCourse }) {
+  const language = useLanguage();
+  const units = useTrail(course.id).data?.units ?? [];
+  const mistakes = useMistakes(course.id).data?.mistakes ?? [];
+  const calibration = useCalibration(course.id).data;
+  const graded = calibration !== undefined && (calibration.delayedRecall.graded > 0 || calibration.levels.some((level) => level.graded > 0));
+  const saved = useBoard().data?.lanes.find((lane) => lane.courseId === course.id)?.columns.saved ?? [];
+  return (
+    <>
+      {mistakes.length > 0 || graded ? (
+        <Fold title={studyMessages[language].insights}>
+          <MistakesBlock courseId={course.id} mistakes={mistakes} lessons={[...course.lessons, ...course.planned]} />
+          {calibration ? <RecallBlock recall={calibration.delayedRecall} /> : null}
+          {calibration ? <CalibrationBlock calibration={calibration} units={units} /> : null}
+        </Fold>
+      ) : null}
+      {saved.length > 0 ? (
+        <Fold title={boardMessages[language].savedCount(saved.length)}>
+          <ul className={styles.saved}>
+            {saved.map((card) => (
+              <li key={card.id}><BoardCard card={card} column="saved" courseTitle={course.title} /></li>
+            ))}
+          </ul>
+        </Fold>
+      ) : null}
+    </>
+  );
+}
+
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className={styles.fold}>
+      <summary>
+        <Icon name="chevron" />
+        <h2>{title}</h2>
+      </summary>
+      <div className={styles.foldBody}>{children}</div>
+    </details>
+  );
+}
