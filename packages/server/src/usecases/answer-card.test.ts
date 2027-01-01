@@ -157,6 +157,35 @@ describe("answerCard", () => {
     expect(await vault.listAssessments()).toHaveLength(1);
   });
 
+  it.each([
+    { write: "writeReviewState" as const, cardId: "sel", option: 2 },
+    { write: "writeReviewState" as const, cardId: "txt-a", option: undefined },
+    { write: "writeToday" as const, cardId: "sel", option: 2 },
+    { write: "writeToday" as const, cardId: "txt-a", option: undefined },
+  ])("reenviar após falha em $write ($cardId) não conta de novo e completa o que faltou", async ({ write, cardId, option }) => {
+    const { vault, deps } = await setup();
+    const body = { ...ref, cardId, option, text: "x", elapsedMs: 1000, confidence: "acho" as const };
+    const broken = { ...vault, [write]: async () => { throw new Error("disco cheio"); } };
+    await expect(answerCard({ ...deps, vault: broken }, body)).rejects.toThrow("disco cheio");
+    const { assessment } = await answerCard({ ...deps, now: () => new Date(2026, 10, 30, 12, 5) }, body);
+
+    expect(await vault.listAssessments()).toEqual([assessment]);
+    const card = (await vault.readReviewState()).cards[`exemplo/01-primeira#${cardId}`];
+    if (cardId === "sel") expect(card).toMatchObject({ pendingAssessmentId: null, log: [{ assessmentId: assessment.id }] });
+    else expect(card).toMatchObject({ pendingAssessmentId: assessment.id, log: [] });
+    const review = (await vault.readToday())!.items[0];
+    expect(review?.kind === "review" && review.cards.find((c) => c.id === cardId)?.status).toBe("answered");
+  });
+
+  it("reenviar depois da meia-noite devolve a avaliação gravada após ela", async () => {
+    const { vault, deps } = await setup();
+    const late = { ...deps, now: () => new Date(2026, 11, 1, 0, 6) };
+    const body = { ...ref, cardId: "sel", option: 2, text: "", elapsedMs: 1000, confidence: "acho" as const };
+    const first = await answerCard(late, body);
+    await expect(answerCard(late, body)).resolves.toEqual(first);
+    expect(await vault.listAssessments()).toHaveLength(1);
+  });
+
   it("cartão fora da revisão de hoje dá 409, aula inexistente 404 e opção fora do intervalo 400", async () => {
     const { vault, deps } = await setup();
     await expect(answerCard(deps, { ...ref, cardId: "nao-existe", text: "", elapsedMs: 1, confidence: "acho" })).rejects.toMatchObject({ status: 409, code: "conflict" });
