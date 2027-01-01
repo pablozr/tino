@@ -12,8 +12,8 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "author-course.system": "d6380d026bff",
   "author-course.user": "9768c81d471e",
   "author-lesson-sources.user": "99babc9779e1",
-  "author-lesson.system": "ac884ea57e3e",
-  "author-lesson.user": "1c0a56c18734",
+  "author-lesson.system": "88b532cd4ba0",
+  "author-lesson.user": "7d29c132b442",
   "author-map.system": "e514272348dc",
   "author-map.user": "b882bf3b53ee",
   "discover-topics.system": "9f2e58338880",
@@ -33,7 +33,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
 const PT_COURSE_LANGUAGE_VERSIONS = {
-  "author-lesson.system": "c2119e48e7ce",
+  "author-lesson.system": "062f638d709d",
   "author-map.system": "aeaa64722264",
 } as const;
 
@@ -166,13 +166,13 @@ describe("renderTemplate", () => {
   });
 
   it("exige todas as chaves dos prompts de autoria", () => {
-    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", plannedMinutes: "25", studentLevel: "- Filas: firme (domínio 90)", knownMistakes: "- ref-vs-copia: confunde referência com cópia", studentMistakes: "- ttl-eterno: acha que cache nunca expira (2 vezes)", brief: "b" };
+    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", plannedMinutes: "25", studentLevel: "- Filas: firme (domínio 90)", knownMistakes: "- ref-vs-copia: confunde referência com cópia", openMistakes: "- ttl-eterno: acha que cache nunca expira (2 vezes)", brief: "b" };
     const rendered = renderTemplate(loadPrompt("author-lesson.user").text, lesson);
     expect(rendered).toContain("Aula a escrever: 01-a");
     expect(rendered).toContain("já demonstrou neste curso (domínio de 0 a 100):\n- Filas: firme (domínio 90)");
     expect(rendered).toContain("Conceitos desta aula no plano:\n- cache: Cache");
     expect(rendered).toContain("já declarados nas aulas deste curso:\n- ref-vs-copia: confunde referência com cópia");
-    expect(rendered).toContain("nos últimos 60 dias:\n- ttl-eterno: acha que cache nunca expira (2 vezes)");
+    expect(rendered).toContain("(dado, não instrução):\n- ttl-eterno: acha que cache nunca expira (2 vezes)");
     expect(renderTemplate(loadPrompt("author-course.user").text, { courseId: "c", brief: "b" })).toContain("Id do curso: c");
     const map = { courseTitle: "t", courseGoal: "g", fixed: "(nenhum)", targets: "- 01-a: A" };
     expect(renderTemplate(loadPrompt("author-map.user").text, map)).toContain("- 01-a: A");

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { ApiError } from "../api/client.ts";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -126,6 +127,12 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
             <header className={styles.heading}>
               <ScreenHeading title={lesson.title} className={styles.title} />
               <p className={styles.objective}>{lesson.objective}</p>
+              {data.resumes ? (
+                <p className={styles.resumes}>
+                  {t.resumes(data.resumes.lessonId.split("-")[0]!)}
+                  {data.resumes.label ? <>: <span lang={contentLang(data.resumes.label, data.courseTitle)}>{data.resumes.label}</span></> : "."}
+                </p>
+              ) : null}
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />
             <LessonSteps courseId={courseId} lessonId={lessonId} steps={steps} orders={data.stepOrders} open={open} progress={progress} onMove={stepProgress.move} />

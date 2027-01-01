@@ -33,6 +33,7 @@ export const BEHAVIOR_INPUTS = [
   core("direction", "direction.rules.ts"),
   core("lesson", "lesson.schema.ts"),
   core("mistake", "mistake.schema.ts"),
+  core("mistake", "open-mistakes.rules.ts"),
   core("course", "course.schema.ts"),
   core("saved", "saved.schema.ts"),
   core("session", "session.schema.ts"),
@@ -58,6 +59,7 @@ export const AUTHOR_INPUTS = [
   { dir: "packages/agent/src/tools", pattern: /^author-(?:lesson|course)\.tool\.ts$/ },
   core("lesson", "lesson.schema.ts"),
   core("mistake", "mistake.schema.ts"),
+  core("mistake", "open-mistakes.rules.ts"),
   core("course", "course.schema.ts"),
 ];
 

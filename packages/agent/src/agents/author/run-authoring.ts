@@ -1,5 +1,5 @@
-import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptLabel, conceptLevel, conceptMapDraftSchema, conceptMapTargets, conceptStats, declaredMistakes, toLocalDate, writtenLessonConcepts } from "@tino/core";
-import type { AbortSignalLike, Course, Issue, Language, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
+import { applyConceptMap, conceptLabel, conceptLevel, conceptMapDraftSchema, conceptMapTargets, conceptStats, declaredMistakes, toLocalDate, writtenLessonConcepts } from "@tino/core";
+import type { AbortSignalLike, Assessment, Course, Issue, Language, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { buildingCourseStatus, writingLessonStatus } from "../../messages.ts";
@@ -13,6 +13,7 @@ import type { ToolOutcome } from "../../tools/tool-result.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
 import { lessonSummaries } from "./lesson-summaries.ts";
+import { openMistakeLines } from "./open-mistake-lines.ts";
 import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
 const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
@@ -66,8 +67,8 @@ const planConcepts = (concepts: OutlineConcept[] | undefined) =>
 const LEVEL_LABEL = { firme: "firme", andamento: "em andamento", fragil: "frágil" } as const;
 
 /** O que as notas dizem de cada conceito já avaliado no curso. */
-async function studentLevel(ctx: ToolContext, course: Course, lessons: Lesson[]): Promise<string> {
-  const [assessments, reviewState] = await Promise.all([ctx.vault.listAssessments(), ctx.vault.readReviewState()]);
+async function studentLevel(ctx: ToolContext, course: Course, lessons: Lesson[], assessments: Assessment[]): Promise<string> {
+  const reviewState = await ctx.vault.readReviewState();
   const written = writtenLessonConcepts(course, new Map(lessons.map((l) => [l.id, l])));
   const labels = new Map(course.outline.flatMap((o) => (o.concepts ?? []).map((c) => [c.id, c.label] as const)));
   const lines = conceptStats(assessments, written, reviewState, ctx.now()).map((s) => `- ${labels.get(s.concept) ?? conceptLabel(s.concept)}: ${LEVEL_LABEL[conceptLevel(s)]} (domínio ${s.mastery})`);
@@ -91,7 +92,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const known = declaredMistakes(readable);
   const listingIncomplete = issues.some((issue) => issue.path.startsWith(`cursos/${courseId}/`));
   const profile = await ctx.vault.readProfile();
-  const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
+  const assessments = await ctx.vault.listAssessments();
 
   const planned = course.value.outline.find((o) => o.id === lessonId);
 
@@ -109,9 +110,9 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       written: lessonSummaries({ course: course.value, lessonId, brief, written, readable: listingIncomplete ? [] : readable }),
       planConcepts: planConcepts(planned?.concepts),
       plannedMinutes: planned?.minutes?.toString() ?? "(o plano não define)",
-      studentLevel: await studentLevel(ctx, course.value, readable),
+      studentLevel: await studentLevel(ctx, course.value, readable, assessments),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
-      studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
+      openMistakes: openMistakeLines(course.value, readable, assessments, ctx.now()),
       brief,
     },
     profile: profile?.body ?? NO_PROFILE,

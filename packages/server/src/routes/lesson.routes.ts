@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, revealRubric, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, resumedMistake, revealRubric, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { abortOnClose } from "../http/abort-on-close.ts";
@@ -8,6 +8,7 @@ import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
 import { answerFollowUp } from "../usecases/answer-follow-up.ts";
 import { prepareLesson } from "../usecases/prepare-lesson.ts";
+import { readOutlineLessons } from "../usecases/read-outline-lessons.ts";
 import { submitExercise } from "../usecases/submit-exercise.ts";
 
 export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader: GraderPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
@@ -22,6 +23,8 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
     if (!lesson.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
     const answered = exerciseAssessment(assessments, ref);
     const { exercise } = lesson.value;
+    const lessons = course.ok ? [...(await readOutlineLessons(vault, course.value)).values()] : [];
+    const resumed = resumedMistake({ ...ref, lessons, assessments, now: deps.now() });
     const body: LessonResponse = {
       courseId: ref.courseId,
       courseTitle: course.ok ? course.value.title : ref.courseId,
@@ -33,6 +36,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
       ...(lesson.value.steps && { stepOrders: stepOptionOrders(lesson.value.steps, lessonRefKey(ref)) }),
       // Calculada aqui porque a régua pode citar a ordem, e a tela não pode vê-la antes da resposta.
       ...(exercise.options && { optionOrder: optionOrder({ ...exercise, options: exercise.options }, `${lessonRefKey(ref)}#exercise`) }),
+      ...(resumed && { resumes: { lessonId: resumed.lessonId, ...(answered && { label: resumed.label }) } }),
     };
     res.json(body);
   });

@@ -348,6 +348,26 @@ describe("rotas", () => {
     expect(await order()).toEqual(first);
   });
 
+  it("a aula diz o erro de uma aula anterior que ela retoma, e só dá o nome dele depois da resposta", async () => {
+    const port = await boot();
+    const misconceptions = [{ option: 1, id: "troca", label: "troca uma pela outra" }];
+    const base = sampleLesson();
+    for (const id of ["01-primeira", "02-segunda"]) {
+      const exercise = { ...base.exercise, rubric: { ...base.exercise.rubric, misconceptions } };
+      await writeFile(join(vaultRoot, "cursos", "exemplo", `${id}.md`), formatLessonMarkdown(sampleLesson({ id, prerequisites: [], exercise })));
+    }
+    const resumes = async (id: string) => lessonResponseSchema.parse((await send(port, { path: `/api/courses/exemplo/lessons/${id}` })).json).resumes;
+    // "Não sei" não chama o corretor: a nota sai só da opção.
+    const answer = (id: string, option: number) => send(port, { method: "POST", path: `/api/courses/exemplo/lessons/${id}/exercise`, headers: json, body: JSON.stringify({ option, text: "", elapsedMs: 1200, confidence: "acho" }) });
+
+    expect(await resumes("02-segunda")).toBeUndefined();
+    await answer("01-primeira", 1);
+    expect(await resumes("02-segunda")).toEqual({ lessonId: "01-primeira" });
+    expect(await resumes("01-primeira")).toBeUndefined();
+    await answer("02-segunda", 2);
+    expect(await resumes("02-segunda")).toEqual({ label: "troca uma pela outra", lessonId: "01-primeira" });
+  });
+
   it("aula que cita a ordem fica na ordem original, e exercício sem opções não manda ordem", async () => {
     const port = await boot();
     const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
