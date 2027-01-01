@@ -1,13 +1,11 @@
-import { addDays, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
+import { CARD_MINUTES, MAX_REVIEW_CARDS, addDays, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
 import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
 
 const STALE_RUNNING_MS = 5 * 60 * 1000;
 const DEFAULT_DAILY_MINUTES = 25;
-const MAX_REVIEW_CARDS = 10;
 const ACTIVE_COURSE_DAYS = 14;
-const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
 
 const NOTICES: Record<TutorErrorKind, string> = {
   limit: "O orientador não respondeu (limite do plano). Sessão montada pelo app.",

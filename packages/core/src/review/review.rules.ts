@@ -12,6 +12,10 @@ const scheduler = fsrs(generatorParameters({ enable_short_term: false, enable_fu
 
 export const REVIEW_TIME_LIMIT_MS = { selecao: 20_000, texto: 90_000 } as const;
 
+/** Tempo estimado de um cartão e quantos cabem na revisão de um dia. */
+export const CARD_MINUTES = { selecao: 1, texto: 2 } as const;
+export const MAX_REVIEW_CARDS = 10;
+
 /** Chave do cartão em `revisao.json`: `curso/aula#cartao`. */
 export function reviewCardKey(ref: LessonRef, cardId: string): string {
   return `${lessonRefKey(ref)}#${cardId}`;
@@ -119,7 +123,7 @@ const EARLY_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
  * Chaves dos cartões sem correção pendente: primeiro os vencidos, os das aulas-base do próximo passo na frente e depois
  * os mais atrasados; sobrando espaço, até 3 cartões dessas aulas que vencem em até 2 dias entram antecipados.
  */
-export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = 10): string[] {
+export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = MAX_REVIEW_CARDS): string[] {
   const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null);
   const byDue = ([, a]: [string, ReviewCard], [, b]: [string, ReviewCard]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0);
   const isBase = ([key]: [string, ReviewCard]) => baseLessonKeys.has(lessonRefKey(parseReviewCardKey(key)));
