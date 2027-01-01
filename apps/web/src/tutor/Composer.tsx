@@ -17,7 +17,7 @@ import { useSendBlock } from "./useSendBlock.ts";
 
 type ComposerProps = {
   initialDraft: string;
-  /** Guarda o rascunho com esta chave enquanto o app está aberto. */
+  /** Guarda o rascunho com esta chave; quem envia apaga o guardado quando o servidor aceita a mensagem. */
   draftKey?: string;
   placeholder?: string;
   /** Pega o foco ao montar. Falso quando a caixa não é o centro da tela. */
@@ -96,6 +96,12 @@ function ComposerView({
     if (draftKey && input?.value) input.setSelectionRange(input.value.length, input.value.length);
   }, []);
   const sendRef = useRef<HTMLButtonElement>(null);
+  // Reenviada e aceita, a mensagem que ainda estava na caixa já foi: o guardado sumiu, e ela some também.
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    if (wasRunning.current && !running && draftKey && !readDraft(draftKey)) setDraftState("");
+    wasRunning.current = running;
+  }, [running, draftKey]);
   // Parou ou terminou com o foco no botão Parar: ele vira Enviar, desligado sem texto, e o foco volta para a caixa.
   useLayoutEffect(() => {
     const button = sendRef.current;
@@ -109,7 +115,8 @@ function ComposerView({
     if (running) return onStop();
     const message = draft.trim();
     if (!message || blocked || offline) return;
-    setDraft("");
+    // Só a caixa esvazia: o guardado fica até o envio ser aceito (chat-turns).
+    setDraftState("");
     onSend(message);
   }
 

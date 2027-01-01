@@ -7,6 +7,7 @@ import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { Composer } from "./Composer.tsx";
+import { chatDraftKey, draftWith, keepDraft } from "./draftStore.ts";
 import { SavedFocus } from "./SavedFocus.tsx";
 import { ContextChips } from "./ContextChips.tsx";
 import { MessageList } from "./MessageList.tsx";
@@ -32,7 +33,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   const context = saved ? { savedId: saved } : {};
   const entries = conversation.data?.entries;
   const asked = useRef(false);
-  const [picked, setPicked] = useState({ text: draft ?? "", count: 0 });
+  const [picked, setPicked] = useState(() => ({ text: draft ? draftWith(chatDraftKey(), draft) : "", count: 0 }));
   const { scrollRef, contentRef } = useFollowScroll(turn?.startedAt);
 
   function askOnce(question: string) {
@@ -45,6 +46,15 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   useEffect(() => {
     if (ask === "ordem") askOnce(t.orderQuestion);
   });
+
+  // O texto do endereço entra no rascunho da caixa: no endereço, ele voltaria a cada recarga, mesmo já enviado.
+  useEffect(() => {
+    if (!draft) return;
+    const text = draftWith(chatDraftKey(), draft);
+    keepDraft(chatDraftKey(), text);
+    setPicked((last) => (last.text === text ? last : { text, count: last.count + 1 }));
+    history.replaceState(null, "", routeHref({ screen: "tutor", ...(saved ? { saved } : {}) }));
+  }, [draft, saved]);
 
   const header = <TopBar title={t.title}><ContextChips /></TopBar>;
   const loading = <p role="status" className={styles.loading}>{t.opening}</p>;
@@ -84,6 +94,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
             {empty && overview.isPending ? loading : null}
             <MessageList answer={answer}
               entries={entries}
+              answering={conversation.data?.answering}
               turn={turn}
               onRetry={() => retry(entries, context)}
               suggestions={overview.data?.profileExists && !draft ? t.suggestions : []}
@@ -96,7 +107,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
           <Composer
             key={picked.count}
             initialDraft={picked.text}
-            draftKey="conversa"
+            draftKey={chatDraftKey()}
             running={turn?.running ?? false}
             onSend={(message) => void send(message, context, entries.length)}
             onStop={stop}

@@ -63,7 +63,7 @@ Sem conexão, você ainda pode:
 
 - abrir o Tino e ver a sessão do dia na tela **Agora**;
 - abrir e ler as aulas que já estão salvas no computador;
-- continuar escrevendo na **Conversa**: o rascunho fica na caixa de mensagem.
+- continuar escrevendo na **Conversa**: o rascunho fica na caixa de mensagem, mesmo se você recarregar a página.
 
 Na **Conversa**, a caixa de mensagem mostra **"Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar."** e o botão de enviar fica desativado. Quando a conexão voltar, o envio é manual: você envia o texto que ficou na caixa. O Tino não envia o rascunho sozinho.
 

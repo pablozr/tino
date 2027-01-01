@@ -4,6 +4,7 @@ import { apiBase } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { makeAnswer, type pickedNow } from "./answered-by.ts";
 import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
+import { chatDraftKey, keepDraft, readDraft } from "./draftStore.ts";
 
 type Turn = ReturnType<typeof startTurn>;
 
@@ -52,6 +53,8 @@ export async function sendTurn(
   controllers.set(key, abort);
   setTurn(key, startTurn(message, baseline, Date.now()));
   const request: ChatRequest = { message, ...(context ? { context } : {}) };
+  const draftKey = chatDraftKey(context?.courseId);
+  let refused = false;
   try {
     const response = await fetch(`${apiBase()}/api/chat`, {
       method: "POST",
@@ -59,9 +62,14 @@ export async function sendTurn(
       body: JSON.stringify(request),
       signal: abort.signal,
     });
-    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok || !response.body) {
+      refused = true;
+      throw new Error(`HTTP ${response.status}`);
+    }
     for await (const event of readChatStream(response.body)) {
       if (abort.signal.aborted) break;
+      // O servidor só manda outra coisa que não erro depois de gravar a mensagem: aí o rascunho pode ir embora.
+      if (event.type !== "error" && readDraft(draftKey).trim() === message) keepDraft(draftKey, "");
       setTurn(key, (current) => current && applyChatEvent(current, event, Date.now()));
       if (event.type === "done") {
         if (wanted && (event.engine || event.model)) answers.set(`${key}\n${event.entry.at}`, makeAnswer(event.engine, event.model, wanted));
@@ -73,7 +81,9 @@ export async function sendTurn(
   } catch (error) {
     if (!abort.signal.aborted) {
       const text = error instanceof Error ? error.message : String(error);
-      setTurn(key, (current) => current && { ...current, error: current.error ?? { kind: "network", message: text } });
+      // Fora a recusa do servidor, o que falha aqui é a ligação com o próprio Tino, não com o provedor.
+      const lost = refused ? ({ kind: "unknown", message: text } as const) : ({ kind: "network", message: text, tino: true } as const);
+      setTurn(key, (current) => current && { ...current, error: current.error ?? lost });
     }
   } finally {
     controllers.delete(key);

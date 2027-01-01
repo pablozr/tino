@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { Composer } from "./Composer.tsx";
-import { resetDrafts } from "./draftStore.ts";
+import { keepDraft, resetDrafts } from "./draftStore.ts";
 
 vi.mock("../flags.ts", () => ({ flags: { enginePicker: false } }));
 
@@ -62,6 +62,36 @@ it("mostra o aviso antes de enviar e preserva o texto ao voltar das configuraç�
     await act(async () => send().click());
     expect(onSend).toHaveBeenCalledExactlyOnceWith(message);
     expect(box().value).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    client.clear();
+    resetDrafts();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  { name: "esvazia quando a mensagem reenviada foi aceita", kept: "", expected: "" },
+  { name: "mantém o texto que ainda está guardado", kept: "minha dúvida", expected: "minha dúvida" },
+])("ao fim do turno, a caixa $name", async ({ kept, expected }) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.engines, { engines: [] } satisfies EnginesResponse);
+  const render = (running: boolean) => act(async () => root.render(
+    <QueryClientProvider client={client}>
+      <Composer initialDraft="" draftKey="conversa" running={running} onSend={() => {}} onStop={() => {}} />
+    </QueryClientProvider>,
+  ));
+  try {
+    keepDraft("conversa", "minha dúvida");
+    await render(true);
+    expect(host.querySelector("textarea")?.value).toBe("minha dúvida");
+    keepDraft("conversa", kept);
+    await render(false);
+    expect(host.querySelector("textarea")?.value).toBe(expected);
   } finally {
     await act(async () => root.unmount());
     host.remove();

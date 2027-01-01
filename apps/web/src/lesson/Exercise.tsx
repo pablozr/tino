@@ -152,15 +152,16 @@ export function Exercise({
         <>
           <FollowUpQuestion
             question={question}
+            draftKey={`${draftKey}/followup`}
             pending={answerFollowUp.isPending}
             ref={questionRef}
             onSend={(reply) => {
               focusNext.current = true;
-              answerFollowUp.mutate({ text: reply });
+              answerFollowUp.mutate({ text: reply }, { onSuccess: () => keepDraft(`${draftKey}/followup`, "") });
             }}
             onSkip={() => {
               focusNext.current = true;
-              answerFollowUp.mutate({ skip: true });
+              answerFollowUp.mutate({ skip: true }, { onSuccess: () => keepDraft(`${draftKey}/followup`, "") });
             }}
           />
           {answerFollowUp.isError ? <p className={styles.note}>{t.sendError}</p> : null}

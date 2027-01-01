@@ -155,7 +155,7 @@ function Assistant({
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {!loginRequired && status ? <p className={styles.secondary}>{status}</p> : null}
       {interrupted ? <p className={styles.secondary}>{t.interrupted}</p> : loginRequired ? <LoginSteps /> : error ? (
-        <p className={styles.secondary}>{replyErrorMessage(error, text !== "", language)} {t.sessionAvailable}</p>
+        <p className={styles.secondary}>{replyErrorMessage(error, text !== "", language)}{"tino" in error ? null : ` ${t.sessionAvailable}`}</p>
       ) : null}
       {meta}
     </div>
@@ -194,6 +194,7 @@ export function MessageList({
   onSuggest,
   onRetry,
   answer,
+  answering,
 }: {
   entries: ConversationEntry[];
   turn: ReturnType<typeof startTurn> | null;
@@ -204,9 +205,12 @@ export function MessageList({
   onRetry?: () => void;
   /** Card 247: quem respondeu cada mensagem nesta sessão, pela hora da resposta. */
   answer?: (at: string) => Answer | undefined;
+  /** O servidor ainda gera a resposta da última pergunta. */
+  answering?: boolean | undefined;
 }) {
   const t = useMessages(tutorMessages);
   const saved = turn ? entries.slice(0, turn.baseline) : entries;
+  const unanswered = !turn && saved.at(-1)?.role === "user";
   const busy = turn ? turnBusy(turn) : false;
   const hasActivity = turn ? turn.steps.length > 0 || turn.thinking !== "" || busy : false;
   return (
@@ -227,6 +231,25 @@ export function MessageList({
           />
         ),
       )}
+      {unanswered && answering ? <p role="status" className={styles.secondary}>{t.reply.stillAnswering}</p> : null}
+      {unanswered && !answering ? (
+        <div className={styles.meta}>
+          <span role="status">{t.reply.unanswered}</span>
+          {onRetry ? (
+            <button
+              type="button"
+              className={styles.metaButton}
+              onClick={() => {
+                onRetry();
+                document.getElementById("message-input")?.focus();
+              }}
+            >
+              <Icon name="retry" />
+              {t.retry}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {turn ? (
         <>
           <UserMessage key={`turn-user-${turn.startedAt}`} text={turn.user} />

@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { turnText } from "./chat-stream.ts";
 import { getTurn, sendTurn, stopTurn, subscribeTurns } from "./chat-turns.ts";
+import { keepDraft, readDraft, resetDrafts } from "./draftStore.ts";
 
 const encoder = new TextEncoder();
 const line = (event: object) => encoder.encode(`${JSON.stringify(event)}\n`);
@@ -157,5 +158,46 @@ describe("chat-turns", () => {
     chat.end();
     await retried;
     expect(getTurn("")).toBeNull();
+  });
+});
+
+describe("rascunho da mensagem e queda do servidor", () => {
+  beforeEach(() => {
+    vi.stubGlobal("location", { search: "", protocol: "http:", port: "" });
+    resetDrafts();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("o rascunho só some quando o servidor aceita a mensagem", async () => {
+    const chat = openChat();
+    keepDraft("conversa", "explica filas");
+    const sending = sendTurn("", new QueryClient(), "explica filas", {}, 0);
+    await tick();
+    expect(readDraft("conversa")).toBe("explica filas");
+    chat.emit({ type: "status", text: "pensando" });
+    await tick();
+    expect(readDraft("conversa")).toBe("");
+    chat.emit({ type: "done", entry: { at: "2026-05-01T10:00:00.000Z", role: "assistant", text: "x" } });
+    chat.end();
+    await sending;
+  });
+
+  it("envio que falha guarda o rascunho e diz que quem caiu foi o Tino", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    keepDraft("conversa", "explica filas");
+    await sendTurn("", new QueryClient(), "explica filas", {}, 0);
+    expect(readDraft("conversa")).toBe("explica filas");
+    expect(getTurn("")?.error).toMatchObject({ kind: "network", tino: true });
+    stopTurn("");
+  });
+
+  it("recusa do servidor não é queda nem apaga o rascunho", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+    keepDraft("conversa", "explica filas");
+    await sendTurn("", new QueryClient(), "explica filas", {}, 0);
+    expect(readDraft("conversa")).toBe("explica filas");
+    expect(getTurn("")?.error).toMatchObject({ kind: "unknown" });
+    expect(getTurn("")?.error).not.toHaveProperty("tino");
+    stopTurn("");
   });
 });

@@ -41,14 +41,10 @@ function entryIcon(entry: Entry, index: number, active: number) {
 
 export function LessonAside({
   outline,
-  fileName,
-  filePath,
   courseId,
   lessonId,
 }: {
   outline: ReturnType<typeof lessonOutline>;
-  fileName: string;
-  filePath: string;
   courseId: string;
   lessonId: string;
 }) {
@@ -72,10 +68,6 @@ export function LessonAside({
         </button>
       ))}
       <div className={styles.spacer} />
-      <span className={styles.file} title={filePath}>
-        <Icon name="lesson" />
-        <span className={styles.label}>{fileName}</span>
-      </span>
       <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.item}>
         <Icon name="tutor" />
         {t.aside.ask}

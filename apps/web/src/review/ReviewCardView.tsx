@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
+import { cardDraftKey, keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -38,7 +39,13 @@ export function ReviewCardView({
   onNext: () => void;
 }) {
   const t = useMessages(reviewMessages);
-  const [text, setText] = useState("");
+  // O que foi escrito volta depois de sair ou recarregar; some quando a resposta é aceita.
+  const draftKey = cardDraftKey(item.lessonRef, card.id);
+  const [text, setTextState] = useState(() => readDraft(draftKey));
+  const setText = (value: string) => {
+    setTextState(value);
+    keepDraft(draftKey, value);
+  };
   const [option, setOption] = useState<number>();
   const startedAt = useRef(Date.now());
   const optionsRef = useRef<HTMLDivElement>(null);
