@@ -58,6 +58,8 @@ export * from "./routine/routine.types.ts";
 export * from "./routine/routine.rules.ts";
 export * from "./routine/study-day.schema.ts";
 export * from "./routine/study-day.rules.ts";
+export * from "./routine/week-closing.schema.ts";
+export * from "./routine/week-closing.rules.ts";
 export * from "./trail/trail.schema.ts";
 export * from "./trail/trail.types.ts";
 export * from "./trail/trail.rules.ts";

@@ -1,4 +1,4 @@
-import { addDays, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate } from "@tino/core";
+import { addDays, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
@@ -10,13 +10,14 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
-  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine }] = await Promise.all([
+  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }] = await Promise.all([
     vault.readToday(),
     vault.readProfile(),
     planRead,
     vault.readProgress(),
     planRead.then(async (plan) => plan?.currentCourse ? (await vault.listCourses(plan.currentCourse)).courses : []),
-    index.history({ since: addDays(today, -13) }),
+    // As duas semanas antes desta, que o fechamento lê; nunca menos que os 14 dias do andamento.
+    index.history({ since: addDays(weekStart(today), -14) }),
     vault.readReviewState(),
     vault.listAssessments(),
     vault.readStudies(),
@@ -27,6 +28,15 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const days = history.sessions.filter((d) => d.date !== today);
   if (session?.date === today) days.push(summarizeSession(session));
   const last14 = sessionDays(days, today);
+
+  const lessonsOn = Object.values(progress.lessons).flatMap(({ completedAt }) => (completedAt ? [toLocalDate(new Date(completedAt))] : []));
+  const studiedOn = [
+    // A última sessão só vai para o histórico quando a de hoje é montada.
+    ...(session ? [...history.sessions.filter((d) => d.date !== session.date), summarizeSession(session)] : history.sessions).filter((d) => d.itemsDone > 0).map((d) => d.date),
+    ...lessonsOn,
+    ...assessments.map(({ answeredAt }) => toLocalDate(new Date(answeredAt))),
+  ];
+  const closing = revision === null ? null : weekClosing({ routine, today, studiedOn, lessonsOn });
 
   const current = courses.find((c) => c.id === plan?.currentCourse);
   const trail = current ? await buildTrailView(vault, current.id, deps.now()) : null;
@@ -56,6 +66,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     nextReview: nextReviewDay(reviewState, today, session?.date === today),
     nextStep: nextStep(stepInput),
     studyDay: day,
+    weekClosing: closing && revision !== null ? { ...closing, revision } : null,
     ungraded: gradable(waiting, cards),
     ...(minutes === undefined ? {} : { shortStep: shortStep(stepInput, minutes) }),
   };

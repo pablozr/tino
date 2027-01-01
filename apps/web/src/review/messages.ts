@@ -43,7 +43,7 @@ const pt = {
       choice: (right: number, total: number) => `Escolha: ${right === 1 ? "1 certo" : `${right} certos`} de ${total}`,
       text: (parts: string) => `Texto: ${parts}`,
       graded: (count: number) => `${count} ${count === 1 ? "corrigido" : "corrigidos"}`,
-      pending: (count: number) => `${count} em correção`,
+      pending: (count: number) => `${count} ainda sem nota`,
       unanswered: (count: number) => `${count} sem resposta`,
     },
     verdict: {
@@ -108,7 +108,7 @@ const en: typeof pt = {
       choice: (right, total) => `Multiple choice: ${right} of ${total} correct`,
       text: (parts) => `Written: ${parts}`,
       graded: (count) => `${count} graded`,
-      pending: (count) => `${count} being graded`,
+      pending: (count) => `${count} not graded yet`,
       unanswered: (count) => `${count} unanswered`,
     },
     verdict: {

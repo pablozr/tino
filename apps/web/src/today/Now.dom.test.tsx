@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // A tela Agora: um passo, o motivo, um botão. Cobre cada `kind`, o Enter, o preparo da aula e a escolha do rumo.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { NextStepItem, OverviewResponse, TodayResponse } from "@tino/core";
+import type { NextStepItem, OverviewResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -401,5 +401,211 @@ describe("escolher o rumo", () => {
     } finally {
       overview.courses = courses;
     }
+  });
+});
+
+const shortReview: ShortStep = { kind: "review", minutes: 4, cards: [{ lessonRef: ref("02-filas"), cardId: "c1" }, { lessonRef: ref("02-filas"), cardId: "c2" }], remaining: 9 };
+const shortHref = "#/revisao?cartao=sd%2F02-filas%2Fc1&cartao=sd%2F02-filas%2Fc2";
+const short = (step: ShortStep) => () => Response.json({ ...today, shortStep: step });
+const longReview = { ...steps.review, minutes: 25 };
+
+describe("só tenho 10 minutos", () => {
+  const ask = "Só tenho 10 minutos";
+
+  it("troca o passo pela parte da revisão que cabe, abre só esses cartões e dá para voltar", async () => {
+    answer = short(shortReview);
+    await open(longReview, steps.start);
+    expect(calls).toEqual([]);
+    await act(async () => button(ask)!.click());
+    await settle();
+    expect(calls).toMatchObject([{ method: "GET", path: "/api/today?minutes=10" }]);
+    expect(title()).toBe("Revisar 2 cartões de Filas");
+    expect(host.textContent).toContain("Cerca de 4 min. Os outros 9 cartões ficam para depois.");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+    expect(primary()).toHaveLength(1);
+    await enter();
+    expect(location.hash).toBe(shortHref);
+
+    location.hash = "#/hoje";
+    await act(async () => button("Ver o passo completo")!.click());
+    expect(title()).toBe("Revisar 6 cartões de Filas");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+    expect(button(ask)).toBeDefined();
+  });
+
+  it("sem cartões, a própria aula, dita como parte", async () => {
+    answer = short(steps.start);
+    await open(steps.start);
+    await act(async () => button(ask)!.click());
+    await settle();
+    expect(title()).toBe("Começar a aula 03: Consenso");
+    expect(host.textContent).toContain("Não há cartões para revisar. Faça só uma parte da aula; o resto fica para outro dia.");
+  });
+
+  it("se a consulta falha, avisa e mantém o passo", async () => {
+    answer = () => new Response(null, { status: 500 });
+    await open(longReview);
+    await act(async () => button(ask)!.click());
+    await settle();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Não deu para buscar um passo curto.");
+    expect(title()).toBe("Revisar 6 cartões de Filas");
+  });
+
+  it("não aparece quando o passo já cabe, no preparo e na escolha do rumo", async () => {
+    for (const step of [steps.review, steps.prepare, steps.noFocus]) {
+      await open(step);
+      expect(button(ask)).toBeUndefined();
+    }
+  });
+});
+
+describe("dia livre", () => {
+  const free = { source: "routine" as const, free: true, minutes: null, cue: null, time: null, next: null };
+  const openFree = async (now: NextStepItem, step?: ShortStep) => {
+    today = { ...todayWith(now, steps.start), studyDay: free };
+    answer = step ? short(step) : () => new Response(null, { status: 500 });
+    await show();
+    await settle();
+  };
+
+  it("diz que é dia livre e oferece a revisão curta, com botão neutro e sem atalho", async () => {
+    await openFree(longReview, shortReview);
+    expect(title()).toBe("Hoje é seu dia livre");
+    expect(host.textContent).toContain("Se quiser, há uma revisão curta: Revisar 2 cartões de Filas · 4 min");
+    expect(host.textContent).not.toContain("Depois disso");
+    expect(primary()).toHaveLength(0);
+    expect(button("Só tenho 10 minutos")).toBeUndefined();
+    await enter();
+    expect(location.hash).toBe("#/hoje");
+    await act(async () => button("Começar a revisão")!.click());
+    expect(location.hash).toBe(shortHref);
+  });
+
+  it("sem revisão, deixa adiantar a aula; sem o passo curto, vale o passo inteiro", async () => {
+    await openFree(steps.start, steps.start);
+    expect(host.textContent).toContain("Se quiser adiantar: Começar a aula 03: Consenso · 20 min");
+    await openFree(longReview);
+    expect(host.textContent).toContain("Revisar 6 cartões de Filas · 25 min");
+  });
+
+  it("ao escolher o rumo, só acrescenta a frase", async () => {
+    await openFree(steps.noFocus);
+    expect(title()).toBe("Escolha o que estudar");
+    expect(host.textContent).toContain("Hoje é seu dia livre");
+    expect(primary()).toHaveLength(0);
+  });
+
+  it("sem rotina, nada muda", async () => {
+    today = { ...todayWith(steps.start), studyDay: { ...free, source: "plan", free: false, minutes: 20 } };
+    await show();
+    expect(title()).toBe("Começar a aula 03: Consenso");
+    expect(host.textContent).not.toContain("dia livre");
+    expect(primary()).toHaveLength(1);
+  });
+});
+
+describe("fechamento da semana", () => {
+  const closing: WeekClosing = { week: "2026-12-14", revision: "rev", weekdays: [1, 3, 6], studied: 2, agreed: { total: 3, studied: 2 }, lessons: 1, fulfilled: true, drop: null };
+  const openWeek = async (part: Partial<WeekClosing> = {}, language: "pt" | "en" = "pt") => {
+    today = { ...todayWith(steps.start), weekClosing: { ...closing, ...part } };
+    await show(language);
+  };
+  const block = () => host.querySelector("section[aria-labelledby]");
+  const saved = () => { today = todayWith(steps.start); return Response.json({ routine: { version: 1, days: [], slack: 0, closedWeek: null }, revision: "b", issue: null }); };
+
+  it.each([
+    ["dias e aulas", {}, "Você estudou em 2 dos 3 dias combinados e concluiu 1 aula. Semana cumprida."],
+    ["sem folga que cubra", { studied: 1, agreed: { total: 3, studied: 1 }, lessons: 0, fulfilled: false }, "Você estudou em 1 dos 3 dias combinados."],
+    ["um só dia combinado", { studied: 1, agreed: { total: 1, studied: 1 }, lessons: 2 }, "Você estudou no dia combinado e concluiu 2 aulas. Semana cumprida."],
+    ["dias a mais", { studied: 4, lessons: 0 }, "Você estudou em 2 dos 3 dias combinados. Também estudou em 2 outros dias. Semana cumprida."],
+    ["só fora dos combinados", { studied: 1, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Você estudou em 1 dia."],
+    ["rotina sem data", { studied: 3, agreed: null, fulfilled: false }, "Você estudou em 3 dias e concluiu 1 aula."],
+    ["sem estudo", { studied: 0, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Não houve estudo na semana passada. Nada se acumulou: esta semana começa do zero."],
+  ] as [string, Partial<WeekClosing>, string][])("só fatos: %s", async (_name, part, sentence) => {
+    await openWeek(part);
+    expect(block()?.querySelector("p")?.textContent).toBe(sentence);
+    expect(block()?.textContent).not.toMatch(/atras|%|falt|perd/i);
+    expect(primary()).toHaveLength(1);
+    expect(title()).toBe("Começar a aula 03: Consenso");
+  });
+
+  it("propõe tirar o dia que não aconteceu, e tirar grava e some com o bloco", async () => {
+    await openWeek({ drop: 6 });
+    expect(block()?.textContent).toContain("O sábado não teve estudo nas duas últimas semanas. Quer tirar esse dia da rotina?");
+    answer = saved;
+    const remove = button("Tirar o sábado")!;
+    remove.focus();
+    await act(async () => remove.click());
+    await settle();
+    expect(calls).toMatchObject([{ method: "POST", path: "/api/routine/close-week", body: { week: "2026-12-14", revision: "rev", change: { action: "remove", weekday: 6 } } }]);
+    expect(block()).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+  });
+
+  it("manter fecha a semana sem mudar os dias", async () => {
+    await openWeek();
+    expect(button("Tirar")).toBeUndefined();
+    answer = saved;
+    await act(async () => button("Manter")!.click());
+    await settle();
+    expect(calls[0]?.body).toEqual({ week: "2026-12-14", revision: "rev", change: { action: "keep" } });
+    expect(block()).toBeNull();
+  });
+
+  it("editar marca os dias ali mesmo; cancelar volta ao botão e nenhum dia não é salvo", async () => {
+    await openWeek();
+    await act(async () => button("Editar")!.click());
+    const boxes = [...host.querySelectorAll<HTMLInputElement>("input[type='checkbox']")];
+    expect(boxes.map((box) => box.labels?.[0]?.textContent)).toEqual(["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]);
+    expect(boxes.map((box) => box.checked)).toEqual([true, false, true, false, false, true, false]);
+    expect(document.activeElement).toBe(boxes[0]);
+    await act(async () => button("Cancelar")!.click());
+    expect(document.activeElement).toBe(button("Editar"));
+
+    await act(async () => button("Editar")!.click());
+    const box = (index: number) => host.querySelectorAll<HTMLInputElement>("input[type='checkbox']")[index]!;
+    for (const index of [0, 2, 5]) await act(async () => box(index).click());
+    await act(async () => button("Salvar")!.click());
+    expect(calls).toEqual([]);
+    expect(host.textContent).toContain("Escolha ao menos um dia.");
+    await act(async () => box(6).click());
+    await act(async () => box(1).click());
+    answer = saved;
+    await act(async () => button("Salvar")!.click());
+    await settle();
+    expect(calls[0]?.body).toMatchObject({ change: { action: "edit", weekdays: [2, 0] } });
+  });
+
+  it("se a rotina muda com os dias abertos, as marcas passam a ser as do arquivo", async () => {
+    await openWeek();
+    await act(async () => button("Editar")!.click());
+    answer = () => {
+      today = { ...today, weekClosing: { ...closing, revision: "rev2", weekdays: [1, 2, 3, 6] } };
+      return Response.json({ error: { code: "conflict", message: "O arquivo rotina.json mudou." } }, { status: 409 });
+    };
+    await act(async () => button("Salvar")!.click());
+    await settle();
+    expect(block()?.querySelector("[role='alert']")?.textContent).toBe("O arquivo rotina.json mudou.");
+    await act(async () => button("Salvar")!.click());
+    await settle();
+    expect(calls.map((call) => call.body)).toMatchObject([
+      { revision: "rev", change: { weekdays: [1, 3, 6] } },
+      { revision: "rev2", change: { weekdays: [1, 2, 3, 6] } },
+    ]);
+  });
+
+  it("recusado, mostra a frase do servidor e mantém o bloco", async () => {
+    await openWeek();
+    answer = () => Response.json({ error: { code: "conflict", message: "O arquivo rotina.json mudou." } }, { status: 409 });
+    await act(async () => button("Manter")!.click());
+    await settle();
+    expect(block()?.querySelector("[role='alert']")?.textContent).toBe("O arquivo rotina.json mudou.");
+    expect(button("Manter")).toBeDefined();
+  });
+
+  it("em inglês", async () => {
+    await openWeek({ drop: 1 }, "en");
+    expect(block()?.textContent).toContain("You studied on 2 of the 3 agreed days and finished 1 lesson.");
+    expect(button("Remove Monday")).toBeDefined();
   });
 });

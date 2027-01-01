@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { OverviewCourse } from "@tino/core";
-import { type RefObject, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
@@ -20,7 +20,21 @@ export function usePreparation() {
 }
 
 /** A única coisa a fazer agora: o que é, quanto leva, por quê e um botão, que o Enter também aciona. */
-export function NowStep({ step, courses, headingRef }: { step: WorkStep; courses: OverviewCourse[]; headingRef: RefObject<HTMLHeadingElement | null> }) {
+export function NowStep({
+  step,
+  courses,
+  headingRef,
+  note,
+  secondary,
+}: {
+  step: WorkStep;
+  courses: OverviewCourse[];
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  /** No lugar do motivo do passo. */
+  note?: string | undefined;
+  /** Ação discreta ao lado do botão. */
+  secondary?: ReactNode;
+}) {
   const text = todayMessages[useLanguage()];
   const queryClient = useQueryClient();
   const preparation = usePreparation();
@@ -64,7 +78,7 @@ export function NowStep({ step, courses, headingRef }: { step: WorkStep; courses
           {failed ? <p role="alert" className={styles.failure}>{own.error ?? text.connectionLost}</p> : null}
           <p>
             {shown.minutes !== null ? `${text.about(shown.minutes)} ` : ""}
-            {reasonText(shown, text)}
+            {note ?? reasonText(shown, text)}
           </p>
           {blocked ? <p>{text.oneAtATime}</p> : null}
         </div>
@@ -79,7 +93,41 @@ export function NowStep({ step, courses, headingRef }: { step: WorkStep; courses
             {failed ? text.tryAgain : text.actions[shown.kind]} <Kbd hidden>Enter</Kbd>
           </Button>
         )}
+        {secondary}
       </div>
+    </section>
+  );
+}
+
+/** Dia livre: nada combinado. O passo vira uma oferta, com botão neutro e sem atalho. */
+export function FreeDay({ step, courses, headingRef }: { step: WorkStep | null; courses: OverviewCourse[]; headingRef: RefObject<HTMLHeadingElement | null> }) {
+  const text = todayMessages[useLanguage()];
+  const queryClient = useQueryClient();
+  const reviewing = step?.kind === "review" || step?.kind === "continue_review";
+  return (
+    <section aria-label={text.title} className={styles.now}>
+      <h2 ref={headingRef} tabIndex={-1} className={styles.title}>{text.freeDay}</h2>
+      {step ? (
+        <>
+          <div className={styles.reason}>
+            <p>
+              {reviewing ? text.freeReview : text.freeLesson} <StepPhrase step={step} courses={courses} />
+              {step.minutes !== null ? <span className={styles.count}> · {step.minutes} min</span> : null}
+            </p>
+          </div>
+          <div className={styles.actions}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (step.kind === "prepare_lesson") void prepareLesson(step, queryClient);
+                else location.hash = stepHref(step);
+              }}
+            >
+              {text.actions[step.kind]}
+            </Button>
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

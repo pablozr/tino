@@ -113,6 +113,61 @@
   text-decoration-color: currentColor;
 }
 
+/* O resumo da semana passada: um bloco quieto, menor que o passo de agora. */
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.week h2,
+.week p {
+  margin: 0;
+}
+
+.week h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.daysForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.days legend {
+  padding: 0 0 4px;
+  font-weight: 500;
+}
+
+.days label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.days input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* A escrita de uma aula que não é o passo de agora. */
 .preparation {
   display: flex;
