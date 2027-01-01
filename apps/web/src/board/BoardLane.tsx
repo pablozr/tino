@@ -1,6 +1,7 @@
 import type { BoardCard as Card, BoardLane as Lane } from "@tino/core";
 import { useId } from "react";
 import { contentLang } from "../language/content-language.ts";
+import { Cover } from "../covers/Cover.tsx";
 import { useLanguage } from "../language/language.ts";
 import { BoardCard } from "./BoardCard.tsx";
 import { BoardColumn, columnKeys } from "./BoardColumn.tsx";
@@ -10,7 +11,7 @@ import { boardMessages } from "./messages.ts";
 
 // Com faixa, `lanes` tem um curso e o cabeçalho aparece. Sem faixas, `lanes` traz todos os cursos juntos
 // e `inbox` (os guardados sem assunto) entra na coluna Guardado.
-export function BoardLane({ lanes, titled, inbox = [] }: { lanes: Lane[]; titled: boolean; inbox?: Card[] }) {
+export function BoardLane({ lanes, titled, columns = columnKeys, inbox = [] }: { lanes: Lane[]; titled: boolean; columns?: readonly (typeof columnKeys)[number][]; inbox?: Card[] }) {
   const language = useLanguage();
   const text = boardMessages[language];
   const titleId = useId();
@@ -28,6 +29,7 @@ export function BoardLane({ lanes, titled, inbox = [] }: { lanes: Lane[]; titled
     <section aria-label={titled && lane ? undefined : text.allSubjects} aria-labelledby={titled && lane ? titleId : undefined}>
       {titled && lane ? (
         <header className={styles.header}>
+          <Cover mini id={lane.courseId} title={lane.title} className={styles.cover} />
           <h2 id={titleId} className={styles.title} lang={laneLang}>{lane.title}</h2>
           <span className={styles.meta}>
             {[text.lessonsDone(lane.done, lane.total), lane.accuracy === null ? null : text.accuracy(lane.accuracy), idle].filter(Boolean).join(" · ")}
@@ -35,7 +37,7 @@ export function BoardLane({ lanes, titled, inbox = [] }: { lanes: Lane[]; titled
         </header>
       ) : null}
       <div className={styles.columns}>
-        {columnKeys.map((key) => (
+        {columns.map((key) => (
           <BoardColumn
             key={key}
             column={key}

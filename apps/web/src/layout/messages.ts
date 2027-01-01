@@ -18,6 +18,7 @@ const pt = {
   nav: {
     label: "Principal",
     menu: "Menu",
+    search: "Buscar ou ir para",
     todayRemaining: (count: number) => `${count} ${count === 1 ? "restante" : "restantes"}`,
     boardPending: (count: number) => `${count} ${count === 1 ? "pendente" : "pendentes"}`,
     studies: "Estudos",
@@ -32,7 +33,6 @@ const pt = {
   course: {
     // O nome lido pelo Narrador: "Sistemas distribuídos, 3 de 5 aulas, há 3 dias".
     lessonsDone: (done: number, total: number) => `${done} de ${total} ${total === 1 ? "aula" : "aulas"}`,
-    ringCount: (done: number, total: number) => `(${done} de ${total})`,
     // O título do curso entra ao lado, com o próprio idioma (card 364).
     optionsPrefix: "Opções de",
     archive: "Arquivar",
@@ -119,6 +119,7 @@ const en: typeof pt = {
   nav: {
     label: "Main",
     menu: "Menu",
+    search: "Search or go to",
     todayRemaining: (count) => `${count} left`,
     boardPending: (count) => `${count} pending`,
     studies: "Courses",
@@ -132,7 +133,6 @@ const en: typeof pt = {
   },
   course: {
     lessonsDone: (done, total) => `${done} of ${total} ${total === 1 ? "lesson" : "lessons"}`,
-    ringCount: (done, total) => `(${done} of ${total})`,
     optionsPrefix: "Options for",
     archive: "Archive",
     unarchive: "Unarchive",

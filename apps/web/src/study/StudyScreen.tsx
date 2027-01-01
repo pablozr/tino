@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
@@ -23,6 +24,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   const { scrollRef, contentRef } = useFollowScroll(turn?.startedAt);
   const course = overview.data?.courses.find((c) => c.id === courseId);
   const entries = conversation.data?.entries;
+  const [picked, setPicked] = useState({ text: "", count: 0 });
   const context = { courseId, ...(lesson ? { lessonRef: { courseId, lessonId: lesson } } : {}) };
   const courseText = course ? [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)] : [];
   const courseLang = course ? contentLang(course.title, ...courseText) : undefined;
@@ -70,13 +72,13 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
           <TopBar title={course.title} titleLang={courseLang}>
             <ContextChips lessonTitle={lessonTitle} lessonTitleLang={lessonLang} />
           </TopBar>
-          <div className={styles.scroll} ref={scrollRef}>
-            <div className={styles.thread} ref={contentRef}>
-              <MessageList answer={answer} entries={entries} turn={turn} opening={entries.length === 0 && !turn ? text.opening : null} onRetry={() => retry(entries, context)} />
+          <div className={`${styles.scroll} scroll-fade`} ref={scrollRef}>
+            <div className={entries.length === 0 && !turn ? `${styles.thread} ${styles.empty}` : styles.thread} ref={contentRef}>
+              <MessageList answer={answer} entries={entries} turn={turn} opening={entries.length === 0 && !turn ? text.opening : null} openingTitle={text.openingTitle} suggestions={course.total > 0 ? text.suggestions : []} onSuggest={(suggestion) => setPicked((last) => ({ text: suggestion, count: last.count + 1 }))} onRetry={() => retry(entries, context)} />
             </div>
           </div>
           <div className={styles.composer}>
-            <Composer initialDraft="" draftKey={`estudo:${course.id}`} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
+            <Composer key={picked.count} initialDraft={picked.text} draftKey={`estudo:${course.id}`} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
           </div>
         </div>
         <StudyAside course={course} />

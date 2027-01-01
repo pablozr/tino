@@ -44,15 +44,13 @@ export function longestGap(days: boolean[]): number {
 }
 
 export function streakNote(days: boolean[], language: Language = "pt"): string | null {
-  if (!days.includes(true)) return null;
   const before = days.slice(0, -1);
+  if (!before.includes(true)) return null;
   let trailing = 0;
   while (trailing < before.length && before[before.length - 1 - trailing] === false) trailing++;
   const t = coreText(language);
-  if (trailing >= 3 && days[days.length - 1] === false) return t.streak.trailing(trailing);
-
-  const longest = longestGap(before);
-  return longest >= 3 ? t.streak.gap(longest) : null;
+  if (trailing < 3) return null;
+  return days[days.length - 1] ? t.streak.back : t.streak.trailing(trailing);
 }
 
 export function planWeek(plan: Plan, today: string): { week: number; total: number } | null {

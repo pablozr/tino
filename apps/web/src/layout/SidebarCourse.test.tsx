@@ -28,8 +28,9 @@ function linkName(html: string) {
   const ids = /<a href="#\/estudo\/sd"[^>]*aria-labelledby="([^"]+)"/.exec(html)?.[1]?.split(" ") ?? [];
   const [titleId = "", metaId = ""] = ids;
   const title = new RegExp(`<span id="${titleId}"[^>]*lang="([^"]+)"[^>]*>([^<]*)<span class="sr-only">,</span>`).exec(html);
-  const meta = new RegExp(`<span id="${metaId}" class="sr-only">([^<]*)</span>`).exec(html);
-  return { ids, titleLang: title?.[1], title: title?.[2], meta: meta?.[1], name: `${title?.[2] ?? ""}, ${meta?.[1] ?? ""}` };
+  const metaStart = html.indexOf(`<span id="${metaId}"`);
+  const meta = [...html.slice(metaStart, html.indexOf("</a>", metaStart)).matchAll(/>([^<]*)/g)].map((m) => m[1]).join("");
+  return { ids, titleLang: title?.[1], title: title?.[2], meta, name: `${title?.[2] ?? ""}, ${meta}` };
 }
 
 describe("SidebarCourse", () => {
@@ -59,7 +60,7 @@ describe("SidebarCourse", () => {
     const html = render({ ...course, lastActivityAt: "2026-11-27T12:00:00Z" });
     const linkContent = html.slice(html.indexOf(">", html.indexOf("<a ")), html.indexOf("</a>"));
     expect(linkContent).toContain("Sistemas distribuídos");
-    // O nome por extenso fica no trecho visualmente escondido; a forma curta "há 4 d" continua fora do link.
+    // O nome por extenso fica no nome do link; a forma curta "há 4 d" continua fora do link.
     expect(linkContent).not.toContain(">há 4 d<");
     expect(linkName(html).meta).toBe("1 de 5 aulas, há 4 dias");
     expect(html).toMatch(/<\/a><span class="[^"]*" aria-hidden="true">há 4 d<\/span>/);

@@ -12,7 +12,7 @@
   height: var(--h-btn);
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
@@ -84,8 +84,8 @@
   padding: 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface-2);
-  box-shadow: var(--shadow);
+  background: var(--pop);
+  box-shadow: var(--shadow-pop);
   /* A altura máxima vem do componente, que mede o espaço acima do botão. A folga mostra o título e a nota do grupo com foco. */
   overflow-y: auto;
   /* Card 359: a roda que passa do fim do painel não rola a página atrás, que levaria o painel junto. */
@@ -182,6 +182,7 @@
 
 .mark svg,
 .segmentMark {
+  --check: var(--accent);
   width: 14px;
   height: 14px;
 }

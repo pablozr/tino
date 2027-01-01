@@ -16,7 +16,7 @@ export function MistakesBlock({
   const text = trailMessages[useLanguage()];
   if (mistakes.length === 0) return null;
   return (
-    <section aria-label={text.mistakesLabel} className={styles.block}>
+    <section aria-label={text.mistakesLabel}>
       <div className={styles.head}>
         <h2 className={styles.title}>{text.mistakesTitle}</h2>
         <span className={styles.window}>{text.mistakesWindow}</span>

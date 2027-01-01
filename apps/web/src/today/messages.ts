@@ -10,7 +10,9 @@ const pt = {
   startReview: "Começar a revisão",
   start: "Começar",
   whyOrder: "Por que essa ordem?",
+  continueSession: "Continuar",
   sessionTitle: (minutes: number) => `Sessão de ${plural(minutes, "minuto", "minutos")}`,
+  remainingTitle: (minutes: number) => `${minutes === 1 ? "Falta" : "Faltam"} ${plural(minutes, "minuto", "minutos")}`,
   reviewOnly: (cards: number, minutes: number) =>
     `Nenhuma aula nova hoje. Revise ${plural(cards, "cartão", "cartões")} em ${plural(minutes, "minuto", "minutos")} para firmar o que já estudou.`,
   today: "hoje",
@@ -55,7 +57,9 @@ const en: typeof pt = {
   startReview: "Start review",
   start: "Start",
   whyOrder: "Why this order?",
+  continueSession: "Continue",
   sessionTitle: (minutes) => `${minutes}-minute session`,
+  remainingTitle: (minutes) => `${plural(minutes, "minute", "minutes")} left`,
   reviewOnly: (cards, minutes) =>
     `No new lesson today. Review ${plural(cards, "card", "cards")} in ${plural(minutes, "minute", "minutes")} to reinforce what you have already studied.`,
   today: "today",

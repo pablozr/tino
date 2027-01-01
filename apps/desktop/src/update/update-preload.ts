@@ -5,6 +5,10 @@ contextBridge.exposeInMainWorld("tinoFolders", {
   openLogs: () => ipcRenderer.invoke("folders:logs").catch(() => false),
 });
 
+contextBridge.exposeInMainWorld("tinoTheme", {
+  set: (preference: unknown) => ipcRenderer.invoke("theme:set", preference).catch(() => false),
+});
+
 contextBridge.exposeInMainWorld("tinoUpdate", {
   getInfo: () => ipcRenderer.invoke("update:get-info"),
   checkForUpdates: () => ipcRenderer.invoke("update:check").catch(() => ({ state: "error" })),

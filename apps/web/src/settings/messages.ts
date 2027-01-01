@@ -1,5 +1,8 @@
 const pt = {
   title: "Configurações",
+  appearance: { title: "Aparência", dark: "Noite", light: "Dia", auto: "Igual ao Windows",
+    theme: "Tema",
+  },
   language: {
     title: "Idioma",
     saveError: "Não deu para trocar o idioma. Tente de novo.",
@@ -94,6 +97,9 @@ const pt = {
 
 const en: typeof pt = {
   title: "Settings",
+  appearance: { title: "Appearance", dark: "Night", light: "Day", auto: "Same as Windows",
+    theme: "Theme",
+  },
   language: {
     title: "Language",
     saveError: "Couldn't change the language. Try again.",

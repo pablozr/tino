@@ -205,7 +205,7 @@ test("opção de revisão com aria-disabled true parece pendente em alto contras
 
   const forcedReview = mediaBlock(reviewCss, "@media (forced-colors: active)");
   const pending = groupedRule(forcedReview, '.option[aria-disabled="true"]');
-  assert.equal(get(pending, "border-bottom-color"), "GrayText");
+  assert.equal(get(pending, "border-color"), "GrayText");
   assert.equal(get(pending, "color"), "GrayText");
   const hover = groupedRule(forcedReview, '.option[aria-disabled="true"]:hover');
   assert.equal(get(hover, "background"), "Canvas");

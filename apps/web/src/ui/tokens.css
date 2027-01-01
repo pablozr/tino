@@ -1,48 +1,109 @@
+/*
+ * Cinzas sem matiz, um só acento e quase nenhuma sombra: quem separa as áreas é uma borda fina.
+ * Noite é o padrão; Dia troca só as cores. O tema chega pelo data-theme do <html> (appearance/theme.ts).
+ */
 :root {
-  --canvas: #0A0908;
-  --bg: #0E0C0B;
-  --sidebar: #100E0D;
-  --surface: #12100E;
-  --surface-2: #171412;
-  --hover: #171412;
-  --active: #1C1916;
-  --border: #1F1B18;
-  --border-strong: #2A2420;
-  --card-hover-border: #3A312A;
-  --text: #EDE7DF;
-  --text-body: #C9C0B4;
-  --text-secondary: #9A8E81;
-  --icon-tertiary: #85796D;
-  --accent: #D4895A;
-  --accent-text: #E0A47C;
-  --accent-bg: rgba(212, 137, 90, 0.13);
-  --progress-mid: #3A312A;
-  --segment-active: #1F1B18;
-  --ok: #7DB88F;
-  --ok-bg: rgba(125, 184, 143, 0.12);
-  --partial: #D9A85B;
-  --partial-bg: rgba(217, 168, 91, 0.12);
-  --miss: #D7705F;
-  --miss-bg: rgba(215, 112, 95, 0.12);
-  --on-accent: #0A0908;
-  --node-ok-shadow: #4C7559;
-  --node-partial-shadow: #8C6A36;
+  color-scheme: dark;
+
+  --canvas: #0B0B0B;
+  --bg: #0B0B0B;
+  --sidebar: #121212;
+  --surface: #0B0B0B;
+  --surface-2: #161616;
+  /* O fundo rebaixado de seletores, blocos de código e respostas. */
+  --well: #161616;
+  --inset: #121212;
+  /* Menus, avisos e diálogos, que cobrem texto. */
+  --pop: #181818;
+  --card: #191919;
+  /* Camadas translúcidas: valem sobre a página, a barra lateral, os cartões e os menus. */
+  --hover: rgba(255, 255, 255, 0.05);
+  --active: rgba(255, 255, 255, 0.09);
+  --nav-active: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --card-hover-border: rgba(255, 255, 255, 0.26);
+  --text: #F5F5F5;
+  --text-body: #D4D4D4;
+  --text-secondary: #A1A1A1;
+  --icon-tertiary: #8F8F8F;
+  --accent: #E0925F;
+  --accent-text: #EAA97F;
+  --accent-bg: rgba(224, 146, 95, 0.13);
+  --progress-mid: #3A3A3A;
+  --segment-active: #2C2C2C;
+  --ok: #8CC49D;
+  --ok-bg: rgba(140, 196, 157, 0.12);
+  --partial: #E2B56B;
+  --partial-bg: rgba(226, 181, 107, 0.12);
+  --miss: #E58370;
+  --miss-bg: rgba(229, 131, 112, 0.12);
+  --on-accent: #1B0F08;
   --node-accent-shadow: #8A5536;
-  --node-lock: #5A4F45;
+  --node-lock: #858585;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 16px 40px -16px rgba(0, 0, 0, 0.8);
 
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-panel: 14px;
-  --shadow: 0 1px 0 rgba(243, 238, 232, 0.04) inset, 0 8px 24px rgba(0, 0, 0, 0.45);
+  --font-ui: "Inter Variable", system-ui, sans-serif;
+  /* Só a capa dos estudos, que imita um livro. */
+  --font-cover: Georgia, serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 
-  --h-nav: 30px;
-  --h-btn: 28px;
-  --h-btn-lg: 32px;
-  --h-topbar: 44px;
-  --h-row: 44px;
-  --h-row-sm: 40px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  /* Margem lateral das páginas: folgada na janela cheia, curta na estreita. */
+  /* Numa janela larga a margem cresce e o conteúdo, de até 1040px, fica no meio da página. */
+  --page-gutter: max(clamp(20px, 4vw, 56px), (100cqw - 1040px) / 2);
+
+  --h-nav: 32px;
+  --h-btn: 32px;
+  --h-btn-lg: 36px;
+  --h-topbar: 52px;
+  --h-row: 52px;
+  --h-row-sm: 44px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #FDFDFD;
+  --bg: #FDFDFD;
+  --sidebar: #F7F7F7;
+  --surface: #FDFDFD;
+  --surface-2: #F5F5F5;
+  --well: #F1F1F1;
+  --inset: #F7F7F7;
+  --pop: #FFFFFF;
+  --card: #FFFFFF;
+  --hover: rgba(0, 0, 0, 0.035);
+  --active: rgba(0, 0, 0, 0.07);
+  --nav-active: rgba(0, 0, 0, 0.06);
+  --border: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --card-hover-border: rgba(0, 0, 0, 0.3);
+  --text: #171717;
+  --text-body: #3A3A3A;
+  --text-secondary: #636363;
+  --icon-tertiary: #6B6B6B;
+  --accent: #B2542B;
+  --accent-text: #9C4A24;
+  --accent-bg: rgba(178, 84, 43, 0.09);
+  --progress-mid: #D4D4D4;
+  --segment-active: #FFFFFF;
+  --ok: #286B40;
+  --ok-bg: rgba(40, 107, 64, 0.1);
+  --partial: #8B5F0F;
+  --partial-bg: rgba(139, 95, 15, 0.1);
+  --miss: #B03F2C;
+  --miss-bg: rgba(176, 63, 44, 0.09);
+  --on-accent: #FFFFFF;
+  --node-accent-shadow: #7A3517;
+  --node-lock: #767676;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-pop: 0 12px 32px -12px rgba(0, 0, 0, 0.2);
 }
 
 /*
@@ -51,12 +112,18 @@
  * tema (claro ou escuro). Os estados continuam com ícone e texto, então perder o verde/âmbar não tira informação.
  */
 @media (forced-colors: active) {
-  :root {
+  :root,
+  :root[data-theme="light"] {
     --canvas: Canvas;
     --bg: Canvas;
     --sidebar: Canvas;
     --surface: Canvas;
     --surface-2: Canvas;
+    --well: Canvas;
+    --inset: Canvas;
+    --pop: Canvas;
+    --nav-active: Canvas;
+    --card: Canvas;
     --hover: Canvas;
     --active: Canvas;
     --segment-active: Canvas;
@@ -80,9 +147,8 @@
     --ok-bg: Canvas;
     --partial-bg: Canvas;
     --miss-bg: Canvas;
-    --node-ok-shadow: GrayText;
-    --node-partial-shadow: GrayText;
     --node-accent-shadow: GrayText;
     --shadow: none;
+    --shadow-pop: none;
   }
 }

@@ -5,6 +5,7 @@ import { useRoute } from "../app/useRoute.ts";
 import { useMessages } from "../language/language.ts";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
+import { Kbd } from "../ui/Kbd.tsx";
 import { CollapsibleNav } from "./CollapsibleNav.tsx";
 import { layoutMessages } from "./messages.ts";
 import { PrivacyNotice } from "./PrivacyNotice.tsx";
@@ -14,7 +15,7 @@ import { arrangeStudies, neighbourAfterRemoval } from "./studies.ts";
 import { useArchiveStudy } from "./useArchiveStudy.ts";
 import { useOverview } from "./useOverview.ts";
 
-export function Sidebar({ connected }: { connected: boolean }) {
+export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch: () => void }) {
   const text = useMessages(layoutMessages);
   const route = useRoute();
   const overview = useOverview().data;
@@ -62,6 +63,11 @@ export function Sidebar({ connected }: { connected: boolean }) {
         <BrandMark />
         Tino
       </div>
+      <button type="button" className={styles.search} aria-haspopup="dialog" aria-keyshortcuts="Control+K" onClick={onSearch}>
+        <Icon name="search" />
+        {text.nav.search}
+        <Kbd hidden>Ctrl K</Kbd>
+      </button>
       {nav.map((item) => (
         <a
           key={item.screen}

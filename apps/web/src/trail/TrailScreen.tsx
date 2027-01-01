@@ -2,6 +2,8 @@ import type { ReviewItem, TrailNode, TrailUnit } from "@tino/core";
 import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
+import { Cover } from "../covers/Cover.tsx";
+import { boardMessages } from "../board/messages.ts";
 import { useLanguage } from "../language/language.ts";
 import { focusScreenHeading } from "../layout/heading.ts";
 import { useOverview } from "../layout/useOverview.ts";
@@ -19,7 +21,8 @@ import { useMistakes } from "./useMistakes.ts";
 import { useBuildTrail, useTrail } from "./useTrail.ts";
 
 export function TrailScreen({ courseId }: { courseId: string }) {
-  const text = trailMessages[useLanguage()];
+  const language = useLanguage();
+  const text = trailMessages[language];
   const trail = useTrail(courseId);
   const overview = useOverview().data;
   const build = useBuildTrail(courseId);
@@ -52,7 +55,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             todayHref={routeHref({ screen: "today" })}
           />
         ) : (
-          <div className={styles.scroll}>
+          <div className={`${styles.scroll} scroll-fade`}>
             <div className={styles.content}>
               <p role="status" className={styles.secondary}>{text.loading}</p>
             </div>
@@ -62,6 +65,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
     );
   }
 
+  const { title } = data;
   const reviewItems = (today.data?.session?.items ?? []).filter((item): item is ReviewItem => item.kind === "review");
 
   function hrefFor(node: TrailNode, unit: TrailUnit): string | null {
@@ -77,7 +81,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
     }
     return unit.written
       ? routeHref({ screen: "lesson", courseId, lessonId: unit.lessonId })
-      : routeHref({ screen: "study", courseId, lesson: unit.lessonId });
+      : routeHref({ screen: "tutor", draft: boardMessages[language].draft(unit.title, title) });
   }
 
   const missing = locked
@@ -101,8 +105,8 @@ export function TrailScreen({ courseId }: { courseId: string }) {
 
   return (
     <>
-      <TopBar title={data.title}>{back}</TopBar>
-      <div className={styles.scroll}>
+      <TopBar title={data.title} large>{back}</TopBar>
+      <div className={`${styles.scroll} scroll-fade`}>
         {data.mapped === "none" ? (
           <section aria-label={text.mapLabel} className={styles.empty}>
             <p className={styles.secondary}>
@@ -118,27 +122,32 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             )}
           </section>
         ) : (
-          <div className={styles.content}>
-            {data.mapped === "partial" ? (
-              <section aria-label={text.partialLabel}>
-                <p className={styles.secondary}>{text.partialText}</p>
-                {build.isPending ? (
-                  <p className={styles.secondary}>{text.building}</p>
-                ) : (
-                  <div className={styles.actions}>
-                    {build.isError ? <p className={styles.secondary}>{text.buildError}</p> : null}
-                    {buildButton("outline", build.isError ? text.retry : text.buildMap)}
-                  </div>
-                )}
-              </section>
-            ) : null}
-            <TrailMap trail={data} hrefFor={hrefFor} onLocked={setLocked} />
-            <MistakesBlock courseId={courseId} mistakes={mistakes.data?.mistakes ?? []} units={data.units} />
-            {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
-            {/* Sempre montado, para o leitor de tela anunciar; no fim da coluna e preso à base da área visível, perto do nó clicado. */}
-            <p role="status" className={locked ? styles.hint : "sr-only"}>
-              {locked ? text.lockedHint(locked.label, missing.join(", ")) : ""}
-            </p>
+          <div className={styles.columns}>
+            <div className={styles.map}>
+              {data.mapped === "partial" ? (
+                <section aria-label={text.partialLabel}>
+                  <p className={styles.secondary}>{text.partialText}</p>
+                  {build.isPending ? (
+                    <p className={styles.secondary}>{text.building}</p>
+                  ) : (
+                    <div className={styles.actions}>
+                      {build.isError ? <p className={styles.secondary}>{text.buildError}</p> : null}
+                      {buildButton("outline", build.isError ? text.retry : text.buildMap)}
+                    </div>
+                  )}
+                </section>
+              ) : null}
+              <TrailMap trail={data} hrefFor={hrefFor} onLocked={setLocked} />
+              {/* Sempre montado, para o leitor de tela anunciar; no fim da coluna do mapa e preso à base da área visível, perto do nó clicado. */}
+              <p role="status" className={locked ? styles.hint : "sr-only"}>
+                {locked ? text.lockedHint(locked.label, missing.join(", ")) : ""}
+              </p>
+            </div>
+            <div className={styles.side}>
+              <Cover id={courseId} title={data.title} ribbon className={styles.cover} />
+              <MistakesBlock courseId={courseId} mistakes={mistakes.data?.mistakes ?? []} units={data.units} />
+              {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
+            </div>
           </div>
         )}
       </div>

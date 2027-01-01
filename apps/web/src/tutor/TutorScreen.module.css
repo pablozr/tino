@@ -6,6 +6,8 @@
 }
 
 .scroll {
+  /* Posicionado: os textos .sr-only (absolute) rolam aqui dentro, sem criar uma segunda rolagem no painel. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -42,4 +44,12 @@
 .loading {
   color: var(--text-secondary);
   font-size: 14px;
+}
+
+/* Conversa vazia: a abertura fica no meio da altura livre. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
 }

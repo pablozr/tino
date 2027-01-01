@@ -9,8 +9,8 @@ function overlayColors() {
     return { color: systemPreferences.getColor("window"), symbolColor: systemPreferences.getColor("window-text") };
   }
   return nativeTheme.shouldUseDarkColors
-    ? { color: "#0A0908", symbolColor: "#EDE7DF" }
-    : { color: "#EDE7DF", symbolColor: "#1C1916" };
+    ? { color: "#0B0B0B", symbolColor: "#F5F5F5" }
+    : { color: "#FDFDFD", symbolColor: "#171717" };
 }
 
 /**
@@ -36,7 +36,7 @@ export function createMainWindow(deps: {
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
     ...(deps.icon ? { icon: deps.icon } : {}),
     ...state.bounds,
-    backgroundColor: "#0A0908",
+    backgroundColor: "#0B0B0B",
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
   });

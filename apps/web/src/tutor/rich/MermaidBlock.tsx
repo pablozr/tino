@@ -1,9 +1,10 @@
+import { currentTheme, subscribeTheme } from "../../appearance/theme.ts";
 import { mermaidSourceSchema } from "@tino/core/conversation/rich-block.schema.ts";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useMessages } from "../../language/language.ts";
 import { tutorMessages } from "../messages.ts";
 import { diagramAlt, mermaidText } from "./diagram-label.ts";
-import { baseThemeVariables, forcedThemeVariables, rgbToHex } from "./mermaid-theme.ts";
+import { baseThemeVariables, forcedThemeVariables, lightThemeVariables, rgbToHex } from "./mermaid-theme.ts";
 import { RichCard } from "./RichCard.tsx";
 import { SvgImage } from "./SvgBlock.tsx";
 import styles from "./rich.module.css";
@@ -24,26 +25,29 @@ function themeConfig(themeVariables: typeof baseThemeVariables) {
     flowchart: { htmlLabels: false },
     theme: "base" as const,
     fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-    themeVariables,
+    // A sombra padrão do mermaid é clara e aparece como um halo no tema escuro.
+    themeVariables: { ...themeVariables, dropShadow: "none" },
   };
 }
 
 const forcedQuery = "(forced-colors: active)";
 const darkQuery = "(prefers-color-scheme: dark)";
 
-// "normal" fora do alto contraste; no modo forçado, escuro ou claro, para redesenhar quando o usuário troca.
-type ColorMode = "normal" | "forced-dark" | "forced-light";
+// Fora do alto contraste, o tema do app; no modo forçado, escuro ou claro. Trocar redesenha.
+type ColorMode = "dark" | "light" | "forced-dark" | "forced-light";
 
 function colorMode(): ColorMode {
   const media = globalThis.matchMedia;
-  if (!media?.(forcedQuery).matches) return "normal";
+  if (!media?.(forcedQuery).matches) return currentTheme();
   return media(darkQuery).matches ? "forced-dark" : "forced-light";
 }
 
 function subscribeColorMode(onChange: () => void) {
   const queries = [forcedQuery, darkQuery].map((query) => globalThis.matchMedia?.(query)).filter((list) => list !== undefined);
   for (const list of queries) list.addEventListener("change", onChange);
+  const unsubscribeTheme = subscribeTheme(onChange);
   return () => {
+    unsubscribeTheme();
     for (const list of queries) list.removeEventListener("change", onChange);
   };
 }
@@ -60,7 +64,8 @@ function systemColor(name: string, fallback: string): string {
 }
 
 function themeFor(mode: ColorMode): typeof baseThemeVariables {
-  if (mode === "normal") return baseThemeVariables;
+  if (mode === "dark") return baseThemeVariables;
+  if (mode === "light") return lightThemeVariables;
   const dark = mode === "forced-dark";
   return forcedThemeVariables({ canvas: systemColor("Canvas", dark ? "#000000" : "#ffffff"), text: systemColor("CanvasText", dark ? "#ffffff" : "#000000") });
 }
@@ -71,7 +76,7 @@ export function MermaidBlock({ source }: { source: string }) {
   const t = useMessages(tutorMessages).rich;
   const id = `mermaid-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const parsed = mermaidSourceSchema.safeParse(source);
-  const mode = useSyncExternalStore(subscribeColorMode, colorMode, () => "normal" as const);
+  const mode = useSyncExternalStore(subscribeColorMode, colorMode, () => "dark" as const);
   const [drawing, setDrawing] = useState<Drawing>(parsed.success ? { status: "loading" } : { status: "error" });
 
   useEffect(() => {

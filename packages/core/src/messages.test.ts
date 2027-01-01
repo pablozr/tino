@@ -18,7 +18,7 @@ describe("rótulos visíveis do núcleo em inglês", () => {
 
   it("traduz os avisos de dias sem sessão", () => {
     expect(streakNote(week("xxxxxxxxx....."), "en")).toBe("You haven't had a session for 4 days.");
-    expect(streakNote(week("xx....xxxxxxxxx"), "en")).toBe("You missed 4 days in a row in the last 14 days.");
+    expect(streakNote(week("xxxxxxxxx....x"), "en")).toBe("You're back today.");
     expect(streakNote(week("xxxxxxxxx....."), "pt")).toBe("Você está há 4 dias sem sessão.");
   });
 

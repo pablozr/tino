@@ -319,7 +319,7 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(langOf(host.querySelector('aside a[href="#/aula/sd/02-filas"]'))).toBe("pt-BR");
     expect(langOf(byText("aside li[class*='planned'] span", "Consenso"))).toBe("pt-BR");
     expect(byText("aside li[class*='planned'] span", "planned").hasAttribute("lang")).toBe(false);
-    // O título da aula no chip "Lendo perfil plano hoje ..." também é conteúdo.
+    // O título da aula no chip "Com base em perfil plano hoje ..." também é conteúdo.
     const chipTitle = host.querySelector("header [class*='chip'] span[lang]");
     expect(textOf(chipTitle)).toBe("Filas e idempotência");
     expect(langOf(chipTitle)).toBe("pt-BR");

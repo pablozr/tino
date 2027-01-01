@@ -11,4 +11,8 @@ it("tinoFolders só envia os dois canais fixos, sem caminhos, e trata falhas da 
   expect(await folders.openStudies("outro")).toBe(true);
   expect(await folders.openLogs("outro")).toBe(false);
   expect(invoke.mock.calls).toEqual([["folders:studies"], ["folders:logs"]]);
+  const theme = expose.mock.calls.find(([name]) => name === "tinoTheme")?.[1];
+  invoke.mockResolvedValueOnce(true).mockRejectedValueOnce(new Error("indisponível"));
+  expect(await theme.set("light")).toBe(true);
+  expect(await theme.set("dark")).toBe(false);
 });

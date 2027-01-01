@@ -1,5 +1,5 @@
 import type { Language } from "@tino/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -32,6 +32,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   const context = saved ? { savedId: saved } : {};
   const entries = conversation.data?.entries;
   const asked = useRef(false);
+  const [picked, setPicked] = useState({ text: draft ?? "", count: 0 });
   const { scrollRef, contentRef } = useFollowScroll(turn?.startedAt);
 
   function askOnce(question: string) {
@@ -71,8 +72,8 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
     <>
       {header}
       <div className={styles.body}>
-        <div className={styles.scroll} ref={scrollRef}>
-          <div className={styles.thread} ref={empty ? null : contentRef}>
+        <div className={`${styles.scroll} scroll-fade`} ref={scrollRef}>
+          <div className={empty ? `${styles.thread} ${styles.empty}` : styles.thread} ref={empty ? null : contentRef}>
             {saved ? (
               <SavedFocus id={saved} onReady={ask === "guardado" ? () => askOnce(t.savedQuestion) : undefined} fallback={
                 <EmptyState compact href={routeHref({ screen: "board" })} action={t.seeBoard}>
@@ -85,13 +86,16 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
               entries={entries}
               turn={turn}
               onRetry={() => retry(entries, context)}
+              suggestions={overview.data?.profileExists && !draft ? t.suggestions : []}
+              onSuggest={(text) => setPicked((last) => ({ text, count: last.count + 1 }))}
               opening={empty && !overview.isPending ? greeting : null}
             />
           </div>
         </div>
         <div className={styles.composer}>
           <Composer
-            initialDraft={draft ?? ""}
+            key={picked.count}
+            initialDraft={picked.text}
             draftKey="conversa"
             running={turn?.running ?? false}
             onSend={(message) => void send(message, context, entries.length)}

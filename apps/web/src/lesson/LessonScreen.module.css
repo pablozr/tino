@@ -1,7 +1,14 @@
+/* A barra fica parada e só o texto rola; a fita, por cima dos dois, segue essa rolagem. */
+.screen {
+  timeline-scope: --reading;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .bar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   flex: none;
   display: flex;
   flex-wrap: wrap;
@@ -9,16 +16,7 @@
   justify-content: space-between;
   gap: 8px;
   min-height: var(--h-topbar);
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-/* Janela baixa (zoom 200%): a barra quebra em várias linhas e, fixa, tomaria um terço da altura. */
-@media (max-height: 400px) {
-  .bar {
-    position: static;
-  }
+  padding: 0 24px 0 60px;
 }
 
 .crumbs,
@@ -89,7 +87,21 @@
 .body {
   display: flex;
   flex-wrap: wrap;
-  flex-grow: 1;
+  flex: 1;
+  align-content: flex-start;
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  scroll-timeline: --reading;
+}
+
+/* Janela baixa (zoom 200%): a barra quebra em várias linhas e, fixa, tomaria um terço da altura. Tudo rola junto. */
+@media (max-height: 400px) {
+  .screen,
+  .body {
+    flex: none;
+    overflow: visible;
+  }
 }
 
 .article {
@@ -97,47 +109,45 @@
   flex: 999 1 460px;
   justify-content: center;
   min-width: 0;
-  padding: 56px 40px 64px;
+  padding: 48px 48px 96px;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 36px;
   width: 100%;
-  max-width: 640px;
+  max-width: 660px;
 }
 
 .heading {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
 }
 
 .title {
   margin: 0;
   font-size: 30px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
   line-height: 1.25;
+  text-wrap: balance;
 }
 
 .objective {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.5;
 }
 
 .finish {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 28px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
+  gap: 16px;
+  margin-top: 12px;
 }
 
 .error,
@@ -149,4 +159,50 @@
 .message {
   padding: 40px;
   font-size: 14px;
+}
+
+/* Uma linha fina desce pela margem conforme a leitura anda; no fim da aula ela chega ao pé da página. */
+.reading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  height: 100%;
+  background: var(--accent);
+  clip-path: inset(0 0 calc(100% - 52px) 0);
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading {
+    animation: read linear both;
+    animation-timeline: --reading;
+  }
+}
+
+@keyframes read {
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .reading {
+    display: none;
+  }
+
+  .bar {
+    padding-left: 24px;
+  }
+
+  .article {
+    padding: 36px 20px 64px;
+  }
+}
+
+@media (forced-colors: active) {
+  .reading {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }

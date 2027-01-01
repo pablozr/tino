@@ -35,7 +35,7 @@ export function ErrorScreen({ onReload = () => location.reload() }: { onReload?:
             {text.reload}
           </Button>
           {openLogs ? (
-            <Button variant="outline" className={styles.secondary} onClick={openLogs}>
+            <Button variant="outline" onClick={openLogs}>
               <Icon name="folder" />
               {text.openLogs}
             </Button>

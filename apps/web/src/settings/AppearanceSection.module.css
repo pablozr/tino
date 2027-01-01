@@ -1,0 +1,107 @@
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* As miniaturas têm as cores de cada tema escritas aqui: mostram o tema que ainda não está na tela. */
+.window {
+  --sheet: #0B0B0B;
+  --lines: #5A5A5A;
+  --mark: #E0925F;
+  display: block;
+  height: 104px;
+  padding: 10px 10px 0 34px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #161616;
+  box-shadow: 0 0 0 1px var(--border-strong);
+  transition: box-shadow 0.15s;
+}
+
+.window[data-look="light"] {
+  --sheet: #FDFDFD;
+  --lines: #B8B8B8;
+  --mark: #B2542B;
+  background: #EFEFEF;
+}
+
+.window[data-look="auto"] {
+  --sheet: linear-gradient(105deg, #0B0B0B 50%, #FDFDFD 50%);
+  --lines: #888888;
+  background: linear-gradient(105deg, #161616 56%, #EFEFEF 56%);
+}
+
+.page {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 7px 7px 0 0;
+  background: var(--sheet);
+}
+
+.page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  width: 9px;
+  height: 26px;
+  background: var(--mark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+}
+
+.page::after {
+  content: "";
+  position: absolute;
+  top: 40px;
+  left: 14px;
+  width: 52%;
+  height: 24px;
+  background: linear-gradient(var(--lines) 0 6px, transparent 6px 17px, var(--lines) 17px 20px, transparent 20px);
+}
+
+.option:hover .window {
+  box-shadow: 0 0 0 1px var(--card-hover-border);
+}
+
+.option:has(input:checked) {
+  color: var(--text);
+}
+
+.option:has(input:checked) .window {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.option:has(input:focus-visible) .window {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+@media (forced-colors: active) {
+  .window {
+    border: 1px solid CanvasText;
+  }
+
+  .option:has(input:checked) .window {
+    outline: 3px solid Highlight;
+  }
+}

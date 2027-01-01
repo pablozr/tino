@@ -67,9 +67,17 @@ describe("sessionDays e streakNote", () => {
     expect(streakNote(week("xxxxxxxxx....."))).toBe("Você está há 4 dias sem sessão.");
   });
 
-  it("avisa de buraco de 3 ou mais dias dentro da janela", () => {
-    expect(streakNote(week("xx....xxxxxxxxx"))).toBe("Você faltou 4 dias seguidos nos últimos 14 dias.");
-    expect(streakNote(week("xxx...xxxxxxxxx"))).toBe("Você faltou 3 dias seguidos nos últimos 14 dias.");
+  it("recebe de volta quem estudou hoje depois de 3 ou mais dias vazios", () => {
+    expect(streakNote(week("xxxxxxxxxx...x"))).toBe("Você voltou hoje.");
+    expect(streakNote(week("x............x"))).toBe("Você voltou hoje.");
+  });
+
+  it("não diz que voltou quem estudou hoje pela primeira vez na janela", () => {
+    expect(streakNote(week(".............x"))).toBeNull();
+  });
+
+  it("não lembra uma pausa antiga de quem já voltou", () => {
+    expect(streakNote(week("xx....xxxxxxxx"))).toBeNull();
   });
 
   it("devolve null sem buraco, com buraco curto ou sem histórico", () => {

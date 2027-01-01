@@ -47,8 +47,11 @@ describe("Composer em inglês", () => {
     expect(html).toContain('aria-label="Send"');
     expect(html).toContain("send</span>");
     expect(html).toContain("new line</span>");
-    expect(html).toContain("stop</span>");
-    expect(render(true, "en")).toContain('aria-label="Stop"');
+    // A dica do Esc só aparece quando há resposta para parar.
+    expect(html).not.toContain("stop</span>");
+    const running = render(true, "en");
+    expect(running).toContain("stop</span>");
+    expect(running).toContain('aria-label="Stop"');
     expect(html).not.toContain('aria-label="Mensagem"');
     expect(html).not.toContain("nova linha");
   });

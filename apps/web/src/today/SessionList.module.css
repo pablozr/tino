@@ -2,11 +2,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--border);
 }
 
 .row {
   padding: 0;
+  border-radius: var(--radius-lg);
+}
+
+/* Sem linha entre os itens: com os cantos redondos ela virava um traço curvo. */
+.list > * {
+  border-bottom: 0;
 }
 
 /* O botão ocupa a linha inteira e herda o desenho dela; o anel de foco vem do :focus-visible global.
@@ -19,12 +24,13 @@
   /* Tudo alinha pela primeira linha do título; o bloco fica centrado na altura da linha. */
   align-items: start;
   align-content: center;
-  column-gap: 12px;
+  column-gap: 14px;
   row-gap: 2px;
   min-width: 0;
   align-self: stretch;
-  padding: 6px 8px;
+  padding: 13px 12px;
   border: 0;
+  border-radius: var(--radius-lg);
   background: none;
   color: inherit;
   text-align: left;
@@ -44,6 +50,7 @@
 
 .title {
   min-width: 0;
+  font-size: 15px;
   font-weight: 500;
 }
 

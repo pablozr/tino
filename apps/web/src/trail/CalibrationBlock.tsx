@@ -10,7 +10,7 @@ export function CalibrationBlock({ calibration, units }: { calibration: Calibrat
   if (levels.length === 0) return null;
   const nodes = units.flatMap((unit) => unit.nodes);
   return (
-    <section aria-label={text.calibrationLabel} className={styles.block}>
+    <section aria-label={text.calibrationLabel}>
       <div className={styles.head}>
         <h2 className={styles.title}>{text.calibrationTitle}</h2>
         <span className={styles.window}>{text.calibrationWindow(CALIBRATION.windowDays)}</span>
