@@ -33,7 +33,12 @@ const pt = {
   },
   check: {
     label: "Checagem",
-    show: "Mostrar resposta",
+    attempt: "Sua tentativa",
+    compare: "Comparar com a resposta",
+    dontKnow: "Não sei ainda",
+    selfLabel: "Como você foi?",
+    self: { right: "Acertei", partial: "Em parte", wrong: "Errei" },
+    reread: "Vale reler o trecho anterior antes de seguir.",
   },
   exercise: {
     title: "Exercício",
@@ -124,7 +129,12 @@ const en: typeof pt = {
   },
   check: {
     label: "Check",
-    show: "Show answer",
+    attempt: "Your attempt",
+    compare: "Compare with the answer",
+    dontKnow: "I don't know yet",
+    selfLabel: "How did you do?",
+    self: { right: "I got it", partial: "Partly", wrong: "I missed it" },
+    reread: "It's worth rereading the previous section before moving on.",
   },
   exercise: {
     title: "Exercise",
