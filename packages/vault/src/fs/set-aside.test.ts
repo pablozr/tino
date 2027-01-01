@@ -83,6 +83,21 @@ describe("cópia ao lado sob ataque", () => {
     for (const name of names) expect(vault.issues()[0]?.message).toContain(name);
   });
 
+  vaultTest("tentativas repetidas reaproveitam a cópia com os mesmos bytes", async (roots) => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    await writeFile(join(root, "plano.md"), "à mão\n");
+    await vault.writeProfile(profile);
+    // O mesmo texto volta ao arquivo, como numa gravação que falhou depois da cópia.
+    for (const text of ["à mão\n", "à mão\n", "outra\n", "à mão\n"]) {
+      await writeFile(join(root, "perfil.md"), text);
+      await vault.writeProfile(profile);
+    }
+    const names = await copiesIn(root);
+    const texts = await Promise.all(names.map((n) => readFile(join(root, n), "utf8")));
+    expect(texts.sort()).toEqual(["outra\n", "à mão\n"]);
+  });
+
   vaultTest("cópia que falha deixa o original intacto", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });
