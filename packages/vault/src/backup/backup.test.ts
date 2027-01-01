@@ -1,15 +1,15 @@
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBackups } from "./backup.ts";
 
 // Só para simular disco cheio e arquivo travado; o resto é o disco de verdade, em pasta temporária.
 vi.mock("node:fs/promises", async (importOriginal) => {
   const real = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...real, copyFile: vi.fn(real.copyFile), rename: vi.fn(real.rename) };
+  return { ...real, copyFile: vi.fn(real.copyFile), rename: vi.fn(real.rename), open: vi.fn(real.open) };
 });
 
 let base = "";
@@ -74,10 +74,65 @@ describe("cópia diária", () => {
     expect(await ids()).toEqual([]);
     expect(logs.join()).toContain("ENOSPC");
 
-    await mkdir(join(dir, ".tmp-0123456789ab"), { recursive: true });
     await service.ensureDaily();
     expect(service.error()).toBeNull();
     expect(await readdir(dir)).toEqual(["2027-01-01"]);
+  });
+
+  it("limpa a sobra antiga, mas não a cópia que outra instância está montando", async () => {
+    await put("a.md", "a");
+    await mkdir(join(dir, ".tmp-0123456789ab"), { recursive: true });
+    await mkdir(join(dir, ".tmp-ba9876543210"));
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000);
+    await utimes(join(dir, ".tmp-ba9876543210"), twoDaysAgo, twoDaysAgo);
+    await backups().ensureDaily();
+    expect((await readdir(dir)).sort()).toEqual([".tmp-0123456789ab", "2027-01-01"]);
+  });
+
+  it.each([
+    ["sumiu", (file: string) => rm(file)],
+    ["ficou pela metade", (file: string) => writeFile(file, "")],
+  ])("cópia em que um arquivo %s não passa por boa", async (_what, damage) => {
+    await put("a.md", "a");
+    await put("b.md", "b");
+    const real = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")).copyFile;
+    let first = "";
+    vi.mocked(fs.copyFile).mockImplementation(async (from, to) => {
+      await real(from, to);
+      if (first) await damage(first);
+      else first = String(to);
+    });
+    const service = backups();
+    await service.ensureDaily();
+    vi.mocked(fs.copyFile).mockImplementation(real);
+    expect(await ids()).toEqual([]);
+    expect(service.error()).toBe("unknown");
+    expect(logs.join()).toContain("a.md");
+  });
+
+  it("leva cada arquivo ao disco antes de a cópia aparecer, inclusive o somente leitura", async () => {
+    await put("a.md", "a");
+    await put("b.md", "b");
+    await chmod(join(root, "b.md"), 0o444);
+    const steps: string[] = [];
+    const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    vi.mocked(fs.open).mockImplementation(async (...args) => {
+      const handle = await real.open(...args);
+      const sync = handle.sync.bind(handle);
+      handle.sync = async () => {
+        await sync();
+        steps.push(basename(String(args[0])));
+      };
+      return handle;
+    });
+    vi.mocked(fs.rename).mockImplementationOnce(async (from, to) => {
+      steps.push("pronta");
+      await real.rename(from, to);
+    });
+    await backups().ensureDaily();
+    vi.mocked(fs.open).mockImplementation(real.open);
+    expect(steps).toEqual(["a.md", "b.md", "pronta"]);
+    expect(await ids()).toEqual(["2027-01-01"]);
   });
 
   it("não segue junction dentro dos estudos", async () => {

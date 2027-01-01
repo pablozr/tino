@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { copyFile, lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
+import { chmod, copyFile, lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { addDays, backupIdSchema, toLocalDate } from "@tino/core";
 import type { Backup, BackupError } from "@tino/core";
@@ -14,6 +14,8 @@ const KEEP_PRE_RESTORE_DAYS = 7;
 const KEEP_OLD_PRE_RESTORE = 5;
 const PRE_RESTORE = "antes-de-restaurar-";
 const STAGING = /^\.tmp-[0-9a-f]{12}$/;
+/** Um temporário mais novo que isto pode ser de outra instância que ainda está copiando. */
+const STALE_STAGING_MS = 86_400_000;
 
 type Copy = Backup & { bytes: number };
 
@@ -36,6 +38,16 @@ async function filesIn(folder: string, local = ""): Promise<string[]> {
     else if (entry.isFile()) files.push(path);
   }
   return files;
+}
+
+/** Sem isto, uma queda de energia logo após o rename deixaria uma cópia com o nome certo e arquivos vazios. */
+async function flush(file: string): Promise<void> {
+  const handle = await open(file, "r+");
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
 }
 
 function weekOf(date: string): string {
@@ -80,7 +92,7 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     return found.sort((a, b) => (order(a) < order(b) ? 1 : -1));
   }
 
-  /** Monta numa pasta temporária e renomeia no fim. Pasta vazia não vira cópia. */
+  /** Monta numa pasta temporária, confere e só então renomeia. Pasta vazia não vira cópia. */
   async function create(id: string): Promise<boolean> {
     // Caminho real: um atalho que leve para dentro dos estudos também é recusado.
     if (`${resolveVaultRoot(dir)}${sep}`.toLowerCase().startsWith(`${root}${sep}`.toLowerCase())) {
@@ -90,13 +102,26 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     if (files.length === 0) return false;
     await mkdir(dir, { recursive: true });
     for (const name of await readdir(dir)) {
-      if (STAGING.test(name)) await rm(join(dir, name), { recursive: true, force: true });
+      if (!STAGING.test(name)) continue;
+      const info = await lstat(join(dir, name)).catch(() => null);
+      if (info && Date.now() - info.mtimeMs > STALE_STAGING_MS) await rm(join(dir, name), { recursive: true, force: true });
     }
     const staging = join(dir, `.tmp-${randomBytes(6).toString("hex")}`);
     try {
+      const expected = new Map<string, number>();
       for (const file of files) {
-        await mkdir(dirname(join(staging, file)), { recursive: true });
-        await copyFile(join(root, file), join(staging, file));
+        const source = await lstat(join(root, file));
+        const target = join(staging, file);
+        await mkdir(dirname(target), { recursive: true });
+        await copyFile(join(root, file), target);
+        expected.set(file, source.size);
+        // `copyFile` leva junto o "somente leitura", que impediria o fsync.
+        await chmod(target, source.mode | 0o200);
+        await retryBusy(() => flush(target));
+      }
+      for (const [file, size] of expected) {
+        const copied = await lstat(join(staging, file)).catch(() => null);
+        if (copied?.size !== size) throw new Error(`a cópia de "${file}" saiu incompleta.`);
       }
       await retryBusy(() => rename(staging, join(dir, id)));
     } finally {
