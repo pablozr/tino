@@ -24,7 +24,10 @@ export function unitState(unit: TrailUnit): TrailNodeState {
  */
 export function TrailPath({ trail, selected, onSelect }: { trail: Trail; selected: string; onSelect: (lessonId: string) => void }) {
   const text = trailMessages[useLanguage()];
-  const stop = trail.next ? trail.units.findIndex((unit) => unit.lessonId === trail.next?.lessonId) : trail.units.length - 1;
+  // Sem próximo passo, a fita para na última aula já aberta: ela nunca pinta uma aula trancada como feita.
+  const stop = trail.next
+    ? trail.units.findIndex((unit) => unit.lessonId === trail.next?.lessonId)
+    : trail.units.findLastIndex((unit) => unitState(unit) !== "trancado");
   return (
     <ol className={styles.path} aria-label={text.trailLabel(trail.title)}>
       {trail.units.map((unit, index) => {

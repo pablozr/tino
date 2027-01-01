@@ -60,12 +60,11 @@ export function BoardCard({ card, column, courseTitle, inbox = false }: { card: 
   const href = card.lessonRef
     ? routeHref({ screen: "lesson", ...card.lessonRef })
     : routeHref({ screen: "tutor", draft: boardMessages[language].draft(card.title, courseTitle) });
-  const hint = cardHint(card, column, language);
   const state = card.kind === "planned" ? "planned" : column === "done" && card.result?.backToReview ? "review" : column;
   return (
     <a href={href} className={styles.card}>
       <span className={styles.title} lang={contentLang(card.title, courseTitle)}>{card.title}</span>
-      {hint ? <span className={styles.tag} data-state={state}><Icon name={tagIcon[state]} />{hint}</span> : null}
+      <span className={styles.tag} data-state={state}><Icon name={tagIcon[state]} />{cardHint(card, column, language)}</span>
     </a>
   );
 }

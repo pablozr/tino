@@ -13,7 +13,7 @@ import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
 import { MistakesBlock } from "./MistakesBlock.tsx";
 import { trailMessages } from "./messages.ts";
-import { TrailPath } from "./TrailPath.tsx";
+import { TrailPath, unitState } from "./TrailPath.tsx";
 import styles from "./TrailScreen.module.css";
 import { UnitDetail } from "./UnitDetail.tsx";
 import { useCalibration } from "./useCalibration.ts";
@@ -85,7 +85,10 @@ export function TrailScreen({ courseId }: { courseId: string }) {
       : routeHref({ screen: "tutor", draft: boardMessages[language].draft(unit.title, title) });
   }
 
-  const unit = data.units.find((item) => item.lessonId === (chosen ?? data.next?.lessonId)) ?? data.units[0];
+  const unit =
+    data.units.find((item) => item.lessonId === (chosen ?? data.next?.lessonId)) ??
+    data.units.find((item) => unitState(item) === "fragil") ??
+    data.units[0];
 
   const buildButton = (variant: "primary" | "outline", label: string) => (
     <Button

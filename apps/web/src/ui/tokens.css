@@ -38,7 +38,6 @@
   --miss-bg: rgba(229, 131, 112, 0.12);
   --on-accent: #1B0F08;
   --node-accent-shadow: #8A5536;
-  --node-lock: #8A7D71;
   --shadow: 0 1px 0 rgba(255, 240, 225, 0.05) inset, 0 24px 60px -20px rgba(0, 0, 0, 0.7);
   --shadow-pop: 0 1px 0 rgba(255, 240, 225, 0.06) inset, 0 18px 48px -12px rgba(0, 0, 0, 0.75);
 
@@ -97,7 +96,6 @@
   --miss-bg: rgba(176, 63, 44, 0.09);
   --on-accent: #FFFFFF;
   --node-accent-shadow: #7A3517;
-  --node-lock: #7B7068;
   --shadow: 0 24px 50px -24px rgba(50, 30, 20, 0.35);
   --shadow-pop: 0 18px 44px -14px rgba(50, 30, 20, 0.4);
 }
@@ -125,7 +123,6 @@
   --icon-tertiary: #CBC1B7;
   --accent: #EB9C68;
   --accent-text: #F3B78F;
-  --node-lock: #B9AEA3;
   --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.18);
   --radius-panel: 22px;
 }
@@ -149,7 +146,6 @@
   --partial: #704A08;
   --accent: #B2542B;
   --accent-text: #8A3D19;
-  --node-lock: #6B6058;
   --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -176,7 +172,6 @@
     --card-hover-border: GrayText;
     --progress-mid: GrayText;
     /* O cadeado fica sobre o disco trancado, que usa --border. */
-    --node-lock: Canvas;
     --text: CanvasText;
     --text-body: CanvasText;
     --text-secondary: CanvasText;

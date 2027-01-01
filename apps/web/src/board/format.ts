@@ -8,7 +8,7 @@ export function shortDate(iso: string, language: Language): string {
   return language === "pt" ? text.replace(" de ", " ").replace(".", "") : text;
 }
 
-export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "done", language: Language): string | null {
+export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "done", language: Language): string {
   const text = boardMessages[language];
   if (card.kind === "planned") return text.notWritten;
   if (column === "done" && card.result) {
