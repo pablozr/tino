@@ -152,8 +152,9 @@ export async function reconcile(db: DatabaseSync, source: IndexSource, now: Date
         for (const required of lesson.prerequisites ?? []) {
           insertPrerequisite.run(courseId, lesson.id, required);
         }
-        // Sem `rubric` nem `check.answer`: o que o aluno ainda não viu não pode aparecer na busca.
-        const body = [lesson.summary, lesson.objective, lesson.explanation, lesson.example, lesson.exercise.prompt, lesson.check?.question ?? ""].join("\n");
+        // Sem `rubric`, `check.answer` nem as respostas dos passos: o que o aluno ainda não viu não pode aparecer na busca.
+        const steps = (lesson.steps ?? []).flatMap((step) => [step.title, step.text]);
+        const body = [lesson.summary, lesson.objective, lesson.explanation, ...steps, lesson.example, lesson.exercise.prompt, lesson.check?.question ?? ""].join("\n");
         db.prepare("INSERT INTO search (path, kind, course_id, lesson_id, title, body) VALUES (?, 'lesson', ?, ?, ?, ?)").run(entry.path, courseId, lesson.id, lesson.title, body);
       }
 
