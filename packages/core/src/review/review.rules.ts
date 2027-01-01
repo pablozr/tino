@@ -147,6 +147,11 @@ export function dueCards(state: ReviewState, now: Date, baseLessonKeys: Readonly
 /** Dias sem ver o cartão a partir dos quais acertar mostra que o aluno aprendeu, e não só que acabou de ler. */
 export const DELAYED_RECALL_DAYS = 7;
 
+/** Dias locais entre duas respostas. */
+export function daysBetweenReviews(previousAt: string, at: string): number {
+  return daysBetween(toLocalDate(new Date(previousAt)), toLocalDate(new Date(at)));
+}
+
 /**
  * Respostas do curso desde `since` dadas `DELAYED_RECALL_DAYS` ou mais depois da resposta anterior ao mesmo cartão, e quantas
  * foram lembradas (Good ou Easy). A primeira resposta fica de fora: o arquivo não guarda quando o cartão foi visto antes dela.
@@ -156,8 +161,7 @@ export function delayedRecall(state: ReviewState, courseId: string, since: strin
     .filter(([key]) => parseReviewCardKey(key).courseId === courseId)
     .flatMap(([, card]) => card.log.filter((entry, i) => {
       const previous = card.log[i - 1];
-      const day = toLocalDate(new Date(entry.at));
-      return previous !== undefined && day >= since && daysBetween(toLocalDate(new Date(previous.at)), day) >= DELAYED_RECALL_DAYS;
+      return previous !== undefined && toLocalDate(new Date(entry.at)) >= since && daysBetweenReviews(previous.at, entry.at) >= DELAYED_RECALL_DAYS;
     }));
   return { graded: delayed.length, right: delayed.filter((entry) => entry.rating >= Rating.Good).length };
 }
