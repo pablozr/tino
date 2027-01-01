@@ -1,6 +1,6 @@
 const pt = {
   retry: "Tentar de novo",
-  backToToday: "Voltar ao Hoje",
+  backToToday: "Voltar a Agora",
   // Notas de rodapé: o título escondido e o link de volta são lidos pelo leitor de tela.
   footnotes: "Notas",
   backToReference: (reference: number) => `Voltar à referência ${reference}`,
@@ -9,7 +9,7 @@ const pt = {
 
 const en: typeof pt = {
   retry: "Try again",
-  backToToday: "Back to Today",
+  backToToday: "Back to Now",
   footnotes: "Notes",
   backToReference: (reference) => `Back to reference ${reference}`,
   image: (alt) => (alt ? `Image: ${alt}` : "Image"),

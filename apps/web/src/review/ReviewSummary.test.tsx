@@ -51,7 +51,7 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Escolha: 1 certo de 2 · Texto: 1 corrigido, 1 em correção");
     expect(html).not.toContain("na seleção");
     expect(html).toContain("1 resposta de texto está com o avaliador");
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
     expect(html).not.toContain("Próxima");
   });
 
@@ -115,7 +115,7 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Grade 50");
     expect(html).toContain("Multiple choice: 1 of 2 correct · Written: 1 graded, 1 being graded");
     expect(html).toContain("1 written answer is with the grader");
-    expect(html).toContain("Back to Today");
+    expect(html).toContain("Back to Now");
     expect(html).not.toContain("Revisão concluída");
   });
 });

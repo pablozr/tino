@@ -5,10 +5,10 @@ type Screen = ReturnType<typeof parseRoute>["screen"];
 const pt = {
   // O nome de cada tela na faixa da janela; o menu usa os mesmos.
   screens: {
-    today: "Hoje",
-    board: "Quadro",
+    today: "Agora",
+    board: "Guardados",
     settings: "Configurações",
-    tutor: "Conversa",
+    tutor: "Conversar",
     study: "Estudo",
     lesson: "Aula",
     review: "Revisão",
@@ -105,8 +105,8 @@ const pt = {
 
 const en: typeof pt = {
   screens: {
-    today: "Today",
-    board: "Board",
+    today: "Now",
+    board: "Saved",
     settings: "Settings",
     tutor: "Chat",
     study: "Course",

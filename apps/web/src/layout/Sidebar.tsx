@@ -52,10 +52,10 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
     />
   );
   const nav = [
-    { screen: "tutor", icon: "tutor", count: undefined, spokenCount: undefined },
-    { screen: "today", icon: "today", count: overview?.todayRemaining, spokenCount: text.nav.todayRemaining },
-    { screen: "board", icon: "board", count: overview?.boardPending, spokenCount: text.nav.boardPending },
+    { screen: "today", count: overview?.todayRemaining, spokenCount: text.nav.todayRemaining },
+    { screen: "tutor", count: undefined, spokenCount: undefined },
   ] as const;
+  const saved = overview?.boardPending;
 
   return (
     <CollapsibleNav label={text.nav.label} className={styles.sidebar}>
@@ -75,7 +75,7 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
           aria-current={route.screen === item.screen ? "page" : undefined}
           className={styles.item}
         >
-          <Icon name={item.icon} />
+          <Icon name={item.screen} />
           {text.screens[item.screen]}
           {item.count ? (
             <>
@@ -116,6 +116,18 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
         </details>
       ) : null}
       <div className={styles.spacer} />
+      {/* Discreto de propósito: some do menu quando a tela Rumo receber os guardados. */}
+      <a href={routeHref({ screen: "board" })} aria-current={route.screen === "board" ? "page" : undefined} className={styles.saved}>
+        {text.screens.board}
+        {saved ? (
+          <>
+            <span className={styles.count} aria-hidden="true">
+              {saved}
+            </span>
+            <span className="sr-only">, {text.nav.boardPending(saved)}</span>
+          </>
+        ) : null}
+      </a>
       <a
         href={routeHref({ screen: "settings" })}
         aria-current={route.screen === "settings" ? "page" : undefined}

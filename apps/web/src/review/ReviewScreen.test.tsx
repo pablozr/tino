@@ -59,7 +59,7 @@ describe("ReviewScreen", () => {
     await client.prefetchQuery({ queryKey: queryKeys.today, queryFn: () => Promise.reject(new Error("rede")), retry: false });
     const html = render(client);
     expect(html).toContain("Não foi possível abrir a revisão.");
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
     expect(html).not.toContain("Abrindo a revisão…");
   });
 
@@ -93,7 +93,7 @@ describe("ReviewScreen", () => {
     expect(html).toContain("Exit");
     expect(html).toContain("Written · graded at the end");
     expect(html).toContain('placeholder="Write in your own words"');
-    expect(html).toContain("Today");
+    expect(html).toContain("Now");
     expect(html).not.toContain("Sair");
   });
 });

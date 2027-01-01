@@ -27,7 +27,7 @@ export async function checkOfflineWindow(page: WebContents, url: string, port: n
   }
 
   await page.loadURL(url + "#/hoje");
-  await expectScreen("Hoje", `document.querySelector('main section[aria-label="Sessão de hoje"]')?.innerText.includes("Segunda")`);
+  await expectScreen("Hoje", `document.querySelector('main section[aria-label="Sessão de hoje"]')?.textContent.includes("Segunda")`);
   await page.executeJavaScript('location.hash = "#/aula/exemplo/01-primeira"');
   await expectScreen("aula local", 'document.querySelector("main")?.innerText.includes("Explicação de Primeira.")');
   await page.executeJavaScript('location.hash = "#/orientador"');

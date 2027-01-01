@@ -8,10 +8,9 @@ import { sessionCount } from "./format.ts";
 import { todayMessages } from "./messages.ts";
 import styles from "./ProgressAside.module.css";
 
-export function ProgressAside({ andamento }: { andamento: TodayAndamento | undefined }) {
+export function ProgressAside({ andamento }: { andamento: TodayAndamento }) {
   const language = useLanguage();
   const text = todayMessages[language];
-  if (!andamento) return <div aria-hidden="true" className={styles.aside} />;
   const { plan, course, last14, sessions14, streakNote, trail } = andamento;
   const active = last14.filter(Boolean).length;
   return (

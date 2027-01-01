@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Card 501: com cartões de duas ou mais aulas, a ação principal do Hoje abre a revisão misturada.
+// Card 501: o botão de Agora abre a revisão misturada (Now.dom.test.tsx); na lista da sessão, cada item abre a própria aula.
 import type { ReviewItem, SessionItem } from "@tino/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
@@ -38,32 +38,9 @@ async function open(items: SessionItem[]) {
   });
   await act(async () => root.render(<QueryClientProvider client={client}><TodayScreen /></QueryClientProvider>));
 }
-const primary = () => [...host.querySelectorAll("button")].find((b) => /^(Começar|Continuar)/.test(b.textContent ?? ""))!;
-const enter = () => act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-
-it("com duas aulas pendentes, o botão principal e o Enter abrem a misturada", async () => {
-  await open([review("01-a"), review("02-b")]);
-  await act(async () => primary().click());
-  expect(location.hash).toBe("#/revisao");
-  location.hash = "#/hoje";
-  await enter();
-  expect(location.hash).toBe("#/revisao");
-});
 
 it("cada item continua abrindo a própria aula", async () => {
   await open([review("01-a"), review("02-b")]);
   await act(async () => host.querySelector<HTMLElement>('[data-session-row="02-b"]')!.click());
   expect(location.hash).toBe("#/revisao/sd/02-b");
-});
-
-it("com cartões de uma aula só, fica como está", async () => {
-  await open([review("01-a", "answered"), review("02-b")]);
-  await act(async () => primary().click());
-  expect(location.hash).toBe("#/revisao/sd/02-b");
-});
-
-it("com outro item antes da revisão, o botão segue a ordem da sessão", async () => {
-  await open([{ id: "l", kind: "lesson", title: "Aula", minutes: 10, status: "pending", lessonRef: { courseId: "sd", lessonId: "03-c" } }, review("01-a"), review("02-b")]);
-  await act(async () => primary().click());
-  expect(location.hash).toBe("#/aula/sd/03-c?from=today");
 });
