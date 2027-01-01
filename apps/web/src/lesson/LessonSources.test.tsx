@@ -9,13 +9,14 @@ describe("LessonSources", () => {
     expect(html).toContain(">docs.example.com</span>");
   });
 
-  it("não cria link para endereço inválido ou fora de http", () => {
+  it("não cria link para endereço inválido ou fora de https", () => {
     const html = renderToStaticMarkup(
-      <LessonSources sources={[{ title: "Script", url: "javascript:alert(1)", asOf: "x" }, { title: "Arquivo", url: "file:///c:/a", asOf: "x" }, { title: "Torto", url: "nada", asOf: "x" }]} />,
+      <LessonSources sources={[{ title: "Script", url: "javascript:alert(1)", asOf: "x" }, { title: "Arquivo", url: "file:///c:/a", asOf: "x" }, { title: "Torto", url: "nada", asOf: "x" }, { title: "Antigo", url: "http://example.com", asOf: "x" }]} />,
     );
     expect(html).not.toContain("<a ");
     expect(html).toContain("Script");
     expect(html).toContain("Torto");
+    expect(html).toContain("Antigo");
   });
 
   it("sem fontes, diz isso", () => {

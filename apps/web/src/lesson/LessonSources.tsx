@@ -3,11 +3,11 @@ import { useMessages } from "../language/language.ts";
 import styles from "./LessonSources.module.css";
 import { lessonMessages } from "./messages.ts";
 
-/** Só http e https viram link; o resto aparece como texto. */
+/** Só https vira link, como no app desktop, que não abre outro esquema; o resto aparece como texto. */
 function webAddress(url: string): URL | null {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed : null;
+    return parsed.protocol === "https:" ? parsed : null;
   } catch {
     return null;
   }
