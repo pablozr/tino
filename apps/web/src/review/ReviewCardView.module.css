@@ -112,12 +112,20 @@ ul.options {
 }
 
 .explain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding: 20px 22px;
   border-radius: var(--radius-xl);
   background: var(--surface-2);
   color: var(--text-body);
   font-size: 16px;
   line-height: 1.6;
+}
+
+.explain ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
 }
 
 .explain b {

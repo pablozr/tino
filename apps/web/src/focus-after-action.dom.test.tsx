@@ -144,6 +144,8 @@ const lesson = { courseId: "sd", lessonId: "04-replicacao" };
 it("exercício: a falha no envio deixa o foco no botão de certeza", async () => {
   const exercise = { kind: "explicar", prompt: "Explique." } as unknown as PublicLesson["exercise"];
   await render(<Exercise {...lesson} exercise={exercise} result={null} />);
+  // Sem texto nem declaração, os botões de envio ficam desabilitados.
+  await press(host.querySelector<HTMLElement>('input[type="checkbox"]')!);
   const sure = button(/^Tenho certeza/);
   await press(sure);
   expect(sure.getAttribute("aria-disabled")).toBe("true");
