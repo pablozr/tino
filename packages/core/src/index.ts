@@ -21,6 +21,7 @@ export * from "./mistake/mistake.schema.ts";
 export * from "./mistake/recurring-mistake.schema.ts";
 export * from "./mistake/mistake.types.ts";
 export * from "./mistake/mistake.rules.ts";
+export * from "./mistake/open-mistakes.rules.ts";
 export * from "./course/course.schema.ts";
 export * from "./course/course.types.ts";
 export * from "./course/studies.schema.ts";
