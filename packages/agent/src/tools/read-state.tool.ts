@@ -1,4 +1,4 @@
-import { CALIBRATION, CONFIDENCE_LABEL, RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, confidenceCalibration, courseIdSchema, courseProgress, lessonRefKey, nextPendingLesson, pickNextLesson, stripAssessmentsSection, toLocalDate, writtenLessonConcepts } from "@tino/core";
+import { CALIBRATION, CONFIDENCE_LABEL, RECURRING_MISTAKES, addDays, buildProgressFacts, buildTrail, completedLessonIds, conceptLevel, conceptStats, confidenceCalibration, courseIdSchema, courseProgress, daysBetween, lessonRefKey, nextPendingLesson, pickNextLesson, stripAssessmentsSection, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { Lesson, TrailNodeState } from "@tino/core";
 import type { ToolContext } from "./tool-context.ts";
 import { defineTool } from "./tool-spec.ts";
@@ -14,7 +14,7 @@ export async function loadStudyState(ctx: ToolContext) {
     ctx.vault.readProgress(),
     ctx.vault.readToday(),
   ]);
-  const history = await ctx.index.history({ since: addDays(today, -14) });
+  const history = await ctx.index.history({ since: null });
   const facts = buildProgressFacts({ today, plan, courses: listed.courses, progress, history });
   return { today, profile, plan, courses: listed.courses, progress, session, facts };
 }
@@ -35,6 +35,10 @@ function quoted(text: string): string {
   const cut = text.length > MAX_TEXT ? ` (só os primeiros ${MAX_TEXT} de ${text.length} caracteres; o resto continua no arquivo)` : "";
   return `${JSON.stringify(text.slice(0, MAX_TEXT))}${cut}`;
 }
+
+const agoLabel = (days: number) => (days === 0 ? "hoje" : `há ${days} dia(s)`);
+
+const ITEM_LABEL = { lesson: "aula", review: "revisão", recall: "revisão" };
 
 export const readStateTool = defineTool({
   name: "read_study_state",
@@ -71,8 +75,13 @@ export const readStateTool = defineTool({
     }
     lines.push("", "Progresso:");
     lines.push(`- aulas concluídas: ${facts.lessonsCompletedTotal} (${facts.lessonsCompletedLast14} nos últimos 14 dias)`);
-    lines.push(`- dias estudados nos últimos 14: ${facts.sessionsLast14}, maior pausa: ${facts.longestGapLast14} dia(s), ${facts.minutesDoneLast14} min`);
-    lines.push(`- dias desde o último estudo: ${facts.daysSinceLastSession ?? "nenhum estudo registrado"}`);
+    lines.push(`- dias estudados na sessão do dia, nos últimos 14: ${facts.sessionsLast14}, maior pausa: ${facts.longestGapLast14} dia(s), ${facts.minutesDoneLast14} min`);
+    // Concluir uma aula fora da sessão do dia também é estudo: as duas fontes aparecem separadas.
+    const lastLessonDays = facts.lastCompleted ? daysBetween(toLocalDate(new Date(facts.lastCompleted.completedAt)), state.today) : null;
+    const studyDays = [facts.daysSinceLastSession, lastLessonDays].filter((days) => days !== null);
+    lines.push(`- dias desde o último estudo: ${studyDays.length > 0 ? Math.min(...studyDays) : "nenhum estudo registrado"}`);
+    lines.push(`- última sessão do dia com item concluído: ${facts.daysSinceLastSession === null ? "nenhuma registrada" : agoLabel(facts.daysSinceLastSession)}`);
+    lines.push(`- última aula concluída: ${facts.lastCompleted && lastLessonDays !== null ? `${JSON.stringify(facts.lastCompleted.title)}, ${agoLabel(lastLessonDays)}` : "nenhuma"}`);
     if (facts.currentCourse) lines.push(`- curso atual: ${facts.currentCourse.title}, ${facts.currentCourse.done}/${facts.currentCourse.total} aulas`);
     if (facts.planWeek) lines.push(`- semana do plano: ${facts.planWeek.week} de ${facts.planWeek.total}`);
     const open = (await ctx.vault.listSaved()).filter((s) => s.status === "open").sort((a, b) => b.savedAt.localeCompare(a.savedAt)).slice(0, 20);
@@ -159,7 +168,7 @@ export const readStateTool = defineTool({
       for (const l of levels) lines.push(`- ${CONFIDENCE_LABEL[l.confidence]}: acertou ${l.right} de ${l.graded}`);
       if (calibration.overconfident.length > 0) lines.push(`- Tinha certeza e errou: ${calibration.overconfident.map((c) => `${JSON.stringify(c.concept)} ${c.count} ${c.count === 1 ? "vez" : "vezes"}`).join("; ")}`);
     }
-    lines.push("", session ? `Sessão de hoje (${session.source}): ${session.items.map((i) => `${i.title} [${i.status}]`).join("; ") || "vazia"}` : "Sessão de hoje: ainda não gerada");
+    lines.push("", session ? `Sessão de hoje (${session.source}): ${session.items.map((i) => `${ITEM_LABEL[i.kind]} ${JSON.stringify(i.title)} (${i.minutes} min) [${i.status}]`).join("; ") || "vazia"}` : "Sessão de hoje: ainda não gerada");
     return toolOk(lines.join("\n"));
   },
 });
