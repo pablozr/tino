@@ -57,6 +57,7 @@ export * from "./trail/trail.rules.ts";
 export * from "./mastery/evidence.schema.ts";
 export * from "./mastery/evidence.types.ts";
 export * from "./mastery/lesson-evidence.rules.ts";
+export * from "./mastery/course-evidence.rules.ts";
 export * from "./conversation/conversation.schema.ts";
 export * from "./conversation/conversation.types.ts";
 export * from "./conversation/rich-block.schema.ts";
