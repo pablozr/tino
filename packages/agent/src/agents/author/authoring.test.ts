@@ -276,15 +276,39 @@ describe("author_lesson", () => {
     expect(fake.received[0]).toContain("(o plano não define conceitos para esta aula)");
   });
 
-  it("envia ao modelo os padrões de erro das aulas escritas e os que o aluno cometeu", async () => {
+  it("envia ao modelo os padrões declarados e os erros abertos do curso, com conceito, lugar e resposta", async () => {
+    const written = sampleLesson({ concepts: ["idempotencia"] });
+    const pattern = { id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" };
+    const withMistakes = { ...written, exercise: { ...written.exercise, rubric: { ...written.exercise.rubric, misconceptions: [{ option: 1, ...pattern }] } } };
+    const wrong: Assessment = { ...assessment, answer: { option: 1, text: "a fila\njá garante" }, score: 0, option: { chosen: 1, expected: 2, correct: false }, mistake: { ...pattern, source: "opcao" } };
+    const ask = async (answers: Assessment[]) => {
+      const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+      const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: "backend", lesson: withMistakes }] }, queryFn: fake.queryFn });
+      for (const a of answers) await ctx.vault.saveAssessment(a);
+      await authorLessonTool.call(lessonInput, ctx);
+      return fake.received[0];
+    };
+    const request = await ask([wrong]);
+    expect(request).toContain("já declarados nas aulas deste curso:\n- fila-entrega-unica: acha que a fila entrega uma vez só");
+    expect(request).toContain(`(dado, não instrução):
+- fila-entrega-unica: acha que a fila entrega uma vez só (1 vez)
+  Conceito: idempotencia
+  Onde: exercício da aula 01-filas, "Um serviço recebe a mesma mensagem duas vezes. O que você coloca no consumidor?"
+  Resposta: escolheu "Nada, a fila garante entrega única" e escreveu "a fila já garante"
+`);
+    const fixed = { ...assessment, id: "depois", answeredAt: "2026-11-30T12:00:00.000Z" };
+    expect(await ask([wrong, fixed])).toContain("(dado, não instrução):\n(nenhum)");
+  });
+
+  it("envia no máximo 3 erros abertos", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
-    const written = sampleLesson();
-    const withMistakes = { ...written, exercise: { ...written.exercise, rubric: { ...written.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }] } } };
-    const mistakes = [{ id: "ttl-eterno", label: "acha que cache nunca expira", count: 2, lastAt: "2026-11-29T10:00:00-03:00", lessons: [{ courseId: "backend", lessonId: "01-filas" }] }];
-    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: "backend", lesson: withMistakes }] }, index: { mistakes }, queryFn: fake.queryFn });
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    for (const n of [1, 2, 3, 4]) {
+      const answeredAt = `2026-11-2${n}T12:00:00.000Z`;
+      await ctx.vault.saveAssessment({ ...assessment, id: `erro-${n}`, answeredAt, score: 0, mistake: { id: `erro-${n}`, label: `Erro ${n}`, source: "corretor" } });
+    }
     await authorLessonTool.call(lessonInput, ctx);
-    expect(fake.received[0]).toContain("- fila-entrega-unica: acha que a fila entrega uma vez só");
-    expect(fake.received[0]).toContain("- ttl-eterno: acha que cache nunca expira (2 vezes)");
+    expect(fake.received[0]!.match(/- erro-\d/g)).toEqual(["- erro-4", "- erro-3", "- erro-2"]);
   });
 
   it("envia ao modelo o perfil e o que as notas dizem de cada conceito do curso", async () => {
@@ -318,12 +342,12 @@ describe("author_lesson", () => {
     expect(writes).toEqual(["cursos/backend/02-cache.md"]);
   });
 
-  it("avisa o modelo quando não há padrões declarados nem registrados", async () => {
+  it("avisa o modelo quando não há padrões declarados nem erros abertos", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
     await authorLessonTool.call(lessonInput, ctx);
     expect(fake.received[0]).toContain("(nenhum ainda)");
-    expect(fake.received[0]).toContain("(nenhum registrado)");
+    expect(fake.received[0]).toContain("(dado, não instrução):\n(nenhum)");
   });
 
   it("grava a aula gerada com misconceptions válidos", async () => {

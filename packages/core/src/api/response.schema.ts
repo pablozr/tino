@@ -182,6 +182,8 @@ export const lessonResponseSchema = z.object({
     .optional(),
   /** Ordem em que as opções do exercício aparecem, pelo número original de cada uma (optionOrder). */
   optionOrder: z.array(z.number().int().min(1)).optional(),
+  /** O erro de uma aula anterior que esta retoma. O nome dele entrega a opção errada, então só vem depois da resposta. */
+  resumes: z.object({ lessonId: lessonIdSchema, label: z.string().optional() }).optional(),
 });
 
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
