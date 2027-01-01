@@ -129,7 +129,8 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
               <p className={styles.objective}>{lesson.objective}</p>
               {data.resumes ? (
                 <p className={styles.resumes}>
-                  {t.resumes(data.resumes.lessonId.split("-")[0]!)} <span lang={contentLang(data.resumes.label, data.courseTitle)}>{data.resumes.label}</span>
+                  {t.resumes(data.resumes.lessonId.split("-")[0]!)}
+                  {data.resumes.label ? <>: <span lang={contentLang(data.resumes.label, data.courseTitle)}>{data.resumes.label}</span></> : "."}
                 </p>
               ) : null}
             </header>

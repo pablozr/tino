@@ -348,7 +348,7 @@ describe("rotas", () => {
     expect(await order()).toEqual(first);
   });
 
-  it("a aula diz o erro de uma aula anterior que ela retoma, e continua dizendo depois da resposta", async () => {
+  it("a aula diz o erro de uma aula anterior que ela retoma, e só dá o nome dele depois da resposta", async () => {
     const port = await boot();
     const misconceptions = [{ option: 1, id: "troca", label: "troca uma pela outra" }];
     const base = sampleLesson();
@@ -362,7 +362,7 @@ describe("rotas", () => {
 
     expect(await resumes("02-segunda")).toBeUndefined();
     await answer("01-primeira", 1);
-    expect(await resumes("02-segunda")).toEqual({ label: "troca uma pela outra", lessonId: "01-primeira" });
+    expect(await resumes("02-segunda")).toEqual({ lessonId: "01-primeira" });
     expect(await resumes("01-primeira")).toBeUndefined();
     await answer("02-segunda", 2);
     expect(await resumes("02-segunda")).toEqual({ label: "troca uma pela outra", lessonId: "01-primeira" });

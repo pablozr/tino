@@ -36,7 +36,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
       ...(lesson.value.steps && { stepOrders: stepOptionOrders(lesson.value.steps, lessonRefKey(ref)) }),
       // Calculada aqui porque a régua pode citar a ordem, e a tela não pode vê-la antes da resposta.
       ...(exercise.options && { optionOrder: optionOrder({ ...exercise, options: exercise.options }, `${lessonRefKey(ref)}#exercise`) }),
-      ...(resumed && { resumes: { label: resumed.label, lessonId: resumed.lessonId } }),
+      ...(resumed && { resumes: { lessonId: resumed.lessonId, ...(answered && { label: resumed.label }) } }),
     };
     res.json(body);
   });

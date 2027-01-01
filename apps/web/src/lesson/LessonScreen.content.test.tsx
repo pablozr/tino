@@ -72,8 +72,9 @@ describe("LessonScreen com a aula carregada", () => {
 
   it("diz qual erro a aula retoma só quando ele vem na resposta", () => {
     const html = render(false, "pt", { ...lesson, resumes: { label: "acha que a fila entrega uma vez só", lessonId: "02-consistencia" } });
-    expect(html).toContain("Retoma um erro da aula 02:");
+    expect(html).toContain("Retoma um erro da aula 02: ");
     expect(html).toContain("acha que a fila entrega uma vez só");
+    expect(render(false, "pt", { ...lesson, resumes: { lessonId: "02-consistencia" } })).toContain("Retoma um erro da aula 02.");
     expect(render(false)).not.toContain("Retoma");
   });
 
