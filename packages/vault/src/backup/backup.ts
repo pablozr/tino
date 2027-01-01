@@ -9,7 +9,9 @@ import { resolveVaultRoot, vaultPathInfo } from "../fs/vault-path.ts";
 
 const KEEP_DAILY = 7;
 const KEEP_WEEKLY = 4;
-const KEEP_PRE_RESTORE = 5;
+/** As de antes de restaurar guardam o trabalho do dia: por estes dias nenhuma sai; depois ficam as 5 mais recentes. */
+const KEEP_PRE_RESTORE_DAYS = 7;
+const KEEP_OLD_PRE_RESTORE = 5;
 const PRE_RESTORE = "antes-de-restaurar-";
 const STAGING = /^\.tmp-[0-9a-f]{12}$/;
 
@@ -184,8 +186,10 @@ export function createBackups(options: { root: string; dir: string; now: () => D
       while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
       await create(preId());
       await writeBack(join(dir, id));
-      const older = (await copies()).filter((copy) => copy.kind === "pre_restore").slice(KEEP_PRE_RESTORE);
-      await remove(older.filter((copy) => copy.id !== id));
+      // Com o relógio atrasado, uma cópia "do futuro" também conta como recente.
+      const limit = addDays(toLocalDate(now()), -KEEP_PRE_RESTORE_DAYS);
+      const old = (await copies()).filter((copy) => copy.kind === "pre_restore" && copy.date < limit);
+      await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== id));
       return true;
     },
   };

@@ -190,12 +190,47 @@ describe("restauração", () => {
     expect(left.filter((name) => name.includes(".tmp-"))).toEqual([]);
   });
 
-  it("guarda só as 5 cópias mais recentes de antes de restaurar", async () => {
+  /** Restaura a cópia do dia 1 depois de gravar `text`; a cópia "antes de restaurar" guarda esse texto. */
+  const restoreOver = async (text: string) => {
+    await put("perfil.md", text);
+    expect(await backups().restore("2027-01-01")).toBe(true);
+  };
+  const savedTexts = async () => {
+    const saved = (await backups().list()).filter((backup) => backup.kind === "pre_restore");
+    return Promise.all(saved.map((backup) => readFile(join(dir, backup.id, "perfil.md"), "utf8")));
+  };
+
+  it("muitas restaurações seguidas não apagam o trabalho do dia", async () => {
+    await arrange();
+    for (let n = 0; n < 8; n++) {
+      clock = new Date(2027, 0, 1, 11, n);
+      await restoreOver(n === 0 ? "o trabalho do dia" : `tentativa ${n}`);
+    }
+    expect(await savedTexts()).toContain("o trabalho do dia");
+  });
+
+  it("das cópias com mais de 7 dias ficam as 5 mais recentes", async () => {
     await arrange();
     for (let n = 0; n < 7; n++) {
       clock = new Date(2027, 0, 1, 11, n);
-      await backups().restore("2027-01-01");
+      await restoreOver(`antigo ${n}`);
     }
-    expect((await backups().list()).filter((backup) => backup.kind === "pre_restore")).toHaveLength(5);
+    clock = new Date(2027, 0, 8, 10);
+    await restoreOver("sétimo dia");
+    expect(await savedTexts()).toHaveLength(8);
+    clock = new Date(2027, 0, 9, 10);
+    await restoreOver("oitavo dia");
+    expect(await savedTexts()).toEqual(["oitavo dia", "sétimo dia", "antigo 6", "antigo 5", "antigo 4", "antigo 3", "antigo 2"]);
+  });
+
+  it("relógio que volta não apaga a cópia recém-feita", async () => {
+    await arrange();
+    for (let n = 0; n < 6; n++) {
+      clock = new Date(2027, 5, 1, 11, n);
+      await restoreOver(`no futuro ${n}`);
+    }
+    clock = new Date(2027, 0, 1, 12);
+    await restoreOver("depois de acertar o relógio");
+    expect(await savedTexts()).toEqual(expect.arrayContaining(["depois de acertar o relógio", "no futuro 0"]));
   });
 });
