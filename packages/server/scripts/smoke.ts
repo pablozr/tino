@@ -41,7 +41,7 @@ try {
   check(ensured.status === 204, "POST /api/today/ensure não deu 204");
   const today = todayResponseSchema.parse((await send(PORT, { path: "/api/today" })).json);
   const items = today.session?.items ?? [];
-  check(today.session?.source === "agent" && today.session.generation.state === "done", "a sessão não foi gerada pelo orientador");
+  check(today.session?.source === "fallback", "abrir o dia deveria montar a sessão pelas regras, sem chamar a IA");
   check(items[0]?.kind === "review" && items[0].lessonRef.lessonId === "01-primeira", "o primeiro item deveria ser a revisão da aula 01");
   check(items[1]?.kind === "lesson" && items[1].lessonRef.lessonId === "02-segunda", "o segundo item deveria ser a aula 02");
 
