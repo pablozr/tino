@@ -35,7 +35,7 @@ export function createFileVault(options: { root: string; log?: (message: string)
     ...createDiscoveryRepo(root, book),
     ...createDirectionRepo(root, book, log),
     ...createSavedRepo(root, book, log),
-    ...createConversationRepo(root, book),
+    ...createConversationRepo(root, book, log),
     ...createManifestReader(root, log),
     lessonFilePath: (ref: LessonRef) => {
       const file = lessonFile(root, ref.courseId, ref.lessonId);

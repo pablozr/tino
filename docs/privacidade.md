@@ -26,6 +26,7 @@ Em cada conversa, o Tino envia ao modelo:
 
 - a sua mensagem;
 - até 12 mensagens recentes daquela conversa;
+- na conversa geral, enquanto a de hoje ainda é curta, até 6 mensagens do fim do último dia em que houve conversa;
 - o contexto da tarefa, como o estudo em foco, a aula em foco, links guardados, trechos do histórico e erros recorrentes.
 
 Quando a resposta precisa de mais dados, o orientador lê os arquivos locais por ferramentas. Nesse caso, também vão para o modelo o perfil, o plano, o texto de uma aula consultada, inclusive exercício e gabarito quando for a hora, e resultados de busca com título, trecho e caminho relativo. A pasta dos estudos inteira não é enviada.

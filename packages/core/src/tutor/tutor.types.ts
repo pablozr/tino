@@ -14,6 +14,8 @@ export type TutorContext = {
   lesson?: { ref: LessonRef; title: string; objective: string };
   recent: ConversationEntry[];
   historySummary?: Pick<ConversationEntry, "role" | "text">[];
+  /** Fim da última conversa geral antes de hoje, quando a de hoje ainda é curta. */
+  previousDay?: { date: string; entries: Pick<ConversationEntry, "role" | "text">[] };
   savedFocus?: SavedItem;
   savedOpen?: SavedItem[];
   study?: {

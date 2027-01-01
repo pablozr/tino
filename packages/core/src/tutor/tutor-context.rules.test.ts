@@ -50,6 +50,22 @@ describe("buildTutorContext", () => {
     expect(buildTutorContext({ profileExists: true, recent: history, limit: 0 }).historySummary).toBeUndefined();
   });
 
+  it("leva o fim do último dia enquanto a conversa de hoje é curta", () => {
+    const old = entries(9);
+    old[7]!.error = { kind: "unknown", message: "interrompido" };
+    old[8]!.text = `${"x".repeat(600)} combinado: diga bora`;
+    const previousDay = { date: "2026-11-29", entries: old };
+    const carried = buildTutorContext({ profileExists: true, recent: entries(5), previousDay }).previousDay;
+    expect(carried?.date).toBe("2026-11-29");
+    expect(carried?.entries.slice(0, 5).map(({ text }) => text)).toEqual(["m2", "m3", "m4", "m5", "m6"]);
+    expect(carried?.entries).toHaveLength(6);
+    expect(Array.from(carried?.entries[5]?.text ?? "")).toHaveLength(500);
+    expect(carried?.entries[5]?.text).toMatch(/^…x.*combinado: diga bora$/);
+
+    expect("previousDay" in buildTutorContext({ profileExists: true, recent: entries(6), previousDay })).toBe(false);
+    expect("previousDay" in buildTutorContext({ profileExists: true, recent: [], previousDay: null })).toBe(false);
+  });
+
   it("inclui a aula só quando ela vem", () => {
     const lesson = { ref: { courseId: "alfa", lessonId: "01-a" }, title: "Aula A", objective: "Entender A." };
     expect(buildTutorContext({ profileExists: true, lesson, recent: [] }).lesson).toEqual(lesson);

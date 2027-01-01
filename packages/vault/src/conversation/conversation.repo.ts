@@ -1,15 +1,15 @@
 import { constants } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { conversationEntrySchema } from "@tino/core";
+import { conversationEntrySchema, isoDateSchema } from "@tino/core";
 import type { ConversationEntry } from "@tino/core";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
-import { readText } from "../fs/read-files.ts";
-import { conversationFile, courseConversationFile, relativeToRoot } from "../fs/paths.ts";
+import { listEntries, readText } from "../fs/read-files.ts";
+import { conversationFile, conversationsDir, courseConversationFile, relativeToRoot } from "../fs/paths.ts";
 import { openVaultFile, vaultPathInfo } from "../fs/vault-path.ts";
 
-export function createConversationRepo(root: string, book: IssueBook) {
+export function createConversationRepo(root: string, book: IssueBook, log: (message: string) => void = () => {}) {
   // Gravações serializadas: a ordem das chamadas é a ordem das linhas no arquivo.
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -50,7 +50,21 @@ export function createConversationRepo(root: string, book: IssueBook) {
     await run;
   }
 
+  async function readLastConversationBefore(date: string): Promise<{ date: string; entries: ConversationEntry[] } | null> {
+    const days = (await listEntries(root, conversationsDir(root), log))
+      .flatMap(({ name }) => (name.endsWith(".jsonl") ? [name.slice(0, -".jsonl".length)] : []))
+      .filter((day) => isoDateSchema.safeParse(day).success && day < date)
+      .sort()
+      .reverse();
+    for (const day of days) {
+      const entries = await readEntries(conversationFile(root, day));
+      if (entries.length > 0) return { date: day, entries };
+    }
+    return null;
+  }
+
   return {
+    readLastConversationBefore,
     readConversation: async (date: string) => readEntries(conversationFile(root, date)),
     appendConversation: async (date: string, entry: ConversationEntry) => appendEntry(conversationFile(root, date), entry),
     readCourseConversation: async (courseId: string) => readEntries(courseConversationFile(root, courseId)),
