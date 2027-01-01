@@ -18,18 +18,23 @@ export function reviewRoutes(deps: { vault: VaultPort; now: () => Date; serializ
   // Fora da fila: o corretor demora, e `gradePending` já entra nela para gravar. Falha do corretor não é erro: a resposta continua contada.
   router.post("/api/reviews/grade", async (_req, res) => {
     const count = async () => {
-      const waiting = ungradedCards(await deps.vault.listAssessments());
-      return gradable(waiting, await readLessonCards(deps.vault, waiting));
+      const assessments = await deps.vault.listAssessments();
+      const waiting = ungradedCards(assessments);
+      return {
+        cards: gradable(waiting, await readLessonCards(deps.vault, waiting)),
+        // Os exercícios dividem o lote com os cartões: corrigir só exercícios também é avanço.
+        all: assessments.filter((a) => a.status === "pendente").length,
+      };
     };
     // Um lote não leva tudo, e o pedido pode entrar num lote que começou antes: segue enquanto o número cair.
-    let remaining = await count();
+    let left = await count();
     let before: number;
     do {
-      before = remaining;
+      before = left.all;
       await deps.gradePending();
-      remaining = await count();
-    } while (remaining > 0 && remaining < before);
-    res.json({ remaining });
+      left = await count();
+    } while (left.cards > 0 && left.all < before);
+    res.json({ remaining: left.cards });
   });
   router.get("/api/reviews/assessments", async (req, res) => {
     const t = await serverMessagesFor(deps.language);

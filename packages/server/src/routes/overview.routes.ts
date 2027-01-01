@@ -3,6 +3,7 @@ import { buildBoard, completedLessonIds, lastCourseActivity, nextPendingLesson, 
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { currentLanguage } from "../messages.ts";
+import { answerable, openReviewLessons, readLessonCards } from "../usecases/read-lesson-cards.ts";
 
 export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; language?: LanguagePreference }): Router {
   const { vault, tutor, now } = deps;
@@ -19,6 +20,9 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
       // Só para que um rotina.json inválido entre em vault.issues().
       vault.readRoutine(),
     ]);
+    const todayDate = toLocalDate(now());
+    // A mesma sessão que a tela Agora mostra: a de hoje, sem cartão de aula que não existe mais.
+    const session = today?.date === todayDate ? answerable(today, await readLessonCards(vault, openReviewLessons(today))) : null;
     const conversations = await Promise.all(courses.map((course) => vault.readCourseConversation(course.id)));
     const body: OverviewResponse = {
       profileExists: profile !== null,
@@ -34,9 +38,9 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
           lastActivityAt: lastCourseActivity(course.id, conversations[i]?.at(-1)?.at, progress),
         };
       }),
-      todayRemaining: today ? remainingItems(today) : 0,
+      todayRemaining: session ? remainingItems(session) : 0,
       // pending não depende de avaliações
-      boardPending: buildBoard({ courses, progress, today, assessments: [], saved, todayDate: toLocalDate(now()), language }).pending,
+      boardPending: buildBoard({ courses, progress, today, assessments: [], saved, todayDate, language }).pending,
       issues: vault.issues(),
       tutor: tutor.status(),
     };
