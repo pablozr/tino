@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { assessmentId, reviewCardKey, seedCards } from "@tino/core";
-import type { Confidence, GraderPort } from "@tino/core";
+import type { Assessment, Confidence, GraderPort } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScriptedGrader } from "../testing/scripted-grader.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -112,6 +112,44 @@ describe("gradePending", () => {
     const state = await vault.readReviewState();
     expect(state.cards["exemplo/01-primeira#txt-1"]).toMatchObject({ pendingAssessmentId: assessments[0]?.id, log: [] });
     expect(state.cards["exemplo/01-primeira#txt-2"]?.log).toMatchObject([{ rating: 2 }]);
+  });
+
+  /** 20 avaliações mais antigas que as três do `setup`. */
+  async function addOlder(vault: Awaited<ReturnType<typeof setup>>, item: (n: number) => Assessment["item"]) {
+    const answeredAt = new Date(2026, 10, 1, 12).toISOString();
+    for (let n = 0; n < 20; n++) {
+      await vault.saveAssessment({ id: `velha-${n}`, item: item(n), answer: { text: "velha" }, answeredAt, elapsedMs: null, status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null });
+    }
+  }
+
+  it("avaliações órfãs não ocupam as vagas do lote", async () => {
+    const vault = await setup();
+    await addOlder(vault, (n) => (n % 2 === 0 ? { target: "card", courseId: "apagado", lessonId: "01-primeira", cardId: "c" } : { target: "card", ...ref, cardId: "removido" }));
+    const grader = createScriptedGrader({ verdict: "atendido" });
+    await createGradePending({ vault, grader, now, serialize: createSerialQueue() })();
+
+    expect(grader.calls[0]).toHaveLength(3);
+    expect((await vault.listAssessments()).filter((a) => a.status === "corrigida")).toHaveLength(3);
+  });
+
+  it.each(["item", "lote"] as const)("inválidas repetidas (%s) cedem a vez às seguintes", async (failure) => {
+    const vault = await setup();
+    await addOlder(vault, () => ({ target: "card", ...ref, cardId: "txt-1" }));
+    const scripted = createScriptedGrader({ verdict: "atendido" });
+    const grader: GraderPort = {
+      async grade(input) {
+        if (failure === "lote" && input.items.every((i) => i.id.startsWith("velha-"))) return { ok: false, error: { kind: "invalid", message: "saída ilegível" } };
+        const out = await scripted.grade(input);
+        if (!out.ok) return out;
+        return { ok: true, value: { ...out.value, results: out.value.results.map((r) => (r.id.startsWith("velha-") ? { id: r.id, status: "invalid" as const, problems: ["x"] } : r)) } };
+      },
+      checkFollowUp: scripted.checkFollowUp,
+    };
+    const gradePending = createGradePending({ vault, grader, now, serialize: createSerialQueue() });
+    await gradePending();
+    await gradePending();
+
+    expect((await vault.listAssessments()).filter((a) => a.status === "corrigida")).toHaveLength(3);
   });
 
   it("sem corretor (auth) nada muda", async () => {
