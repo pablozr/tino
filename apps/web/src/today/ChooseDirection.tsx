@@ -17,11 +17,13 @@ export function ChooseDirection({
   finished,
   courses,
   headingRef,
+  freeDay,
 }: {
   /** O estudo em foco que acabou; `null` quando não há foco. */
   finished: { id: string; title: string; total: number } | null;
   courses: OverviewCourse[];
   headingRef: RefObject<HTMLHeadingElement | null>;
+  freeDay: boolean;
 }) {
   const text = todayMessages[useLanguage()];
   const focus = useFocusCourse();
@@ -59,6 +61,7 @@ export function ChooseDirection({
         )}
       </h2>
       <div className={styles.reason}>
+        {freeDay ? <p>{text.freeDay}.</p> : null}
         <p>{finished ? text.reasons.finished(finished.total) : courses.length > 0 ? text.reasons.noFocus : text.reasons.firstTime}</p>
       </div>
       {studies.length > 0 ? (
@@ -106,7 +109,7 @@ export function ChooseDirection({
           {text.learnHint}
         </p>
         <div className={styles.actions}>
-          <Button type="submit" variant="primary" aria-keyshortcuts="Enter">
+          <Button type="submit" variant={freeDay ? "outline" : "primary"} aria-keyshortcuts="Enter">
             {text.learnAction} <Kbd hidden>Enter</Kbd>
           </Button>
         </div>

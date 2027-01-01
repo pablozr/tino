@@ -20,6 +20,7 @@ import { StudyScreen } from "../study/StudyScreen.tsx";
 import { TutorScreen } from "../tutor/TutorScreen.tsx";
 import { TodayScreen } from "../today/TodayScreen.tsx";
 import styles from "./App.module.css";
+import { routeHref } from "./routes.ts";
 import { useRoute } from "./useRoute.ts";
 
 export function App() {
@@ -74,7 +75,7 @@ export function App() {
                 />
               ) : null}
               {route.screen === "review" ? (
-                <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
+                <ReviewScreen key={routeHref(route)} courseId={route.courseId} lessonId={route.lessonId} cards={route.cards} />
               ) : null}
               {route.screen === "tutor" ? <TutorScreen
                   key={route.saved ?? ""}

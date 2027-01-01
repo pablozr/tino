@@ -16,6 +16,6 @@ export function studyDay(routine: Routine, dailyMinutes: number | undefined, tod
     minutes: day?.minutes ?? null,
     cue: day?.cue ?? null,
     time: day?.time ?? null,
-    next: { date: next.date, ...next.day },
+    next: { date: next.date, weekday: next.day.weekday, cue: next.day.cue, time: next.day.time, minutes: next.day.minutes },
   };
 }

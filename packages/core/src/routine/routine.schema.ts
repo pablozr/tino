@@ -10,6 +10,8 @@ export const routineDaySchema = z.object({
   /** Hora local do lembrete; null = sem lembrete nesse dia. */
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "horário deve estar no formato HH:MM").nullable(),
   minutes: z.number().int().min(10).max(90),
+  /** Data local em que o dia entrou na rotina, anotada pelo servidor; ausente em arquivo antigo ou escrito à mão. */
+  since: isoDateSchema.optional(),
 });
 
 /** rotina.json */

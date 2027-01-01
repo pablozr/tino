@@ -123,7 +123,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       lessonRoutes({ vault, tutor, grader, now, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),
-      routineRoutes({ vault, serialize, language }),
+      routineRoutes({ vault, now, serialize, language }),
       trailRoutes({ vault, tutor, serialize, now, language }),
       mistakesRoutes({ vault, index, now, language }),
       calibrationRoutes({ vault, now, language }),

@@ -82,10 +82,10 @@ async function flush() {
   await tick();
   for (let n = 0; n < 50 && client.isFetching() + client.isMutating() > 0; n++) await tick();
 }
-async function open(items: ReviewItem[], lesson?: ReviewItem) {
+async function open(items: ReviewItem[], lesson?: ReviewItem, cards?: { lessonRef: ReviewItem["lessonRef"]; cardId: string }[]) {
   client.setQueryData(queryKeys.today, today(items));
   await act(async () => root.render(
-    <QueryClientProvider client={client}><ReviewScreen {...lesson?.lessonRef} /></QueryClientProvider>,
+    <QueryClientProvider client={client}><ReviewScreen {...lesson?.lessonRef} cards={cards} /></QueryClientProvider>,
   ));
   await flush();
 }
@@ -257,4 +257,26 @@ it("sem cartões pendentes, diz que não há o que rever", async () => {
 it("sem revisão na sessão, diz o mesmo", async () => {
   await open([]);
   expect(text()).toContain("Nenhum cartão para rever agora.");
+});
+
+it("com a lista de cartões, abre só esses e termina; respondidos, não puxa outros", async () => {
+  const only = [{ lessonRef: filas.lessonRef, cardId: "c2" }, { lessonRef: cache.lessonRef, cardId: "c1" }];
+  await open([filas, cache], undefined, only);
+  expect(prompt()).toBe("Pergunta F2");
+  expect(text()).toContain("Cartão 1 de 2");
+  await choose(1);
+  await next();
+  expect(prompt()).toBe("Pergunta C1");
+  await choose(1);
+  await next();
+  expect(text()).toContain("Revisão concluída");
+  expect(text()).toContain("2/2");
+  expect(posts.map((p) => `${p.lessonId}#${p.cardId}`)).toEqual(["02-filas#c2", "03-cache#c1"]);
+
+  const answered = (entry: ReviewItem, id: string): ReviewItem => ({ ...entry, cards: entry.cards.map((card) => (card.id === id ? { ...card, status: "answered" } : card)) });
+  act(() => root.unmount());
+  root = createRoot(host);
+  await open([answered(filas, "c2"), answered(cache, "c1")], undefined, only);
+  expect(prompt()).toBeUndefined();
+  expect(text()).not.toContain("Pergunta F1");
 });

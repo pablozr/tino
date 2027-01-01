@@ -18,6 +18,12 @@ describe("parseRoute", () => {
     expect(parseRoute("#/aula/sd/02-filas")).toEqual({ screen: "lesson", courseId: "sd", lessonId: "02-filas" });
   });
 
+  it("#/revisao pode trazer só alguns cartões", () => {
+    const route = { screen: "review" as const, cards: [{ lessonRef: { courseId: "sd", lessonId: "02-filas" }, cardId: "c 1/&a" }, { lessonRef: { courseId: "sd", lessonId: "03-cache" }, cardId: "c1" }] };
+    expect(parseRoute(routeHref(route))).toEqual(route);
+    expect(parseRoute("#/revisao?cartao=sd")).toEqual({ screen: "review" });
+  });
+
   it("#/revisao sem aula é a revisão misturada", () => {
     expect(parseRoute("#/revisao")).toEqual({ screen: "review" });
     expect(routeHref({ screen: "review" })).toBe("#/revisao");

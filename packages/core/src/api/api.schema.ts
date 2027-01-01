@@ -2,6 +2,7 @@ import { z } from "zod";
 import { confidenceSchema } from "../calibration/calibration.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 import { routineSchema } from "../routine/routine.schema.ts";
+import { weekChangeSchema } from "../routine/week-closing.schema.ts";
 import { courseIdSchema } from "../shared/id.schema.ts";
 import { savedIdSchema } from "../saved/saved.schema.ts";
 import { itemStatusSchema } from "../session/session.schema.ts";
@@ -48,3 +49,6 @@ export const focusCourseRequestSchema = z.object({ courseId: courseIdSchema });
 
 /** PUT /api/routine: a rotina inteira e a `revision` da última leitura (null = ainda não havia arquivo). */
 export const routineRequestSchema = z.object({ routine: routineSchema, revision: z.string().nullable() });
+
+/** POST /api/routine/close-week: a semana e a `revision` que vieram em `weekClosing`, e o que fazer com a rotina. */
+export const closeWeekRequestSchema = z.object({ week: routineSchema.shape.closedWeek.unwrap(), revision: z.string().min(1), change: weekChangeSchema });

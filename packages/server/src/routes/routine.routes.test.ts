@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { emptyRoutine, overviewResponseSchema, routineResponseSchema } from "@tino/core";
 import type { Language, Routine } from "@tino/core";
@@ -26,6 +26,9 @@ const routine: Routine = {
   closedWeek: "2026-12-28",
 };
 
+/** O servidor anota desde quando cada dia vale; aqui, hoje (terça, 05/01/2027). */
+const stamped: Routine = { ...routine, days: routine.days.map((day) => ({ ...day, since: "2027-01-05" })) };
+
 async function boot(language: Language = "pt") {
   const { vault, root } = await vaults.make();
   const preference = { current: async () => language };
@@ -33,7 +36,7 @@ async function boot(language: Language = "pt") {
   running = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: () => {},
     routers: [
-      routineRoutes({ vault, serialize: createSerialQueue(), language: preference }),
+      routineRoutes({ vault, now: () => new Date(2027, 0, 5, 12), serialize: createSerialQueue(), language: preference }),
       overviewRoutes({ vault, tutor, now: () => new Date(2027, 0, 1), language: preference }),
     ],
   }));
@@ -43,6 +46,7 @@ async function boot(language: Language = "pt") {
     root,
     port,
     get: async () => routineResponseSchema.parse((await send(port, { path: "/api/routine" })).json),
+    close: (body: unknown) => send(port, { method: "POST", path: "/api/routine/close-week", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     put: (body: unknown) => send(port, { method: "PUT", path: "/api/routine", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   };
 }
@@ -55,7 +59,7 @@ describe("/api/routine", () => {
     const first = await put({ routine, revision: null });
     expect(first.status).toBe(200);
     const saved = routineResponseSchema.parse(first.json);
-    expect(saved).toEqual({ routine, revision: expect.any(String), issue: null });
+    expect(saved).toEqual({ routine: stamped, revision: expect.any(String), issue: null });
     expect(await get()).toEqual(saved);
     expect((await put({ routine: emptyRoutine(), revision: saved.revision })).status).toBe(200);
   });
@@ -97,6 +101,51 @@ describe("/api/routine", () => {
     const { put } = await boot();
     const results = await Promise.all([put({ routine, revision: null }), put({ routine: emptyRoutine(), revision: null })]);
     expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+  });
+
+  it("regravar guarda a data de quem já estava na rotina, diga o pedido o que disser", async () => {
+    const { get, put, file } = await boot();
+    await writeFile(file, JSON.stringify({ ...routine, days: [{ ...routine.days[0], since: "2026-11-02" }, routine.days[1]] }));
+    const { revision } = await get();
+    const saved = routineResponseSchema.parse((await put({ routine: { ...routine, days: [routine.days[0], { ...routine.days[1], since: "2020-01-01" }] }, revision })).json);
+    expect(saved.routine.days.map((day) => day.since)).toEqual(["2026-11-02", "2027-01-05"]);
+  });
+
+  describe("fechar a semana", () => {
+    const week = "2026-12-28";
+    const open: Routine = { ...stamped, closedWeek: null };
+
+    it("tirar um dia grava a rotina sem ele e a semana fechada", async () => {
+      const { get, close, file } = await boot();
+      await writeFile(file, JSON.stringify(open));
+      const { revision } = await get();
+      const res = await close({ week, revision, change: { action: "remove", weekday: 6 } });
+      expect(res.status).toBe(200);
+      expect(routineResponseSchema.parse(res.json)).toEqual(await get());
+      expect((await get()).routine).toEqual({ ...open, days: [open.days[0]], slack: 0, closedWeek: week });
+    });
+
+    it("com o arquivo mudado, inválido ou apagado, responde 409 e não grava nada", async () => {
+      const { get, close, file } = await boot();
+      await writeFile(file, JSON.stringify(open));
+      const { revision } = await get();
+      const body = { week, revision, change: { action: "keep" } };
+      for (const content of [JSON.stringify({ ...open, slack: 0 }), "{ quebrado"]) {
+        await writeFile(file, content);
+        expect((await close(body)).status).toBe(409);
+        expect(await readFile(file, "utf8")).toBe(content);
+      }
+      await rm(file);
+      expect((await close(body)).status).toBe(409);
+      await expect(readFile(file, "utf8")).rejects.toThrow();
+    });
+
+    it("responde 400 a pedido malformado", async () => {
+      const { close } = await boot();
+      for (const body of [{}, { week: "2026-12-29", revision: "a", change: { action: "keep" } }, { week, revision: "a", change: { action: "edit", weekdays: [] } }]) {
+        expect((await close(body)).status).toBe(400);
+      }
+    });
   });
 
   it("o arquivo inválido aparece nos avisos da visão geral", async () => {

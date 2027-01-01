@@ -1,7 +1,7 @@
 import { lessonIdSchema } from "@tino/core/lesson/lesson.schema.ts";
 import { savedIdSchema } from "@tino/core/saved/saved.schema.ts";
 import { selectorEngineIdSchema } from "@tino/core/api/response.schema.ts";
-import type { SelectorEngineId } from "@tino/core";
+import type { ReviewCardRef, SelectorEngineId } from "@tino/core";
 import { courseIdSchema } from "@tino/core/shared/id.schema.ts";
 
 type Route =
@@ -9,10 +9,17 @@ type Route =
   | { screen: "board" }
   | { screen: "settings"; provider?: SelectorEngineId }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
-  // Sem aula, é a revisão misturada de todas as aulas do dia.
-  | { screen: "review"; courseId?: string; lessonId?: string }
+  // Sem aula, é a revisão misturada de todas as aulas do dia ou só dos `cards`; com eles no endereço, recarregar não puxa outros.
+  | { screen: "review"; courseId?: string; lessonId?: string; cards?: ReviewCardRef[] }
   | { screen: "study"; courseId: string; lesson?: string }
   | { screen: "tutor"; ask?: string; draft?: string; saved?: string };
+
+/** "curso/aula/cartão"; o id do cartão é o resto, mesmo que tenha barra. */
+function parseCard(value: string): ReviewCardRef[] {
+  const [courseId, lessonId, ...rest] = value.split("/");
+  const cardId = rest.join("/");
+  return courseId && lessonId && cardId ? [{ lessonRef: { courseId, lessonId }, cardId }] : [];
+}
 
 export function parseRoute(hash: string): Route {
   const [path = "", query = ""] = hash.replace(/^#\/?/, "").split("?");
@@ -22,7 +29,10 @@ export function parseRoute(hash: string): Route {
     return { screen: "lesson", courseId, lessonId, ...(params.get("from") === "today" ? { from: "today" as const } : {}) };
   }
   if (screen === "revisao" && courseId && lessonId) return { screen: "review", courseId, lessonId };
-  if (screen === "revisao" && !courseId) return { screen: "review" };
+  if (screen === "revisao" && !courseId) {
+    const cards = params.getAll("cartao").flatMap(parseCard);
+    return { screen: "review", ...(cards.length > 0 ? { cards } : {}) };
+  }
   if (screen === "estudo") {
     const study = courseIdSchema.safeParse(courseId);
     if (study.success) {
@@ -66,8 +76,11 @@ export function routeHref(route: Route): string {
       return `#/configuracoes${route.provider ? `?provedor=${route.provider}` : ""}`;
     case "lesson":
       return `#/aula/${route.courseId}/${route.lessonId}${route.from ? `?from=${route.from}` : ""}`;
-    case "review":
-      return route.courseId ? `#/revisao/${route.courseId}/${route.lessonId}` : "#/revisao";
+    case "review": {
+      if (route.courseId) return `#/revisao/${route.courseId}/${route.lessonId}`;
+      const params = new URLSearchParams(route.cards?.map(({ lessonRef, cardId }) => ["cartao", `${lessonRef.courseId}/${lessonRef.lessonId}/${cardId}`]));
+      return params.size > 0 ? `#/revisao?${params}` : "#/revisao";
+    }
     case "study":
       return `#/estudo/${route.courseId}${route.lesson ? `?lesson=${route.lesson}` : ""}`;
     case "tutor": {

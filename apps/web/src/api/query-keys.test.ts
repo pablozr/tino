@@ -29,6 +29,10 @@ describe("keysForTopics", () => {
     }
   });
 
+  it("reabre Agora quando a rotina muda: o dia livre e o resumo da semana vêm dela", () => {
+    expect(keysForTopics(["routine"])).toContainEqual(queryKeys.today);
+  });
+
   it("returns no keys for no topics", () => {
     expect(keysForTopics([])).toEqual([]);
   });

@@ -12,5 +12,5 @@ export const studyDaySchema = z.object({
   cue: routineDaySchema.shape.cue,
   time: routineDaySchema.shape.time,
   /** O próximo dia da rotina depois de hoje; `null` sem rotina. */
-  next: routineDaySchema.extend({ date: isoDateSchema }).nullable(),
+  next: routineDaySchema.omit({ since: true }).extend({ date: isoDateSchema }).nullable(),
 });

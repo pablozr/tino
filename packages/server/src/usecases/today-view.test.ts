@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { Routine } from "@tino/core";
+import type { Assessment, Routine } from "@tino/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -162,6 +162,44 @@ describe("buildTodayView", () => {
       expect((await buildTodayView({ vault, index, now })).andamento.streakNote).not.toBeNull();
       await vault.writeRoutine(routine(3), null);
       expect((await buildTodayView({ vault, index, now })).andamento.streakNote).toBeNull();
+    });
+  });
+
+  describe("fechamento da semana", () => {
+    // Segunda, 30/11/2026: a semana passada vai de 23 a 29.
+    const day = (weekday: number) => ({ weekday, cue: null, time: null, minutes: 25, since: "2026-11-01" });
+    const routine: Routine = { version: 1, days: [day(2), day(4)], slack: 1, closedWeek: null };
+    const session = (date: string, itemsDone: number) => ({ date, source: "fallback" as const, itemsTotal: 2, itemsDone, minutesPlanned: 10, minutesDone: 5 });
+
+    it("sem rotina, não há resumo", async () => {
+      const { vault } = await vaults.make();
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).weekClosing).toBeNull();
+    });
+
+    it("conta sessão, aula concluída fora da sessão e resposta, e para de aparecer quando fechada", async () => {
+      const { vault } = await vaults.make();
+      const written = await vault.writeRoutine(routine, null);
+      const revision = written.ok ? written.revision : "";
+      const local = (d: number) => new Date(2026, 10, d, 23, 30).toISOString();
+      await vault.writeProgress({ version: 1, lessons: { "exemplo/01-primeira": { completedAt: local(24) } } });
+      vi.spyOn(vault, "listAssessments").mockResolvedValue([{ answeredAt: local(27), item: { target: "exercise", courseId: "exemplo", lessonId: "outra" } } as Assessment]);
+      const index = createFakeIndex([session("2026-11-25", 1), session("2026-11-26", 0)]);
+
+      const view = await buildTodayView({ vault, index, now });
+      expect(view.weekClosing).toEqual({ week: "2026-11-23", revision, weekdays: [2, 4], studied: 3, agreed: { total: 2, studied: 1 }, lessons: 1, fulfilled: true, drop: 4 });
+
+      await vault.writeRoutine({ ...routine, closedWeek: "2026-11-23" }, revision);
+      expect((await buildTodayView({ vault, index, now })).weekClosing).toBeNull();
+    });
+
+    it("conta a última sessão mesmo antes de ela ser arquivada", async () => {
+      const { vault } = await vaults.make();
+      const thursday = () => new Date(2026, 10, 26, 12);
+      await createEnsureToday({ vault, now: thursday, serialize: createSerialQueue() }).ensure();
+      const stored = (await vault.readToday())!;
+      await vault.writeToday({ ...stored, items: stored.items.map((item) => ({ ...item, status: "done" as const })) });
+      await vault.writeRoutine(routine, null);
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).weekClosing).toMatchObject({ agreed: { total: 2, studied: 1 } });
     });
   });
 

@@ -10,6 +10,8 @@ import type { TodaySession } from "./session.types.ts";
 export type NextStep = z.infer<typeof nextStepSchema>;
 export type NextStepItem = z.infer<typeof nextStepItemSchema>;
 export type ShortStep = z.infer<typeof shortStepSchema>;
+/** Um cartão escolhido para a revisão curta. */
+export type ReviewCardRef = Extract<ShortStep, { kind: "review" }>["cards"][number];
 
 export type NextStepInput = {
   now: Date;
