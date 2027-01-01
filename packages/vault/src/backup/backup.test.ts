@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { chmod, link, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { emptyProgress } from "@tino/core";
@@ -308,6 +308,22 @@ describe("restauração", { timeout: 60_000 }, () => {
     expect(await savedTexts()).toHaveLength(8);
   });
 
+  it("arquivo igual ao da cópia não impede a restauração por ter link físico", async () => {
+    await arrange();
+    await put("perfil.md", "bom");
+    await link(join(root, "perfil.md"), join(base, "outro-nome.md"));
+    expect(await backups().restore("2027-01-01")).toBe(true);
+    expect(await read("cursos/a/01.md")).toBe("aula");
+  });
+
+  it("não grava por cima de arquivo com link físico e diz que o motivo é esse", async () => {
+    await arrange();
+    await link(join(root, "perfil.md"), join(base, "outro-nome.md"));
+    await expect(backups().restore("2027-01-01")).rejects.toMatchObject({ file: "perfil.md", partial: false, reason: "link" });
+    expect(await readFile(join(base, "outro-nome.md"), "utf8")).toBe("estragado");
+    expect(await read("perfil.md")).toBe("estragado");
+  });
+
   it("relógio que volta não apaga a cópia recém-feita", async () => {
     await arrange();
     for (let n = 0; n < 6; n++) {
@@ -416,18 +432,39 @@ describe("restauração que não terminou", { timeout: 60_000 }, () => {
     await exit;
   };
 
-  /** Falha na segunda troca, com o processo vivo: a pessoa recebe o erro. */
-  const failMidway = async () => {
-    const real = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")).rename;
-    let swaps = 0;
+  const real = () => vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+
+  /** O arquivo aceita gravação, mas não troca: a falha só aparece com a restauração já no meio. */
+  const withLocked = async <T>(name: string, run: () => Promise<T>, onLock = () => {}): Promise<T> => {
+    const { rename } = await real();
     vi.mocked(fs.rename).mockImplementation(async (from, to) => {
-      if (String(to).startsWith(root) && ++swaps === 2) throw fail("EACCES");
-      return real(from, to);
+      if (String(to) !== join(root, "cursos", "x", `${name}.md`)) return rename(from, to);
+      onLock();
+      throw fail("EACCES");
     });
+    try {
+      return await run();
+    } finally {
+      vi.mocked(fs.rename).mockImplementation(rename);
+    }
+  };
+
+  /** Falha com o processo vivo: a pessoa recebe o erro. */
+  const failMidway = async (name = "b", onLock = () => {}) => {
     const service = backups();
-    await expect(service.restore("2027-01-01")).rejects.toMatchObject({ file: "cursos/x/b.md", partial: true });
-    vi.mocked(fs.rename).mockImplementation(real);
+    await withLocked(name, () => expect(service.restore("2027-01-01")).rejects.toMatchObject({ file: `cursos/x/${name}.md`, partial: true }), onLock);
     return service;
+  };
+
+  /** Recusa abrir os arquivos que `refused` escolhe, enquanto `run` roda. */
+  const withRefusedOpen = async (code: string, refused: (path: string) => boolean, run: () => Promise<unknown>) => {
+    const { open } = await real();
+    vi.mocked(fs.open).mockImplementation((...args) => (refused(String(args[0])) ? Promise.reject(fail(code)) : open(...args)));
+    try {
+      await run();
+    } finally {
+      vi.mocked(fs.open).mockImplementation(open);
+    }
   };
 
   it("processo morto no meio: a próxima abertura conclui e limpa só os temporários dela", async () => {
@@ -545,5 +582,97 @@ describe("restauração que não terminou", { timeout: 60_000 }, () => {
     expect(service.interrupted()).toBe(false);
     expect(await preIds()).toEqual([]);
     await chmod(join(root, "cursos", "x", "c.md"), 0o666);
+  });
+
+  it("duas falhas seguidas: continua apontando a cópia de antes da primeira, e ela desfaz a mistura", async () => {
+    await arrange();
+    await failMidway("b");
+    const [first] = await preIds();
+    clock = new Date(2027, 0, 1, 10, 0, 30);
+    await put("cursos/x/a.md", "estudei depois do aviso");
+    const service = await failMidway("c");
+
+    expect(await preIds()).toHaveLength(2);
+    expect(JSON.parse(await readFile(marker(), "utf8"))).toMatchObject({ before: first, failed: true });
+    expect(service.pendingBefore()).toBe(first);
+    for (let day = 0; day < 12; day++) {
+      nextDay();
+      await backups().ensureDaily();
+    }
+    const reopened = backups();
+    await reopened.finishInterrupted();
+    expect(reopened.pendingBefore()).toBe(first);
+    expect(await reopened.restore(first!)).toBe(true);
+    expect(await lessons()).toEqual(["a de hoje", "b de hoje", "c de hoje", "d de hoje"]);
+    expect(reopened.pendingBefore()).toBeNull();
+  });
+
+  it("processo morto e conclusão travada na abertura: aponta a cópia de antes da primeira tentativa", async () => {
+    await arrange();
+    await killMidway();
+    const [first] = await preIds();
+    clock = new Date(2027, 0, 1, 12);
+    const service = backups();
+    await withLocked("d", () => service.finishInterrupted());
+
+    expect(await preIds()).toHaveLength(2);
+    expect(JSON.parse(await readFile(marker(), "utf8"))).toMatchObject({ before: first, failed: true });
+    expect(service.pendingBefore()).toBe(first);
+  });
+
+  it("com o marcador ilegível, uma nova falha não chama a mistura de cópia boa", async () => {
+    await arrange();
+    await failMidway("b");
+    await writeFile(marker(), "{");
+    clock = new Date(2027, 0, 1, 12);
+    await put("cursos/x/a.md", "estudei depois do aviso");
+    expect((await failMidway("c")).pendingBefore()).toBeNull();
+  });
+
+  it.each([
+    ["o disco encheu", "ENOSPC", (path: string) => path.startsWith(`${marker()}.tmp-`)],
+    ["o marcador travou", "EPERM", (path: string) => path.startsWith(marker())],
+  ])("quando %s antes de anotar a falha, a próxima abertura não conclui por cima do estudo", async (_what, code, refused) => {
+    await arrange();
+    let failing = false;
+    await withRefusedOpen(code, (path) => failing && refused(path), () => failMidway("b", () => { failing = true; }));
+    await put("cursos/x/a.md", "estudei depois do aviso");
+
+    const reopened = backups();
+    await reopened.finishInterrupted();
+    expect(await read("cursos/x/a.md")).toBe("estudei depois do aviso");
+    expect(reopened.interrupted()).toBe(true);
+  });
+
+  it("sem conseguir anotar a tentativa na abertura, não tenta nem naquela nem na próxima", async () => {
+    await arrange();
+    await killMidway();
+    const service = backups();
+    await withRefusedOpen("ENOSPC", (path) => path.startsWith(marker()), () => service.finishInterrupted());
+    expect(service.interrupted()).toBe(true);
+    await put("cursos/x/a.md", "estudei depois do aviso");
+
+    await backups().finishInterrupted();
+    expect(await read("cursos/x/a.md")).toBe("estudei depois do aviso");
+  });
+
+  it.each([
+    ["por instantes, tenta de novo e não sobra nada", 1, false],
+    ["de vez, avisa e não conclui sozinho depois", Infinity, true],
+  ])("nada mudou e o marcador travou %s", async (_what, refusals, pending) => {
+    await arrange();
+    const { rm: realRm } = await real();
+    let left = refusals;
+    vi.mocked(fs.rm).mockImplementation((path, options) => (String(path) === marker() && left-- > 0 ? Promise.reject(fail("EPERM")) : realRm(path, options)));
+    const service = backups();
+    await withRefusedOpen("ENOSPC", (path) => path.startsWith(root) && path.includes(".tmp-"), () =>
+      expect(service.restore("2027-01-01")).rejects.toMatchObject({ partial: false, reason: "disk_full" }));
+    vi.mocked(fs.rm).mockImplementation(realRm);
+    expect(service.interrupted()).toBe(pending);
+    expect(existsSync(marker())).toBe(pending);
+
+    await put("cursos/x/a.md", "estudei depois do aviso");
+    await backups().finishInterrupted();
+    expect(await read("cursos/x/a.md")).toBe("estudei depois do aviso");
   });
 });

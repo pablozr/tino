@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { chmod, copyFile, lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { addDays, backupIdSchema, toLocalDate } from "@tino/core";
 import type { Backup, BackupError } from "@tino/core";
@@ -7,7 +8,7 @@ import { z } from "zod";
 import { renameWithRetry, retryBusy, writeFileAtomic } from "../fs/atomic-write.ts";
 import { exclusive } from "../fs/exclusive.ts";
 import { TEMP_MARK, relativeToRoot } from "../fs/paths.ts";
-import { resolveVaultRoot, vaultPathInfo } from "../fs/vault-path.ts";
+import { VaultPathError, resolveVaultRoot, vaultPathInfo } from "../fs/vault-path.ts";
 
 const KEEP_DAILY = 7;
 const KEEP_WEEKLY = 4;
@@ -24,29 +25,42 @@ const FLUSH_BATCH = 16;
 const MARKER = "restauracao.json";
 const markerSchema = z.strictObject({
   copy: backupIdSchema,
+  /** Como os estudos estavam antes da primeira tentativa; `null` se estavam vazios ou se não dá mais para saber. */
   before: backupIdSchema.nullable(),
   /** Fim do nome dos temporários desta restauração; é o que prova que são dela. */
   token: z.string().regex(/^[0-9a-f]{12}$/),
-  /** A pessoa já foi avisada da falha e pode ter estudado depois: só ela decide restaurar de novo. */
+  /** Não se conclui sozinha: a pessoa já foi avisada e pode ter estudado depois, ou a tentativa da abertura já começou. */
   failed: z.boolean(),
 });
 type Marker = z.infer<typeof markerSchema>;
 
 type Copy = Backup & { bytes: number };
+type RestoreFailure = "disk_full" | "link" | "blocked" | "unknown";
+
+const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+function failureReason(error: unknown): RestoreFailure {
+  if (error instanceof VaultPathError) return "link";
+  const code = errorCode(error);
+  if (code === "ENOSPC") return "disk_full";
+  return code === "EPERM" || code === "EACCES" || code === "EBUSY" ? "blocked" : "unknown";
+}
 
 /** `file` é relativo aos estudos; `partial` diz se algum arquivo já tinha sido trocado. Qualquer outro erro: nada mudou. */
 export class RestoreError extends Error {
   readonly file: string;
   readonly partial: boolean;
+  /** `link`: há um link, ou algo que não é arquivo comum, no caminho. */
+  readonly reason: RestoreFailure;
 
   constructor(file: string, partial: boolean, cause: unknown) {
-    super(`"${file}": ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    super(`"${file}": ${errorText(cause)}`, { cause });
     this.file = file;
     this.partial = partial;
+    this.reason = failureReason(cause);
   }
 }
-
-const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
 /** Arquivos comuns de uma pasta, relativos a ela. Links, junções, `.git` e, sem outro `wanted`, temporários de gravação ficam de fora. */
 async function filesIn(folder: string, wanted = (name: string) => !name.includes(TEMP_MARK), local = ""): Promise<string[]> {
@@ -88,7 +102,8 @@ export function createBackups(options: { root: string; dir: string; now: () => D
   const root = resolveVaultRoot(options.root);
   const dir = resolve(options.dir);
   let lastError: BackupError | null = null;
-  let interrupted = false;
+  /** A restauração que não terminou. Fica também na memória, para o caso de o marcador se perder. */
+  let pending: Pick<Marker, "before"> | null = null;
 
   /** Cópias completas, da mais nova para a mais antiga. Só pastas de verdade com o nome que o backup cria. */
   async function copies(): Promise<Copy[]> {
@@ -178,11 +193,35 @@ export function createBackups(options: { root: string; dir: string; now: () => D
 
   const writeMarker = (marker: Marker) => {
     const folder = resolveVaultRoot(dir);
-    return writeFileAtomic(folder, join(folder, MARKER), JSON.stringify(marker));
+    return writeFileAtomic(folder, join(folder, MARKER), markerText(marker));
   };
 
+  const markerText = (marker: Marker) => JSON.stringify(marker);
+
+  /**
+   * Anota que a restauração não se conclui sozinha. Grava por cima, no mesmo tamanho, para funcionar com o disco cheio;
+   * se o texto ficar cortado, o marcador vira ilegível, o que também só avisa.
+   */
+  async function markFailed(marker: Marker, held?: FileHandle): Promise<void> {
+    const handle = held ?? (await open(join(dir, MARKER), "r+"));
+    try {
+      await handle.write(markerText({ ...marker, failed: true }).padEnd(markerText({ ...marker, failed: false }).length), 0);
+      await handle.sync();
+    } finally {
+      if (!held) await handle.close();
+    }
+  }
+
+  const removeMarker = () => retryBusy(() => rm(join(dir, MARKER), { force: true }));
+
+  /** `true` se `action` deu certo; a falha vai só para o log. */
+  const attempt = (action: Promise<unknown>) => action.then(() => true, (error: unknown) => {
+    log(`marcador da restauração: ${errorText(error)}`);
+    return false;
+  });
+
   /** Último passo da restauração: se o marcador não sair, ela não terminou, embora os arquivos já tenham voltado. */
-  const clearMarker = () => retryBusy(() => rm(join(dir, MARKER), { force: true })).catch((error: unknown) => {
+  const clearMarker = () => removeMarker().catch((error: unknown) => {
     throw new RestoreError(MARKER, true, error);
   });
 
@@ -190,7 +229,7 @@ export function createBackups(options: { root: string; dir: string; now: () => D
   async function remove(list: Copy[]): Promise<void> {
     const marker = await readMarker();
     if (marker === "unreadable") return;
-    const cited = [marker?.copy, marker?.before];
+    const cited = [marker?.copy, marker?.before, pending?.before];
     for (const copy of list.filter((item) => !cited.includes(item.id))) await rm(join(dir, copy.id), { recursive: true, force: true });
   }
 
@@ -222,8 +261,11 @@ export function createBackups(options: { root: string; dir: string; now: () => D
       const target = join(root, file);
       const content = await readFile(join(source, file));
       try {
+        vaultPathInfo(root, dirname(target), "directory");
+        const current = await lstat(target).catch(() => null);
+        // Antes da recusa por link físico: o que já está igual não vai ser gravado.
+        if (current?.isFile() && content.equals(await readFile(target))) continue;
         if (vaultPathInfo(root, target, "file")) {
-          if (content.equals(await readFile(target))) continue;
           await retryBusy(async () => (await open(target, "r+")).close());
         }
       } catch (error) {
@@ -273,9 +315,9 @@ export function createBackups(options: { root: string; dir: string; now: () => D
       if (!(await copies()).some((copy) => copy.id === today) && (await create(today))) await rotate();
       lastError = null;
     } catch (error) {
-      const code = errorCode(error);
-      lastError = code === "ENOSPC" ? "disk_full" : code === "EPERM" || code === "EACCES" || code === "EBUSY" ? "blocked" : "unknown";
-      log(`cópia diária falhou: ${error instanceof Error ? error.message : String(error)}`);
+      const reason = failureReason(error);
+      lastError = reason === "link" ? "unknown" : reason;
+      log(`cópia diária falhou: ${errorText(error)}`);
     }
   }
 
@@ -288,8 +330,11 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== keep));
   }
 
-  /** Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. */
-  async function restore(id: string): Promise<boolean> {
+  /**
+   * Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. Com `onlyOnce`, a
+   * tentativa já começa anotada como falha: se for cortada, a próxima abertura só avisa.
+   */
+  async function restore(id: string, onlyOnce = false): Promise<boolean> {
     const found = await readMarker();
     const previous = found === "unreadable" ? null : found;
     if (previous) {
@@ -306,51 +351,60 @@ export function createBackups(options: { root: string; dir: string; now: () => D
         return `${PRE_RESTORE}${toLocalDate(moment)}-${time}-${String(moment.getMilliseconds()).padStart(3, "0")}`;
       };
       while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
-      const before = (await create(preId())) ? preId() : null;
-      const marker = { copy: id, before, token: randomBytes(6).toString("hex"), failed: false };
+      const created = (await create(preId())) ? preId() : null;
+      // Depois de uma tentativa que não terminou, a cópia de agora pode ser a mistura: a boa continua sendo a da primeira.
+      const unfinished = found === "unreadable" ? (pending ?? { before: null }) : (found ?? pending);
+      const kept = unfinished?.before ?? null;
+      const before = unfinished ? (kept !== null && taken.has(kept) ? kept : null) : created;
+      const marker = { copy: id, before, token: randomBytes(6).toString("hex"), failed: onlyOnce };
       await writeMarker(marker);
+      let handle: FileHandle | undefined;
       try {
+        // Aberto desde já: na hora da falha, outro programa poderia impedir a abertura.
+        await retryBusy(async () => { handle = await open(join(dir, MARKER), "r+"); });
         await writeBack(join(dir, id), files, marker.token);
         await clearMarker();
       } catch (error) {
-        const partial = error instanceof RestoreError && error.partial;
-        if (partial) interrupted = true;
-        // Sem troca nenhuma, os estudos estão como antes: volta a valer o que já estava pendente, se algo estava.
-        // Não pode esconder o erro de verdade, que diz à pessoa que os estudos mudaram.
-        if (partial) await writeMarker({ ...marker, failed: true }).catch((reason: unknown) => log(`marcador da restauração: ${String(reason)}`));
-        else if (previous) await writeMarker({ ...previous, failed: true });
-        else await rm(join(dir, MARKER), { force: true });
+        const unchanged = !(error instanceof RestoreError && error.partial) && unfinished === null;
+        const marked = await attempt(markFailed(marker, handle));
+        // Sem conseguir anotar a falha, o marcador sai: melhor perder o aviso na próxima abertura que cobrir estudo novo.
+        const removed = (unchanged || !marked) && (await attempt(removeMarker()));
+        if (!(unchanged && removed)) pending = { before };
         throw error;
+      } finally {
+        await handle?.close().catch(() => {});
       }
     } else {
       await clearMarker();
     }
-    interrupted = false;
-    await prunePreRestore(id).catch((error: unknown) => log(`limpeza das cópias falhou: ${error instanceof Error ? error.message : String(error)}`));
+    pending = null;
+    await prunePreRestore(id).catch((error: unknown) => log(`limpeza das cópias falhou: ${errorText(error)}`));
     return true;
   }
 
   /**
    * Na abertura, antes de qualquer outro uso dos estudos: conclui a restauração que um encerramento cortou. Como toda
-   * restauração, guarda antes o estado atual. Nunca lança, e uma tentativa que falha não se repete sozinha.
+   * restauração, guarda antes o estado atual. Nunca lança. É uma tentativa só, anotada antes de começar.
    */
   async function finishInterrupted(): Promise<void> {
     try {
       const marker = await readMarker();
       if (marker === null) return;
-      interrupted = true;
+      pending = { before: marker === "unreadable" ? null : marker.before };
       if (marker === "unreadable" || marker.failed) return;
+      if (!(await attempt(retryBusy(() => markFailed(marker))))) {
+        await attempt(removeMarker());
+        return;
+      }
       try {
-        if (!(await restore(marker.copy))) throw new Error(`a cópia ${marker.copy} não existe mais`);
+        if (!(await restore(marker.copy, true))) throw new Error(`a cópia ${marker.copy} não existe mais`);
         log(`restauração da cópia ${marker.copy} concluída na abertura`);
       } catch (error) {
-        log(`restauração interrompida não pôde ser concluída: ${error instanceof Error ? error.message : String(error)}`);
-        const current = await readMarker();
-        if (current !== null && current !== "unreadable" && !current.failed) await writeMarker({ ...current, failed: true });
+        log(`restauração interrompida não pôde ser concluída: ${errorText(error)}`);
       }
     } catch (error) {
-      interrupted = true;
-      log(`marcador da restauração: ${error instanceof Error ? error.message : String(error)}`);
+      pending ??= { before: null };
+      log(`marcador da restauração: ${errorText(error)}`);
     }
   }
 
@@ -366,6 +420,8 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     finishInterrupted: () => exclusive(finishInterrupted),
 
     /** Há uma restauração pela metade que só a pessoa pode resolver, restaurando uma cópia. */
-    interrupted: () => interrupted,
+    interrupted: () => pending !== null,
+    /** A cópia com os estudos como estavam antes dessa restauração, se dá para dizer qual é. */
+    pendingBefore: () => pending?.before ?? null,
   };
 }

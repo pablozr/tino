@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } fr
 
 type PathKind = "file" | "directory";
 
-class VaultPathError extends Error {}
+export class VaultPathError extends Error {}
 
 function assertEntry(info: Stats, label: string, kind: PathKind): void {
   if (info.isSymbolicLink()) throw new VaultPathError(`Link simbólico ou junção recusado no cofre: "${label}".`);
