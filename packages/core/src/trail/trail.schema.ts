@@ -17,6 +17,8 @@ export const trailUnitSchema = z.object({
   title: z.string(),
   written: z.boolean(),
   nodes: z.array(trailNodeSchema).min(1),
+  /** Pré-requisitos do plano que a trilha não consegue ligar, porque a aula escrita usa outros conceitos. */
+  unlinked: z.array(z.object({ concept: z.string(), lessonId: lessonIdSchema, title: z.string() })).optional(),
 });
 
 export const trailSchema = z.object({

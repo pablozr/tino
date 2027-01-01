@@ -37,6 +37,26 @@ export function resolveTrailUnits(course: Course, lessons: ReadonlyMap<string, P
   return units;
 }
 
+/**
+ * Por aula, os pré-requisitos do plano que nenhum nó dela carrega mais: a aula escrita (dela ou da base) trocou os conceitos.
+ * Não procura substituto por nome; só diz o que o plano declarava e em que aula.
+ */
+export function unlinkedRequires(course: Course, lessons: ReadonlyMap<string, Pick<Lesson, "concepts">>): Map<string, NonNullable<TrailUnit["unlinked"]>> {
+  const planned = new Map(course.outline.flatMap((item) => (item.concepts ?? []).map((c) => [c.id, { concept: c.label, lessonId: item.id, title: item.title }] as const)));
+  const units = resolveTrailUnits(course, lessons);
+  const exists = new Set(units.flatMap((u) => u.nodes.map((n) => n.id)));
+  const unlinked = new Map<string, NonNullable<TrailUnit["unlinked"]>>();
+  for (const { item, nodes } of units) {
+    const kept = new Set(nodes.flatMap((n) => n.requires).filter((id) => exists.has(id)));
+    const lost = [...new Set((item.concepts ?? []).flatMap((c) => c.requires ?? []))].flatMap((id) => {
+      const base = planned.get(id);
+      return base && base.lessonId !== item.id && !kept.has(id) ? [base] : [];
+    });
+    if (lost.length > 0) unlinked.set(item.id, lost);
+  }
+  return unlinked;
+}
+
 /** Aulas escritas do curso por lessonRefKey, com os conceitos que contam para as notas: os da aula escrita vencem os do plano. */
 export function writtenLessonConcepts(course: Course, lessons: ReadonlyMap<string, Pick<Lesson, "title" | "concepts">>): Map<string, Pick<Lesson, "title" | "concepts">> {
   const written = new Map<string, Pick<Lesson, "title" | "concepts">>();

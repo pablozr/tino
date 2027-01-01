@@ -32,6 +32,9 @@ export function UnitDetail({ trail, unit, evidence, completed, next, courseText,
     <>
       {unit.written ? null : <p className={styles.note}>{text.notWritten}</p>}
       {evidence && (unit.written || evidence.answers.length > 0) ? <UnitProof evidence={evidence} completed={completed} /> : null}
+      {unit.unlinked?.map((base) => (
+        <p key={`${base.lessonId}/${base.concept}`} className={styles.note}>{text.unlinked(base.concept, base.title)}</p>
+      ))}
       {concepts.length > 0 ? (
         <div>
           <h3 className={styles.subtitle}>{text.concepts}</h3>
