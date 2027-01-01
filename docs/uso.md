@@ -22,7 +22,7 @@ Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoj
 
 Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou uma tela pelo nome.
 
-Na **Trilha**, a próxima aula que ainda não foi escrita aparece com **Pedir aula**. Ele abre a conversa com o orientador e a mensagem já escrita; envie para ele escrever a aula.
+Na **Trilha**, quando o próximo passo é uma aula que ainda não foi escrita, ele aparece com **Pedir aula**. Ele abre a conversa com o orientador e a mensagem já escrita; envie para ele escrever a aula.
 
 ## Catálogo local de motores
 

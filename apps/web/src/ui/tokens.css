@@ -46,7 +46,7 @@
 
   --font-ui: "Inter Variable", system-ui, sans-serif;
   /* Só a capa dos estudos, que imita um livro. */
-  --font-cover: "Literata Variable", Georgia, serif;
+  --font-cover: Georgia, serif;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   --radius-sm: 6px;

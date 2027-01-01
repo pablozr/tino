@@ -33,7 +33,7 @@ Each status color has a tint (`--ok-bg`, `--partial-bg`, `--miss-bg`). Status al
 ## Typography
 
 - Everything: Inter Variable (`--font-ui`), 14px base. Titles are 24 to 30px at weight 600; lesson text is 16px with 1.75 line height.
-- Study covers only: Literata Variable (`--font-cover`), so they look like printed books.
+- Study covers only: Georgia (`--font-cover`), already on Windows, so they look like printed books.
 - Code and data: no bundled mono font; the system stack `ui-monospace, "Cascadia Code", Consolas, monospace`.
 
 ## Radii
