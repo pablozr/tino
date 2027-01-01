@@ -23,7 +23,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "grade-answers.system": "4e74e118c34f",
   "grade-answers.user": "d1c933da4575",
   "interview.system": "3805db784aad",
-  "research-direction.system": "04091ee80265",
+  "research-direction.system": "843ca0df5c4a",
   "research-direction.user": "92df74376699",
   "session.system": "8e9c2617fcba",
   "session.user": "b693312747ad",
