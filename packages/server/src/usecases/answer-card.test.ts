@@ -8,6 +8,7 @@ import { createTempVaults } from "../testing/temp-vault.ts";
 import { answerCard } from "./answer-card.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "./ensure-today.ts";
+import { reviewAssessments } from "./review-assessments.ts";
 
 const vaults = createTempVaults();
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
@@ -206,6 +207,7 @@ describe("answerCard", () => {
       const again = await answerCard(deps, bodyOf(cardId, option));
       expect(again).toEqual(first);
       expect(await vault.listAssessments()).toEqual([first.assessment]);
+      expect(await reviewAssessments({ vault }, ref)).toEqual({ assessments: [first.assessment] });
     });
 
     it("a mesma resposta já corrigida pelo lote neste dia não conta de novo", async () => {
@@ -253,6 +255,7 @@ describe("answerCard", () => {
     const first = await answerCard(deps, body);
     const nextMorning = () => new Date(2026, 11, 1, 12, 30);
     await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now: nextMorning, log: () => {}, serialize: createSerialQueue() }).ensure();
+    expect(await reviewAssessments({ vault }, ref)).toEqual({ assessments: [] });
     const second = await answerCard({ ...deps, now: nextMorning }, body);
     expect(second.assessment.id).not.toBe(first.assessment.id);
     expect((await vault.readReviewState()).cards["exemplo/01-primeira#sel"]?.log).toHaveLength(2);

@@ -66,9 +66,9 @@ export async function runChatTurn(deps: {
       ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
       ...(deps.reportModel ? { onModel: (id) => { model = id; } } : {}),
     })) {
-      // O que o orientador já fez fica registrado, mesmo que a conexão tenha fechado.
+      // O que o orientador já fez fica registrado, mesmo que a conexão tenha fechado: depois disso só as ações interessam.
       if (ev.type === "action") actions.push(ev.action);
-      if (signal.aborted) break;
+      if (signal.aborted) continue;
       if (ev.type === "text") {
         texts.push(ev.text);
         draft = "";
