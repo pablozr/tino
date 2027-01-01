@@ -103,6 +103,24 @@ describe("buildTodayView", () => {
       const view = await buildTodayView({ vault, index: createFakeIndex(), now }, 10);
       expect(view.nextStep?.now.kind).toBe("start_lesson");
       expect(view.shortStep?.kind).toBe("start_lesson");
+      expect(view.session?.items.filter((item) => item.kind === "review")).toEqual([]);
+      expect((await vault.readToday())?.items.some((item) => item.kind === "review")).toBe(true);
+    });
+
+    it("a sessão enviada à tela perde só o cartão que saiu da aula, e a revisão já respondida fecha", async () => {
+      const { vault } = await vaults.make();
+      await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+      const stored = (await vault.readToday())!;
+      const gone = { id: "saiu", kind: "texto" as const, prompt: "Pergunta antiga?", status: "pending" as const };
+      const withGone = (status: "pending" | "answered") => ({
+        ...stored,
+        items: stored.items.map((item) => (item.kind === "review" ? { ...item, cards: [...item.cards.map((card) => ({ ...card, status })), gone] } : item)),
+      });
+      const review = async () => (await buildTodayView({ vault, index: createFakeIndex(), now })).session?.items.find((item) => item.kind === "review");
+      await vault.writeToday(withGone("pending"));
+      expect(await review()).toEqual(stored.items.find((item) => item.kind === "review"));
+      await vault.writeToday(withGone("answered"));
+      expect((await review())?.status).toBe("done");
     });
 
     it("sem plano ou com o foco arquivado, pede para escolher o rumo", async () => {

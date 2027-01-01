@@ -55,6 +55,7 @@ function todayWith(now: NextStepItem, then: NextStepItem | null = null): TodayRe
 
 let root: Root;
 let host: HTMLElement;
+let client: QueryClient;
 let visit = 0;
 /** O que o servidor responde; `calls` guarda o que foi pedido. */
 let today: TodayResponse;
@@ -93,7 +94,7 @@ async function open(now: NextStepItem, then: NextStepItem | null = null, languag
 }
 
 async function show(language: "pt" | "en" = "pt") {
-  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(queryKeys.today, today);
   client.setQueryData(queryKeys.overview, overview);
   await act(async () => root.render(<LanguageContext value={language}><QueryClientProvider key={++visit} client={client}><TodayScreen /></QueryClientProvider></LanguageContext>));
@@ -124,6 +125,18 @@ describe("respostas sem nota", () => {
     expect(calls.map(({ method, path }) => [method, path])).toEqual([["POST", "/api/reviews/grade"]]);
     expect(host.textContent).toContain("2 respostas continuam sem nota");
     expect(button("Tentar corrigir de novo")).toBeDefined();
+  });
+});
+
+describe("foco ao corrigir", () => {
+  it("quando o aviso some com o foco no botão, o foco vai para o título da tela", async () => {
+    today = { ...todayWith(steps.start), ungraded: 1 };
+    await show();
+    button("Corrigir agora")!.focus();
+    await act(async () => client.setQueryData(queryKeys.today, todayWith(steps.start)));
+    await settle();
+    expect(button("Corrigir agora")).toBeUndefined();
+    expect(document.activeElement?.tagName).toBe("H1");
   });
 });
 

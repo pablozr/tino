@@ -139,6 +139,16 @@ describe("answerCard", () => {
     expect((await vault.readToday())!.items[0]?.status).toBe("done");
   });
 
+  it("cartão de aula apagada não segura a correção do dia", async () => {
+    const { vault, deps, gradePending } = await setup();
+    const session = (await vault.readToday())!;
+    const review = session.items.find((item) => item.kind === "review")!;
+    const gone = { ...review, id: "review-apagada", lessonRef: { ...ref, lessonId: "09-apagada" } };
+    await vault.writeToday({ ...session, items: [...session.items, gone] });
+    for (const cardId of ["sel", "txt-a", "txt-b"]) await answerCard(deps, { ...ref, cardId, option: cardId === "sel" ? 2 : undefined, text: "x", elapsedMs: 1, confidence: "acho" });
+    expect(gradePending).toHaveBeenCalledTimes(1);
+  });
+
   it("falha do lote em segundo plano só vai para o log", async () => {
     const { deps, gradePending } = await setup();
     const logged = Promise.withResolvers<string>();

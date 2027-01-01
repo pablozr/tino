@@ -1,5 +1,6 @@
 import {
   answerCardResponseSchema,
+  assessmentId,
   boardResponseSchema,
   calibrationResponseSchema,
   chatStreamEventSchema,
@@ -20,6 +21,7 @@ import {
   todayResponseSchema,
   trailResponseSchema,
 } from "@tino/core";
+import { createFileVault } from "@tino/vault";
 import type { Course, RecurringMistake, TutorErrorKind } from "@tino/core";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -414,6 +416,21 @@ describe("rotas", () => {
     offline.mockImplementation(gradeOk);
     expect(await grade()).toEqual({ remaining: 0 });
     expect((await today()).ungraded).toBe(0);
+  });
+
+  it("um pedido de correção segue enquanto houver avanço, mesmo quando um lote não leva tudo", async () => {
+    const port = await boot();
+    const vault = createFileVault({ root: vaultRoot });
+    const gradeAll = grader.grade.bind(grader);
+    const oneByOne = vi.spyOn(grader, "grade").mockImplementation((input) => gradeAll({ ...input, items: input.items.slice(0, 1) }));
+    for (let n = 0; n < 3; n++) {
+      const answeredAt = new Date(Date.UTC(2026, 10, 1, 12, n)).toISOString();
+      const item = { target: "card" as const, courseId: "exemplo", lessonId: "01-primeira", cardId: "check" };
+      await vault.saveAssessment({ id: assessmentId(item, answeredAt), item, answer: { text: "É Primeira." }, answeredAt, elapsedMs: 1, status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null });
+    }
+    const grade = await send(port, { method: "POST", path: "/api/reviews/grade", headers: json, body: "{}" });
+    expect(gradeReviewsResponseSchema.parse(grade.json)).toEqual({ remaining: 0 });
+    expect(oneByOne).toHaveBeenCalledTimes(3);
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {

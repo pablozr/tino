@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { useLayoutEffect, useRef } from "react";
 import { gradeReviewsResponseSchema } from "@tino/core/api/response.schema.ts";
 import { postForJson } from "../api/client.ts";
 import { useMessages } from "../language/language.ts";
@@ -14,9 +15,17 @@ import styles from "./UngradedAnswers.module.css";
 export function UngradedAnswers({ count }: { count: number }) {
   const t = useMessages(reviewMessages).ungraded;
   const grade = useMutation({ mutationFn: () => postForJson("/api/reviews/grade", {}, gradeReviewsResponseSchema) });
+  const banner = useRef<HTMLDivElement>(null);
+  // Com tudo corrigido o aviso some; se o foco estava no botão, ele vai para o título em vez de se perder.
+  useLayoutEffect(() => {
+    const element = banner.current;
+    return () => {
+      if (element?.contains(document.activeElement)) document.querySelector<HTMLElement>("main h1")?.focus();
+    };
+  }, []);
   const failed = grade.isError || (grade.isSuccess && grade.data.remaining > 0);
   return (
-    <div className={styles.banner}>
+    <div ref={banner} className={styles.banner}>
       <Icon name="clock" />
       <p role="status">{grade.isPending ? t.grading : failed ? t.failed(count) : t.waiting(count)}</p>
       <Button variant="outline" aria-disabled={grade.isPending} onClick={() => { if (!grade.isPending) grade.mutate(); }}>

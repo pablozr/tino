@@ -76,7 +76,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+const tick = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+/** Espera os pedidos terminarem, e não um tempo fixo: com a máquina carregada, 10 ms não bastam. */
+async function flush() {
+  await tick();
+  for (let n = 0; n < 50 && client.isFetching() + client.isMutating() > 0; n++) await tick();
+}
 async function open(items: ReviewItem[], lesson?: ReviewItem) {
   client.setQueryData(queryKeys.today, today(items));
   await act(async () => root.render(
