@@ -59,6 +59,7 @@ export async function answerCard(
     if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
       throw new HttpError(400, "invalid_input", t.cardOptionOutOfRange);
     }
+    if (card.kind === "selecao" && body.option === undefined) throw new HttpError(400, "invalid_input", t.cardOptionMissing);
     const answeredAt = now().toISOString();
     const target = { target: "card" as const, ...ref, cardId: card.id };
     const optionCheck = answer.option !== undefined && card.rubric.expectedOption !== undefined ? checkOption(answer.option, card.rubric.expectedOption) : null;

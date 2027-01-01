@@ -84,6 +84,13 @@ describe("answerCard", () => {
     expect(await vault.listAssessments()).toEqual([assessment]);
   });
 
+  it("seleção sem opção marcada dá 400 e não grava nem reagenda", async () => {
+    const { vault, deps } = await setup();
+    await expect(answerCard(deps, { ...ref, cardId: "sel", text: "", elapsedMs: 1000, confidence: "acho" })).rejects.toMatchObject({ status: 400, code: "invalid_input" });
+    expect(await vault.listAssessments()).toEqual([]);
+    expect((await vault.readReviewState()).cards["exemplo/01-primeira#sel"]?.log).toEqual([]);
+  });
+
   it("seleção certa e rápida marcada como chute limita o cartão a Hard e grava a certeza", async () => {
     const { vault, deps } = await setup();
     const { assessment } = await answerCard(deps, { ...ref, cardId: "sel", option: 2, text: "", elapsedMs: 5000, confidence: "chute" });
