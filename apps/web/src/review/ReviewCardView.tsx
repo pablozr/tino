@@ -1,6 +1,7 @@
 import type { AnswerCardResponse, Confidence, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
+import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -18,6 +19,7 @@ export function ReviewCardView({
   result,
   isLast,
   focusPrompt = false,
+  from,
   onAnswered,
   onNext,
 }: {
@@ -27,6 +29,8 @@ export function ReviewCardView({
   isLast: boolean;
   /** Chegou depois de outro cartão: o foco vai para a pergunta, e não fica perdido no corpo da página. */
   focusPrompt?: boolean;
+  /** Revisão misturada: o nome da aula, que só aparece depois da resposta. */
+  from?: string | undefined;
   onAnswered: (result: AnswerCardResponse) => void;
   onNext: () => void;
 }) {
@@ -59,7 +63,8 @@ export function ReviewCardView({
         onSuccess: (data) => {
           answeredHere.current = true;
           onAnswered(data);
-          if (card.kind === "texto") onNext();
+          // Na misturada o cartão fica, para mostrar de que aula era.
+          if (card.kind === "texto" && from === undefined) onNext();
         },
       },
     );
@@ -75,7 +80,7 @@ export function ReviewCardView({
   );
 
   useHotkey(["Enter"], (event) => {
-    if (card.kind === "selecao" && result) {
+    if (result) {
       event.preventDefault();
       onNext();
     }
@@ -150,10 +155,11 @@ export function ReviewCardView({
           className={styles.textarea}
           placeholder={t.card.placeholder}
           value={text}
+          readOnly={result !== undefined}
           onChange={(event) => setText(event.target.value)}
         />
       )}
-      {result?.rubric.explanation ? (
+      {card.kind === "selecao" && result?.rubric.explanation ? (
         <div className={styles.explain}>
           <b>{t.card.why}</b> <Markdown>{result.rubric.explanation}</Markdown>
         </div>
@@ -163,15 +169,20 @@ export function ReviewCardView({
           <ConfidenceButtons disabled={option === undefined} pending={answerCard.isPending} onPick={(confidence) => option !== undefined && answer({ option }, confidence)} />
         </div>
       ) : null}
-      {card.kind === "selecao" && result ? (
+      {result && from !== undefined ? (
+        <p className={styles.hint}>
+          {t.card.from} <span lang={contentLang(from)}>{from}</span>
+        </p>
+      ) : null}
+      {result ? (
         <div className={styles.row}>
           <Button ref={nextRef} variant="primary" aria-keyshortcuts="Enter" onClick={onNext}>
             {isLast ? t.card.seeSummary : t.card.nextCard} <Kbd hidden>Enter</Kbd>
           </Button>
-          {check?.correct ? null : <span className={styles.hint}>{t.card.spacingHint}</span>}
+          {card.kind === "texto" || check?.correct ? null : <span className={styles.hint}>{t.card.spacingHint}</span>}
         </div>
       ) : null}
-      {card.kind === "texto" ? (
+      {card.kind === "texto" && !result ? (
         <div className={styles.row}>
           <ConfidenceButtons pending={answerCard.isPending} onPick={(confidence) => answer({ text: text.trim() }, confidence)} />
           <Button aria-keyshortcuts="Control+." onClick={() => answer({ text: "" }, "chute")} aria-disabled={answerCard.isPending}>

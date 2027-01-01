@@ -22,7 +22,7 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
   const archive = useArchiveStudy();
   const [showAll, setShowAll] = useState(false);
   const now = new Date();
-  const openCourseId = route.screen === "study" || route.screen === "lesson" || route.screen === "review" ? route.courseId : null;
+  const openCourseId = route.screen === "study" || route.screen === "lesson" || route.screen === "review" ? (route.courseId ?? null) : null;
   const openLessonId = route.screen === "study" ? route.lesson : route.screen === "lesson" || route.screen === "review" ? route.lessonId : undefined;
   const { visible, hidden, archived } = arrangeStudies(overview?.courses ?? [], openCourseId);
   const studiesTitle = useRef<HTMLSpanElement>(null);

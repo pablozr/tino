@@ -47,6 +47,8 @@ export function TodayScreen() {
   const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
   const started = current !== undefined && pending.length < items.length;
   const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
+  // Com cartões de duas ou mais aulas, o botão principal mistura os assuntos; cada linha segue abrindo a própria aula.
+  const mixed = items.filter((item) => item.kind === "review" && item.cards.some((card) => card.status === "pending")).length >= 2;
   // Sem nada pendente hoje, a tela diz quando os cartões voltam.
   const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : undefined;
 
@@ -58,6 +60,11 @@ export function TodayScreen() {
     } else if (item.kind === "review") {
       location.hash = routeHref({ screen: "review", ...item.lessonRef });
     }
+  }
+
+  function start() {
+    if (current?.kind === "review" && mixed) location.hash = routeHref({ screen: "review" });
+    else if (current) open(current);
   }
 
   function move(step: number) {
@@ -78,7 +85,8 @@ export function TodayScreen() {
     move(-1);
   });
   useHotkey(["Enter"], () => {
-    if (selected) open(selected);
+    if (selected === current) start();
+    else if (selected) open(selected);
   });
 
   return (
@@ -118,7 +126,7 @@ export function TodayScreen() {
                   </div>
                   <div className={styles.actions}>
                     {current ? (
-                      <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
+                      <Button variant="primary" aria-keyshortcuts="Enter" onClick={start}>
                         {started ? text.continueSession : reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
                       </Button>
                     ) : null}

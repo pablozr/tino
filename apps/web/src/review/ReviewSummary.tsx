@@ -149,6 +149,8 @@ export function ReviewSummary({
               : t.summary.verdict.grade(assessment?.score);
           const color = tone === "wait" ? "var(--text-secondary)" : `var(--${tone})`;
           const detailed = !isSelection && assessment?.status === "corrigida" && assessment.criteria.length > 0;
+          // Na revisão misturada, aulas diferentes repetem o id do cartão.
+          const key = `${index}-${card.id}`;
           const row = (
             <>
               <Icon name={icon} className={tone === "wait" ? styles.spin : undefined} />
@@ -159,20 +161,20 @@ export function ReviewSummary({
             </>
           );
           return (
-            <div key={card.id} className={styles.entry}>
+            <div key={key} className={styles.entry}>
               {detailed ? (
                 <button
                   type="button"
                   className={styles.item}
-                  aria-expanded={expanded[card.id] === true}
-                  onClick={() => setExpanded((open) => ({ ...open, [card.id]: !open[card.id] }))}
+                  aria-expanded={expanded[key] === true}
+                  onClick={() => setExpanded((open) => ({ ...open, [key]: !open[key] }))}
                 >
                   {row}
                 </button>
               ) : (
                 <div className={styles.item}>{row}</div>
               )}
-              {detailed && expanded[card.id] ? (
+              {detailed && expanded[key] ? (
                 <div className={styles.detail}>
                   <GradedAnswer text={assessment.answer.text} criteria={assessment.criteria} />
                 </div>
