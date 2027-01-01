@@ -1,7 +1,8 @@
-import { addDays, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
+import { addDays, courseEvidence, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
+import { readOutlineLessons } from "./read-outline-lessons.ts";
 import { buildTrailView } from "./trail-view.ts";
 
 /** `minutes` pede também o passo que cabe nesse tempo; nada é gravado. */
@@ -49,7 +50,12 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   // O passo e as telas de revisão partem da mesma sessão: o que um propõe, a outra consegue abrir.
   const usable = storedSession && answerable(storedSession, cards);
   const localized = usable && localizeSession(usable, language);
-  const stepInput = { now: deps.now(), session: usable, reviewState, focus, progress, assessments };
+  const now = deps.now();
+  const course = focus && (await vault.readCourse(focus.course.id));
+  const weakBase = course?.ok
+    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState, session: usable, progress, now }).weakBase
+    : null;
+  const stepInput = { now, session: usable, reviewState, focus, progress, assessments, weakBase };
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,

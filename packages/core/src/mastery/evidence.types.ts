@@ -4,6 +4,7 @@ import type { Course } from "../course/course.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
+import type { TodaySession } from "../session/session.types.ts";
 import type { courseEvidenceSchema, evidenceAnswerSchema, evidenceProofSchema, evidenceReasonSchema, evidenceStateSchema, lessonEvidenceSchema } from "./evidence.schema.ts";
 
 export type EvidenceState = z.infer<typeof evidenceStateSchema>;
@@ -12,6 +13,7 @@ export type EvidenceAnswer = z.infer<typeof evidenceAnswerSchema>;
 export type EvidenceProof = z.infer<typeof evidenceProofSchema>;
 export type LessonEvidence = z.infer<typeof lessonEvidenceSchema>;
 export type CourseEvidence = z.infer<typeof courseEvidenceSchema>;
+export type WeakBase = NonNullable<CourseEvidence["weakBase"]>;
 
 export type LessonEvidenceInput = {
   ref: LessonRef;
@@ -28,6 +30,8 @@ export type CourseEvidenceInput = {
   lessons: ReadonlyMap<string, Lesson>;
   assessments: Assessment[];
   reviewState: ReviewState;
+  /** A sessão de hoje; `null` se ainda não foi montada. */
+  session: TodaySession | null;
   progress: Progress;
   now: Date;
 };

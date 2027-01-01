@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { isoDateTimeSchema } from "../shared/id.schema.ts";
 
 const count = z.number().int().min(0);
 
@@ -24,6 +25,16 @@ const chooseDirection = z.object({
   reason: z.discriminatedUnion("code", [z.object({ code: z.literal("no_focus") }), z.object({ code: z.literal("course_finished"), ...lessonCount })]),
 });
 
+/** Reler a aula de que a próxima depende, porque o aluno errou nela. */
+const revisitLesson = z.object({
+  kind: z.literal("revisit_lesson"),
+  ...lessonStep,
+  minutes: z.null(),
+  reason: z.object({ code: z.literal("weak_base"), wrongAt: isoDateTimeSchema, mistake: z.string().nullable() }),
+  /** A aula nova que esperou: a saída de quem não quer reler, ou já releu. */
+  before: z.discriminatedUnion("kind", [startLesson, prepareLesson]),
+});
+
 /** `reason` leva código e números; a frase é da interface. */
 export const nextStepItemSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("continue_review"), ...reviewStep, reason: z.object({ code: z.literal("review_started"), answered: count, total: count }) }),
@@ -31,9 +42,13 @@ export const nextStepItemSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("review"),
     ...reviewStep,
-    /** `due` venceram, `early` entraram antecipados e `requiredByNext`, entre os dois, são de aulas que a próxima exige. */
-    reason: z.object({ code: z.literal("cards_due"), due: count, early: count, requiredByNext: count }),
+    /**
+     * `due` venceram, `early` entraram antecipados e `requiredByNext`, entre os dois, são de aulas que a próxima exige.
+     * `sureWrong` conta as respostas dessas aulas em que o aluno tinha certeza e errou.
+     */
+    reason: z.object({ code: z.literal("cards_due"), due: count, early: count, requiredByNext: count, sureWrong: count }),
   }),
+  revisitLesson,
   startLesson,
   prepareLesson,
   chooseDirection,
@@ -51,6 +66,7 @@ export const shortStepSchema = z.discriminatedUnion("kind", [
     /** Cartões de hoje que ficam para depois. */
     remaining: count,
   }),
+  revisitLesson,
   continueLesson,
   startLesson,
   prepareLesson,

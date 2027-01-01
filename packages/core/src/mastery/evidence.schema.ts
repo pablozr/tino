@@ -49,8 +49,22 @@ export const courseEvidenceSchema = z.object({
   courseId: courseIdSchema,
   /** A aula que o próximo passo sugere neste curso; `null` com todas concluídas. */
   nextLesson: z.object({ lessonId: lessonIdSchema, title: z.string(), written: z.boolean() }).nullable(),
-  /** A aula mais importante para rever entre as de que a próxima depende; `dependents` conta as aulas que dependem dela, direta ou indiretamente. */
-  weakBase: z.object({ lessonId: lessonIdSchema, title: z.string(), reason: evidenceStateSchema.extract(["wrong_last", "review_due"]), dependents: count }).nullable(),
+  /** A aula mais importante para rever entre as de que a próxima depende; `null` quando não há nada a fazer por ela hoje. */
+  weakBase: z
+    .object({
+      lessonId: lessonIdSchema,
+      title: z.string(),
+      reason: evidenceStateSchema.extract(["wrong_last", "review_due"]),
+      /** `review`: a revisão de hoje tem cartões dela; `read`: não tem, e o que resta é reler a aula. */
+      action: z.enum(["review", "read"]),
+      /** Só em `read`: quando foi o último erro. */
+      wrongAt: isoDateTimeSchema.nullable(),
+      /** Só em `read`: o nome do erro. Na revisão ele entregaria a resposta da pergunta que vem a seguir. */
+      mistake: z.string().nullable(),
+      /** Aulas que dependem dela, direta ou indiretamente. */
+      dependents: count,
+    })
+    .nullable(),
   /** As aulas do plano, na ordem dele; `requires` traz só as dependências diretas. */
   lessons: z.array(
     lessonEvidenceSchema.extend({

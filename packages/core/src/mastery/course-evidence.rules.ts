@@ -1,9 +1,13 @@
+import { exerciseAssessment } from "../assessment/assessment.rules.ts";
 import { summarizeCourse } from "../course/course.rules.ts";
 import type { Course } from "../course/course.types.ts";
+import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
-import { nextLesson } from "../session/next-step.rules.ts";
+import { openMistakes } from "../mistake/open-mistakes.rules.ts";
+import { nextLesson, reviewCards } from "../session/next-step.rules.ts";
+import { toLocalDate } from "../shared/date.rules.ts";
 import { resolveTrailUnits } from "../trail/trail.rules.ts";
-import type { CourseEvidence, CourseEvidenceInput } from "./evidence.types.ts";
+import type { CourseEvidence, CourseEvidenceInput, WeakBase } from "./evidence.types.ts";
 import { lessonEvidence } from "./lesson-evidence.rules.ts";
 
 /**
@@ -38,11 +42,36 @@ function allRequires(direct: ReadonlyMap<string, ReadonlySet<string>>, lessonId:
   return found;
 }
 
+type WeakInput = Pick<CourseEvidenceInput, "course" | "lessons" | "assessments" | "now">;
+
 /**
- * A prova de cada aula do plano e a base fraca da próxima: entre as aulas de que ela depende, a que pede revisão. Erro vem
- * antes de vencido, depois a que sustenta mais aulas e, no empate, a primeira do plano.
+ * O que fazer hoje por uma aula fraca; `null` se nada. Com cartões na revisão de hoje, é a revisão. Sem eles, um erro pede
+ * reler a aula, menos quando ela já foi revista hoje: os cartões voltam outro dia, e mandar rever de novo prenderia o aluno.
  */
-export function courseEvidence({ course, lessons, assessments, reviewState, progress, now }: CourseEvidenceInput): CourseEvidence {
+function weakness(
+  { course, lessons, assessments, now }: WeakInput,
+  { lessonId, state, written, answers }: CourseEvidence["lessons"][number],
+  inReview: boolean,
+): Pick<WeakBase, "reason" | "action" | "wrongAt" | "mistake"> | null {
+  if (state !== "wrong_last" && state !== "review_due") return null;
+  if (inReview) return { reason: state, action: "review", wrongAt: null, mistake: null };
+  if (state !== "wrong_last" || !written) return null;
+  const today = toLocalDate(now);
+  if (answers.some((answer) => answer.source === "card" && toLocalDate(new Date(answer.at)) === today)) return null;
+  const mistakes = openMistakes({ courseId: course.id, lessons: [...lessons.values()], assessments, now });
+  return {
+    reason: state,
+    action: "read",
+    wrongAt: answers.findLast((answer) => answer.result === "wrong")?.at ?? null,
+    mistake: mistakes.find((mistake) => mistake.lessonId === lessonId)?.label ?? null,
+  };
+}
+
+/**
+ * A prova de cada aula do plano e a base fraca da próxima, entre as aulas de que ela depende. A que está na revisão de hoje
+ * vem antes, como no próximo passo; depois erro antes de vencido, a que sustenta mais aulas e, no empate, a primeira do plano.
+ */
+export function courseEvidence({ course, lessons, assessments, reviewState, session, progress, now }: CourseEvidenceInput): CourseEvidence {
   const direct = directRequires(course, lessons);
   const required = new Map([...direct.keys()].map((id) => [id, allRequires(direct, id)]));
   const evidence = course.outline.map(({ id, title }) => ({
@@ -55,15 +84,20 @@ export function courseEvidence({ course, lessons, assessments, reviewState, prog
   }));
 
   const next = nextLesson(summarizeCourse(course, [...lessons.values()]), progress, assessments);
-  const bases = next === null ? undefined : required.get(next.lessonId);
+  // A próxima com o exercício enviado só falta concluir: nenhuma base passa na frente dela.
+  const started = next !== null && exerciseAssessment(assessments, { courseId: course.id, lessonId: next.lessonId }) !== undefined;
+  const bases = next === null || started ? undefined : required.get(next.lessonId);
+  const inReview = new Set(reviewCards({ now, session, reviewState }).map(({ ref }) => lessonRefKey(ref)));
   const weak = evidence
-    .flatMap(({ lessonId, title, state, cards, dependents }) => {
-      if (!bases?.has(lessonId)) return [];
-      // Vencido e já respondido, à espera da correção, não deixa nada para o aluno fazer.
-      if (state !== "wrong_last" && !(state === "review_due" && cards.due > 0)) return [];
-      return [{ lessonId, title, reason: state, dependents }];
+    .flatMap((lesson) => {
+      if (!bases?.has(lesson.lessonId)) return [];
+      const found = weakness({ course, lessons, assessments, now }, lesson, inReview.has(lessonRefKey({ courseId: course.id, lessonId: lesson.lessonId })));
+      return found === null ? [] : [{ lessonId: lesson.lessonId, title: lesson.title, ...found, dependents: lesson.dependents }];
     })
-    .sort((a, b) => Number(b.reason === "wrong_last") - Number(a.reason === "wrong_last") || b.dependents - a.dependents);
+    .sort(
+      (a, b) =>
+        Number(b.action === "review") - Number(a.action === "review") || Number(b.reason === "wrong_last") - Number(a.reason === "wrong_last") || b.dependents - a.dependents,
+    );
 
   return {
     courseId: course.id,
