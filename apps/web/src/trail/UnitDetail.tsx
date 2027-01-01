@@ -2,6 +2,7 @@ import type { LessonEvidence, Trail, TrailUnit } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
+import { useLessonPart } from "../lesson/useLessonPart.ts";
 import { Button } from "../ui/Button.tsx";
 import { trailMessages } from "./messages.ts";
 import styles from "./UnitDetail.module.css";
@@ -26,6 +27,7 @@ export function UnitDetail({ trail, unit, evidence, completed, next, courseText,
   // A próxima aula está sempre ao alcance, mesmo com a base por rever.
   const open = next || unit.nodes.some((node) => node.state !== "trancado");
   const lessonHref = routeHref({ screen: "lesson", courseId: trail.courseId, lessonId: unit.lessonId });
+  const started = useLessonPart(unit.written && !completed ? { courseId: trail.courseId, lessonId: unit.lessonId } : null)?.started === true;
   // Aula sem conceitos no mapa é o próprio nó: listá-lo só repetiria o título.
   const concepts = unit.nodes.filter((node) => !node.lessonOnly);
   return (
@@ -55,7 +57,7 @@ export function UnitDetail({ trail, unit, evidence, completed, next, courseText,
         <div className={styles.actions}>
           {reviewToday ? <a href={routeHref({ screen: "review", courseId: trail.courseId, lessonId: unit.lessonId })} className={styles.action}>{text.review}</a> : null}
           {unit.written ? (
-            <a href={lessonHref} className={open && !reviewToday ? styles.action : styles.secondary}>{fresh && open ? text.balloon : text.openLesson}</a>
+            <a href={lessonHref} className={open && !reviewToday ? styles.action : styles.secondary}>{started ? text.resume : fresh && open ? text.balloon : text.openLesson}</a>
           ) : reviewToday ? null : (
             <Button variant="primary" onClick={onRequest}>{text.request}</Button>
           )}

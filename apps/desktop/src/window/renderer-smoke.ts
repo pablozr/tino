@@ -5,11 +5,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 
 const healthSchema = z.object({ pid: z.number().int(), startedAt: z.string() });
-const todayScreen = `(() => {
-  const section = [...document.querySelectorAll("main section[aria-label]")]
-    .find((el) => ["Sessão de hoje", "Today's session"].includes(el.getAttribute("aria-label")));
-  return Boolean(section?.textContent.includes("Segunda"));
-})()`;
+/** A aula que vem depois da revisão, no rodapé de Agora: a mesma nos dois idiomas. */
+const todayScreen = `Boolean(document.querySelector("main dl")?.textContent.includes("Segunda"))`;
 
 /** Três Recarregar (queda em pt, travamento em pt e em en) e Fechar na última queda. */
 const reloadAnswers = 3;

@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 // A tela Agora: um passo, o motivo, um botão. Cobre cada `kind`, o Enter, o preparo da aula e a escolha do rumo.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { NextStepItem, OverviewResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
+import type { LessonStep, NextStepItem, OverviewResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
+import { markRevisited } from "../lesson/revisit.ts";
+import { askedIn, saveProgress } from "../lesson/step-progress.ts";
 import { cancelPreparation, dismissPreparation } from "./preparation.ts";
 import { TodayScreen } from "./TodayScreen.tsx";
 
@@ -35,10 +37,16 @@ const overview: OverviewResponse = {
 const counts = { done: 2, total: 9 };
 const lesson = { lessonRef: ref("03-consenso"), title: "Consenso", courseTitle: "Sistemas distribuídos" };
 const steps = {
-  review: { kind: "review", lessons: [{ lessonRef: ref("02-filas"), cards: 6 }], minutes: 6, reason: { code: "cards_due", due: 6, early: 0, requiredByNext: 6 } },
+  review: { kind: "review", lessons: [{ lessonRef: ref("02-filas"), cards: 6 }], minutes: 6, reason: { code: "cards_due", due: 6, early: 0, requiredByNext: 6, sureWrong: 0 } },
   continueReview: { kind: "continue_review", lessons: [{ lessonRef: ref("02-filas"), cards: 4 }, { lessonRef: ref("01-b"), cards: 1 }], minutes: 5, reason: { code: "review_started", answered: 2, total: 7 } },
   continueLesson: { kind: "continue_lesson", ...lesson, minutes: 20, reason: { code: "lesson_started", ...counts } },
   start: { kind: "start_lesson", ...lesson, minutes: 20, reason: { code: "next_lesson", ...counts } },
+  revisit: {
+    kind: "revisit_lesson", lessonRef: ref("02-filas"), title: "Filas", courseTitle: "Sistemas distribuídos", minutes: null,
+    reason: { code: "weak_base", wrongAt: "2026-12-11T10:00:00.000Z", mistake: "Confundir fila com pilha" },
+    others: [],
+    before: { kind: "start_lesson", ...lesson, minutes: 20, reason: { code: "next_lesson", ...counts } },
+  },
   prepare: { kind: "prepare_lesson", ...lesson, minutes: 20, reason: { code: "lesson_not_written", ...counts } },
   noFocus: { kind: "choose_direction", minutes: null, reason: { code: "no_focus" } },
   finished: { kind: "choose_direction", minutes: null, reason: { code: "course_finished", done: 9, total: 9 } },
@@ -65,6 +73,7 @@ let answer: (path: string) => Promise<Response> | Response;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   location.hash = "#/hoje";
+  localStorage.clear();
   calls = [];
   answer = () => new Response(null, { status: 204 });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -178,11 +187,20 @@ describe("o passo de agora", () => {
   });
 
   it("o motivo separa o que venceu, o que entrou antes e o que a próxima aula exige", async () => {
-    await open({ ...steps.review, reason: { code: "cards_due", due: 1, early: 2, requiredByNext: 1 } });
+    await open({ ...steps.review, reason: { code: "cards_due", due: 1, early: 2, requiredByNext: 1, sureWrong: 0 } });
     expect(host.textContent).toContain("1 cartão vence hoje e 2 entram adiantados; a próxima aula depende de 1 deles.");
-    await open({ ...steps.review, reason: { code: "cards_due", due: 3, early: 0, requiredByNext: 0 } });
+    await open({ ...steps.review, reason: { code: "cards_due", due: 3, early: 0, requiredByNext: 0, sureWrong: 0 } });
     expect(host.textContent).toContain("3 cartões vencem hoje.");
     expect(host.textContent).not.toContain("depende");
+  });
+
+  it.each([
+    ["pt", 1, "; inclui 1 resposta em que você tinha certeza e errou."],
+    ["pt", 2, "; inclui 2 respostas em que você tinha certeza e errou."],
+    ["en", 1, "; includes 1 answer you were sure about and got wrong."],
+  ] as const)("o motivo da revisão conta o erro com certeza (%s, %i)", async (language, sureWrong, expected) => {
+    await open({ ...steps.review, reason: { ...steps.review.reason, sureWrong } }, null, language);
+    expect(host.textContent).toContain(expected);
   });
 
   it("Enter com foco em outro controle é dele, e tecla segurada não conta", async () => {
@@ -215,44 +233,6 @@ describe("o passo de agora", () => {
     expect(host.textContent).toContain("6 cards are due today; the next lesson depends on them.");
     expect(host.textContent).toContain("Prepare lesson 03: Consenso");
     expect(primary()[0]?.textContent).toContain("Start the review");
-  });
-});
-
-describe("a sessão de hoje", () => {
-  const session: NonNullable<TodayResponse["session"]> = {
-    version: 1,
-    date: "2026-12-11",
-    source: "agent",
-    rationale: "Primeiro a aula, depois o lembrete.",
-    notice: null,
-    generation: { state: "done", attemptedAt: null, finishedAt: null, errorKind: null },
-    items: [
-      { id: "a", kind: "lesson", title: "Consenso", minutes: 20, status: "pending", lessonRef: ref("03-consenso") },
-      { id: "b", kind: "recall", title: "Lembrar", minutes: 5, status: "pending", lessonRef: ref("02-filas"), question: "O que é fila?", answer: "Uma ordem." },
-    ],
-  };
-
-  it("fica recolhida, com quantos itens e minutos faltam; j abre e leva o foco à linha", async () => {
-    today = { ...todayWith(steps.start), session };
-    await show();
-    const details = host.querySelector("details")!;
-    expect(details.open).toBe(false);
-    expect(details.querySelector("summary")?.textContent).toContain("2 itens · 25 min");
-    expect(details.textContent).toContain("Primeiro a aula, depois o lembrete.");
-    await act(async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true })));
-    expect(details.open).toBe(true);
-    expect((document.activeElement as HTMLElement).dataset.sessionRow).toBe("a");
-    await act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true })));
-    expect((document.activeElement as HTMLElement).dataset.sessionRow).toBe("b");
-  });
-
-  it("o lembrete continua respondível ali", async () => {
-    today = { ...todayWith(steps.start), session };
-    await show();
-    await act(async () => host.querySelector<HTMLElement>("[data-session-row='b']")!.click());
-    await act(async () => button("Mostrar resposta")!.click());
-    await act(async () => button("Próximo")!.click());
-    expect(calls).toMatchObject([{ method: "POST", path: "/api/today/items/b/status", body: { status: "done" } }]);
   });
 });
 
@@ -424,6 +404,132 @@ describe("escolher o rumo", () => {
     } finally {
       overview.courses = courses;
     }
+  });
+});
+
+describe("reler a base antes da aula nova", () => {
+  const prepareLater: NextStepItem = { ...steps.revisit, lessonRef: ref("04-a"), before: steps.prepare };
+
+  it("diz qual aula, por quê e qual foi o erro, e leva até ela", async () => {
+    await open(steps.revisit, steps.start);
+    expect(title()).toBe("Reler a aula 02: Filas");
+    expect(host.textContent).toContain("A próxima aula depende desta, e você errou aqui: “Confundir fila com pilha”.");
+    expect(host.textContent).toContain("Começar a aula 03: Consenso");
+    expect(primary()).toHaveLength(1);
+    await enter();
+    expect(location.hash).toBe("#/aula/sd/02-filas?from=today");
+  });
+
+  it("sem nome para o erro, diz só que errou", async () => {
+    await open({ ...steps.revisit, lessonRef: ref("05-b"), reason: { ...steps.revisit.reason, mistake: null } });
+    expect(host.textContent).toContain("A próxima aula depende desta, e você errou aqui na última vez.");
+  });
+
+  it("dá para seguir para a aula nova, e o pedido não volta até um erro novo", async () => {
+    const revisit = { ...steps.revisit, lessonRef: ref("06-c") };
+    await open(revisit, steps.start);
+    await act(async () => button("Seguir para a aula 03")!.click());
+    expect(location.hash).toBe("#/aula/sd/03-consenso?from=today");
+    await open(revisit, steps.start);
+    expect(title()).toBe("Começar a aula 03: Consenso");
+    expect(host.textContent).not.toContain("Depois disso");
+    await open({ ...revisit, reason: { ...revisit.reason, wrongAt: "2999-01-01T00:00:00.000Z" } }, steps.start);
+    expect(title()).toBe("Reler a aula 06: Filas");
+  });
+
+  it("com duas bases, resolver a primeira leva à segunda, e só depois à aula nova", async () => {
+    const [first, second] = [ref("09-f"), ref("10-g")];
+    const revisit = { ...steps.revisit, lessonRef: first, others: [{ lessonRef: second, title: "Pilhas", courseTitle: steps.revisit.courseTitle, reason: { ...steps.revisit.reason, mistake: null } }] };
+    markRevisited(first, steps.revisit.reason.wrongAt);
+    await open(revisit);
+    expect(title()).toBe("Reler a aula 10: Pilhas");
+    expect(host.textContent).not.toContain("Confundir fila com pilha");
+    markRevisited(second, steps.revisit.reason.wrongAt);
+    await open(revisit);
+    expect(title()).toBe("Começar a aula 03: Consenso");
+  });
+
+  it("com a aula nova por escrever, a saída mostra o preparo na mesma tela e leva o foco", async () => {
+    await open(prepareLater, steps.prepare);
+    button("Seguir para a aula 03")!.focus();
+    await act(async () => button("Seguir para a aula 03")!.click());
+    expect(title()).toBe("Preparar a aula 03: Consenso");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+    expect(location.hash).toBe("#/hoje");
+  });
+
+  it("com cartões para adiantar, 10 minutos trazem os cartões; sem eles, o botão nem aparece", async () => {
+    const revisit = { ...steps.revisit, lessonRef: ref("08-e") };
+    await open(revisit, steps.start);
+    expect(button("Só tenho 10 minutos")).toBeUndefined();
+    today = {
+      ...todayWith(revisit, steps.start),
+      session: {
+        version: 1, date: "2026-12-11", source: "agent", rationale: "x", notice: null, generation: { state: "done", attemptedAt: null, finishedAt: null, errorKind: null },
+        items: [{ id: "r", kind: "review", title: "Revisão: Filas", minutes: 2, status: "pending", lessonRef: ref("02-filas"), cards: [{ id: "c1", kind: "texto", prompt: "q", status: "pending" }] }],
+      },
+    };
+    answer = () => Response.json({ ...today, shortStep: { kind: "review", minutes: 2, cards: [{ lessonRef: ref("02-filas"), cardId: "c1" }], remaining: 0 } });
+    await show();
+    await act(async () => button("Só tenho 10 minutos")!.click());
+    await settle();
+    expect(title()).toBe("Revisar 1 cartão de Filas");
+    expect(button("Seguir para")).toBeUndefined();
+  });
+
+  it("depois da revisão, a releitura já feita não aparece no que vem depois", async () => {
+    const revisit = { ...steps.revisit, lessonRef: ref("07-d") };
+    markRevisited(revisit.lessonRef);
+    await open(steps.review, revisit);
+    expect(host.querySelector("dd")?.textContent).toContain("Começar a aula 03: Consenso");
+  });
+});
+
+describe("aula em partes", () => {
+  const question = (name: string) => ({ question: name, options: [1, 2, 3].map((n) => ({ text: `${n}`, correct: n === 1, ...(n === 1 ? {} : { repair: "x" }) })), why: "x" });
+  const parts = ["um", "dois"].map((id) => ({ id, title: id, text: id, check: question(id), secondCase: question(`${id} 2`) })) as unknown as LessonStep[];
+  const done = (count: number) =>
+    saveProgress(ref("03-consenso"), Object.fromEntries(parts.slice(0, count).map((step) => [step.id, { check: 1, done: true as const, asked: askedIn(step) }])));
+  const lessonData = {
+    courseId: "sd", courseTitle: "Sistemas distribuídos", fileName: "a.md", filePath: "a.md", completedAt: null, exerciseResult: null,
+    lesson: { id: "03-consenso", title: "Consenso", summary: "x", objective: "x", minutes: 20, explanation: "x", example: "x", steps: parts, exercise: { kind: "explicar", prompt: "x" } },
+  };
+  const answerWith = (step?: ShortStep) => (path: string) => Response.json(path.includes("/lessons/") ? lessonData : { ...today, shortStep: step });
+
+  it("começada, diz em que parte a pessoa parou e não promete o tempo da aula inteira", async () => {
+    done(1);
+    answer = answerWith();
+    await open(steps.start);
+    await settle();
+    expect(title()).toBe("Continuar a aula 03, parte 2 de 2: Consenso");
+    expect(primary()[0]?.textContent).toContain("Continuar a aula");
+    expect(host.textContent).not.toContain("Cerca de");
+  });
+
+  it("com as partes feitas, diz que falta o exercício", async () => {
+    done(2);
+    answer = answerWith();
+    await open(steps.start);
+    await settle();
+    expect(title()).toBe("Continuar a aula 03: Consenso");
+    expect(host.textContent).toContain("Você já fez todas as partes; falta o exercício.");
+  });
+
+  it("sem progresso, nem busca a aula", async () => {
+    await open(steps.start);
+    await settle();
+    expect(calls).toEqual([]);
+  });
+
+  it.each([[0, "Faça só a parte 1 de 2; o resto"], [1, "Faça só a parte 2 de 2; o resto"], [2, "faça só o exercício"]])("com 10 minutos e %i partes feitas, diz qual fazer", async (count, expected) => {
+    done(count);
+    answer = answerWith(steps.start);
+    await open(steps.start);
+    await settle();
+    await act(async () => button("Só tenho 10 minutos")!.click());
+    await settle();
+    await settle();
+    expect(host.textContent).toContain(expected);
   });
 });
 

@@ -12,7 +12,6 @@ import { Exercise } from "./lesson/Exercise.tsx";
 import { FollowUpQuestion } from "./lesson/FollowUpQuestion.tsx";
 import { ScreenHeading } from "./layout/ScreenHeading.tsx";
 import { ReviewCardView } from "./review/ReviewCardView.tsx";
-import { RecallPanel } from "./today/RecallPanel.tsx";
 import { Composer } from "./tutor/Composer.tsx";
 import { MessageList } from "./tutor/MessageList.tsx";
 import { ErrorState } from "./ui/ErrorState.tsx";
@@ -136,10 +135,7 @@ it("Rumo: descartar leva o foco ao guardado seguinte, ao anterior ou ao título"
   expectFocus(host.querySelector("h1"));
 });
 
-it("Hoje e aula: mostrar a resposta leva o foco até ela", async () => {
-  await render(<RecallPanel question="O que é réplica?" answer="Uma cópia." onNext={() => {}} />);
-  await press(button(/^Mostrar resposta/));
-  expect(document.activeElement?.textContent).toBe("Uma cópia.");
+it("aula: mostrar a resposta leva o foco até ela", async () => {
   await render(<CheckBlock courseId="sd" lessonId="04-replicacao" check={{ question: "Quem ordena?", answer: "O líder." }} />);
   await press(button(/^Não sei ainda/));
   expect(document.activeElement?.textContent?.trim()).toBe("O líder.");

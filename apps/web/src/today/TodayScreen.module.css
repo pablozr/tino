@@ -43,8 +43,7 @@
 }
 
 .reason p,
-.secondary,
-.rationale {
+.secondary {
   margin: 0;
   max-width: 36em;
   color: var(--text-secondary);
@@ -92,8 +91,7 @@
 
 .facts a,
 .preparation a,
-.unsure a,
-.whyLink {
+.unsure a {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -110,8 +108,7 @@
 
 .facts a:hover,
 .preparation a:hover,
-.unsure a:hover,
-.whyLink:hover {
+.unsure a:hover {
   text-decoration-color: currentColor;
 }
 
@@ -192,53 +189,6 @@
 .preparation p {
   flex: 1 1 240px;
   margin: 0;
-}
-
-.session summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  border-radius: var(--radius);
-  list-style: none;
-  cursor: pointer;
-}
-
-.session summary::-webkit-details-marker {
-  display: none;
-}
-
-.chevron {
-  color: var(--icon-tertiary);
-  transition: transform 0.15s var(--ease);
-}
-
-.session[open] .chevron {
-  transform: rotate(90deg);
-}
-
-.sessionBody {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  padding-top: 12px;
-}
-
-.sessionBody > ol,
-.sessionBody > section {
-  align-self: stretch;
-}
-
-.notice {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-/* Card 241: "Por que essa ordem?" leva à conversa, então parece link em repouso. */
-.whyLink {
-  color: var(--accent-text);
 }
 
 .studies {
@@ -327,17 +277,10 @@
   font-size: 13px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
-
 @media (forced-colors: active) {
   .facts a,
   .preparation a,
-  .unsure a,
-  .whyLink {
+  .unsure a {
     color: LinkText;
   }
 

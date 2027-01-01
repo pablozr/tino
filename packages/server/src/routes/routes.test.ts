@@ -717,6 +717,44 @@ describe("rotas", () => {
     });
   });
 
+  describe("o Agora e a base de Estudo apontam a mesma aula", () => {
+    const wrongExercise = (port: number) =>
+      send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":1,"elapsedMs":1200,"confidence":"certeza"}' });
+    const ensureToday = (port: number) => send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const read = async (port: number) => ({
+      now: todayResponseSchema.parse((await send(port, { path: "/api/today" })).json).nextStep?.now,
+      base: evidenceResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/evidence" })).json).weakBase,
+    });
+
+    it("com os cartões só para amanhã, os dois pedem para reler, antes e depois de montar a sessão", async () => {
+      const port = await boot();
+      await writeFile(join(vaultRoot, "cursos", "exemplo", "COURSE.md"), formatCourseMarkdown(mapped));
+      await wrongExercise(port);
+      for (const prepare of [() => Promise.resolve(), () => ensureToday(port)]) {
+        await prepare();
+        const { now: step, base } = await read(port);
+        expect(base).toMatchObject({ lessonId: "01-primeira", action: "read", wrongAt: now().toISOString() });
+        expect(step).toMatchObject({ kind: "revisit_lesson", lessonRef: { lessonId: "01-primeira" }, before: { kind: "start_lesson", lessonRef: { lessonId: "02-segunda" } } });
+      }
+    });
+
+    it("com a revisão de hoje, os dois pedem a revisão; depois dela, mesmo errando, os dois liberam a aula nova", async () => {
+      const port = await boot();
+      await writeFile(join(vaultRoot, "cursos", "exemplo", "COURSE.md"), formatCourseMarkdown(mapped));
+      await ensureToday(port);
+      await wrongExercise(port);
+      const during = await read(port);
+      expect(during.base).toMatchObject({ lessonId: "01-primeira", action: "review", mistake: null });
+      expect(during.now).toMatchObject({ kind: "review", reason: { sureWrong: 1 } });
+
+      const answer = await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"Não sei.","elapsedMs":1000,"confidence":"chute"}' });
+      expect(answer.status).toBe(200);
+      const after = await read(port);
+      expect(after.base).toBeNull();
+      expect(after.now).toMatchObject({ kind: "start_lesson", lessonRef: { lessonId: "02-segunda" } });
+    });
+  });
+
   it("GET /api/courses/:course/evidence recusa curso ausente ou id inválido", async () => {
     const port = await boot();
     expect((await send(port, { path: "/api/courses/nada/evidence" })).json).toMatchObject({ error: { code: "not_found" } });

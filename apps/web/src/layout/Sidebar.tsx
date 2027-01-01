@@ -52,7 +52,8 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
     />
   );
   const nav = [
-    { screen: "today", count: overview?.todayRemaining, spokenCount: text.nav.todayRemaining },
+    // Sem número: Agora propõe uma coisa só, e a conta da sessão inclui cartões que ele não pede.
+    { screen: "today", count: undefined, spokenCount: undefined },
     { screen: "tutor", count: undefined, spokenCount: undefined },
     { screen: "direction", count: overview?.boardPending, spokenCount: text.nav.boardPending },
   ] as const;

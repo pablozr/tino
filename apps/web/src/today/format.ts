@@ -10,10 +10,6 @@ export function formatLongDate(date: Date, language: Language): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function formatMinutes(minutes: number): string {
-  return `${minutes} min`;
-}
-
 // "AAAA-MM-DD" no fuso local, igual ao servidor (ambos rodam na mesma máquina).
 export function localDate(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);

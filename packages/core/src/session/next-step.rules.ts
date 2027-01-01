@@ -1,4 +1,4 @@
-import { exerciseAssessment } from "../assessment/assessment.rules.ts";
+import { exerciseAssessment, lastCardAssessment } from "../assessment/assessment.rules.ts";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
@@ -6,15 +6,18 @@ import type { LessonRef } from "../lesson/lesson.types.ts";
 import { courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import { CARD_MINUTES, MAX_REVIEW_CARDS, dueCards, parseReviewCardKey, reviewCardKey } from "../review/review.rules.ts";
+import { REVIEW_SCORE } from "../review/review.schema.ts";
 import type { ReviewCard } from "../review/review.types.ts";
 import { toLocalDate } from "../shared/date.rules.ts";
 import type { Trail } from "../trail/trail.types.ts";
 import type { NextStep, NextStepInput, NextStepItem, ShortStep } from "./next-step.types.ts";
+import type { TodaySession } from "./session.types.ts";
 
+type ReviewInput = Pick<NextStepInput, "now" | "session" | "reviewState">;
 type OpenCard = { ref: LessonRef; cardId: string; kind: ReviewCard["kind"]; due: boolean };
 
 /** Com a sessão de hoje montada, só os cartões dela podem ser respondidos hoje; sem ela, valem os vencidos que ela vai trazer. */
-function openCards({ now, session, reviewState }: NextStepInput): OpenCard[] {
+export function openCards({ now, session, reviewState }: ReviewInput): OpenCard[] {
   if (session === null) {
     return dueCards(reviewState, now, new Set(), MAX_REVIEW_CARDS).map((key) => {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
@@ -34,6 +37,28 @@ function openCards({ now, session, reviewState }: NextStepInput): OpenCard[] {
   });
 }
 
+function answeredToday(session: TodaySession | null): { answered: number; total: number } {
+  const cards = (session?.items ?? []).flatMap((item) => (item.kind === "review" && item.status !== "skipped" ? item.cards : []));
+  return { answered: cards.filter((card) => card.status === "answered").length, total: cards.length };
+}
+
+/** Os cartões da revisão que o próximo passo propõe hoje; nenhum quando os que faltam são só antecipados e ela não começou. */
+export function reviewCards(input: ReviewInput): OpenCard[] {
+  const cards = openCards(input);
+  return answeredToday(input.session).answered > 0 || cards.some((card) => card.due) ? cards : [];
+}
+
+/** Respostas das aulas em revisão em que o aluno tinha certeza e errou, e que nada respondido depois corrigiu. */
+function countSureWrong(cards: OpenCard[], assessments: Assessment[]): number {
+  const sureWrong = (a: Assessment | undefined): boolean => a?.status === "corrigida" && a.score !== null && a.score < REVIEW_SCORE.partial && a.answer.confidence === "certeza";
+  const lessons = new Map(cards.map(({ ref }) => [lessonRefKey(ref), ref]));
+  const exercises = [...lessons.values()].filter((ref) => {
+    const exercise = exerciseAssessment(assessments, ref);
+    return sureWrong(exercise) && !assessments.some((a) => a.item.target === "card" && lessonRefKey(a.item) === lessonRefKey(ref) && Date.parse(a.answeredAt) > Date.parse(exercise!.answeredAt));
+  });
+  return exercises.length + cards.filter(({ ref, cardId }) => sureWrong(lastCardAssessment(assessments, ref, cardId))).length;
+}
+
 /** Aulas donas dos conceitos que a aula exige, segundo a trilha. */
 function requiredLessonKeys(trail: Trail | null, lessonId: string | undefined): Set<string> {
   if (trail === null) return new Set();
@@ -43,7 +68,7 @@ function requiredLessonKeys(trail: Trail | null, lessonId: string | undefined): 
 }
 
 function reviewStep(input: NextStepInput, nextLessonId: string | undefined): Extract<NextStepItem, { kind: "continue_review" | "review" }> | null {
-  const cards = openCards(input);
+  const cards = reviewCards(input);
   if (cards.length === 0) return null;
 
   const byLesson = new Map<string, { lessonRef: LessonRef; cards: number }>();
@@ -53,19 +78,19 @@ function reviewStep(input: NextStepInput, nextLessonId: string | undefined): Ext
   }
   const step = { lessons: [...byLesson.values()], minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0) };
 
-  const today = (input.session?.items ?? []).flatMap((item) => (item.kind === "review" && item.status !== "skipped" ? item.cards : []));
-  const answered = today.filter((card) => card.status === "answered").length;
-  if (answered > 0) return { kind: "continue_review", ...step, reason: { code: "review_started", answered, total: today.length } };
+  const today = answeredToday(input.session);
+  if (today.answered > 0) return { kind: "continue_review", ...step, reason: { code: "review_started", ...today } };
 
   const due = cards.filter((card) => card.due).length;
-  if (due === 0) return null;
   const required = requiredLessonKeys(input.focus?.trail ?? null, nextLessonId);
   const requiredByNext = cards.filter((card) => required.has(lessonRefKey(card.ref))).length;
-  return { kind: "review", ...step, reason: { code: "cards_due", due, early: cards.length - due, requiredByNext } };
+  return { kind: "review", ...step, reason: { code: "cards_due", due, early: cards.length - due, requiredByNext, sureWrong: countSureWrong(cards, input.assessments) } };
 }
 
+type LessonStep = Extract<NextStepItem, { kind: "continue_lesson" | "start_lesson" | "prepare_lesson" }>;
+
 /** O que falta no curso em foco: a aula começada, as outras escritas e, por fim, a primeira só planejada. */
-function lessonSteps({ focus, progress, assessments }: Pick<NextStepInput, "focus" | "progress" | "assessments">): Extract<NextStepItem, { lessonRef: LessonRef }>[] {
+function lessonSteps({ focus, progress, assessments }: Pick<NextStepInput, "focus" | "progress" | "assessments">): LessonStep[] {
   if (focus === null) return [];
   const { course } = focus;
   const count = courseProgress(course, progress);
@@ -74,7 +99,7 @@ function lessonSteps({ focus, progress, assessments }: Pick<NextStepInput, "focu
     .filter(({ lessonRef }) => progress.lessons[lessonRefKey(lessonRef)] === undefined);
   const started = pending.find(({ lessonRef }) => exerciseAssessment(assessments, lessonRef) !== undefined);
 
-  const steps: Extract<NextStepItem, { lessonRef: LessonRef }>[] = [];
+  const steps: LessonStep[] = [];
   if (started) steps.push({ kind: "continue_lesson", ...started, reason: { code: "lesson_started", ...count } });
   for (const lesson of pending) {
     if (lesson !== started) steps.push({ kind: "start_lesson", ...lesson, reason: { code: "next_lesson", ...count } });
@@ -99,30 +124,42 @@ export function nextLesson(course: CourseSummary, progress: Progress, assessment
   return step === undefined ? null : { lessonId: step.lessonRef.lessonId, title: step.title };
 }
 
+/** Reler cada base fraca entra antes da aula nova; a que a revisão de hoje já cobre não entra. */
+function withWeakBase({ focus, weakBase, otherBases }: NextStepInput, lessons: LessonStep[]): (LessonStep | Extract<NextStepItem, { kind: "revisit_lesson" }>)[] {
+  const [before] = lessons;
+  if (focus === null || before === undefined || before.kind === "continue_lesson") return lessons;
+  const bases = (weakBase ? [weakBase, ...otherBases] : []).flatMap(({ action, lessonId, title, wrongAt, mistake }) =>
+    action === "read" && wrongAt !== null
+      ? [{ lessonRef: { courseId: focus.course.id, lessonId }, title, courseTitle: focus.course.title, reason: { code: "weak_base" as const, wrongAt, mistake } }]
+      : [],
+  );
+  return [...bases.map((base, index) => ({ kind: "revisit_lesson" as const, ...base, minutes: null, others: bases.slice(index + 1), before })), ...lessons];
+}
+
 function chooseDirection({ focus, progress }: NextStepInput): Extract<NextStepItem, { kind: "choose_direction" }> {
   return { kind: "choose_direction", minutes: null, reason: focus === null ? { code: "no_focus" } : { code: "course_finished", ...courseProgress(focus.course, progress) } };
 }
 
 /**
  * A única coisa a fazer agora e a que vem depois, sem IA. Ordem: continuar a revisão ou a aula começada, revisar os
- * cartões vencidos, começar a próxima aula escrita do foco, preparar a próxima só planejada, escolher o rumo.
+ * cartões vencidos, reler a base em que o aluno errou, começar a próxima aula escrita do foco, preparar a próxima só
+ * planejada, escolher o rumo.
  */
 export function nextStep(input: NextStepInput): NextStep {
   const lessons = lessonSteps(input);
   const review = reviewStep(input, lessons[0]?.lessonRef.lessonId);
 
-  const steps: NextStepItem[] = [...lessons];
+  const steps: NextStepItem[] = [...withWeakBase(input, lessons)];
   if (review) steps.splice(review.kind === "review" && lessons[0]?.kind === "continue_lesson" ? 1 : 0, 0, review);
   if (lessons.length === 0) steps.push(chooseDirection(input));
   return { now: steps[0]!, then: steps[1] ?? null };
 }
 
-/** O passo para quem só tem `minutes`: os primeiros cartões da revisão que cabem, ao menos um; sem revisão, a aula. */
+/** O passo para quem só tem `minutes`: os primeiros cartões de hoje que cabem, ao menos um, mesmo antecipados; sem cartões, a aula. */
 export function shortStep(input: NextStepInput, minutes: number): ShortStep {
-  const [lesson] = lessonSteps(input);
-  if (reviewStep(input, lesson?.lessonRef.lessonId) === null) return lesson ?? chooseDirection(input);
-
   const open = openCards(input);
+  if (open.length === 0) return withWeakBase(input, lessonSteps(input))[0] ?? chooseDirection(input);
+
   const cards: { lessonRef: LessonRef; cardId: string }[] = [];
   let total = 0;
   for (const { ref, cardId, kind } of open) {

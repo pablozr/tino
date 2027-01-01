@@ -7,7 +7,7 @@ Os termos que aparecem na interface, em linguagem simples. A mesma palavra quer 
 | **Estudo** | O assunto que você escolhe aprender, com nome e tempo por dia. É o que nasce na conversa com o orientador. | Na lateral, em **Estudos**; no topo das telas de estudo. |
 | **Curso** | O nome do mesmo estudo nos arquivos e no código, na pasta `cursos/`. A interface diz **estudo**. | Em documentos técnicos e no caminho dos arquivos, não nas telas. |
 | **Aula** | Uma unidade de conteúdo do estudo, com explicação, exemplo, exercício e checagem. | No caminho das aulas, dentro do **Estudo**, e na tela de aula. |
-| **Sessão** | O conjunto de atividades de um dia: as revisões que vencem e a próxima aula. | Na tela **Agora**, em **Sessão de hoje**. |
+| **Sessão** | O conjunto de atividades de um dia: as revisões que vencem e a próxima aula. | Na tela **Agora**, um passo de cada vez. |
 | **Revisão** | A volta a cartões já estudados, em intervalos que aumentam quando você acerta. | Na tela Agora e na tela de revisão. |
 | **Cartão** | Uma pergunta de revisão. Pode ser de escolha ou de texto; o texto passa pelo avaliador. | Na revisão, como "Cartão 2 de 8". |
 | **Trilha** | O caminho das aulas do estudo, na ordem do plano. | No centro da tela do **Estudo**. |

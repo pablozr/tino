@@ -2,14 +2,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { OverviewCourse } from "@tino/core";
 import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
+import { markRevisited } from "../lesson/revisit.ts";
+import { useLessonPart } from "../lesson/useLessonPart.ts";
 import { Button } from "../ui/Button.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { todayMessages } from "./messages.ts";
 import { reasonText, stepHref } from "./next-step.ts";
 import { cancelPreparation, dismissPreparation, getPreparation, prepareLesson, sameLesson, subscribePreparation, wasInterrupted } from "./preparation.ts";
-import { LessonPhrase, StepPhrase } from "./StepPhrase.tsx";
+import { LessonPhrase, lessonNumber, StepPhrase } from "./StepPhrase.tsx";
 import styles from "./TodayScreen.module.css";
 
 type WorkStep = Parameters<typeof reasonText>[0];
@@ -24,14 +27,14 @@ export function NowStep({
   step,
   courses,
   headingRef,
-  note,
+  short = false,
   secondary,
 }: {
   step: WorkStep;
   courses: OverviewCourse[];
   headingRef: RefObject<HTMLHeadingElement | null>;
-  /** No lugar do motivo do passo. */
-  note?: string | undefined;
+  /** O passo de quem tem pouco tempo: numa aula, só uma parte dela. */
+  short?: boolean;
   /** Ação discreta ao lado do botão. */
   secondary?: ReactNode;
 }) {
@@ -46,6 +49,9 @@ export function NowStep({
   const shown: WorkStep = ready && step.kind === "prepare_lesson" ? { ...step, kind: "start_lesson", minutes: step.minutes ?? 1, reason: { ...step.reason, code: "next_lesson" } } : step;
   // Uma aula por vez: com outra sendo escrita, esta espera.
   const blocked = shown.kind === "prepare_lesson" && preparation?.state === "writing" && !writing;
+
+  const part = useLessonPart(shown.kind === "start_lesson" ? shown.lessonRef : null, short);
+  const started = part?.started === true;
 
   function act() {
     if (writing || blocked) return;
@@ -78,8 +84,9 @@ export function NowStep({
           {failed ? <p role="alert" className={styles.failure}>{own.error ?? text.connectionLost}</p> : null}
           {!preparation && shown.kind === "prepare_lesson" && wasInterrupted(shown.lessonRef) ? <p role="alert" className={styles.failure}>{text.interrupted}</p> : null}
           <p>
-            {shown.minutes !== null ? `${text.about(shown.minutes)} ` : ""}
-            {note ?? reasonText(shown, text)}
+            {/* O tempo estimado é o da aula inteira: no meio dela, ou fazendo só uma parte, ele engana. */}
+            {shown.minutes !== null && !started && !(short && part) ? `${text.about(shown.minutes)} ` : ""}
+            <Reason step={shown} part={part} short={short} />
           </p>
           {blocked ? <p>{text.oneAtATime}</p> : null}
         </div>
@@ -91,7 +98,7 @@ export function NowStep({
           </Button>
         ) : (
           <Button variant="primary" aria-keyshortcuts="Enter" aria-disabled={blocked || undefined} onClick={act}>
-            {failed ? text.tryAgain : text.actions[shown.kind]} <Kbd hidden>Enter</Kbd>
+            {failed ? text.tryAgain : text.actions[started ? "continue_lesson" : shown.kind]} <Kbd hidden>Enter</Kbd>
           </Button>
         )}
         {secondary}
@@ -100,10 +107,41 @@ export function NowStep({
   );
 }
 
+/** Por que este passo. O nome do erro é conteúdo do estudo e segue o idioma dele. */
+function Reason({ step, part, short }: { step: WorkStep; part: ReturnType<typeof useLessonPart>; short: boolean }) {
+  const text = todayMessages[useLanguage()];
+  if (step.kind === "revisit_lesson" && step.reason.mistake !== null) {
+    return <>{text.reasons.weakBaseMistake} “<span lang={contentLang(step.reason.mistake, step.courseTitle)}>{step.reason.mistake}</span>”.</>;
+  }
+  if (short && (step.kind === "start_lesson" || step.kind === "continue_lesson" || step.kind === "prepare_lesson")) {
+    if (!part) return text.shortLesson;
+    return part.finished ? text.shortExercise : text.shortPart(part.at, part.total);
+  }
+  return part?.started && part.finished ? text.reasons.onlyExercise : reasonText(step, text);
+}
+
+/** A saída de quem não quer reler: a aula nova. Vale como releitura, para o pedido não voltar. */
+export function SkipRevisit({ step, onSkip }: { step: Extract<WorkStep, { kind: "revisit_lesson" }>; onSkip: () => void }) {
+  const text = todayMessages[useLanguage()];
+  return (
+    <Button
+      onClick={() => {
+        markRevisited(step.lessonRef, step.reason.wrongAt);
+        // Ainda não escrita, a aula nova se prepara nesta mesma tela.
+        if (step.before.kind === "start_lesson") location.hash = stepHref(step.before);
+        else onSkip();
+      }}
+    >
+      {text.skipRevisit(lessonNumber(step.before.lessonRef))}
+    </Button>
+  );
+}
+
 /** Dia livre: nada combinado. O passo vira uma oferta, com botão neutro e sem atalho. */
-export function FreeDay({ step, courses, headingRef }: { step: WorkStep | null; courses: OverviewCourse[]; headingRef: RefObject<HTMLHeadingElement | null> }) {
+export function FreeDay({ step, courses, headingRef, secondary }: { step: WorkStep | null; courses: OverviewCourse[]; headingRef: RefObject<HTMLHeadingElement | null>; secondary?: ReactNode }) {
   const text = todayMessages[useLanguage()];
   const queryClient = useQueryClient();
+  const started = useLessonPart(step?.kind === "start_lesson" ? step.lessonRef : null)?.started === true;
   const reviewing = step?.kind === "review" || step?.kind === "continue_review";
   return (
     <section aria-label={text.title} className={styles.now}>
@@ -112,8 +150,8 @@ export function FreeDay({ step, courses, headingRef }: { step: WorkStep | null; 
         <>
           <div className={styles.reason}>
             <p>
-              {reviewing ? text.freeReview : text.freeLesson} <StepPhrase step={step} courses={courses} />
-              {step.minutes !== null ? <span className={styles.count}> · {step.minutes} min</span> : null}
+              {reviewing ? text.freeReview : step.kind === "revisit_lesson" ? text.freeRevisit : text.freeLesson} <StepPhrase step={step} courses={courses} />
+              {step.minutes !== null && !started ? <span className={styles.count}> · {step.minutes} min</span> : null}
             </p>
           </div>
           <div className={styles.actions}>
@@ -124,8 +162,9 @@ export function FreeDay({ step, courses, headingRef }: { step: WorkStep | null; 
                 else location.hash = stepHref(step);
               }}
             >
-              {text.actions[step.kind]}
+              {text.actions[started ? "continue_lesson" : step.kind]}
             </Button>
+            {secondary}
           </div>
         </>
       ) : null}

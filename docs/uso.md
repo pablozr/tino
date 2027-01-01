@@ -91,17 +91,19 @@ O caso completo, o limite e a alternativa.
 
 ## Ver o que fazer agora
 
-O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte, e **Sessão de hoje** abre a lista completa do dia.
+O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte.
 
 Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Agora** e o resumo da revisão mostram quantas respostas estão sem nota. Escolha **Corrigir agora** para tentar de novo. O cartão só volta à revisão depois de ter nota. Se você apagar uma aula ou um cartão no cofre, eles saem da revisão do dia.
 
-- **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova.
+- **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova. Se você errou alguma dessas perguntas marcando **Tenho certeza**, o motivo diz quantas, sem dizer quais.
+- **Reler uma aula:** aparece quando a próxima aula depende de outra em que sua última resposta foi errada. O motivo cita o erro. Abrir a aula já resolve o pedido, e **Seguir para a aula…** pula a releitura. O pedido só volta se você errar de novo. Em **Estudo**, o selo **Próximo passo** fica na mesma aula. Essa marca fica só neste navegador: em outro, o pedido pode reaparecer. Se a aula tem cartões na revisão do dia, vale a revisão, e depois dela o Tino não pede a releitura no mesmo dia.
+- **Continuar a aula:** se você parou no meio de uma aula em partes, a tela diz em qual, como **Continuar a aula 02, parte 2 de 2**. A aula abre no topo, e **Ir para a parte 2** leva ao ponto em que você parou.
 - **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
 - **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista, escreva em **Quero aprender…** para levar o pedido à conversa ou clique em **Não sei o que estudar** para [descobrir seu rumo](#descobrir-seu-rumo).
 
 Ao fim de uma revisão, o que você errou volta uma vez, sem valer nota, mesmo que você tenha recarregado a tela no meio. Antes do placar, o resumo cita no máximo duas perguntas: **Você errava isto e hoje acertou**, para um cartão errado em um dia anterior e acertado hoje (sem ser chute), e **O que ainda falha**, para um errado hoje e também antes. Resposta ainda sem nota não conta, e sem um caso desses o resumo não diz nada.
 
-**Só tenho 10 minutos**, ao lado do botão, troca o passo por um que cabe nesse tempo: alguns cartões ou, sem cartões, uma parte da aula. A revisão abre só com os cartões mostrados e termina neles; os outros continuam para depois. **Ver o passo completo** desfaz a troca. A opção não aparece quando o passo já leva 10 minutos ou menos.
+**Só tenho 10 minutos**, ao lado do botão, troca o passo por um que cabe nesse tempo: alguns cartões, mesmo os que só venceriam outro dia, ou, sem cartões, uma parte da aula, e diz qual. A revisão abre só com os cartões mostrados e termina neles; os outros continuam para depois. **Ver o passo completo** desfaz a troca. A opção não aparece quando o passo já leva 10 minutos ou menos.
 
 Com uma rotina semanal, a tela muda em dois momentos:
 

@@ -53,6 +53,7 @@ it.each([
 
 it.each([
   ["agora", { now: { kind: "start_lesson" }, then: null }, true],
+  ["reler uma aula", { now: { kind: "revisit_lesson" }, then: null }, true],
   ["depois da revisão", { now: { kind: "review" }, then: { kind: "prepare_lesson" } }, true],
   ["nenhuma", { now: { kind: "choose_direction" }, then: null }, false],
 ])("aula à espera: %s", async (_name, nextStep, lesson) => {

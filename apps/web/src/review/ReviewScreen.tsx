@@ -4,7 +4,7 @@ import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
-import { titleParts } from "../today/SessionList.tsx";
+import { todayMessages } from "../today/messages.ts";
 import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -20,6 +20,13 @@ import { ReviewSummary } from "./ReviewSummary.tsx";
 import { cardTone } from "./tone.ts";
 import { useGradeOnLeave } from "./useGradeOnLeave.ts";
 import { useReviewAssessments } from "./useReviewAssessments.ts";
+
+/** "Replicação com líder", de "Revisão: Replicação com líder": o prefixo é da interface, o resto é o título da aula. */
+function lessonTitle({ title }: ReviewItem): string {
+  // O título pode vir no idioma antigo por um instante depois da troca; os dois prefixos são reconhecidos.
+  const prefix = [todayMessages.pt.reviewPrefix, todayMessages.en.reviewPrefix].find((item) => title.startsWith(`${item} `));
+  return prefix === undefined ? title : title.slice(prefix.length + 1);
+}
 
 function goToToday() {
   location.hash = routeHref({ screen: "today" });
@@ -142,7 +149,7 @@ function ReviewSession({ items, date, mixed }: { items: ReviewItem[]; date: stri
   const orderOf = (entry: (typeof queue)[number]) => remoteOf(entry)?.data?.optionOrders?.[entry.card.id];
   // A ordem das opções vem do servidor: o cartão espera por ela para não trocar de lugar na frente da pessoa. Se a consulta falhar, vale a original.
   const waitingOrder = current?.card.options !== undefined && remoteOf(current)?.isPending === true;
-  const lessonName = (item: ReviewItem) => (mixed ? titleParts(item, language).text : undefined);
+  const lessonName = (item: ReviewItem) => (mixed ? lessonTitle(item) : undefined);
 
   return (
     <>

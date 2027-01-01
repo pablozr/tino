@@ -6,6 +6,7 @@ import { SavedCard } from "../board/SavedCard.tsx";
 import { useBoard } from "../board/useBoard.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
+import { revisitSettled } from "../lesson/revisit.ts";
 import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "../trail/CalibrationBlock.tsx";
 import { MapNotice } from "../trail/MapNotice.tsx";
@@ -70,14 +71,22 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
   // A prova e o aviso da base seguem a mesma próxima aula do Hoje; sem ela, vale a da trilha.
   const nextId = evidence ? evidence.nextLesson?.lessonId : data.next?.lessonId;
   const next = data.units.find((unit) => unit.lessonId === nextId);
-  const focus = next ?? data.units.find((unit) => ["wrong_last", "review_due"].includes(proofOf(unit.lessonId)?.state ?? "")) ?? data.units[0];
+  // O Agora propõe esta mesma base antes da aula nova, e a releitura a resolve nos dois; aí vale a base seguinte.
+  const base =
+    next && evidence?.weakBase
+      ? [evidence.weakBase, ...evidence.otherBases].find(
+          ({ action, lessonId, wrongAt }) =>
+            action !== "read" || wrongAt === null || !revisitSettled({ courseId: course.id, lessonId }, wrongAt, { courseId: course.id, lessonId: next.lessonId }),
+        )
+      : undefined;
+  const step = data.units.find((unit) => unit.lessonId === base?.lessonId) ?? next;
+  const focus = step ?? data.units.find((unit) => ["wrong_last", "review_due"].includes(proofOf(unit.lessonId)?.state ?? "")) ?? data.units[0];
   const unit = chosen === undefined ? focus : data.units.find((item) => item.lessonId === chosen);
   // Só dá para revisar o que está na sessão de hoje.
   const reviewToday = (lessonId: string) =>
     (today.data?.session?.items ?? []).some(
       (item) => item.kind === "review" && item.lessonRef.courseId === course.id && item.lessonRef.lessonId === lessonId && item.cards.some((card) => card.status === "pending"),
     );
-  const base = evidence?.weakBase;
   return (
     <>
       {data.mapped === "full" ? null : <MapNotice courseId={course.id} mapped={data.mapped} />}
@@ -85,11 +94,12 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
         trail={data}
         evidence={evidence}
         nextId={next?.lessonId}
+        stepId={step?.lessonId}
         completed={course.completed}
         courseText={courseText}
         open={unit?.lessonId}
         onToggle={(lessonId) => setChosen(lessonId === unit?.lessonId ? null : lessonId)}
-        beforeNext={base && next ? <WeakBase courseId={course.id} base={base} nextTitle={next.title} courseText={courseText} reviewToday={reviewToday(base.lessonId)} /> : null}
+        beforeNext={base && next ? <WeakBase courseId={course.id} base={base} nextTitle={next.title} courseText={courseText} /> : null}
         detail={
           unit ? (
             <UnitDetail

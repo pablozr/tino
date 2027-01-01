@@ -1,7 +1,8 @@
-import { addDays, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart, reviewCardKey } from "@tino/core";
+import { addDays, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart, reviewCardKey } from "@tino/core";
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
+import { readOutlineLessons } from "./read-outline-lessons.ts";
 import { buildTrailView } from "./trail-view.ts";
 
 /** `minutes` pede também o passo que cabe nesse tempo; nada é gravado. */
@@ -53,10 +54,15 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   // O passo e as telas de revisão partem da mesma sessão: o que um propõe, a outra consegue abrir.
   const usable = storedSession && answerable(storedSession, cards);
   const localized = usable && localizeSession(usable, language);
-  const stepInput = { now: deps.now(), session: usable, reviewState: shown, focus, progress, assessments };
   // Cartão de estudo arquivado não é o que "ainda falha": a pessoa o deixou de lado.
   const prompts = new Map(existing.flatMap(({ courseId, lessonId, cardId }) =>
     studies.archived.includes(courseId) ? [] : [[reviewCardKey({ courseId, lessonId }, cardId), cards.get(lessonRefKey({ courseId, lessonId }))!.get(cardId)!] as const]));
+  const now = deps.now();
+  const course = focus && (await vault.readCourse(focus.course.id));
+  const evidence = course?.ok
+    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, session: usable, progress, now })
+    : null;
+  const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [] };
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,

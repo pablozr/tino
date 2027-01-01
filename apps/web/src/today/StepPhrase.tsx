@@ -1,11 +1,12 @@
 import type { LessonRef, NextStepItem, OverviewCourse } from "@tino/core";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
+import { useLessonPart } from "../lesson/useLessonPart.ts";
 import { todayMessages } from "./messages.ts";
 import type { reasonText } from "./next-step.ts";
 
 /** " 03" para "03-consenso"; nada quando o nome da aula não começa por número. */
-function lessonNumber({ lessonId }: LessonRef): string {
+export function lessonNumber({ lessonId }: LessonRef): string {
   const number = /^\d+(?=-)/.exec(lessonId)?.[0];
   return number ? ` ${number}` : "";
 }
@@ -19,10 +20,14 @@ export function LessonPhrase({ lead, lesson }: { lead: (number: string) => strin
   );
 }
 
-/** O que fazer, em uma frase: "Revisar 6 cartões de Filas", "Começar a aula 03: Consenso". */
+/** O que fazer, em uma frase: "Revisar 6 cartões de Filas", "Começar a aula 03: Consenso", "Continuar a aula 03, parte 2 de 4: Consenso". */
 export function StepPhrase({ step, courses }: { step: NextStepItem | Parameters<typeof reasonText>[0]; courses: OverviewCourse[] }) {
   const text = todayMessages[useLanguage()];
+  const part = useLessonPart(step.kind === "start_lesson" ? step.lessonRef : null);
   if (step.kind === "choose_direction") return text.chooseNext;
+  if (step.kind === "start_lesson" && part?.started) {
+    return <LessonPhrase lead={part.finished ? text.lessonStep.continue_lesson : (number) => text.continuePart(number, part.at, part.total)} lesson={step} />;
+  }
   if (step.kind !== "review" && step.kind !== "continue_review") return <LessonPhrase lead={text.lessonStep[step.kind]} lesson={step} />;
 
   const cards = text.review(step.lessons.reduce((sum, lesson) => sum + lesson.cards, 0), step.kind === "continue_review");

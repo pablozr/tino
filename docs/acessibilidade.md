@@ -8,7 +8,7 @@ Todo o caminho do dia funciona sem mouse: Agora, aula, exercício, revisão, tri
 
 - O primeiro Tab da página é **Pular para o conteúdo**. Ao trocar de tela, o foco vai para o título, ou para a caixa de mensagem na Conversa e no Estudo.
 - Na tela **Agora**, Enter aciona o botão principal. Se o foco estiver em outro controle, Enter vale para ele. Enquanto uma aula é escrita, o leitor de tela anuncia o começo, o fim e a falha. Se o botão usado sumir, o foco vai para o título do passo.
-- Em **Sessão de hoje**, recolhida na mesma tela, a lista é uma parada só de Tab. Use j/k ou as setas para escolher a linha e Enter para abrir.
+- Na **aula** em partes já começada, **Ir para a parte 2** leva o foco àquela parte.
 - Na **aula**, Enter em [1] leva o foco à nota de rodapé, e "Voltar à referência" devolve à marca. O índice "Nesta aula" pula para a seção e leva o foco com ele.
 - No **diagrama ampliado**, o Tab fica no botão Fechar, e Esc devolve o foco a Ampliar.
 - Em **Copiar**, um aviso anuncia "Código copiado".

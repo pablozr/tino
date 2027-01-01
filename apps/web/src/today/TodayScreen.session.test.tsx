@@ -36,42 +36,10 @@ function render(today: TodayResponse) {
 }
 
 describe("Agora com a sessão do dia", () => {
-  it("guarda a sessão recolhida: resumo do que falta, motivo e itens", () => {
-    const html = render({ session: { ...session, items: session.items.map((item) => ({ ...item, status: "pending" as const })) }, needsInterview: false, andamento, nextStep });
-    expect(html).toContain("<details");
-    expect(html).not.toMatch(/<details[^>]* open/);
-    expect(html).toContain("2 itens · 20 min");
-    expect(html).toContain("Primeiro a revisão, depois a aula nova.");
-    expect(html).toContain('href="#/orientador?ask=ordem"');
-    expect(html).not.toContain("O orientador está ajustando");
-  });
-
-  it("com um item já feito, o resumo conta só o que falta", () => {
-    expect(render({ session, needsInterview: false, andamento, nextStep })).toContain("1 item · 15 min");
-  });
-
-  it("sem o passo de agora na resposta, a sessão abre à vista", () => {
-    expect(render({ session, needsInterview: false, andamento })).toMatch(/<details[^>]* open/);
-  });
-
-  it("\"Por que essa ordem?\" usa a classe de link (cor de link e sublinhado), não a de texto cinza (card 241)", () => {
+  it("não repete a lista do dia embaixo do passo", () => {
     const html = render({ session, needsInterview: false, andamento, nextStep });
-    expect(html).toMatch(/<a href="#\/orientador\?ask=ordem" class="[^"]*whyLink[^"]*">Por que essa ordem\?<\/a>/);
-  });
-
-  it("mostra o aviso da sessão e quando o orientador ainda está ajustando", () => {
-    const html = render({
-      session: { ...session, notice: "Sessão mais curta hoje.", generation: { ...session.generation, state: "running" } },
-      needsInterview: false,
-      andamento,
-      nextStep,
-    });
-    expect(html).toContain("Sessão mais curta hoje.");
-    expect(html).toContain("O orientador está ajustando esta sessão");
-  });
-
-  it("sem aulas, não mostra a sessão", () => {
-    expect(render({ session: { ...session, items: [] }, needsInterview: false, andamento, nextStep })).not.toContain("<details");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("Sessão de hoje");
   });
 
   describe("próxima revisão", () => {
