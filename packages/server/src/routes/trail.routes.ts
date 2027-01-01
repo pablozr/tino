@@ -2,6 +2,7 @@ import type { LanguagePreference } from "@tino/core";
 import { courseIdSchema } from "@tino/core";
 import type { TrailResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
+import { abortOnClose } from "../http/abort-on-close.ts";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
@@ -28,11 +29,7 @@ export function trailRoutes(deps: { vault: VaultPort; tutor: TutorPort; serializ
     if (building.has(courseId)) throw new HttpError(409, "conflict", t.conceptMapBuilding);
     building.add(courseId);
     try {
-      const abort = new AbortController();
-      res.on("close", () => {
-        if (!res.writableFinished) abort.abort();
-      });
-      await buildConceptMap(deps, courseId, abort.signal);
+      await buildConceptMap(deps, courseId, abortOnClose(res));
       res.status(204).end();
     } finally {
       building.delete(courseId);
