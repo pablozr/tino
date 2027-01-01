@@ -1,5 +1,6 @@
-import { mkdirSync, watch } from "node:fs";
+import { existsSync, mkdirSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
+import { isAbsolute } from "node:path";
 import type { VaultTopic } from "@tino/core";
 import { topicForPath } from "../fs/paths.ts";
 import { vaultPathInfo } from "../fs/vault-path.ts";
@@ -28,6 +29,11 @@ export function createWatcher(root: string, listener: (topics: VaultTopic[]) => 
   function open(): void {
     vaultPathInfo(root, root, "directory");
     watcher = watch(root, { recursive: true }, (_event, filename) => {
+      // No Windows, apagar a pasta não gera "error": o evento se repete sem parar com o caminho absoluto da raiz.
+      if ((filename !== null && isAbsolute(filename)) || !existsSync(root)) {
+        retry(new Error("a pasta de dados foi apagada ou movida"));
+        return;
+      }
       // Um evento prova que o observador está vivo: a próxima falha volta à espera curta.
       reopenDelay = REOPEN_MS;
       if (filename === null) return;
@@ -42,6 +48,8 @@ export function createWatcher(root: string, listener: (topics: VaultTopic[]) => 
   }
 
   function retry(error: unknown): void {
+    // O observador já fechado ainda pode entregar eventos da mesma leva.
+    if (reopenTimer !== null) return;
     watcher?.close();
     watcher = null;
     log(`observador da pasta de dados parou, nova tentativa em ${reopenDelay / 1000}s: ${error instanceof Error ? error.message : String(error)}`);

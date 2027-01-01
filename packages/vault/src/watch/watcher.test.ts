@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { FSWatcher, WatchListener } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, vi } from "vitest";
 import type { VaultTopic } from "@tino/core";
@@ -158,6 +158,40 @@ describe("watcher", () => {
       watchFileEvents.mockImplementation(original!);
     }
   });
+
+  vaultTest("pasta apagada de verdade não gira em laço, e o observador volta quando ela volta", async (roots) => {
+    const root = join(await roots.make(), "dados");
+    const original = watchFileEvents.getMockImplementation()!;
+    let events = 0;
+    let opened = 0;
+    watchFileEvents.mockImplementation((path, options, listener) => {
+      const watcher = original(path, options, (...args) => {
+        events++;
+        listener(...args);
+      });
+      opened++;
+      return watcher;
+    });
+    const log = vi.fn();
+    const calls: VaultTopic[][] = [];
+    try {
+      roots.onCleanup(createWatcher(root, (topics) => calls.push(topics), log));
+      await rm(root, { recursive: true });
+      // A segunda falha é a reabertura com a pasta ainda ausente: dá mais de 1 s para um laço aparecer.
+      await waitFor(() => log.mock.calls.length >= 2, 10_000);
+      expect(events).toBeLessThan(20);
+      expect(opened).toBe(1);
+
+      await mkdir(root);
+      await waitFor(() => opened === 2, 10_000);
+      await writeFile(join(root, "perfil.md"), "---\nupdatedAt: 2026-11-30\n---\n");
+      await waitFor(() => calls.length > 0);
+      expect(calls[0]).toEqual(["profile"]);
+      expect(opened).toBe(2);
+    } finally {
+      watchFileEvents.mockImplementation(original);
+    }
+  }, 30_000);
 
   vaultTest("cria a pasta quando ela ainda não existe", async (roots) => {
     const parent = await roots.make();
