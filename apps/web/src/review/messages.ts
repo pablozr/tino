@@ -13,6 +13,7 @@ const pt = {
     spacingHint: "Este cartão volta antes; os certos se espaçam mais.",
     dontKnow: "Não sei",
     sendError: "Não foi possível enviar a resposta. Tente de novo.",
+    from: "De:",
   },
   screen: {
     loading: "Abrindo a revisão…",
@@ -22,6 +23,7 @@ const pt = {
     today: "Hoje",
     title: "Revisão",
     progress: "Progresso da revisão",
+    nothing: "Nenhum cartão para rever agora.",
     backToToday: "Voltar ao Hoje",
     cardCount: (current: number, total: number) => `Cartão ${current} de ${total}`,
     exit: "Sair",
@@ -66,6 +68,7 @@ const en: typeof pt = {
     spacingHint: "This card comes back sooner; cards you get right wait longer.",
     dontKnow: "I don't know",
     sendError: "Couldn't send your answer. Try again.",
+    from: "From:",
   },
   screen: {
     loading: "Opening the review…",
@@ -75,6 +78,7 @@ const en: typeof pt = {
     today: "Today",
     title: "Review",
     progress: "Review progress",
+    nothing: "No cards to review right now.",
     backToToday: "Back to Today",
     cardCount: (current, total) => `Card ${current} of ${total}`,
     exit: "Exit",

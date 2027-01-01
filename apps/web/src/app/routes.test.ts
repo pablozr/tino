@@ -18,6 +18,11 @@ describe("parseRoute", () => {
     expect(parseRoute("#/aula/sd/02-filas")).toEqual({ screen: "lesson", courseId: "sd", lessonId: "02-filas" });
   });
 
+  it("#/revisao sem aula é a revisão misturada", () => {
+    expect(parseRoute("#/revisao")).toEqual({ screen: "review" });
+    expect(routeHref({ screen: "review" })).toBe("#/revisao");
+  });
+
   it("lê a revisão e volta ao mesmo hash", () => {
     const route = { screen: "review", courseId: "sd", lessonId: "02-filas" } as const;
     expect(parseRoute("#/revisao/sd/02-filas")).toEqual(route);
