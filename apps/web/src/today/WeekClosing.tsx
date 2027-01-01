@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ApiError, postForJson } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
+import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { todayMessages } from "./messages.ts";
@@ -45,6 +47,17 @@ export function WeekClosing({ closing }: { closing: Closing }) {
     <section aria-labelledby={titleId} className={styles.week}>
       <h2 id={titleId}>{text.title}</h2>
       <p>{text.summary(closing)}</p>
+      {closing.firmed ? (
+        <p>
+          <b>{text.firmed}</b> <span lang={contentLang(closing.firmed.prompt)}>{closing.firmed.prompt}</span>
+        </p>
+      ) : null}
+      {closing.failing ? (
+        <p>
+          <b>{text.failing}</b> <span lang={contentLang(closing.failing.prompt)}>{closing.failing.prompt}</span>{" "}
+          <a href={routeHref({ screen: "lesson", ...closing.failing.lessonRef })}>{text.reviewFailing}</a>
+        </p>
+      ) : null}
       {editing ? (
         // Rotina nova, marcas novas: salvar as antigas com a `revision` nova apagaria o dia que entrou.
         <DaysEditor key={closing.revision} initial={closing.weekdays} pending={close.isPending} onSave={(weekdays) => answer({ action: "edit", weekdays })} onCancel={() => setEditing(false)} />

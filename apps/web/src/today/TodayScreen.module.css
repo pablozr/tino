@@ -130,6 +130,14 @@
   margin: 0;
 }
 
+.week p {
+  overflow-wrap: anywhere;
+}
+
+.week b {
+  font-weight: 600;
+}
+
 .week h2 {
   font-size: 15px;
   font-weight: 600;

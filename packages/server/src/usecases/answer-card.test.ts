@@ -203,6 +203,18 @@ describe("answerCard", () => {
     expect(await vault.listAssessments()).toHaveLength(1);
   });
 
+  it("a consulta traz a régua do que já foi respondido e o que ainda falha desde antes", async () => {
+    const { vault, deps } = await setup();
+    const body = { ...ref, cardId: "sel", option: 1, text: "", elapsedMs: 1000, confidence: "acho" as const };
+    expect(await reviewAssessments({ vault }, ref)).toMatchObject({ rubrics: {}, changes: {} });
+    const { assessment } = await answerCard(deps, body);
+    const yesterday = { ...assessment, id: "ontem", answeredAt: new Date(2026, 10, 29, 12).toISOString() };
+    await vault.saveAssessment(yesterday);
+    const view = await reviewAssessments({ vault }, ref);
+    expect(Object.keys(view!.rubrics!)).toEqual(["sel"]);
+    expect(view!.changes).toMatchObject({ failing: { cardId: "sel", prompt: expect.any(String) } });
+  });
+
   describe("sessão do dia seguinte montada entre a falha e o reenvio", () => {
     const lateNight = () => new Date(2026, 10, 30, 23, 58);
     const nextDay = () => new Date(2026, 11, 1, 0, 5);

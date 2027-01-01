@@ -90,6 +90,9 @@ const pt = {
   lastWeek: {
     title: "Semana passada",
     summary: ptWeek,
+    firmed: "Você errava isto e passou a acertar:",
+    failing: "O que ainda falha:",
+    reviewFailing: "Rever a aula",
     weekdays: ptDays,
     proposal: (weekday: number) => `${ptArticle(weekday).toUpperCase()} ${ptDays[weekday]} não teve estudo nas duas últimas semanas. Quer tirar esse dia da rotina?`,
     keep: "Manter",
@@ -207,6 +210,9 @@ const en: typeof pt = {
   lastWeek: {
     title: "Last week",
     summary: enWeek,
+    firmed: "You used to miss this and now get it:",
+    failing: "Still failing:",
+    reviewFailing: "Review the lesson",
     weekdays: enDays,
     proposal: (weekday) => `${enDays[weekday]} had no studying in the last two weeks. Do you want to remove that day from the routine?`,
     keep: "Keep",

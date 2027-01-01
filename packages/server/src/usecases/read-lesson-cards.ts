@@ -3,13 +3,13 @@ import type { Assessment, LessonRef, TodaySession, VaultPort } from "@tino/core"
 
 type WaitingCard = LessonRef & { cardId: string };
 
-/** Ids dos cartões de cada aula, por `lessonRefKey`; a aula apagada ou ilegível fica de fora. */
-export async function readLessonCards(vault: VaultPort, refs: LessonRef[]): Promise<Map<string, Set<string>>> {
+/** Cartões de cada aula (id e pergunta), por `lessonRefKey`; a aula apagada ou ilegível fica de fora. */
+export async function readLessonCards(vault: VaultPort, refs: LessonRef[]): Promise<Map<string, Map<string, string>>> {
   const unique = new Map(refs.map(({ courseId, lessonId }) => [lessonRefKey({ courseId, lessonId }), { courseId, lessonId }]));
   const read = await Promise.all(
     [...unique].map(async ([key, ref]) => {
       const lesson = await vault.readLesson(ref);
-      return lesson.ok ? [[key, new Set(lessonCards(lesson.value).map((card) => card.id))] as const] : [];
+      return lesson.ok ? [[key, new Map(lessonCards(lesson.value).map((card) => [card.id, card.prompt]))] as const] : [];
     }),
   );
   return new Map(read.flat());
@@ -23,7 +23,7 @@ export function openReviewLessons(session: TodaySession): LessonRef[] {
  * A sessão sem os cartões por responder que não existem mais (aula apagada, ilegível ou editada depois de montado o dia):
  * responder a eles dá erro, e eles prenderiam o próximo passo e a revisão. O `hoje.json` não muda; se a aula voltar, eles voltam.
  */
-export function answerable(session: TodaySession, cards: Map<string, Set<string>>): TodaySession {
+export function answerable(session: TodaySession, cards: Map<string, Map<string, string>>): TodaySession {
   return {
     ...session,
     items: session.items.flatMap((item) => {
@@ -41,6 +41,6 @@ export function ungradedCards(assessments: Assessment[]): WaitingCard[] {
 }
 
 /** Quantos deles ainda têm aula e cartão para o corretor ler. */
-export function gradable(waiting: WaitingCard[], cards: Map<string, Set<string>>): number {
+export function gradable(waiting: WaitingCard[], cards: Map<string, Map<string, string>>): number {
   return waiting.filter((item) => cards.get(lessonRefKey(item))?.has(item.cardId)).length;
 }
