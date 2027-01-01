@@ -9,7 +9,10 @@ export function createProfileRepo(root: string, book: IssueBook) {
   async function readMarkdown<T>(file: string, parse: (md: string) => Result<T>): Promise<T | null> {
     const rel = relativeToRoot(root, file);
     const text = await readText(root, file);
-    if (text === null) return null;
+    if (text === null) {
+      book.clear(rel);
+      return null;
+    }
     const parsed = parse(text);
     if (!parsed.ok) {
       book.set(rel, parsed.error.message);
