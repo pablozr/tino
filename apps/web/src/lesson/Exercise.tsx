@@ -4,6 +4,7 @@ import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { useMessages } from "../language/language.ts";
 import { useProviderLogin } from "../settings/providerLogin.ts";
+import { keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { LoginSteps } from "../tutor/LoginSteps.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -34,8 +35,18 @@ export function Exercise({
   const t = useMessages(lessonMessages);
   const { options, answerLabel } = exercise;
   const kind = exerciseKinds[exercise.kind];
-  const [option, setOption] = useState<number>();
-  const [text, setText] = useState("");
+  // Rascunho: sair da aula e voltar mantém o que foi escrito; o envio bem-sucedido limpa (useSubmitExercise).
+  const draftKey = `exercise:${courseId}/${lessonId}`;
+  const [option, setOptionState] = useState<number | undefined>(() => Number(readDraft(`${draftKey}/option`)) || undefined);
+  const [text, setTextState] = useState(() => readDraft(draftKey));
+  const setOption = (value: number) => {
+    setOptionState(value);
+    keepDraft(`${draftKey}/option`, String(value));
+  };
+  const setText = (value: string) => {
+    setTextState(value);
+    keepDraft(draftKey, value);
+  };
   const [rubricOpen, setRubricOpen] = useState(false);
   const startedAt = useRef(Date.now());
   const optionsRef = useRef<HTMLDivElement>(null);
