@@ -65,7 +65,16 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     const ticket = writeEpoch;
     const file = lessonFile(root, ref.courseId, ref.lessonId);
     const rel = relativeToRoot(root, file);
-    const parsed = await parseFile(file, (text) => parseLessonMarkdown(ref.lessonId, text));
+    // A aula recusada conta como ilegível: entra nos avisos e não derruba quem só queria o resto.
+    let refused: string | undefined;
+    const parsed = await skipBlockedPath(() => parseFile(file, (text) => parseLessonMarkdown(ref.lessonId, text)), (message) => {
+      refused = message;
+      log(message);
+    });
+    if (refused !== undefined) {
+      if (ticket === writeEpoch) book.set(rel, refused);
+      return { ok: false, error: { path: rel, message: refused } };
+    }
     if (parsed === null) return { ok: false, error: { path: rel, message: `Aula "${ref.courseId}/${ref.lessonId}" não encontrada.` } };
     if (!parsed.ok) {
       if (ticket === writeEpoch) book.set(rel, parsed.error.message);
@@ -79,10 +88,9 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     const names = (await listEntries(root, courseDir(root, courseId), log))
       .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME && !isSetAside(e.name))
       .map((e) => e.name);
-    const results = await Promise.all(names.map((name) => skipBlockedPath(() => readLesson({ courseId, lessonId: name.slice(0, -".md".length) }), log)));
+    const results = await Promise.all(names.map((name) => readLesson({ courseId, lessonId: name.slice(0, -".md".length) })));
     const lessons: Lesson[] = [];
     results.forEach((result, index) => {
-      if (result === null) return;
       if (result.ok) {
         lessons.push(result.value);
         return;

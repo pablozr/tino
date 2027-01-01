@@ -75,6 +75,18 @@ describe("author_lesson", () => {
     expect(events).toEqual([]);
   });
 
+  it("não chama o modelo quando o arquivo da aula é recusado pelo cofre", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    ctx.vault.lessonFilePath = () => {
+      throw new Error("Tipo de caminho recusado no cofre.");
+    };
+
+    await expect(authorLessonTool.call(lessonInput, ctx)).resolves.toMatchObject({ ok: false });
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+
   it("grava a aula, emite status e ação com link, e registra a run com o pai", async () => {
     const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });

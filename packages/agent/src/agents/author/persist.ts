@@ -9,6 +9,8 @@ import type { z } from "zod";
 export async function loadLessonTarget(ctx: ToolContext, courseId: string, lessonId: string): Promise<Result<{ writtenIds: string[] }, { code: ToolErrorCode; issues: Issue[] }>> {
   const course = await ctx.vault.readCourse(courseId);
   if (!course.ok) return { ok: false, error: { code: "not_found", issues: [{ path: "courseId", message: course.error.message }] } };
+  // Arquivo recusado pelo cofre também não aceita escrita: lança aqui, antes de pagar o rascunho.
+  ctx.vault.lessonFilePath({ courseId, lessonId });
   const existing = await ctx.vault.readLesson({ courseId, lessonId });
   if (existing.ok) return { ok: false, error: { code: "conflict", issues: [{ path: "lessonId", message: `A aula ${lessonId} já existe em cursos/${courseId}. Escolha outro id.` }] } };
   const listed = await ctx.vault.listCourses();
