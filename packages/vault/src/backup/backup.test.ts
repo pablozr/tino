@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
@@ -346,5 +348,155 @@ describe("o que acontece nos estudos durante a restauração", { timeout: 60_000
     await reading;
     vi.mocked(fs.rename).mockImplementation(real);
     expect(await read("progresso.json")).toBe(good);
+  });
+});
+
+describe("restauração que não terminou", { timeout: 60_000 }, () => {
+  const preIds = async () => (await ids()).filter((id) => id.startsWith("antes-"));
+  const marker = () => join(dir, "restauracao.json");
+  const temps = async () => (await readdir(root, { recursive: true })).filter((name) => name.includes(".tmp-"));
+
+  const arrange = async () => {
+    for (const name of ["a", "b", "c", "d"]) await put(`cursos/x/${name}.md`, `${name} da cópia`);
+    await backups().ensureDaily();
+    for (const name of ["a", "b", "c", "d"]) await put(`cursos/x/${name}.md`, `${name} de hoje`);
+  };
+  const lessons = () => Promise.all(["a", "b", "c", "d"].map((name) => read(`cursos/x/${name}.md`)));
+  const RESTORED = ["a da cópia", "b da cópia", "c da cópia", "d da cópia"];
+
+  /** Restaura em outro processo e o mata, sem chance de limpeza, quando vai trocar o terceiro arquivo. */
+  const killMidway = async () => {
+    const script = `
+      import fsp from "node:fs/promises";
+      import { syncBuiltinESMExports } from "node:module";
+      const [root, dir, service] = process.argv.slice(1);
+      const real = fsp.rename;
+      let swaps = 0;
+      fsp.rename = async (from, to) => {
+        if (String(to).startsWith(root) && ++swaps === 3) {
+          process.stdout.write("no meio");
+          await new Promise(() => setInterval(() => {}, 1000));
+        }
+        return real(from, to);
+      };
+      syncBuiltinESMExports();
+      const { createBackups } = await import(service);
+      await createBackups({ root, dir, now: () => new Date(2027, 0, 1, 11), log: console.error }).restore("2027-01-01");
+    `;
+    const child = spawn(process.execPath, ["--input-type=module", "-e", script, root, dir, new URL("./backup.ts", import.meta.url).href], { stdio: ["ignore", "pipe", "inherit"] });
+    const exit = once(child, "exit");
+    const [text] = await Promise.race([once(child.stdout, "data"), exit]);
+    expect(String(text)).toBe("no meio");
+    child.kill("SIGKILL");
+    await exit;
+  };
+
+  /** Falha na segunda troca, com o processo vivo: a pessoa recebe o erro. */
+  const failMidway = async () => {
+    const real = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")).rename;
+    let swaps = 0;
+    vi.mocked(fs.rename).mockImplementation(async (from, to) => {
+      if (String(to).startsWith(root) && ++swaps === 2) throw fail("EACCES");
+      return real(from, to);
+    });
+    const service = backups();
+    await expect(service.restore("2027-01-01")).rejects.toMatchObject({ file: "cursos/x/b.md", partial: true });
+    vi.mocked(fs.rename).mockImplementation(real);
+    return service;
+  };
+
+  it("processo morto no meio: a próxima abertura conclui e limpa só os temporários dela", async () => {
+    await arrange();
+    await killMidway();
+    expect(new Set((await lessons()).map((text) => text.slice(2)))).toEqual(new Set(["da cópia", "de hoje"]));
+    expect(await temps()).toHaveLength(2);
+    await put("cursos/x/outro.md.tmp-0123456789ab", "de outra gravação");
+    await put("cursos/x/c.md", "editado com o Tino fechado");
+
+    const service = backups();
+    await service.finishInterrupted();
+    expect(await lessons()).toEqual(RESTORED);
+    expect(await temps()).toEqual([join("cursos", "x", "outro.md.tmp-0123456789ab")]);
+    expect(existsSync(marker())).toBe(false);
+    expect(service.interrupted()).toBe(false);
+
+    const saved = await Promise.all((await preIds()).map((id) => readFile(join(dir, id, "cursos", "x", "c.md"), "utf8")));
+    expect(saved.sort()).toEqual(["c de hoje", "editado com o Tino fechado"]);
+  });
+
+  it("depois de uma falha avisada, só conclui quando a pessoa pede", async () => {
+    await arrange();
+    expect((await failMidway()).interrupted()).toBe(true);
+    await put("cursos/x/a.md", "estudei depois do aviso");
+
+    const reopened = backups();
+    await reopened.finishInterrupted();
+    expect(reopened.interrupted()).toBe(true);
+    expect(await read("cursos/x/a.md")).toBe("estudei depois do aviso");
+    expect(await preIds()).toHaveLength(1);
+
+    clock = new Date(2027, 0, 1, 12);
+    await reopened.restore("2027-01-01");
+    expect(reopened.interrupted()).toBe(false);
+    expect(await lessons()).toEqual(RESTORED);
+    expect(await readFile(join(dir, (await preIds())[0]!, "cursos", "x", "a.md"), "utf8")).toBe("estudei depois do aviso");
+  });
+
+  it("sem como concluir, avisa, não apaga nada e não tenta de novo a cada abertura", async () => {
+    await arrange();
+    await killMidway();
+    await chmod(join(root, "cursos", "x", "d.md"), 0o444);
+    const before = await lessons();
+    for (let opening = 0; opening < 2; opening++) {
+      const service = backups();
+      await service.finishInterrupted();
+      expect(service.interrupted()).toBe(true);
+      expect(await lessons()).toEqual(before);
+      expect(await preIds()).toHaveLength(1);
+    }
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toContain("cursos/x/d.md");
+    await chmod(join(root, "cursos", "x", "d.md"), 0o666);
+  });
+
+  it.each([
+    ["a cópia sumiu", () => rm(join(dir, "2027-01-01"), { recursive: true })],
+    ["o marcador está ilegível", () => writeFile(marker(), "{")],
+  ])("quando %s, avisa e deixa os estudos como estão", async (_what, damage) => {
+    await arrange();
+    await killMidway();
+    await damage();
+    const before = await lessons();
+    const service = backups();
+    await service.finishInterrupted();
+    expect(service.interrupted()).toBe(true);
+    expect(await lessons()).toEqual(before);
+    // Restaurar qualquer cópia resolve, mesmo com o marcador estragado.
+    clock = new Date(2027, 0, 1, 12);
+    expect(await service.restore((await preIds())[0]!)).toBe(true);
+    expect(service.interrupted()).toBe(false);
+    expect(await read("cursos/x/a.md")).toBe("a de hoje");
+  });
+
+  it("a rotação não apaga as cópias citadas por uma restauração pendente", async () => {
+    await arrange();
+    await failMidway();
+    const cited = await ids();
+    for (let day = 0; day < 12; day++) {
+      nextDay();
+      await backups().ensureDaily();
+    }
+    expect(await ids()).toEqual(expect.arrayContaining(cited));
+  });
+
+  it("arquivo somente leitura: nada muda e o erro diz qual é", async () => {
+    await arrange();
+    await chmod(join(root, "cursos", "x", "c.md"), 0o444);
+    const service = backups();
+    await expect(service.restore("2027-01-01")).rejects.toMatchObject({ file: "cursos/x/c.md", partial: false });
+    expect(await lessons()).toEqual(["a de hoje", "b de hoje", "c de hoje", "d de hoje"]);
+    expect(service.interrupted()).toBe(false);
+    expect(await preIds()).toEqual([]);
+    await chmod(join(root, "cursos", "x", "c.md"), 0o666);
   });
 });

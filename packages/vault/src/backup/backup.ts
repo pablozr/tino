@@ -3,9 +3,10 @@ import { chmod, copyFile, lstat, mkdir, open, readFile, readdir, rename, rm } fr
 import { dirname, join, resolve, sep } from "node:path";
 import { addDays, backupIdSchema, toLocalDate } from "@tino/core";
 import type { Backup, BackupError } from "@tino/core";
-import { renameWithRetry, retryBusy } from "../fs/atomic-write.ts";
+import { z } from "zod";
+import { renameWithRetry, retryBusy, writeFileAtomic } from "../fs/atomic-write.ts";
 import { exclusive } from "../fs/exclusive.ts";
-import { TEMP_MARK } from "../fs/paths.ts";
+import { TEMP_MARK, relativeToRoot } from "../fs/paths.ts";
 import { resolveVaultRoot, vaultPathInfo } from "../fs/vault-path.ts";
 
 const KEEP_DAILY = 7;
@@ -19,12 +20,36 @@ const STAGING = /^\.tmp-[0-9a-f]{12}$/;
 const STALE_STAGING_MS = 86_400_000;
 const FLUSH_BATCH = 16;
 
+/** Existe na pasta das cópias enquanto uma restauração não termina. */
+const MARKER = "restauracao.json";
+const markerSchema = z.strictObject({
+  copy: backupIdSchema,
+  before: backupIdSchema.nullable(),
+  /** Fim do nome dos temporários desta restauração; é o que prova que são dela. */
+  token: z.string().regex(/^[0-9a-f]{12}$/),
+  /** A pessoa já foi avisada da falha e pode ter estudado depois: só ela decide restaurar de novo. */
+  failed: z.boolean(),
+});
+type Marker = z.infer<typeof markerSchema>;
+
 type Copy = Backup & { bytes: number };
+
+/** `file` é relativo aos estudos; `partial` diz se algum arquivo já tinha sido trocado. Qualquer outro erro: nada mudou. */
+export class RestoreError extends Error {
+  readonly file: string;
+  readonly partial: boolean;
+
+  constructor(file: string, partial: boolean, cause: unknown) {
+    super(`"${file}": ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    this.file = file;
+    this.partial = partial;
+  }
+}
 
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
-/** Arquivos comuns de uma pasta, relativos a ela. Links, junções, `.git` e temporários de gravação ficam de fora. */
-async function filesIn(folder: string, local = ""): Promise<string[]> {
+/** Arquivos comuns de uma pasta, relativos a ela. Links, junções, `.git` e, sem outro `wanted`, temporários de gravação ficam de fora. */
+async function filesIn(folder: string, wanted = (name: string) => !name.includes(TEMP_MARK), local = ""): Promise<string[]> {
   let entries;
   try {
     entries = await readdir(join(folder, local), { withFileTypes: true });
@@ -34,10 +59,10 @@ async function filesIn(folder: string, local = ""): Promise<string[]> {
   }
   const files: string[] = [];
   for (const entry of entries) {
-    if (entry.name === ".git" || entry.name.includes(TEMP_MARK)) continue;
+    if (entry.name === ".git") continue;
     const path = join(local, entry.name);
-    if (entry.isDirectory()) files.push(...(await filesIn(folder, path)));
-    else if (entry.isFile()) files.push(path);
+    if (entry.isDirectory()) files.push(...(await filesIn(folder, wanted, path)));
+    else if (entry.isFile() && wanted(entry.name)) files.push(path);
   }
   return files;
 }
@@ -57,12 +82,13 @@ function weekOf(date: string): string {
   return addDays(date, -((new Date(year, month - 1, day).getDay() + 6) % 7));
 }
 
-/** Cópias da pasta de estudos em `dir`, fora dela. Quem chama põe `ensureDaily` e `restore` na fila de gravações. */
+/** Cópias da pasta de estudos em `dir`, fora dela. Quem chama põe `ensureDaily`, `restore` e `finishInterrupted` na fila de gravações. */
 export function createBackups(options: { root: string; dir: string; now: () => Date; log: (message: string) => void }) {
   const { now, log } = options;
   const root = resolveVaultRoot(options.root);
   const dir = resolve(options.dir);
   let lastError: BackupError | null = null;
+  let interrupted = false;
 
   /** Cópias completas, da mais nova para a mais antiga. Só pastas de verdade com o nome que o backup cria. */
   async function copies(): Promise<Copy[]> {
@@ -135,8 +161,32 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     return true;
   }
 
+  async function readMarker(): Promise<Marker | "unreadable" | null> {
+    let text;
+    try {
+      text = await readFile(join(dir, MARKER), "utf8");
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") return null;
+      throw error;
+    }
+    try {
+      return markerSchema.parse(JSON.parse(text));
+    } catch {
+      return "unreadable";
+    }
+  }
+
+  const writeMarker = (marker: Marker) => {
+    const folder = resolveVaultRoot(dir);
+    return writeFileAtomic(folder, join(folder, MARKER), JSON.stringify(marker));
+  };
+
+  /** Nunca apaga cópia que uma restauração pendente cita. */
   async function remove(list: Copy[]): Promise<void> {
-    for (const copy of list) await rm(join(dir, copy.id), { recursive: true, force: true });
+    const marker = await readMarker();
+    if (marker === "unreadable") return;
+    const cited = [marker?.copy, marker?.before];
+    for (const copy of list.filter((item) => !cited.includes(item.id))) await rm(join(dir, copy.id), { recursive: true, force: true });
   }
 
   async function rotate(): Promise<void> {
@@ -158,19 +208,37 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     await remove(daily.filter((copy) => !kept.includes(copy) && (!newestShrunk || shrunk(copy))));
   }
 
+  /** O que a cópia mudaria nos estudos. Lança antes de qualquer troca se um destino não aceita gravação. */
+  async function changedFiles(source: string): Promise<string[]> {
+    const changed: string[] = [];
+    for (const file of await filesIn(source)) {
+      const target = join(root, file);
+      const content = await readFile(join(source, file));
+      try {
+        if (vaultPathInfo(root, target, "file")) {
+          if (content.equals(await readFile(target))) continue;
+          await retryBusy(async () => (await open(target, "r+")).close());
+        }
+      } catch (error) {
+        throw new RestoreError(relativeToRoot(root, target), false, error);
+      }
+      changed.push(file);
+    }
+    return changed;
+  }
+
   /** Grava tudo em temporários antes de trocar o primeiro arquivo. Arquivo que não está na cópia fica onde está. */
-  async function writeBack(source: string): Promise<void> {
-    const staged: [temp: string, target: string][] = [];
+  async function writeBack(source: string, files: string[], token: string): Promise<void> {
+    const temp = (file: string) => `${join(root, file)}${TEMP_MARK}${token}`;
+    let current = "";
+    let swapped = false;
     try {
-      for (const file of await filesIn(source)) {
-        const target = join(root, file);
+      for (const file of files) {
+        current = file;
         const content = await readFile(join(source, file));
-        if (vaultPathInfo(root, target, "file") && content.equals(await readFile(target))) continue;
-        await mkdir(dirname(target), { recursive: true });
-        const temp = `${target}${TEMP_MARK}${randomBytes(6).toString("hex")}`;
-        staged.push([temp, target]);
+        await mkdir(dirname(join(root, file)), { recursive: true });
         // Gravação nova, não `copyFile`: o mtime antigo da cópia enganaria o índice.
-        const handle = await open(temp, "wx");
+        const handle = await open(temp(file), "wx");
         try {
           await handle.writeFile(content);
           await handle.sync();
@@ -178,9 +246,16 @@ export function createBackups(options: { root: string; dir: string; now: () => D
           await handle.close();
         }
       }
-      for (const [temp, target] of staged) await renameWithRetry(root, temp, target);
+      for (const file of files) {
+        current = file;
+        await renameWithRetry(root, temp(file), join(root, file));
+        swapped = true;
+      }
+    } catch (error) {
+      throw new RestoreError(relativeToRoot(root, join(root, current)), swapped, error);
     } finally {
-      for (const [temp] of staged) await rm(temp, { force: true });
+      // O que sobrar aqui é limpo pelo token na próxima restauração; não pode esconder o erro de verdade.
+      for (const file of files) await rm(temp(file), { force: true }).catch(() => {});
     }
   }
 
@@ -197,23 +272,73 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     }
   }
 
-  /** Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. */
-  async function restore(id: string): Promise<boolean> {
-    const taken = new Set((await copies()).map((copy) => copy.id));
-    if (!taken.has(id)) return false;
-    const moment = new Date(now());
-    const preId = () => {
-      const time = [moment.getHours(), moment.getMinutes(), moment.getSeconds()].map((part) => String(part).padStart(2, "0")).join("");
-      return `${PRE_RESTORE}${toLocalDate(moment)}-${time}-${String(moment.getMilliseconds()).padStart(3, "0")}`;
-    };
-    while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
-    await create(preId());
-    await writeBack(join(dir, id));
+  async function prunePreRestore(keep: string): Promise<void> {
     // Com o relógio atrasado, uma cópia "do futuro" também conta como recente.
     const limit = addDays(toLocalDate(now()), -KEEP_PRE_RESTORE_DAYS);
     const old = (await copies()).filter((copy) => copy.kind === "pre_restore" && copy.date < limit);
-    await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== id));
+    await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== keep));
+  }
+
+  /** Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. */
+  async function restore(id: string): Promise<boolean> {
+    const found = await readMarker();
+    const previous = found === "unreadable" ? null : found;
+    if (previous) {
+      const leftovers = await filesIn(root, (name) => name.endsWith(`${TEMP_MARK}${previous.token}`));
+      for (const file of leftovers) await rm(join(root, file), { force: true });
+    }
+    const taken = new Set((await copies()).map((copy) => copy.id));
+    if (!taken.has(id)) return false;
+    const files = await changedFiles(join(dir, id));
+    if (files.length > 0) {
+      const moment = new Date(now());
+      const preId = () => {
+        const time = [moment.getHours(), moment.getMinutes(), moment.getSeconds()].map((part) => String(part).padStart(2, "0")).join("");
+        return `${PRE_RESTORE}${toLocalDate(moment)}-${time}-${String(moment.getMilliseconds()).padStart(3, "0")}`;
+      };
+      while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
+      const before = (await create(preId())) ? preId() : null;
+      const marker = { copy: id, before, token: randomBytes(6).toString("hex"), failed: false };
+      await writeMarker(marker);
+      try {
+        await writeBack(join(dir, id), files, marker.token);
+      } catch (error) {
+        const partial = error instanceof RestoreError && error.partial;
+        if (partial) interrupted = true;
+        // Sem troca nenhuma, os estudos estão como antes: volta a valer o que já estava pendente, se algo estava.
+        if (partial) await writeMarker({ ...marker, failed: true });
+        else if (previous) await writeMarker({ ...previous, failed: true });
+        else await rm(join(dir, MARKER), { force: true });
+        throw error;
+      }
+    }
+    await retryBusy(() => rm(join(dir, MARKER), { force: true }));
+    interrupted = false;
+    await prunePreRestore(id).catch((error: unknown) => log(`limpeza das cópias falhou: ${error instanceof Error ? error.message : String(error)}`));
     return true;
+  }
+
+  /**
+   * Na abertura, antes de qualquer outro uso dos estudos: conclui a restauração que um encerramento cortou. Como toda
+   * restauração, guarda antes o estado atual. Nunca lança, e uma tentativa que falha não se repete sozinha.
+   */
+  async function finishInterrupted(): Promise<void> {
+    try {
+      const marker = await readMarker();
+      if (marker === null) return;
+      interrupted = true;
+      if (marker === "unreadable" || marker.failed) return;
+      try {
+        if (!(await restore(marker.copy))) throw new Error(`a cópia ${marker.copy} não existe mais`);
+        log(`restauração da cópia ${marker.copy} concluída na abertura`);
+      } catch (error) {
+        log(`restauração interrompida não pôde ser concluída: ${error instanceof Error ? error.message : String(error)}`);
+        const current = await readMarker();
+        if (current !== null && current !== "unreadable" && !current.failed) await writeMarker({ ...current, failed: true });
+      }
+    } catch (error) {
+      log(`marcador da restauração: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   return {
@@ -225,5 +350,9 @@ export function createBackups(options: { root: string; dir: string; now: () => D
 
     ensureDaily: () => exclusive(ensureDaily),
     restore: (id: string) => exclusive(() => restore(id)),
+    finishInterrupted: () => exclusive(finishInterrupted),
+
+    /** Há uma restauração pela metade que só a pessoa pode resolver, restaurando uma cópia. */
+    interrupted: () => interrupted,
   };
 }
