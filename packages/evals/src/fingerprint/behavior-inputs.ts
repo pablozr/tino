@@ -11,7 +11,7 @@ import { join } from "node:path";
  */
 const core = (dir: string, file: string) => ({ dir: `packages/core/src/${dir}`, pattern: new RegExp(`^${file.replaceAll(".", "\\.")}$`) });
 
-const SHARED_PROMPTS = { dir: "packages/agent/src/agents", pattern: /^(?:prompt-files\.ts|structured-repair\.user\.md)$/ };
+const SHARED_PROMPTS = { dir: "packages/agent/src/agents", pattern: /^(?:prompt-files\.ts|structured-(?:patch|repair)\.user\.md)$/ };
 const AUTHOR = { dir: "packages/agent/src/agents/author", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ };
 const RESEARCH = { dir: "packages/agent/src/agents/research", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ };
 const CLAUDE_RUNTIME = { dir: "packages/agent/src/runtime/claude", pattern: /^(?:agent-options|claude-runtime|clean-env|normalize-event|query-fn)\.ts$/ };
@@ -23,7 +23,7 @@ export const BEHAVIOR_INPUTS = [
   { dir: "packages/agent/src/tools", pattern: /^(?:[^/]+\.tool\.ts|tool-sets\.ts|tool-result\.ts|tool-spec\.ts)$/ },
   AUTHOR,
   RESEARCH,
-  { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ },
+  { dir: "packages/agent/src/structured", pattern: /^(?:field-patch|structured-query)\.ts$/ },
   { dir: "packages/agent/src/config", pattern: /^(?:limits|models\.config)\.ts$/ },
   CLAUDE_RUNTIME,
   { dir: "packages/agent/src/agents/grader", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ },
@@ -47,7 +47,7 @@ export const BEHAVIOR_INPUTS = [
 ];
 
 const SUBAGENT_CONFIG = { dir: "packages/agent/src/config", pattern: /^(?:limits|models\.config)\.ts$/ };
-const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ };
+const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^(?:field-patch|structured-query)\.ts$/ };
 
 /** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída do autor (curso e aula). */
 export const AUTHOR_INPUTS = [
