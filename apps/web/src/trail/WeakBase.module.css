@@ -1,0 +1,20 @@
+.weak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 24px 14px 12px;
+  line-height: 1.5;
+}
+
+.weak p {
+  flex: 1 1 300px;
+  margin: 0;
+  color: var(--text-body);
+  text-wrap: pretty;
+}
+
+.weak a {
+  color: var(--accent-text);
+  font-weight: 500;
+}

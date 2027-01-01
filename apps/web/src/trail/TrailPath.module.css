@@ -45,23 +45,17 @@
   height: 14px;
 }
 
-.disc[data-state="firme"] {
-  border-color: transparent;
-  color: var(--ok);
-}
-
-.disc[data-state="firme"] svg {
-  width: 26px;
-  height: 26px;
-}
-
-.disc[data-state="fragil"] {
-  border-color: var(--partial);
-  color: var(--partial);
-}
-
-.disc[data-state="andamento"] {
+/* Aula concluída: o ponto cheio diz que passou por ela, não que provou. */
+.disc[data-state="done"] {
   border-color: var(--accent);
+}
+
+.disc[data-state="done"]::after {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
 }
 
 .disc[data-state="next"] {
@@ -140,19 +134,35 @@
 }
 
 .status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--text-secondary);
   font-size: 13px;
 }
 
-.status[data-state="firme"] {
+.status svg {
+  flex: none;
+}
+
+.status[data-proof="proven"] {
   color: var(--ok);
 }
 
-.status[data-state="fragil"] {
+.status[data-proof="review_due"] {
   color: var(--partial);
 }
 
+.status[data-proof="wrong_last"] {
+  color: var(--miss);
+}
+
 @media (forced-colors: active) {
+  .disc[data-state="done"]::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
   .stop::before {
     forced-color-adjust: none;
     background: CanvasText;
