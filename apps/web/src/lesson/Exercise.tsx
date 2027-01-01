@@ -4,6 +4,7 @@ import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { useMessages } from "../language/language.ts";
 import { useProviderLogin } from "../settings/providerLogin.ts";
+import { keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { LoginSteps } from "../tutor/LoginSteps.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -34,8 +35,18 @@ export function Exercise({
   const t = useMessages(lessonMessages);
   const { options, answerLabel } = exercise;
   const kind = exerciseKinds[exercise.kind];
-  const [option, setOption] = useState<number>();
-  const [text, setText] = useState("");
+  // Rascunho: sair da aula e voltar mantém o que foi escrito; o envio bem-sucedido limpa (useSubmitExercise).
+  const draftKey = `exercise:${courseId}/${lessonId}`;
+  const [option, setOptionState] = useState<number | undefined>(() => Number(readDraft(`${draftKey}/option`)) || undefined);
+  const [text, setTextState] = useState(() => readDraft(draftKey));
+  const setOption = (value: number) => {
+    setOptionState(value);
+    keepDraft(`${draftKey}/option`, String(value));
+  };
+  const setText = (value: string) => {
+    setTextState(value);
+    keepDraft(draftKey, value);
+  };
   const [rubricOpen, setRubricOpen] = useState(false);
   const startedAt = useRef(Date.now());
   const optionsRef = useRef<HTMLDivElement>(null);
@@ -43,6 +54,8 @@ export function Exercise({
   const answerFollowUp = useAnswerFollowUp({ courseId, lessonId });
   const claude = useProviderLogin("claude", true);
   const rubric = result?.rubric;
+  // Os critérios já corrigidos aparecem em GradedAnswer: sem opção esperada, a resposta recolhida ficaria vazia.
+  const hasExpected = rubric?.expectedOption !== undefined || (result?.assessment.criteria.length ?? 0) === 0;
   const locked = result !== null;
   const graded = result?.assessment;
   const followUp = graded?.followUp;
@@ -206,7 +219,13 @@ export function Exercise({
         </label>
       ) : null}
       {reveal && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
-      {reveal && rubric ? (
+      {reveal && graded.status === "corrigida" && rubric?.explanation ? (
+        <section className={styles.why}>
+          <h3 className={styles.whyTitle}>{t.exercise.why}</h3>
+          <Markdown highlight>{rubric.explanation}</Markdown>
+        </section>
+      ) : null}
+      {reveal && rubric && hasExpected ? (
         <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
           <summary className={styles.rubricSummary} aria-keyshortcuts="R">
             <Icon name="lesson" />
@@ -222,7 +241,6 @@ export function Exercise({
                 ))}
               </ul>
             )}
-            {rubric.explanation ? <Markdown highlight>{rubric.explanation}</Markdown> : null}
           </div>
         </details>
       ) : null}

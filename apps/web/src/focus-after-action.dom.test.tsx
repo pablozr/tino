@@ -134,8 +134,8 @@ it("Hoje e aula: mostrar a resposta leva o foco até ela", async () => {
   await render(<RecallPanel question="O que é réplica?" answer="Uma cópia." onNext={() => {}} />);
   await press(button(/^Mostrar resposta/));
   expect(document.activeElement?.textContent).toBe("Uma cópia.");
-  await render(<CheckBlock check={{ question: "Quem ordena?", answer: "O líder." }} />);
-  await press(host.querySelector("button")!);
+  await render(<CheckBlock courseId="sd" lessonId="04-replicacao" check={{ question: "Quem ordena?", answer: "O líder." }} />);
+  await press(button(/^Não sei ainda/));
   expect(document.activeElement?.textContent?.trim()).toBe("O líder.");
 });
 

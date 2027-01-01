@@ -109,7 +109,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
             <LessonBody explanation={lesson.explanation} outline={outline} />
             <ExampleCallout example={lesson.example} />
             <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} result={data.exerciseResult} />
-            {lesson.check ? <CheckBlock check={lesson.check} /> : null}
+            {lesson.check ? <CheckBlock courseId={courseId} lessonId={lessonId} check={lesson.check} /> : null}
             {revealed ? (
               <div className={styles.finish}>
                 <Button

@@ -147,6 +147,22 @@
   line-height: 1.6;
 }
 
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-body);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.whyTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
 .rubric {
   border-radius: var(--radius-xl);
   background: var(--surface-2);
