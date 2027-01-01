@@ -161,11 +161,18 @@ describe("TrailScreen com a trilha carregada", () => {
     expect(detail().getAttribute("aria-label")).toBe("Introdução");
   });
 
-  it("a fita não atravessa aula trancada, mesmo sem próximo passo", () => {
+  const walked = () => [...host.querySelectorAll("ol > li")].map((li) => li.hasAttribute("data-walked"));
+
+  it("a linha percorrida para no próximo passo", () => {
+    const [intro, queues] = trail.units;
+    render({ ...trail, next: { ...trail.next!, lessonId: queues!.lessonId }, units: [intro!, queues!] });
+    expect(walked()).toEqual([true, false]);
+  });
+
+  it("a linha percorrida não atravessa aula trancada, mesmo sem próximo passo", () => {
     const [intro, queues] = trail.units;
     const locked = { ...queues!, nodes: queues!.nodes.map((node) => ({ ...node, state: "trancado" as const })) };
     render({ ...trail, next: null, units: [intro!, locked, { ...locked, lessonId: "03-fim", title: "Fim" }] });
-    const drawn = [...host.querySelectorAll("ol > li > svg:first-child")].map((svg) => svg.querySelectorAll("path").length);
-    expect(drawn.slice(0, 2)).toEqual([1, 1]);
+    expect(walked()).toEqual([false, false, false]);
   });
 });

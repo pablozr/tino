@@ -1,8 +1,7 @@
 .body {
   color: var(--text-body);
-  font-family: var(--font-read);
-  font-size: 18px;
-  line-height: 1.68;
+  font-size: 16px;
+  line-height: 1.75;
 }
 
 /* Seletores com um nível a mais que os de ui/Markdown.module.css, para valerem sem depender da ordem. */
@@ -37,11 +36,10 @@
   margin-top: 44px;
   scroll-margin-top: 72px;
   counter-increment: secao;
-  font-family: var(--font-read);
-  font-size: 28px;
-  font-weight: 500;
+  font-size: 21px;
+  font-weight: 600;
   letter-spacing: -0.015em;
-  line-height: 1.22;
+  line-height: 1.35;
   text-wrap: balance;
 }
 
@@ -63,8 +61,7 @@
 
 .body > div > h3 {
   margin-top: 18px;
-  font-family: var(--font-read);
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -74,8 +71,7 @@
 
 .body > div > h1 {
   margin-top: 18px;
-  font-family: var(--font-read);
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .body > div ul,

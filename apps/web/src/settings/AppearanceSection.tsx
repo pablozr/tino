@@ -1,14 +1,13 @@
 import { useId } from "react";
 import { setTheme, useThemePreference } from "../appearance/theme.ts";
 import { useMessages } from "../language/language.ts";
-import { BackdropPicker } from "./BackdropPicker.tsx";
 import styles from "./AppearanceSection.module.css";
 import { settingsMessages } from "./messages.ts";
 import shared from "./SettingsScreen.module.css";
 
 const options = ["dark", "light", "auto"] as const;
 
-/** Seção Aparência: tema e imagem de fundo. Cada tema mostra uma miniatura da janela no próprio tema. */
+/** Seção Aparência: o tema. Cada opção mostra uma miniatura da janela no próprio tema. */
 export function AppearanceSection() {
   const text = useMessages(settingsMessages).appearance;
   const picked = useThemePreference();
@@ -27,7 +26,6 @@ export function AppearanceSection() {
           </label>
         ))}
       </div>
-      <BackdropPicker />
     </section>
   );
 }

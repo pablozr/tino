@@ -9,15 +9,14 @@
 
 .question {
   margin: 0;
-  font-family: var(--font-read);
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 500;
   line-height: 1.45;
 }
 
 .answer {
   margin: 0;
   color: var(--accent-text);
-  font-family: var(--font-read);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
 }

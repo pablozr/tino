@@ -8,7 +8,7 @@
   align-self: flex-end;
   max-width: 82%;
   padding: 11px 16px;
-  border-radius: 18px 18px 6px 18px;
+  border-radius: var(--radius-xl);
   background: var(--active);
   font-size: 15px;
   line-height: 1.55;

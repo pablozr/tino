@@ -17,7 +17,6 @@
 .text {
   min-width: 0;
   color: var(--text-body);
-  font-family: var(--font-read);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.65;
 }

@@ -109,7 +109,7 @@
   flex: 999 1 460px;
   justify-content: center;
   min-width: 0;
-  padding: 64px 48px 96px;
+  padding: 48px 48px 96px;
 }
 
 .content {
@@ -123,26 +123,23 @@
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   padding-bottom: 8px;
 }
 
 .title {
   margin: 0;
-  font-family: var(--font-read);
-  font-size: clamp(32px, 4.2vw, 48px);
-  font-weight: 400;
+  font-size: 30px;
+  font-weight: 600;
   letter-spacing: -0.022em;
-  line-height: 1.1;
+  line-height: 1.25;
   text-wrap: balance;
 }
 
 .objective {
   margin: 0;
   color: var(--text-secondary);
-  font-family: var(--font-read);
-  font-size: 20px;
-  font-style: italic;
+  font-size: 17px;
   line-height: 1.5;
 }
 
@@ -164,20 +161,20 @@
   font-size: 14px;
 }
 
-/* A fita desce pela margem conforme a leitura anda; no fim da aula ela chega ao pé da página. */
-.ribbon {
+/* Uma linha fina desce pela margem conforme a leitura anda; no fim da aula ela chega ao pé da página. */
+.reading {
   position: absolute;
   top: 0;
-  left: 24px;
+  left: 0;
   z-index: 1;
-  width: 18px;
-  height: calc(100% - 40px);
-  background: linear-gradient(90deg, var(--ribbon-deep), var(--accent) 30%, var(--accent) 72%, var(--ribbon-deep));
-  clip-path: polygon(0 0, 100% 0, 100% 104px, 50% 96px, 0 104px);
+  width: 2px;
+  height: 100%;
+  background: var(--accent);
+  clip-path: inset(0 0 calc(100% - 52px) 0);
 }
 
 @supports (animation-timeline: scroll()) {
-  .ribbon {
+  .reading {
     animation: read linear both;
     animation-timeline: --reading;
   }
@@ -185,12 +182,12 @@
 
 @keyframes read {
   to {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+    clip-path: inset(0);
   }
 }
 
 @media (max-width: 760px) {
-  .ribbon {
+  .reading {
     display: none;
   }
 
@@ -204,7 +201,7 @@
 }
 
 @media (forced-colors: active) {
-  .ribbon {
+  .reading {
     forced-color-adjust: none;
     background: Highlight;
   }

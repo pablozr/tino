@@ -10,11 +10,11 @@
   font-size: 14px;
   line-height: 1.4;
   text-decoration: none;
-  transition: background 0.15s;
+  transition: border-color 0.15s;
 }
 
 .card:hover {
-  background: var(--active);
+  border-color: var(--card-hover-border);
 }
 
 /* O estado do cartão mora só aqui: ícone, palavra e cor. */

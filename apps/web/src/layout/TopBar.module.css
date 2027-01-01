@@ -20,21 +20,20 @@
 
 .large {
   align-items: flex-end;
-  padding: 52px var(--page-gutter) 28px;
+  padding: 40px var(--page-gutter) 24px;
 }
 
 .large .title {
-  font-family: var(--font-read);
-  font-size: clamp(30px, 4.2vw, 44px);
-  font-weight: 400;
-  line-height: 1.1;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 @media (max-width: 640px) {
   .large {
-    padding-top: 28px;
+    padding-top: 24px;
     padding-bottom: 20px;
   }
 }

@@ -3,18 +3,17 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 244px;
+  width: 248px;
   height: 100%;
   padding: 12px 8px 8px;
   overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
 }
 
-/* Sobre a imagem de fundo, a barra é uma peça de vidro (na janela estreita, continua o menu sólido abaixo). */
-:global([data-backdrop]) .sidebar {
-  padding: 18px 10px 10px;
-  border-radius: var(--radius-panel);
-  background: var(--canvas);
-  box-shadow: var(--shadow);
+/* A marca da janela fica sobre a barra lateral. */
+:global([data-window-bar]) .sidebar {
+  padding-top: calc(var(--bar-height) + 8px);
 }
 
 /* Com espaço, o invólucro some do layout e a barra fica como sempre. */
@@ -32,6 +31,7 @@
   .shell {
     display: block;
     flex: none;
+    padding: 8px 0 8px 8px;
   }
 
   .toggle {
@@ -59,7 +59,6 @@
   }
 
   .sidebar.sidebar[data-open="true"] {
-    --glass: off;
     position: fixed;
     top: calc(var(--bar-height, 0px) + 8px);
     bottom: 8px;
@@ -71,7 +70,7 @@
     height: auto;
     padding: 8px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-panel);
+    border-radius: var(--radius-xl);
     background: var(--sidebar);
     box-shadow: var(--shadow-pop);
   }
@@ -86,9 +85,8 @@
   align-items: center;
   gap: 10px;
   padding: 0 10px 16px;
-  font-family: var(--font-read);
-  font-size: 18px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .search {
@@ -101,7 +99,7 @@
   padding: 0 8px 0 10px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--nav-active);
+  background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--text-secondary);
   font-size: 13px;
@@ -133,8 +131,9 @@
   transition: background 0.15s, color 0.15s;
 }
 
-/* Sobre o fundo da janela, o item escolhido tem a cor da página aberta ao lado. */
+/* O item escolhido pesa mais que o item sob o mouse. */
 .item:hover {
+  background: var(--hover);
   color: var(--text);
 }
 
@@ -190,6 +189,11 @@
 
 .study:has(a[aria-current="page"]) {
   background: var(--nav-active);
+}
+
+/* A linha inteira responde ao mouse, inclusive a área do tempo e das Opções. */
+.study:not(:has(a[aria-current="page"])):hover {
+  background: var(--hover);
 }
 
 .study:hover .studyLink {
@@ -298,7 +302,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
+  height: var(--h-nav);
   padding: 0 10px;
   border: 0;
   border-radius: var(--radius-sm);
