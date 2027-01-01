@@ -59,7 +59,8 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined, t);
 
   return (
-    <>
+    <div className={styles.screen}>
+      <span className={styles.reading} aria-hidden="true" />
       <header className={styles.bar}>
         <div className={styles.crumbs}>
           <span className={styles.course}>{data.courseTitle}</span>
@@ -97,7 +98,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
           </div>
         ) : null}
       </header>
-      <div className={styles.body}>
+      <div className={`${styles.body} scroll-fade`}>
         <article className={styles.article}>
           <div className={styles.content}>
             <LessonOutlineLine outline={outline} courseId={courseId} lessonId={lessonId} />
@@ -132,6 +133,6 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
         </article>
         <LessonAside outline={outline} fileName={data.fileName} filePath={data.filePath} courseId={courseId} lessonId={lessonId} />
       </div>
-    </>
+    </div>
   );
 }

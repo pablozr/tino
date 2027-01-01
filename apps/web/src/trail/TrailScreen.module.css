@@ -1,8 +1,10 @@
 .scroll {
+  /* Posicionado: os textos .sr-only (absolute) rolam aqui dentro, sem criar uma segunda rolagem no painel. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-gutter: stable both-edges;
+  container-type: inline-size;
 }
 
 .content {
@@ -19,10 +21,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 40px 24px;
+  gap: 20px;
+  max-width: 560px;
+  padding: 8px var(--page-gutter) 48px;
 }
 
 .message {
@@ -49,17 +50,54 @@
 
 .hint {
   position: sticky;
-  bottom: 16px;
+  bottom: 20px;
   z-index: 1;
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
+  padding: 14px 18px;
   border-radius: var(--radius-lg);
-  background: var(--active);
-  color: var(--text-body);
+  background: var(--pop);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
 }
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: 12px;
+}
+
+/* O caminho à esquerda; o livro do estudo e o que ele sabe sobre os erros, à direita. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 470px) minmax(240px, 340px);
+  justify-content: space-between;
+  gap: 40px 64px;
+  padding: 0 var(--page-gutter) 64px;
+}
+
+.map,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.side {
+  gap: 36px;
+}
+
+.cover {
+  width: 200px;
+  margin-bottom: 8px;
+}
+
+@container (max-width: 839.98px) {
+  .columns {
+    grid-template-columns: minmax(0, 470px);
+    justify-content: center;
+  }
+
+  .cover {
+    display: none;
+  }
 }

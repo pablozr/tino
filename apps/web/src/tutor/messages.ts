@@ -13,6 +13,9 @@ const pt = {
     // As duas perguntas são enviadas ao orientador como mensagem do aluno.
     orderQuestion: "Por que essa ordem na sessão de hoje?",
     savedQuestion: "Quero decidir o que fazer com este guardado.",
+    openingTitle: "O que vamos estudar?",
+    // Vão para a caixa de mensagem sem enviar; a última termina aberta para o aluno completar.
+    suggestions: ["O que eu estudo hoje?", "O que ainda está fraco na minha memória?", "Quero começar um assunto novo: "],
     firstGreeting: "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.",
     greeting: "Você ainda não enviou mensagens nesta conversa. Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.",
     loginFirst:
@@ -21,7 +24,7 @@ const pt = {
     seeBoard: "Ver quadro",
     savedInFocus: "Guardado em foco",
   },
-  context: { reading: "Lendo", profile: "perfil", plan: "plano", today: "hoje" },
+  context: { reading: "Com base em", profile: "perfil", plan: "plano", today: "hoje" },
   composer: {
     message: "Mensagem",
     placeholder: "Diga o que quer estudar ou cole um link",
@@ -147,6 +150,8 @@ const en: typeof pt = {
     openError: "Couldn't open the chat.",
     orderQuestion: "Why is today's session in this order?",
     savedQuestion: "I want to decide what to do with this saved item.",
+    openingTitle: "What shall we study?",
+    suggestions: ["What should I study today?", "What is still weak in my memory?", "I want to start a new subject: "],
     firstGreeting: "Before your first session, tell me what you want to study and how much time you have each day.",
     greeting: "You haven't sent any messages in this chat yet. Ask what to study today, ask a question or paste a link to save.",
     loginFirst:
@@ -155,7 +160,7 @@ const en: typeof pt = {
     seeBoard: "See the board",
     savedInFocus: "Saved item in focus",
   },
-  context: { reading: "Reading", profile: "profile", plan: "plan", today: "today" },
+  context: { reading: "Based on", profile: "profile", plan: "plan", today: "today" },
   composer: {
     message: "Message",
     placeholder: "Say what you want to study or paste a link",

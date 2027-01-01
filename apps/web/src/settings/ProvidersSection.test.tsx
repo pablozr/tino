@@ -256,7 +256,7 @@ it("loginState do Claude: o login que o servidor confirmou", () => {
 describe("lateral (card 215)", () => {
   const html = renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <Sidebar connected />
+      <Sidebar connected onSearch={() => {}} />
     </QueryClientProvider>,
   );
 

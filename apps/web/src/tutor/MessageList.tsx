@@ -3,7 +3,6 @@ import type { ConversationEntry, Language } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { contentLang, detectContentLanguage, stickyContentLanguage } from "../language/content-language.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
-import { Button } from "../ui/Button.tsx";
 import { BrandMark } from "../ui/BrandMark.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -15,6 +14,7 @@ import { tutorMessages } from "./messages.ts";
 import styles from "./MessageList.module.css";
 import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
+import { Opening } from "./Opening.tsx";
 import { LoginSteps } from "./LoginSteps.tsx";
 import { nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
@@ -189,12 +189,18 @@ export function MessageList({
   entries,
   turn,
   opening,
+  openingTitle,
+  suggestions,
+  onSuggest,
   onRetry,
   answer,
 }: {
   entries: ConversationEntry[];
   turn: ReturnType<typeof startTurn> | null;
   opening: string | null;
+  openingTitle?: string;
+  suggestions?: string[];
+  onSuggest?: (text: string) => void;
   onRetry?: () => void;
   /** Card 247: quem respondeu cada mensagem nesta sessão, pela hora da resposta. */
   answer?: (at: string) => Answer | undefined;
@@ -207,14 +213,7 @@ export function MessageList({
     <div className={styles.list}>
       <TurnAnnouncer turn={turn} />
       {opening ? (
-        <>
-          <Assistant text={opening} />
-          <div>
-            <Button variant="primary" onClick={() => document.getElementById("message-input")?.focus()}>
-              {t.reply.write}
-            </Button>
-          </div>
-        </>
+        <Opening title={openingTitle ?? t.screen.openingTitle} text={opening} suggestions={suggestions} onSuggest={onSuggest} />
       ) : null}
       {saved.map((entry, index) =>
         entry.role === "user" ? (

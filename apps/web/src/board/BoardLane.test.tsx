@@ -53,7 +53,7 @@ describe("BoardLane", () => {
 
   it("leva o card planejado ao orientador com o rascunho da aula", () => {
     const html = renderToStaticMarkup(<BoardLane lanes={[{ ...lane, columns: { ...lane.columns, todo: [planned] } }]} titled />);
-    expect(html).toContain("ainda não escrita");
+    expect(html).toContain("planejada");
     expect(html).toContain("#/orientador?draft=");
     expect(html).toContain("Saga");
     const query = html.match(/href="#\/orientador\?([^"]+)"/)?.[1] ?? "";
@@ -87,7 +87,7 @@ describe("BoardLane", () => {
       </QueryClientProvider>,
     );
     expect(inLane).toContain("2 of 5 lessons · accuracy 61% · idle for 4 days");
-    expect(inLane).toContain("not written yet");
+    expect(inLane).toContain("planned");
     const query = inLane.match(/href="#\/orientador\?([^"]+)"/)?.[1] ?? "";
     expect(new URLSearchParams(query).get("draft")).toBe('Write the lesson "Saga" for the course Sistemas distribuídos');
     expect(inLane).toContain("No subject");

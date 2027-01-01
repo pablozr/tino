@@ -1,8 +1,10 @@
 .exercise {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 16px;
+  gap: 18px;
+  margin-top: 12px;
+  padding-top: 36px;
+  border-top: 1px solid var(--border);
   scroll-margin-top: 72px;
 }
 
@@ -15,44 +17,49 @@
 
 .prompt {
   margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .context {
   color: var(--text-body);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
 .options {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--border);
+  gap: 8px;
 }
 
 .option {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: var(--h-row);
-  padding: 0 8px;
+  gap: 14px;
+  min-height: 56px;
+  padding: 12px 18px;
   border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px transparent;
   color: var(--text-body);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.45;
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s, color 0.15s;
 }
 
-.option:hover:not(:disabled),
-.option[aria-checked="true"] {
-  background: var(--hover);
+.option:hover:not(:disabled) {
+  background: var(--active);
 }
 
 .option[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
   color: var(--text);
 }
 
@@ -69,7 +76,8 @@
 }
 
 .tag {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .optionLabel {
@@ -88,22 +96,23 @@
 
 .input,
 .textarea {
+  box-sizing: border-box;
   width: 100%;
-  padding: 0 10px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .input {
-  height: 36px;
+  height: 44px;
+  padding: 0 14px;
 }
 
 .textarea {
-  padding: 8px 10px;
-  line-height: 1.6;
+  padding: 12px 14px;
   resize: vertical;
 }
 
@@ -123,7 +132,7 @@
 .note {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .pendingHelp {
@@ -131,25 +140,24 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
   color: var(--text-body);
-  font-size: 13px;
   line-height: 1.6;
 }
 
 .rubric {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
 }
 
 .rubricSummary {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 12px;
+  min-height: 48px;
+  padding: 0 18px;
   cursor: pointer;
   color: var(--text-body);
   list-style: none;
@@ -167,9 +175,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 0 14px 14px;
+  padding: 0 18px 18px;
   color: var(--text-body);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
@@ -182,4 +190,14 @@
 .criteria {
   margin: 0;
   padding-left: 1.2em;
+}
+
+@media (forced-colors: active) {
+  .option {
+    border: 1px solid ButtonBorder;
+  }
+
+  .option[aria-checked="true"] {
+    border-color: Highlight;
+  }
 }

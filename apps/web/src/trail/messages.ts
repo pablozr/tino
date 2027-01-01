@@ -17,12 +17,13 @@ const pt = {
   partialText: "Algumas aulas ainda estão fora do mapa.",
   lockedHint: (label: string, missing: string) => `${label} precisa de: ${missing}`,
   balloon: "Começar",
+  request: "Pedir aula",
   reviewSuffix: "revisar",
   trailLabel: (title: string) => `Trilha de ${title}`,
   unitLabel: (index: number, title: string, firm: number, total: number) =>
     `Unidade ${index}: ${title}, ${firm} de ${total} firmes`,
   unitEyebrow: "UNIDADE",
-  firmOf: (firm: number, total: number) => `${firm} de ${total}`,
+  firmOf: (firm: number, total: number) => `${firm} de ${total} ${total === 1 ? "firme" : "firmes"}`,
   locked: (label: string) => `${label}, trancado`,
   spoken: (label: string, state: TrailNodeState, next: boolean) => {
     if (next) return state === "fragil" ? `${label}, revisar, próximo passo` : `${label}, próximo passo`;
@@ -60,11 +61,12 @@ const en: typeof pt = {
   partialText: "Some lessons are still missing from the map.",
   lockedHint: (label, missing) => `${label} needs: ${missing}`,
   balloon: "Start",
+  request: "Request",
   reviewSuffix: "review",
   trailLabel: (title) => `Learning path for ${title}`,
   unitLabel: (index, title, firm, total) => `Unit ${index}: ${title}, ${firm} of ${total} solid`,
   unitEyebrow: "UNIT",
-  firmOf: (firm, total) => `${firm} of ${total}`,
+  firmOf: (firm, total) => `${firm} of ${total} solid`,
   locked: (label) => `${label}, locked`,
   spoken: (label, state, next) => {
     if (next) return state === "fragil" ? `${label}, review, next step` : `${label}, next step`;

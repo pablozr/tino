@@ -7,14 +7,20 @@ import styles from "./LessonAside.module.css";
 import { lessonMessages } from "./messages.ts";
 import type { lessonOutline } from "./outline.ts";
 
-// A seção atual é a última cujo topo já passou da barra de topo.
+// A seção atual é a última cujo topo já entrou nos primeiros 40% da janela; no fim da rolagem, é a última de todas.
 function useActiveIndex(anchors: string[]): number {
   const [active, setActive] = useState(0);
   const joined = anchors.join("|");
   useEffect(() => {
-    function update() {
+    function update(event?: Event) {
+      const last = document.getElementById(joined.split("|").at(-1) ?? "");
+      const box = event?.target;
+      if (last && box instanceof Element && box.contains(last) && box.scrollTop > 0 && box.scrollHeight - box.scrollTop - box.clientHeight < 4) {
+        setActive(joined.split("|").length - 1);
+        return;
+      }
       const tops = joined.split("|").map((anchor) => document.getElementById(anchor)?.getBoundingClientRect().top ?? Infinity);
-      setActive(Math.max(0, tops.findLastIndex((top) => top <= 120)));
+      setActive(Math.max(0, tops.findLastIndex((top) => top <= window.innerHeight * 0.4)));
     }
     update();
     window.addEventListener("scroll", update, true);

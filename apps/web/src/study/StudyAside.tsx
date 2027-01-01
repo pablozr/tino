@@ -1,5 +1,6 @@
 import type { OverviewCourse } from "@tino/core";
 import { routeHref } from "../app/routes.ts";
+import { Cover } from "../covers/Cover.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
@@ -13,6 +14,7 @@ export function StudyAside({ course }: { course: OverviewCourse }) {
   const courseText = [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)];
   return (
     <aside aria-label={text.title} className={styles.aside}>
+      <Cover id={course.id} title={course.title} ribbon className={styles.cover} />
       <div className={styles.header}>
         <span className={styles.label}>{text.lessons}</span>
         <a href={routeHref({ screen: "trail", courseId: course.id })} className={styles.trail}>
@@ -32,7 +34,7 @@ export function StudyAside({ course }: { course: OverviewCourse }) {
         {course.lessons.map((lesson) => (
           <li key={lesson.id}>
             <a href={routeHref({ screen: "lesson", courseId: course.id, lessonId: lesson.id })} className={styles.lesson} lang={contentLang(lesson.title, ...courseText)}>
-              <Icon name={course.completed.includes(lesson.id) ? "check" : course.next?.id === lesson.id ? "circleProgress" : "circle"} />
+              <Icon className={course.completed.includes(lesson.id) ? styles.done : course.next?.id === lesson.id ? styles.now : styles.todo} name={course.completed.includes(lesson.id) ? "check" : course.next?.id === lesson.id ? "circleProgress" : "circle"} />
               {lesson.title}
             </a>
           </li>

@@ -1,28 +1,21 @@
-.block {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-}
-
 .head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
 }
 
 .title {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text);
 }
 
 .window {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .list {
@@ -35,7 +28,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 14px;
+  padding: 12px 0;
 }
 
 .item + .item {
@@ -56,14 +49,14 @@
 .count {
   flex: none;
   color: var(--partial);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .link {
   align-self: flex-start;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: none;
 }
 

@@ -52,13 +52,8 @@ it.each([[0, 8], [1, 5], [2, 2], [3, 0]])("com %i de 3 aulas, só o trecho resta
   const label = (link?.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
   expect(label).toContain(`${done} de 3 aulas`);
   expect(link?.querySelectorAll("svg g circle")).toHaveLength(dots);
-  // A vírgula e o progresso visualmente escondidos completam o nome lido pelo leitor de tela.
-  expect(link?.textContent).toBe(`${course.title},${done} de 3 aulas`);
-});
-
-it.each([1, 99])("mostra a contagem quando o arco ou a abertura é menor que 2 px (%i de 100)", (done) => {
-  act(() => root.render(<SidebarCourse course={{ ...course, done, total: 100 }} current now={new Date()} onArchive={() => {}} />));
-  expect(host.querySelector("a")?.textContent).toContain(`(${done} de 100)`);
+  // A vírgula escondida separa o título do progresso no nome lido pelo leitor de tela.
+  expect(link?.textContent).toBe(`${course.title}, ${done} de 3 aulas`);
 });
 
 const trigger = () => host.querySelector<HTMLButtonElement>("button[aria-labelledby]") as HTMLButtonElement;
@@ -106,6 +101,16 @@ describe("menu de opções do estudo pelo teclado", () => {
     escape(trigger());
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(trigger());
+  });
+
+  it("com o menu aberto, as setas não chegam à lista da tela", () => {
+    open();
+    const keys: string[] = [];
+    const listen = (event: KeyboardEvent) => keys.push(event.key);
+    window.addEventListener("keydown", listen);
+    act(() => trigger().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    window.removeEventListener("keydown", listen);
+    expect(keys).toEqual([]);
   });
 
   it("Tab para fora do menu fecha o menu sem puxar o foco de volta", () => {

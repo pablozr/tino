@@ -18,6 +18,12 @@ Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar u
 
 Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
 
+## Buscar e pedir aulas
+
+Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou uma tela pelo nome.
+
+Na **Trilha**, quando o próximo passo é uma aula que ainda não foi escrita, ele aparece com **Pedir aula**. Ele abre a conversa com o orientador e a mensagem já escrita; envie para ele escrever a aula.
+
 ## Catálogo local de motores
 
 O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.
@@ -49,6 +55,10 @@ Em **Configurações**, na seção **Idioma**, escolha **Português** ou **Engli
 A primeira abertura grava o idioma: português se já houver estudos ou se o Windows estiver em português, e inglês nos outros casos. `GET /api/language` devolve `{ language }`, e `POST /api/language` troca entre `pt` e `en`. Com `TINO_LANGUAGE_CHOICE=0` no servidor, o `GET` devolve `pt`, o `POST` devolve 404 e nada é gravado.
 
 A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. Os termos em inglês estão no [glossário em inglês](glossary.md). Em desenvolvimento, `npm run dev` e `npm run desktop` guardam essas escolhas em `.cache/preferencia-dev`, separadas das do Tino instalado.
+
+### Aparência
+
+Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **Dia** ou **Igual ao Windows**.
 
 ## Atualizar e desinstalar
 

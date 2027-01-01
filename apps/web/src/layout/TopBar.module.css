@@ -7,7 +7,6 @@
   gap: 8px;
   min-height: var(--h-topbar);
   padding: 0 24px;
-  border-bottom: 1px solid var(--border);
   color: var(--text-secondary);
 }
 
@@ -19,30 +18,22 @@
   line-height: inherit;
 }
 
-/* Nas telas com ações elas continuam no painel. Cursos, aulas e revisões mantêm o nome completo. */
-:global([data-window-bar="today"]) .title,
-:global([data-window-bar="settings"]) .bar,
-:global([data-window-bar="board"]) .title,
-:global([data-window-bar="tutor"]) .title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.large {
+  align-items: flex-end;
+  padding: 40px var(--page-gutter) 24px;
 }
 
-@media (min-width: 641px) {
-  :global([data-window-bar="today"]) .bar {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    min-height: 0;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+.large .title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@media (max-width: 640px) {
+  .large {
+    padding-top: 24px;
+    padding-bottom: 20px;
   }
 }

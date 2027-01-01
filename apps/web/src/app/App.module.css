@@ -1,8 +1,6 @@
 .app {
   display: flex;
-  gap: 8px;
   height: 100vh;
-  padding: 8px;
 }
 
 .main {
@@ -11,7 +9,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 /* O foco chega aqui pelo Pular para o conteúdo; o próximo Tab já cai no conteúdo. */
@@ -20,23 +17,36 @@
 }
 
 .panel {
-  /* Posicionado: o que é absolute lá dentro (ex.: título .sr-only das notas) rola com o painel, não com a página. */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+  /* A margem das telas (--page-gutter) mede este painel. */
+  container-type: inline-size;
+}
+
+.content {
+  /* O corte de cima é o alto da página; só a base esmaece. */
+  --fade-start: 0px;
+  /* Posicionado: o que é absolute lá dentro (ex.: título .sr-only das notas) rola com o conteúdo, não com a página. */
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .app[data-window-bar] {
   /* Os botões do Windows não acompanham o zoom: a barra segue a altura deles. */
   --bar-height: env(titlebar-area-height, 32px);
-  padding-top: calc(var(--bar-height) + 8px);
+}
+
+/* A faixa da janela é transparente: cada coluna leva a própria cor até o topo. */
+.app[data-window-bar] .main {
+  padding-top: var(--bar-height);
 }
 
 /* Pop-ups de atualização, no canto de cima para não cobrir a caixa de mensagem. Entre um e outro, o clique passa para a tela. */

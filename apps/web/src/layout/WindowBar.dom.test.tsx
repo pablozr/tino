@@ -2,34 +2,25 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { LanguageContext } from "../language/language.ts";
-import { formatLongDate } from "../today/format.ts";
 import { WindowBar, useWindowBar } from "./WindowBar.tsx";
 
-function Frame({ screen }: { screen: "today" | "settings" }) {
-  return useWindowBar() ? <WindowBar screen={screen} /> : null;
+function Frame() {
+  return useWindowBar() ? <WindowBar /> : null;
 }
 
 const host = document.createElement("div");
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it("acompanha a moldura nativa e troca a data de Hoje pelo título da tela atual", () => {
+it("mostra a marca só enquanto a moldura nativa está integrada", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const controls = Object.assign(new EventTarget(), { visible: false });
   vi.stubGlobal("navigator", { windowControlsOverlay: controls });
   const root = createRoot(host);
-  act(() => root.render(<Frame screen="today" />));
+  act(() => root.render(<Frame />));
   expect(host.childElementCount).toBe(0);
   controls.visible = true;
   act(() => { controls.dispatchEvent(new Event("geometrychange")); });
-  expect(host.querySelector('[aria-hidden="true"]')?.textContent).toContain("Hoje");
-  expect(host.textContent).toContain(formatLongDate(new Date(), "pt"));
-  act(() => root.render(<LanguageContext value="en"><Frame screen="today" /></LanguageContext>));
-  expect(host.textContent).toBe(`TinoToday${formatLongDate(new Date(), "en")}`);
-  act(() => root.render(<Frame screen="settings" />));
-  expect(host.textContent).toBe("TinoConfigurações");
-  act(() => root.render(<LanguageContext value="en"><Frame screen="settings" /></LanguageContext>));
-  expect(host.textContent).toBe("TinoSettings");
+  expect(host.querySelector('[aria-hidden="true"]')?.textContent).toBe("Tino");
   controls.visible = false;
   act(() => { controls.dispatchEvent(new Event("geometrychange")); });
   expect(host.childElementCount).toBe(0);
@@ -40,7 +31,7 @@ it("não cria a faixa no navegador sem a API da janela", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("navigator", {});
   const root = createRoot(host);
-  act(() => root.render(<Frame screen="today" />));
+  act(() => root.render(<Frame />));
   expect(host.childElementCount).toBe(0);
   act(() => root.unmount());
 });

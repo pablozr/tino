@@ -1,0 +1,135 @@
+/* As medidas internas usam cqw (1% da largura da capa): o mesmo desenho serve de 60 a 300 px. */
+.book {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 160px;
+  aspect-ratio: 5 / 7;
+  container-type: inline-size;
+  color: var(--foil);
+}
+
+/* Miolo: aparece fino à direita e embaixo, como num livro fechado visto de leve por cima. */
+.pages {
+  position: absolute;
+  inset: 1.2% -2.2% -1.4% 2%;
+  border-radius: 1cqw 1.6cqw 1.6cqw 1cqw;
+  background: repeating-linear-gradient(90deg, #efe4d0 0 1px, #cfc0a6 1px 2px);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 10cqw 16cqw -7cqw rgba(0, 0, 0, 0.55), 0 3cqw 5cqw -2cqw rgba(0, 0, 0, 0.4);
+}
+
+.front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.8cqw 1.8cqw 1.8cqw 0.8cqw;
+  background: var(--cloth);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+}
+
+/* Trama do tecido: fios claros e escuros cruzados por cima de tudo, como a folha que assenta no pano. */
+.front::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
+}
+
+/* Luz: canaleta da lombada, brilho no alto à esquerda e a borda que dobra para dentro. */
+.front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0, rgba(255, 255, 255, 0) 2.4%, rgba(0, 0, 0, 0.32) 5.4%, rgba(0, 0, 0, 0.12) 6.6%, rgba(255, 255, 255, 0.13) 7.8%, transparent 11%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.15), transparent 42%, rgba(0, 0, 0, 0.2));
+  box-shadow: inset 0 0.6cqw 0.4cqw -0.3cqw rgba(255, 255, 255, 0.35), inset -0.7cqw -0.7cqw 0.8cqw -0.3cqw rgba(0, 0, 0, 0.35);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.label {
+  position: absolute;
+  display: flex;
+  background: var(--cloth);
+}
+
+.title {
+  color: var(--foil);
+  font-family: var(--font-cover);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  /* A letra clampada não pode perder a perna do g nem o til. */
+  padding: 0.1em 0;
+}
+
+/* Placa central: moldura dupla no tecido liso. */
+.plate {
+  inset: 26% 13% 26% 18%;
+  align-items: center;
+  justify-content: center;
+  padding: 3cqw 5cqw;
+  text-align: center;
+  outline: 0.7cqw solid var(--foil);
+  outline-offset: -2.6cqw;
+  box-shadow: 0 0 0 1.1cqw var(--cloth), 0 0 0 1.8cqw var(--foil);
+}
+
+/* Faixa no alto, como as capas de bolso de Romek Marber. */
+.band {
+  inset: 0 0 58% 0;
+  align-items: flex-end;
+  padding: 6cqw 7cqw 6cqw 14cqw;
+  border-bottom: 1.4cqw solid var(--foil);
+}
+
+.foot {
+  inset: 60% 0 0 0;
+  align-items: flex-start;
+  padding: 7cqw 7cqw 5cqw 14cqw;
+  border-top: 1.4cqw solid var(--foil);
+}
+
+.ribbon {
+  position: absolute;
+  z-index: 1;
+  right: 13%;
+  bottom: -9.5%;
+  width: 6.5%;
+  height: 11%;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.mini {
+  width: 22px;
+}
+
+.mini .pages {
+  inset: 1px -1.5px -1px 1px;
+  border-radius: 1px 2px 2px 1px;
+  box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.5);
+}
+
+.mini .front {
+  border-radius: 1px 2.5px 2.5px 1px;
+}
+
+.mini .front::before {
+  display: none;
+}

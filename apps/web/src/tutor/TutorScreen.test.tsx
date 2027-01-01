@@ -87,7 +87,7 @@ describe("TutorScreen", () => {
     expect(empty).toContain("Ask what to study today");
     expect(empty).toContain('placeholder="Say what you want to study or paste a link"');
     expect(empty).toContain('aria-label="Message"');
-    expect(empty).toContain("Reading");
+    expect(empty).toContain("Based on");
     expect(empty).toContain("profile");
     expect(empty).not.toContain("Pergunte o que estudar hoje");
     expect(empty).not.toContain("Abrindo a conversa");

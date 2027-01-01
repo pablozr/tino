@@ -6,14 +6,26 @@ type ForcedPalette = { canvas: string; text: string };
 
 export const baseThemeVariables: MermaidTheme = {
   darkMode: true,
-  background: "#171412",
-  primaryColor: "#2A1B14",
-  primaryTextColor: "#EDE7DF",
-  primaryBorderColor: "#D4895A",
-  lineColor: "#9A8E81",
-  secondaryColor: "#1F1B18",
-  tertiaryColor: "#12100E",
-  textColor: "#C9C0B4",
+  background: "#161616",
+  primaryColor: "#2B211B",
+  primaryTextColor: "#F5F5F5",
+  primaryBorderColor: "#E0925F",
+  lineColor: "#A1A1A1",
+  secondaryColor: "#262626",
+  tertiaryColor: "#0B0B0B",
+  textColor: "#D4D4D4",
+};
+
+export const lightThemeVariables: MermaidTheme = {
+  darkMode: false,
+  background: "#F5F5F5",
+  primaryColor: "#F6E3D8",
+  primaryTextColor: "#171717",
+  primaryBorderColor: "#B2542B",
+  lineColor: "#636363",
+  secondaryColor: "#E5E5E5",
+  tertiaryColor: "#FDFDFD",
+  textColor: "#3A3A3A",
 };
 
 /** Duas cores para tudo: fundo do sistema nos preenchimentos, texto do sistema em letras, bordas e linhas. */

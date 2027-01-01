@@ -1,7 +1,8 @@
-import { app, autoUpdater as nativeUpdater, dialog, ipcMain, shell, utilityProcess, type BrowserWindow } from "electron";
+import { app, autoUpdater as nativeUpdater, dialog, ipcMain, nativeTheme, shell, utilityProcess, type BrowserWindow } from "electron";
 import { autoUpdater } from "electron-updater";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { z } from "zod";
 import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
@@ -165,6 +166,12 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     if (updates) {
       ipcMain.handle("folders:studies", folderHandler(win, settings.dataDir, shell.openPath));
       ipcMain.handle("folders:logs", folderHandler(win, logDir, shell.openPath));
+      ipcMain.handle("theme:set", (event, preference: unknown) => {
+        const theme = z.enum(["dark", "light", "auto"]).safeParse(preference);
+        if (!isAppSender(win, event) || !theme.success) return false;
+        nativeTheme.themeSource = theme.data === "auto" ? "system" : theme.data;
+        return true;
+      });
       ipcMain.handle("update:get-info", (event) => {
         if (!isAppSender(win, event)) throw new Error("Origem inválida.");
         return { version: app.getVersion(), portable: !installed };

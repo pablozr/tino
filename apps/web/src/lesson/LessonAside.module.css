@@ -1,20 +1,20 @@
 .aside {
   position: sticky;
-  top: var(--h-topbar);
+  top: 0;
   align-self: flex-start;
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
   gap: 2px;
   max-height: calc(100vh - 16px - var(--h-topbar));
-  padding: 48px 16px 24px;
-  border-left: 1px solid var(--border);
+  max-width: 300px;
+  padding: 72px 24px 24px 0;
 }
 
 .heading {
-  padding: 0 8px 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
+  padding: 0 10px 10px;
+  color: var(--text);
+  font-weight: 500;
 }
 
 .item,
@@ -41,8 +41,8 @@
 }
 
 .item[aria-current="location"] {
-  background: var(--active);
   color: var(--text);
+  font-weight: 500;
 }
 
 .label {

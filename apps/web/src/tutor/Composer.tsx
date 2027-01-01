@@ -188,7 +188,7 @@ function ComposerView({
       <p className={styles.hint}>
         <span><Kbd>Enter</Kbd> {t.hintSend}</span>
         <span><Kbd>Shift Enter</Kbd> {t.hintNewLine}</span>
-        <span><Kbd>Esc</Kbd> {t.hintStop}</span>
+        {running ? <span><Kbd>Esc</Kbd> {t.hintStop}</span> : null}
       </p>
     </div>
   );

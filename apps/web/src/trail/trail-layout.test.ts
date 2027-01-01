@@ -33,9 +33,9 @@ describe("layoutTrail", () => {
     );
     expect(at(layout, "a").y).toBe(at(layout, "b").y);
     expect([at(layout, "a").x, at(layout, "b").x]).toEqual([115, 245]);
-    expect(at(layout, "c").y - at(layout, "a").y).toBe(110);
-    expect(at(layout, "c").x).toBe(180);
-    expect(at(layout, "a").y).toBe(14 + 56 + 70);
+    expect(at(layout, "c").y - at(layout, "a").y).toBe(162);
+    expect(at(layout, "c").x).toBe(116);
+    expect(at(layout, "a").y).toBe(14 + 56 + 58);
   });
 
   it("quebra mais de tres nos em linhas de tres", () => {
@@ -43,13 +43,14 @@ describe("layoutTrail", () => {
     const layout = layoutTrail(trail([unit("01", ids.map((id) => node(id, "liberado")))]));
     expect(layout.nodes.filter((n) => n.y === at(layout, "a").y)).toHaveLength(3);
     expect([at(layout, "a").x, at(layout, "b").x, at(layout, "c").x]).toEqual([80, 180, 280]);
-    expect(at(layout, "d").y - at(layout, "a").y).toBe(110);
+    expect(at(layout, "d").y - at(layout, "a").y).toBe(162);
   });
 
   it("faz zigue-zague nos nos sozinhos", () => {
     const chain = [node("a", "firme"), node("b", "firme", ["a"]), node("c", "firme", ["b"]), node("d", "firme", ["c"]), node("e", "firme", ["d"])];
     const layout = layoutTrail(trail([unit("01", chain)]));
-    expect(layout.nodes.map((n) => n.x)).toEqual([180, 236, 180, 124, 180]);
+    expect(layout.nodes.map((n) => n.x)).toEqual([116, 244, 116, 244, 116]);
+    expect(layout.nodes.map((n) => n.side)).toEqual(["right", "left", "right", "left", "right"]);
   });
 
   it("escolhe o tipo de cada aresta", () => {
@@ -111,9 +112,9 @@ describe("layoutTrail", () => {
     expect(at(withNext, "a").isNext).toBe(true);
   });
 
-  it("recomeca o zigue-zague no centro a cada unidade", () => {
+  it("recomeca o zigue-zague a cada unidade", () => {
     const layout = layoutTrail(trail([unit("01", [node("a", "firme")]), unit("02", [node("b", "liberado", ["a"])])]));
-    expect([at(layout, "a").x, at(layout, "b").x]).toEqual([180, 180]);
+    expect([at(layout, "a").x, at(layout, "b").x]).toEqual([116, 116]);
   });
 
   it("encurta o titulo da faixa e quebra o rotulo longo", () => {

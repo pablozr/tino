@@ -76,10 +76,10 @@ describe("TrailScreen com a trilha carregada", () => {
     expect(html).not.toContain("Montar o mapa");
   });
 
-  it("liga aula escrita à aula, aula por escrever ao estudo e deixa o trancado sem link", () => {
+  it("liga aula escrita à aula, aula por escrever ao pedido pronto na conversa e deixa o trancado sem link", () => {
     const html = render(trail);
     expect(html).toContain('href="#/aula/sd/01-intro"');
-    expect(html).toContain('href="#/estudo/sd?lesson=02-filas"');
+    expect(html).toContain('href="#/orientador?draft=');
     expect(html).not.toContain("#/revisao/");
   });
 
