@@ -96,6 +96,12 @@ function ComposerView({
     if (draftKey && input?.value) input.setSelectionRange(input.value.length, input.value.length);
   }, []);
   const sendRef = useRef<HTMLButtonElement>(null);
+  // Reenviada e aceita, a mensagem que ainda estava na caixa já foi: o guardado sumiu, e ela some também.
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    if (wasRunning.current && !running && draftKey && !readDraft(draftKey)) setDraftState("");
+    wasRunning.current = running;
+  }, [running, draftKey]);
   // Parou ou terminou com o foco no botão Parar: ele vira Enviar, desligado sem texto, e o foco volta para a caixa.
   useLayoutEffect(() => {
     const button = sendRef.current;

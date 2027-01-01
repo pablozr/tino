@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
-import { keepDraft, readDraft } from "../tutor/draftStore.ts";
+import { cardDraftKey, keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
@@ -40,7 +40,7 @@ export function ReviewCardView({
 }) {
   const t = useMessages(reviewMessages);
   // O que foi escrito volta depois de sair ou recarregar; some quando a resposta é aceita.
-  const draftKey = `card:${item.lessonRef.courseId}/${item.lessonRef.lessonId}/${card.id}`;
+  const draftKey = cardDraftKey(item.lessonRef, card.id);
   const [text, setTextState] = useState(() => readDraft(draftKey));
   const setText = (value: string) => {
     setTextState(value);
@@ -76,7 +76,6 @@ export function ReviewCardView({
       {
         onSuccess: (data) => {
           answeredHere.current = true;
-          keepDraft(draftKey, "");
           onAnswered(data);
         },
       },

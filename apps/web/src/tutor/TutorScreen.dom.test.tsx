@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
-import { readDraft, resetDrafts } from "./draftStore.ts";
+import { keepDraft, readDraft, resetDrafts } from "./draftStore.ts";
 import { TutorScreen } from "./TutorScreen.tsx";
 
 vi.mock("../flags.ts", () => ({ flags: { enginePicker: false } }));
@@ -14,7 +14,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("o texto que veio no endereço vira rascunho e sai do endereço", async () => {
+it.each([
+  { name: "vira rascunho", kept: "", expected: "Sobre filas" },
+  { name: "entra depois do que já estava escrito", kept: "minha dúvida longa", expected: "minha dúvida longa\n\nSobre filas" },
+])("o texto que veio no endereço sai do endereço e $name", async ({ kept, expected }) => {
+  keepDraft("conversa", kept);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
   history.replaceState(null, "", "#/orientador?draft=Sobre%20filas");
@@ -31,8 +35,8 @@ it("o texto que veio no endereço vira rascunho e sai do endereço", async () =>
       ),
     );
     expect(location.hash).toBe("#/orientador");
-    expect(readDraft("conversa")).toBe("Sobre filas");
-    expect(host.querySelector("textarea")?.value).toBe("Sobre filas");
+    expect(readDraft("conversa")).toBe(expected);
+    expect(host.querySelector("textarea")?.value).toBe(expected);
   } finally {
     act(() => root.unmount());
     host.remove();

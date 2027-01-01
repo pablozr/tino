@@ -7,7 +7,7 @@ import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { Composer } from "./Composer.tsx";
-import { chatDraftKey, keepDraft } from "./draftStore.ts";
+import { chatDraftKey, draftWith, keepDraft } from "./draftStore.ts";
 import { SavedFocus } from "./SavedFocus.tsx";
 import { ContextChips } from "./ContextChips.tsx";
 import { MessageList } from "./MessageList.tsx";
@@ -33,7 +33,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   const context = saved ? { savedId: saved } : {};
   const entries = conversation.data?.entries;
   const asked = useRef(false);
-  const [picked, setPicked] = useState({ text: draft ?? "", count: 0 });
+  const [picked, setPicked] = useState(() => ({ text: draft ? draftWith(chatDraftKey(), draft) : "", count: 0 }));
   const { scrollRef, contentRef } = useFollowScroll(turn?.startedAt);
 
   function askOnce(question: string) {
@@ -47,10 +47,12 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
     if (ask === "ordem") askOnce(t.orderQuestion);
   });
 
-  // O texto do endereço vira o rascunho da caixa: no endereço, ele voltaria a cada recarga, mesmo já enviado.
+  // O texto do endereço entra no rascunho da caixa: no endereço, ele voltaria a cada recarga, mesmo já enviado.
   useEffect(() => {
     if (!draft) return;
-    keepDraft(chatDraftKey(), draft);
+    const text = draftWith(chatDraftKey(), draft);
+    keepDraft(chatDraftKey(), text);
+    setPicked((last) => (last.text === text ? last : { text, count: last.count + 1 }));
     history.replaceState(null, "", routeHref({ screen: "tutor", ...(saved ? { saved } : {}) }));
   }, [draft, saved]);
 
