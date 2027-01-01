@@ -44,7 +44,7 @@ const today: TodayResponse = {
   },
 };
 
-function render(fromToday: boolean, language: "pt" | "en" = "pt", data = lesson) {
+function render(fromToday: boolean, language: "pt" | "en" = "pt", data: LessonResponse = lesson) {
   const client = new QueryClient();
   client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], data);
   client.setQueryData(queryKeys.today, today);
@@ -67,7 +67,7 @@ describe("LessonScreen com a aula carregada", () => {
     expect(html).toContain("Entrega ao menos uma vez");
     expect(html).toContain("O que você coloca no consumidor?");
     expect(html).toContain("O que torna um consumidor idempotente?");
-    expect(html).toContain("03-filas.md");
+    expect(html).not.toContain("03-filas.md");
   });
 
   it("diz qual erro a aula retoma só quando ele vem na resposta", () => {
@@ -89,6 +89,14 @@ describe("LessonScreen com a aula carregada", () => {
     expect(html).toContain("Passo 2 de 2");
     expect(html).toContain('aria-label="Progresso da sessão"');
     expect(html).toContain('aria-valuenow="1"');
+  });
+
+  it("aula com partes próprias não conta também os passos da sessão", () => {
+    const steps = [{ id: "um", title: "Primeiro", text: "Texto.", check: { question: "?", options: [{ text: "a", correct: true }], why: "porque" }, secondCase: { question: "?", options: [{ text: "b", correct: true }], why: "porque" } }];
+    const html = render(true, "pt", { ...lesson, stepOrders: { um: { check: [1], second: [1] } }, lesson: { ...lesson.lesson, steps } });
+    expect(html).toContain("Parte 1 de 1");
+    expect(html).not.toContain("Passo 2 de 2");
+    expect(html).toContain('aria-label="Progresso da sessão"');
   });
 
   it("antes de responder o exercício, não oferece concluir a aula", () => {

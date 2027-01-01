@@ -92,6 +92,24 @@
   color: var(--text-secondary);
 }
 
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.reviewLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .fragile a {
   color: var(--accent-text);
 }

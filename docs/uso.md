@@ -160,6 +160,16 @@ Um erro que você ainda não corrigiu volta na próxima aula do curso, em outro 
 
 Embaixo do caminho, **Como estou indo** reúne os erros frequentes, a lembrança depois de 7 dias e a comparação entre certeza e acerto. Os guardados do curso ficam logo depois. Cada parte só aparece quando tem dados.
 
+## Não perder o que você escreveu
+
+O que você digitou e ainda não enviou continua na tela se você recarregar a página: a mensagem na **Conversa**, a resposta do exercício e a da checagem da aula. O texto fica só nesta aba do navegador. Fechar a aba ou o app apaga o rascunho.
+
+Se você recarregar ou o Tino cair antes de o orientador responder, a pergunta continua na conversa com **Ficou sem resposta.** e **Tentar de novo**. Nada é enviado sozinho. Enquanto a resposta ainda está sendo gerada, a conversa avisa e a mostra quando ficar pronta.
+
+No fim de uma aula em passos, **Para rever** lista as partes em que você errou os dois casos. Clique no nome para voltar à parte.
+
+O arquivo de cada aula fica na pasta do estudo, em `cursos/<estudo>/NN-titulo.md`.
+
 ## Catálogo local de motores
 
 O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.

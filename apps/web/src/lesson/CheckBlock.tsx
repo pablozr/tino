@@ -9,7 +9,7 @@ import { Markdown } from "../ui/Markdown.tsx";
 import styles from "./CheckBlock.module.css";
 import { lessonMessages } from "./messages.ts";
 
-/** O aluno tenta lembrar antes de ver a resposta. Nada é enviado nem gravado: o rascunho vive só na memória. */
+/** O aluno tenta lembrar antes de ver a resposta. Nada é enviado nem gravado no cofre: o rascunho fica neste navegador. */
 export function CheckBlock({ courseId, lessonId, check }: { courseId: string; lessonId: string; check: Check }) {
   const t = useMessages(lessonMessages);
   const draftKey = `check:${courseId}/${lessonId}`;

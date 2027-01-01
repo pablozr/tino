@@ -240,7 +240,8 @@ export const directionsResponseSchema = z.object({
 export const savedResponseSchema = z.object({ item: savedItemSchema });
 
 /** GET /api/conversation */
-export const conversationResponseSchema = z.object({ entries: z.array(conversationEntrySchema) });
+/** `answering`: há uma resposta sendo gerada para esta conversa. */
+export const conversationResponseSchema = z.object({ entries: z.array(conversationEntrySchema), answering: z.literal(true).optional() });
 
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [

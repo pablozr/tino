@@ -17,8 +17,7 @@
   font-weight: 500;
 }
 
-.item,
-.file {
+.item {
   display: flex;
   align-items: center;
   gap: 10px;

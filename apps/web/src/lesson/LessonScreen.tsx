@@ -16,7 +16,7 @@ import { LessonAside, LessonOutlineLine } from "./LessonAside.tsx";
 import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonScreen.module.css";
 import { LessonSources } from "./LessonSources.tsx";
-import { LessonSteps } from "./LessonSteps.tsx";
+import { FragileSteps, LessonSteps } from "./LessonSteps.tsx";
 import { lessonMessages } from "./messages.ts";
 import { lessonOutline } from "./outline.ts";
 import { currentProgress, isFragile, openSteps, releaseAll, stepsDone } from "./step-progress.ts";
@@ -94,7 +94,8 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
         </div>
         {step >= 0 ? (
           <div className={styles.steps}>
-            <span className={styles.stepCount}>{t.step(step + 1, items.length)}</span>
+            {/* Aula em partes já conta as suas: o contador da sessão ao lado confunde. */}
+            {steps.length === 0 ? <span className={styles.stepCount}>{t.step(step + 1, items.length)}</span> : null}
             <div
               role="progressbar"
               aria-label={t.sessionProgress}
@@ -145,6 +146,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                 <LessonSources sources={lesson.sources} />
               </>
             ) : null}
+            {revealed ? <FragileSteps steps={steps} progress={progress} /> : null}
             {revealed ? (
               <div className={styles.finish}>
                 <Button
@@ -166,7 +168,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
             ) : null}
           </div>
         </article>
-        <LessonAside outline={outline} fileName={data.fileName} filePath={data.filePath} courseId={courseId} lessonId={lessonId} />
+        <LessonAside outline={outline} courseId={courseId} lessonId={lessonId} />
       </div>
     </div>
   );

@@ -1,10 +1,13 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { ChatStreamEvent, ConversationEntry, TutorContext, TutorEvent, TutorPort } from "@tino/core";
+import { conversationResponseSchema, type ChatStreamEvent, type ConversationEntry, type TutorContext, type TutorEvent, type TutorPort } from "@tino/core";
+import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
+import { conversationRoutes } from "../routes/conversation.routes.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
-import { runChatTurn } from "./chat-turn.ts";
+import { send, startTestServer } from "../testing/test-server.ts";
+import { isAnswering, runChatTurn } from "./chat-turn.ts";
 
 const vaults = createTempVaults();
 afterEach(() => vaults.cleanup());
@@ -237,5 +240,44 @@ describe("runChatTurn", () => {
     await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (e) => sent.push(e), now });
     expect(sent.map((e) => e.type)).toEqual(["error", "done"]);
     expect(JSON.stringify(sent)).not.toContain("quebrou");
+  });
+});
+
+describe("pergunta sem resposta", () => {
+  it("diz que está respondendo só enquanto o turno corre", async () => {
+    const { vault } = await vaults.make();
+    const { port, close } = await startTestServer(() => express().use(conversationRoutes({ vault, now })));
+    const read = async () => conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json).answering;
+    const reported: (boolean | undefined)[] = [];
+    const during: boolean[] = [];
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat() {
+        during.push(isAnswering(vault), isAnswering(vault, "exemplo"));
+        reported.push(await read());
+        yield { type: "text", text: "ok" };
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now });
+    expect(during).toEqual([true, false]);
+    expect(isAnswering(vault)).toBe(false);
+    expect([...reported, await read()]).toEqual([true, undefined]);
+    await close();
+  });
+
+  it("tentar de novo não grava a pergunta outra vez nem a repete no contexto", async () => {
+    const { vault } = await vaults.make();
+    await vault.appendConversation("2026-11-30", { at: "2026-11-30T11:00:00.000Z", role: "user", text: "oi" });
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+        yield { type: "text", text: "ok" };
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now });
+    expect((await vault.readConversation("2026-11-30")).map((e) => e.text)).toEqual(["oi", "ok"]);
+    expect(seen).toMatchObject({ recent: [] });
   });
 });

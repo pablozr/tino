@@ -3,6 +3,7 @@ import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
+import { scrollToAnchor } from "../ui/motion.ts";
 import exerciseStyles from "./Exercise.module.css";
 import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonSteps.module.css";
@@ -111,6 +112,23 @@ export function LessonSteps({
       </section>
     );
   });
+}
+
+/** No fim da aula: as partes que ficaram para rever, cada uma levando até ela. */
+export function FragileSteps({ steps, progress }: { steps: LessonStep[]; progress: StepProgress }) {
+  const t = useMessages(lessonMessages);
+  const fragile = steps.filter((step) => isFragile(step, progress[step.id] ?? {}));
+  if (fragile.length === 0) return null;
+  return (
+    <p className={styles.review}>
+      <span>{t.steps.toRevisit}</span>
+      {fragile.map((step) => (
+        <button key={step.id} type="button" className={styles.reviewLink} onClick={() => scrollToAnchor(stepAnchor(step.id))}>
+          {step.title}
+        </button>
+      ))}
+    </p>
+  );
 }
 
 /** Palpite não é nota: um clique abre a explicação, e é ela que responde. Por isso nada aqui diz certo ou errado. */

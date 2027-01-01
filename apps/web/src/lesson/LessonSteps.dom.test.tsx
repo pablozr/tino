@@ -175,6 +175,30 @@ describe("aula em passos", () => {
     expect(document.activeElement?.id).toBe("parte-dois");
   });
 
+  it("no fim, lista as partes que ficaram para rever, cada uma levando até ela", async () => {
+    click("Prefiro ler direto");
+    answer("A 2");
+    answer("B 3");
+    click("Continuar");
+    answer("C 3");
+    const line = () => [...article().querySelectorAll("p")].find((p) => p.textContent?.startsWith("Para rever:"));
+    expect(line()).toBeUndefined();
+    click("Continuar");
+    const result = {
+      assessment: {
+        id: "sd/05-leitura#exercise@2026-12-16T10:00:00.000Z", item: { target: "exercise" as const, ...ref }, answer: { text: "resposta", confidence: "certeza" as const },
+        answeredAt: "2026-12-16T10:00:00.000Z", elapsedMs: 1, status: "pendente" as const, score: null, option: null, criteria: [], gradedBy: null, gradedAt: null,
+      },
+      rubric: { criteria: ["c"], explanation: "e" },
+    };
+    act(() => void client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], { ...response, exerciseResult: result }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(line()?.textContent).toBe("Para rever:Primeiro passo");
+    act(() => line()!.querySelector("button")!.click());
+    expect(document.activeElement?.id).toBe("parte-um");
+    expect(host.textContent).not.toContain("05-leitura.md");
+  });
+
   it("depois do último passo vêm o exemplo e o exercício", () => {
     click("Palpite 1");
     answer("A 1");

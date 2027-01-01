@@ -23,7 +23,11 @@ export function useChat(courseId?: string) {
   /** Um turno que falhou ou foi parado refaz a própria pergunta. */
   function retry(entries: ConversationEntry[], context: ChatRequest["context"]) {
     const text = turn?.user ?? entries.findLast((entry) => entry.role === "user")?.text;
-    if (text) void send(text, context, entries.length);
+    if (!text) return;
+    // Pergunta salva e sem resposta: o servidor não a grava de novo, e o turno aparece no lugar dela.
+    const last = entries.at(-1);
+    const saved = last?.role === "user" && last.text === text;
+    void send(text, context, saved ? entries.length - 1 : entries.length);
   }
 
   return { turn, send, retry, stop: () => stopTurn(key), answer: (at: string) => answerFor(key, at) };
