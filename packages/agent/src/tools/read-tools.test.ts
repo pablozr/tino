@@ -186,6 +186,36 @@ describe("read_lesson", () => {
     expect((await readLessonTool.call({ ...ref, section, includeAnswers: true }, ctx)).text).toContain(answer);
   });
 
+  it("mostra os passos sem dizer qual opção é a certa, até o gabarito ser pedido", async () => {
+    const check = {
+      question: "E se a chave mudar?",
+      options: [
+        { text: "Cobra de novo", correct: true },
+        { text: "Ignora", correct: false, repair: "Chave nova nunca foi vista." },
+        { text: "Falha", correct: false, repair: "A gravação aceita." },
+      ],
+      why: "A chave nasce com a compra.",
+    };
+    const steps = [{ id: "chave", title: "A chave", text: "A chave dá memória ao consumidor.", check, secondCase: check }];
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: sampleLesson({ steps }) }] } });
+    const open = await readLessonTool.call({ ...ref, section: "steps" }, ctx);
+    expect(open.text).toContain("A chave dá memória ao consumidor.");
+    expect(open.text).toContain("Cobra de novo");
+    expect(open.text).not.toMatch(/correct|repair|why|nunca foi vista|nasce com a compra/);
+    const answers = await readLessonTool.call({ ...ref, section: "steps", includeAnswers: true }, ctx);
+    expect(answers.text).toContain("Chave nova nunca foi vista.");
+    expect(await readLessonTool.call({ ...ref, section: "steps" }, createTestContext({ seed }).ctx)).toMatchObject({ ok: false, code: "not_found" });
+  });
+
+  it("esconde também o gabarito do segundo caso do cartão", async () => {
+    const [card, ...others] = sampleCards;
+    const variant = { prompt: "Outro caso", options: ["Uma", "Duas"], rubric: { expectedOption: 1, criteria: ["critério do segundo caso"] } };
+    const cards = [{ ...card!, variant }, ...others];
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: sampleLesson({ cards }) }] } });
+    expect((await readLessonTool.call({ ...ref, section: "cards" }, ctx)).text).not.toContain("critério do segundo caso");
+    expect((await readLessonTool.call({ ...ref, section: "cards", includeAnswers: true }, ctx)).text).toContain("critério do segundo caso");
+  });
+
   it("recupera uma explicação longa na ordem, sem perder texto no limite do trecho", async () => {
     const explanation = "Num caixa fictício, a fila pode repetir o evento de crédito. ".repeat(23)
       + "📚" + "Grave a chave antes de confirmar o processamento.\n".repeat(180);
