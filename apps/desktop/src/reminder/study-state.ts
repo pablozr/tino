@@ -15,7 +15,7 @@ const todaySchema = z.object({
 });
 const overviewSchema = z.object({ courses: z.array(z.object({ lastActivityAt: z.iso.datetime({ offset: true }).nullable() })) });
 
-export type StudyState = { pending: number; minutes: number; studiedToday: boolean };
+type StudyState = { pending: number; minutes: number; studiedToday: boolean };
 
 /**
  * Lê o dia em duas rotas `GET`, que só leem arquivos. Quem gera a sessão com o orientador é `POST /api/today/ensure`,

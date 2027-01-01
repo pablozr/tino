@@ -7,7 +7,7 @@ export const reminderSettingSchema = z.strictObject({
 });
 
 type ReminderSetting = z.infer<typeof reminderSettingSchema>;
-export type ReminderPreference = ReminderSetting & { lastNotified: string | null };
+type ReminderPreference = ReminderSetting & { lastNotified: string | null };
 
 const storedSetting = z.object(reminderSettingSchema.shape);
 const storedDay = z.object({ lastNotified: z.iso.date() });

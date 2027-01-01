@@ -1,7 +1,10 @@
 import { expect, it, onTestFinished, vi } from "vitest";
-import type { ReminderPreference } from "../config/reminder-preference";
+import type { createReminderPreference } from "../config/reminder-preference";
 import { createReminder } from "./reminder";
-import type { StudyState } from "./study-state";
+import type { readStudyState } from "./study-state";
+
+type ReminderPreference = ReturnType<ReturnType<typeof createReminderPreference>["read"]>;
+type StudyState = NonNullable<Awaited<ReturnType<typeof readStudyState>>>;
 
 function setup(options: { preference?: Partial<ReminderPreference>; study?: () => Promise<StudyState | null>; language?: "pt" | "en"; markFails?: boolean } = {}) {
   const stored: ReminderPreference = { enabled: true, time: "19:00", lastNotified: null, ...options.preference };

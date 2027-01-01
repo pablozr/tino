@@ -1,7 +1,10 @@
-import type { ReminderPreference } from "../config/reminder-preference";
+import type { createReminderPreference } from "../config/reminder-preference";
 import { reminderMessages } from "./messages";
 import { localDay, shouldRemind } from "./should-remind";
-import type { StudyState } from "./study-state";
+import type { readStudyState } from "./study-state";
+
+type ReminderPreference = ReturnType<ReturnType<typeof createReminderPreference>["read"]>;
+type StudyState = NonNullable<Awaited<ReturnType<typeof readStudyState>>>;
 
 export function createReminder(deps: {
   preference: { read: () => ReminderPreference; markNotified: (day: string) => void };
