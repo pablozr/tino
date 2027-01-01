@@ -20,6 +20,9 @@ export async function loadLessonTarget(ctx: ToolContext, courseId: string, lesso
 export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Promise<Result<null, { code: ToolErrorCode; issues: Issue[] }>> {
   const existing = await ctx.vault.readCourse(courseId);
   if (existing.ok) return { ok: false, error: { code: "conflict", issues: [{ path: "courseId", message: `O curso ${courseId} já existe. Escolha outro id.` }] } };
+  // Um COURSE.md que existe e não dá para ler também ocupa o id: avisa aqui, antes de pagar o rascunho.
+  const unreadable = (await ctx.vault.listCourses(courseId)).issues.some((issue) => issue.path === `cursos/${courseId}/COURSE.md`);
+  if (unreadable) return { ok: false, error: { code: "conflict", issues: [{ path: "courseId", message: `O curso ${courseId} existe, mas o arquivo dele não pôde ser lido. Escolha outro id.` }] } };
   return { ok: true, value: null };
 }
 

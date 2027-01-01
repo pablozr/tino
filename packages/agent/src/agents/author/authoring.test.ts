@@ -296,6 +296,16 @@ describe("author_course", () => {
     expect(fake.received[1]).not.toContain(profile.body);
   });
 
+  it("não chama o modelo quando já existe um COURSE.md que não pôde ser lido", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    ctx.vault.listCourses = async (courseId) => ({ courses: [], issues: [{ path: `cursos/${courseId}/COURSE.md`, message: "Tipo de caminho recusado no cofre." }] });
+
+    await expect(authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx)).resolves.toMatchObject({ ok: false });
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+
   it("grava o curso com data de hoje e lista o outline", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: courseDraft })]]);
     const { ctx, writes, events } = createTestContext({ queryFn: fake.queryFn });
