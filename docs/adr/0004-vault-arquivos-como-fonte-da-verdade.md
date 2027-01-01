@@ -24,3 +24,4 @@ Pablo quer aulas e cursos em `.md`, no modelo dos cursos da Anthropic. O agente 
 - O agente escreve no formato certo, porque só escreve pelas ferramentas que passam pelo `vault`.
 - Custo: consultas são varredura de arquivos, sem transações entre arquivos. Aceitável no volume esperado; se ficar lento, entra um índice reconstruível, sem mudar a fonte da verdade.
 - Edição externa com formato inválido precisa aparecer como erro claro, não sumir em silêncio.
+- Antes de gravar por cima de uma aula ou um curso que não dá para ler, o `vault` guarda uma cópia `<nome>.invalid-<data>.md` ao lado. O aviso vem do disco e vale enquanto a cópia estiver lá.

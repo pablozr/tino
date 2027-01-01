@@ -3,7 +3,8 @@ import type { Course, CourseSummary, Lesson, LessonRef, Result, VaultIssue } fro
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
-import { courseDir, courseFile, coursesDir, lessonFile, relativeToRoot } from "../fs/paths.ts";
+import { courseDir, courseFile, coursesDir, isSetAside, lessonFile, relativeToRoot } from "../fs/paths.ts";
+import { copyAside } from "../fs/set-aside.ts";
 import { skipBlockedPath, vaultPathInfo } from "../fs/vault-path.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
@@ -76,7 +77,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
 
   async function readCourseLessons(courseId: string, issues: VaultIssue[]): Promise<Lesson[]> {
     const names = (await listEntries(root, courseDir(root, courseId), log))
-      .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME)
+      .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME && !isSetAside(e.name))
       .map((e) => e.name);
     const results = await Promise.all(names.map((name) => skipBlockedPath(() => readLesson({ courseId, lessonId: name.slice(0, -".md".length) }), log)));
     const lessons: Lesson[] = [];
@@ -119,10 +120,17 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     };
   }
 
+  // Um arquivo que o aluno editou e não dá para ler parece ausente para quem grava; a cópia evita perdê-lo.
+  async function keepUnreadable(file: string, parse: (text: string) => Result<Course | Lesson>): Promise<void> {
+    const text = await readText(root, file);
+    if (text !== null && !parse(text).ok) await copyAside(root, file);
+  }
+
   async function writeCourse(course: Course): Promise<void> {
     writeEpoch++;
     const file = courseFile(root, course.id);
     parseCache.delete(file);
+    await keepUnreadable(file, (text) => parseCourseMarkdown(course.id, text));
     await writeFileAtomic(root, file, formatCourseMarkdown(course));
     book.clear(relativeToRoot(root, file));
   }
@@ -131,6 +139,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     writeEpoch++;
     const file = lessonFile(root, courseId, lesson.id);
     parseCache.delete(file);
+    await keepUnreadable(file, (text) => parseLessonMarkdown(lesson.id, text));
     await writeFileAtomic(root, file, formatLessonMarkdown(lesson));
     book.clear(relativeToRoot(root, file));
   }

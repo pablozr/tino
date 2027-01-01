@@ -4,6 +4,13 @@ import type { VaultTopic } from "@tino/core";
 
 const TEMP_MARK = ".tmp-";
 
+export const SET_ASIDE_NAME = /^([^/\\]+)\.invalid-.*\.(json|md)$/;
+
+/** Cópia guardada de um arquivo ilegível: não é conteúdo, então listagens e vigia a ignoram. */
+export function isSetAside(path: string): boolean {
+  return SET_ASIDE_NAME.test(path.split(/[\\/]/).at(-1) ?? "");
+}
+
 function checked(kind: string, ok: boolean, value: string): void {
   if (!ok) throw new Error(`${kind} inválido: "${value}".`);
 }
@@ -112,7 +119,7 @@ export function relativeToRoot(root: string, file: string): string {
 
 export function topicForPath(rel: string): VaultTopic | null {
   const normalized = rel.split("\\").join("/");
-  if (normalized.includes(TEMP_MARK)) return null;
+  if (normalized.includes(TEMP_MARK) || isSetAside(normalized)) return null;
   const [first = "", ...rest] = normalized.split("/");
   if (rest.length === 0) {
     if (first === "hoje.json") return "today";

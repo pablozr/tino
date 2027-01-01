@@ -1,0 +1,67 @@
+import { constants, readdirSync } from "node:fs";
+import type { Dirent } from "node:fs";
+import { access, copyFile } from "node:fs/promises";
+import { basename, dirname, extname, join } from "node:path";
+import type { VaultIssue } from "@tino/core";
+import { SET_ASIDE_NAME, relativeToRoot } from "./paths.ts";
+import { vaultPathInfo } from "./vault-path.ts";
+
+/** Nome livre `<nome>.invalid-<ts>.<ext>` ao lado do arquivo. */
+export async function asidePath(file: string): Promise<string> {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const ext = extname(file);
+  const stem = join(dirname(file), `${basename(file, ext)}.invalid-${stamp}`);
+  let target = `${stem}${ext}`;
+  for (let n = 2; ; n++) {
+    try {
+      await access(target);
+    } catch {
+      return target;
+    }
+    target = `${stem}-${n}${ext}`;
+  }
+}
+
+export async function copyAside(root: string, file: string): Promise<void> {
+  vaultPathInfo(root, file, "file");
+  const target = await asidePath(file);
+  vaultPathInfo(root, target, "file");
+  await copyFile(file, target, constants.COPYFILE_EXCL);
+}
+
+function entriesOf(root: string, dir: string): Dirent[] {
+  try {
+    if (!vaultPathInfo(root, dir, "directory")) return [];
+    return readdirSync(dir, { withFileTypes: true });
+  } catch {
+    // Pasta bloqueada ou ilegível: quem a lê já reclama; aqui só não há aviso para dar.
+    return [];
+  }
+}
+
+function keptNotice(file: string, kept: string[]): string {
+  const where = `guardado como ${kept.join(", ")}. Apagar ou mover o arquivo guardado dispensa este aviso.`;
+  return `O Tino foi gravar ${file}, que não podia ser lido. A versão anterior foi ${where}`;
+}
+
+/** Os problemas do book mais um aviso por arquivo com cópia guardada: vem do disco, então sobrevive a gravações e reinícios. */
+export function withSetAsideNotices(root: string, issues: VaultIssue[]): VaultIssue[] {
+  const courses = entriesOf(root, join(root, "cursos")).filter((e) => e.isDirectory());
+  const dirs = courses.map((course) => join(root, "cursos", course.name));
+  const kept = new Map<string, string[]>();
+  for (const dir of dirs) {
+    for (const entry of entriesOf(root, dir)) {
+      const match = SET_ASIDE_NAME.exec(entry.name);
+      if (!match || !entry.isFile()) continue;
+      const path = relativeToRoot(root, join(dir, `${match[1]}.${match[2]}`));
+      kept.set(path, [...(kept.get(path) ?? []), entry.name].sort());
+    }
+  }
+  const byPath = new Map(issues.map((issue) => [issue.path, issue.message]));
+  for (const [path, names] of kept) {
+    const current = byPath.get(path);
+    const notice = keptNotice(basename(path), names);
+    byPath.set(path, current === undefined ? notice : `${current} ${notice}`);
+  }
+  return [...byPath].map(([path, message]) => ({ path, message }));
+}
