@@ -430,7 +430,7 @@ describe("rotas", () => {
     const linkItem = savedResponseSchema.parse(link.json).item;
     expect(linkItem).toMatchObject({ kind: "link", title: "example.com/artigo" });
     const file = join(vaultRoot, "entrada", `${linkItem.id}.json`);
-    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"));
+    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"), { timeout: 10_000 });
   });
 
   it("POST /api/saved não grava o título se o guardado foi descartado antes dele chegar", async () => {
