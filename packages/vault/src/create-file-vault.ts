@@ -39,6 +39,6 @@ export function createFileVault(options: { root: string; log?: (message: string)
       return file;
     },
     issues: () => withSetAsideNotices(root, book.list()),
-    watch: (listener) => createWatcher(root, listener),
+    watch: (listener) => createWatcher(root, listener, log),
   };
 }
