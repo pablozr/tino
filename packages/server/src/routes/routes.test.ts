@@ -18,7 +18,7 @@ import {
   todayResponseSchema,
   trailResponseSchema,
 } from "@tino/core";
-import type { Course, RecurringMistake, SessionDraft, TutorErrorKind } from "@tino/core";
+import type { Course, RecurringMistake, TutorErrorKind } from "@tino/core";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -72,10 +72,6 @@ afterEach(async () => {
 
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
 const json = { "content-type": "application/json" };
-const draft: SessionDraft = {
-  rationale: "Revisar e avançar.",
-  items: [{ kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }],
-};
 const mapped: Course = {
   id: "exemplo",
   title: "Curso de exemplo",
@@ -100,7 +96,7 @@ async function boot(
   vaultRoot = root;
   const index = createFakeIndex([], mistakes);
   fakeIndex = index;
-  const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }], map });
+  const tutor = createScriptedTutor({ chat: [{ type: "text", text: "Olá." }], map });
   if (beforeMap) {
     const build = tutor.buildConceptMap;
     vi.spyOn(tutor, "buildConceptMap").mockImplementation(async (input) => {
@@ -109,7 +105,7 @@ async function boot(
     });
   }
   const serialize = createSerialQueue();
-  ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {}, serialize }).ensure);
+  ensure = vi.fn(createEnsureToday({ vault, now, serialize }).ensure);
   const ensureToday = { ensure };
   const sse = createSseHub();
   const grader = createScriptedGrader({ verdict: "atendido" });
@@ -240,8 +236,18 @@ describe("rotas", () => {
     expect(res.status).toBe(204);
     expect(ensure).toHaveBeenCalledTimes(1);
     const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
-    expect(body.session).toMatchObject({ source: "agent", generation: { state: "done" } });
+    expect(body.session).toMatchObject({ source: "fallback", generation: { state: "skipped" } });
     expect(body.session?.items.map((i) => i.id)).toEqual(["review-exemplo-01-primeira", "lesson-1"]);
+  });
+
+  it("GET /api/today?minutes= traz o passo curto e recusa valor inválido", async () => {
+    const port = await boot();
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const short = todayResponseSchema.parse((await send(port, { path: "/api/today?minutes=10" })).json);
+    expect(short.shortStep).toMatchObject({ kind: "review", minutes: 2, remaining: 0 });
+    for (const minutes of ["0", "91", "1.5", "dez", ""]) {
+      expect((await send(port, { path: `/api/today?minutes=${minutes}` })).status).toBe(400);
+    }
   });
 
   it("POST /api/today/items/:id/status valida o corpo e grava", async () => {

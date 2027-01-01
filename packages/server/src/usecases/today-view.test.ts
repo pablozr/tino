@@ -1,8 +1,8 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { Routine } from "@tino/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndex } from "../testing/fake-index.ts";
-import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "./ensure-today.ts";
@@ -34,7 +34,7 @@ describe("buildTodayView", () => {
 
   it("conta o dia de hoje pelo arquivo, mesmo com o índice atrasado", async () => {
     const { vault } = await vaults.make();
-    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
     const session = (await vault.readToday())!;
     await vault.writeToday({ ...session, items: session.items.map((i, n) => (n === 0 ? { ...i, status: "done" as const } : i)) });
 
@@ -45,7 +45,7 @@ describe("buildTodayView", () => {
 
   it("não devolve a sessão de outro dia que ainda não foi arquivada", async () => {
     const { vault } = await vaults.make();
-    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
 
     const tomorrow = () => new Date(2026, 11, 1, 8, 0, 0);
     const view = await buildTodayView({ vault, index: createFakeIndex(), now: tomorrow });
@@ -54,7 +54,7 @@ describe("buildTodayView", () => {
 
   it("com a sessão de hoje montada, a próxima revisão dos cartões novos fica para amanhã", async () => {
     const { vault } = await vaults.make();
-    await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
     const cards = Object.keys((await vault.readReviewState()).cards).length;
 
     const view = await buildTodayView({ vault, index: createFakeIndex(), now });
@@ -90,7 +90,7 @@ describe("buildTodayView", () => {
 
     it("com a sessão montada, os cartões vencidos vêm antes da aula", async () => {
       const { vault } = await vaults.make();
-      await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+      await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
       const { nextStep } = await buildTodayView({ vault, index: createFakeIndex(), now });
       expect(nextStep?.now).toMatchObject({ kind: "review", lessons: [{ lessonRef: { courseId: "exemplo", lessonId: "01-primeira" } }], reason: { code: "cards_due" } });
       expect(nextStep?.then?.kind).toBe("start_lesson");
@@ -105,5 +105,48 @@ describe("buildTodayView", () => {
       await rm(join(root, "plano.md"));
       expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextStep).toEqual(choose);
     });
+  });
+
+  describe("dia da rotina", () => {
+    // 30/11/2026 é segunda-feira.
+    const routine = (weekday: number): Routine => ({ version: 1, days: [{ weekday, cue: "Depois do jantar", time: "19:30", minutes: 40 }], slack: 0, closedWeek: null });
+
+    it("sem rotina, informa os minutos do plano", async () => {
+      const { vault } = await vaults.make();
+      const { dailyMinutes } = (await vault.readPlan())!;
+      const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+      expect(view.studyDay).toEqual({ source: "plan", free: false, minutes: dailyMinutes, cue: null, time: null, next: null });
+    });
+
+    it("em dia livre, diz qual é o próximo dia e mantém o próximo passo", async () => {
+      const { vault } = await vaults.make();
+      await vault.writeRoutine(routine(3), null);
+      const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+      expect(view.studyDay).toEqual({
+        source: "routine", free: true, minutes: null, cue: null, time: null,
+        next: { date: "2026-12-02", weekday: 3, cue: "Depois do jantar", time: "19:30", minutes: 40 },
+      });
+      expect(view.nextStep?.now.kind).toBe("start_lesson");
+    });
+
+    it("com rotina, os dias livres não viram dias sem sessão", async () => {
+      const { vault } = await vaults.make();
+      const index = createFakeIndex([{ date: "2026-11-25", source: "agent", itemsTotal: 1, itemsDone: 1, minutesPlanned: 10, minutesDone: 10 }]);
+      expect((await buildTodayView({ vault, index, now })).andamento.streakNote).not.toBeNull();
+      await vault.writeRoutine(routine(3), null);
+      expect((await buildTodayView({ vault, index, now })).andamento.streakNote).toBeNull();
+    });
+  });
+
+  it("com minutos pedidos, traz o passo curto sem gravar nada", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+    const writes = [vi.spyOn(vault, "writeToday"), vi.spyOn(vault, "writeReviewState")];
+    const deps = { vault, index: createFakeIndex(), now };
+    expect(await buildTodayView(deps)).not.toHaveProperty("shortStep");
+    expect((await buildTodayView(deps, 10)).shortStep).toEqual({
+      kind: "review", minutes: 2, cards: [{ lessonRef: { courseId: "exemplo", lessonId: "01-primeira" }, cardId: "check" }], remaining: 0,
+    });
+    for (const write of writes) expect(write).not.toHaveBeenCalled();
   });
 });

@@ -101,11 +101,9 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     config.tutor === "fake"
       ? createFakeGrader()
       : createClaudeGrader({ cwd: config.dataDir, models: config.models, runtime, language: () => language.current(), onRun: (record) => void runLog.write(record) });
-  const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
+  const ensureToday = createEnsureToday({ vault, now, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
-  // Com o orientador real, abrir o dia também tenta corrigir o que ficou pendente (texto sem agente, falhas antigas).
-  const openDay = () => ensureToday.ensure().then(() => (config.tutor === "fake" ? undefined : gradePending()));
   const sse = createSseHub();
 
   const app = createApp({
@@ -148,15 +146,16 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       if (!config.mcpDesktop) await language.chooseInitial().catch(logError);
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
-      if (!config.mcpDesktop) openDay().catch(logError);
+      if (!config.mcpDesktop) ensureToday.ensure().catch(logError);
 
       unwatch = vault.watch((topics) => {
         // A conversa não é indexada: um turno do chat não deve forçar um sync.
         if (topics.some((topic) => topic !== "conversation")) index.markDirty();
         sse.broadcast({ type: "change", topics });
-        if (!config.mcpDesktop && topics.includes("profile")) ensureToday.ensure().catch(logError);
+        // O dia que abriu vazio é montado assim que o chat escreve o perfil ou a primeira aula.
+        if (!config.mcpDesktop && (topics.includes("profile") || topics.includes("courses"))) ensureToday.ensure().catch(logError);
       });
-      if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: openDay, log });
+      if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: ensureToday.ensure, log });
 
       await new Promise<void>((resolve, reject) => {
         server.once("error", reject);

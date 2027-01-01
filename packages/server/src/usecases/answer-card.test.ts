@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { dueCards } from "@tino/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createMemoryVault } from "../../../agent/src/testing/memory-vault.ts";
-import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { answerCard } from "./answer-card.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
@@ -62,7 +61,7 @@ async function setup() {
   const { progress, ...initial } = structuredClone(seed);
   const { vault } = createMemoryVault(initial);
   await vault.writeProgress(progress);
-  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+  await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
   const gradePending = vi.fn(async () => {});
   return { vault, deps: { vault, now, gradePending, log: () => {} }, gradePending };
 }
@@ -180,7 +179,7 @@ it("aceita as respostas aos cartões de replicação do cofre de exemplo", async
   });
 
   const log = () => {};
-  await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log, serialize: createSerialQueue() }).ensure();
+  await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
   const today = await vault.readToday();
   const review = today?.items.find((item) => item.kind === "review" && item.lessonRef.courseId === sampleRef.courseId && item.lessonRef.lessonId === sampleRef.lessonId);
   if (review?.kind !== "review") throw new Error("A revisão de replicação não foi gerada.");

@@ -1,14 +1,15 @@
-import { addDays, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, streakNote, summarizeSession, toLocalDate } from "@tino/core";
+import { addDays, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate } from "@tino/core";
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { buildTrailView } from "./trail-view.ts";
 
-export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }): Promise<TodayResponse> {
+/** `minutes` pede também o passo que cabe nesse tempo; nada é gravado. */
+export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }, minutes?: number): Promise<TodayResponse> {
   const { vault, index } = deps;
   const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
-  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies] = await Promise.all([
+  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine }] = await Promise.all([
     vault.readToday(),
     vault.readProfile(),
     planRead,
@@ -18,6 +19,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     vault.readReviewState(),
     vault.listAssessments(),
     vault.readStudies(),
+    vault.readRoutine(),
   ]);
 
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
@@ -31,6 +33,8 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const storedSession = session?.date === today ? session : null;
   const localized = storedSession ? localizeSession(storedSession, language) : null;
   const focus = current && !studies.archived.includes(current.id) ? { course: current, trail } : null;
+  const day = studyDay(routine, plan?.dailyMinutes, today);
+  const stepInput = { now: deps.now(), session: storedSession, reviewState, focus, progress, assessments };
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
@@ -40,10 +44,13 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       course: current ? { id: current.id, title: current.title, ...courseProgress(current, progress) } : null,
       last14,
       sessions14: last14.filter(Boolean).length,
-      streakNote: streakNote(last14, language),
+      // A nota conta dias corridos: com rotina, ela cobraria os dias livres.
+      streakNote: day.source === "routine" ? null : streakNote(last14, language),
       trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
     nextReview: nextReviewDay(reviewState, today, session?.date === today),
-    nextStep: nextStep({ now: deps.now(), session: storedSession, reviewState, focus, progress, assessments }),
+    nextStep: nextStep(stepInput),
+    studyDay: day,
+    ...(minutes === undefined ? {} : { shortStep: shortStep(stepInput, minutes) }),
   };
 }
