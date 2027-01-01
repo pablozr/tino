@@ -28,7 +28,7 @@ import type {
   trailResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, focusCourseRequestSchema, followUpRequestSchema, itemStatusRequestSchema, routineRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, closeWeekRequestSchema, focusCourseRequestSchema, followUpRequestSchema, itemStatusRequestSchema, routineRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type SubmitExerciseRequest = z.infer<typeof submitExerciseRequestSchema>;
@@ -39,6 +39,7 @@ export type SaveRequest = z.infer<typeof saveRequestSchema>;
 export type ArchiveCourseRequest = z.infer<typeof archiveCourseRequestSchema>;
 export type FocusCourseRequest = z.infer<typeof focusCourseRequestSchema>;
 export type RoutineRequest = z.infer<typeof routineRequestSchema>;
+export type CloseWeekRequest = z.infer<typeof closeWeekRequestSchema>;
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type SelectorEngineId = z.infer<typeof selectorEngineIdSchema>;

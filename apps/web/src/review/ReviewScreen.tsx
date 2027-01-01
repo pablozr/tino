@@ -1,4 +1,4 @@
-import type { AnswerCardResponse, ReviewItem } from "@tino/core";
+import type { AnswerCardResponse, ReviewCardRef, ReviewItem } from "@tino/core";
 import { useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
@@ -23,16 +23,26 @@ function goToToday() {
   location.hash = routeHref({ screen: "today" });
 }
 
-/** Sem `courseId` e `lessonId`, é a revisão misturada: os cartões pendentes de todas as aulas do dia. */
-export function ReviewScreen({ courseId, lessonId }: { courseId?: string | undefined; lessonId?: string | undefined }) {
+/** Sem `courseId` e `lessonId`, é a revisão misturada: os cartões pendentes de todas as aulas do dia ou, com `cards`, só esses. */
+export function ReviewScreen({ courseId, lessonId, cards }: { courseId?: string | undefined; lessonId?: string | undefined; cards?: ReviewCardRef[] | undefined }) {
   const { today } = useToday();
   if (today.data === undefined) return <ReviewStatus state={today.isError ? "error" : "loading"} />;
   const mixed = courseId === undefined;
-  const items = (today.data.session?.items ?? []).filter(
+  const ofDay = (today.data.session?.items ?? []).filter(
     (i): i is ReviewItem => i.kind === "review" && (mixed || (i.lessonRef.courseId === courseId && i.lessonRef.lessonId === lessonId)),
   );
+  const items = cards ? onlyCards(ofDay, cards) : ofDay;
   if (items.length === 0) return <ReviewStatus state={mixed ? "empty" : "missing"} />;
   return <ReviewSession key={mixed ? "mixed" : items[0]!.id} items={items} mixed={mixed} />;
+}
+
+function onlyCards(items: ReviewItem[], cards: ReviewCardRef[]): ReviewItem[] {
+  return items
+    .map((item) => ({
+      ...item,
+      cards: item.cards.filter(({ id }) => cards.some(({ lessonRef, cardId }) => cardId === id && lessonRef.courseId === item.lessonRef.courseId && lessonRef.lessonId === item.lessonRef.lessonId)),
+    }))
+    .filter((item) => item.cards.length > 0);
 }
 
 // Sem a sessão em mãos, a barra fica com o caminho de volta e o texto diz o que houve.

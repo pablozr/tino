@@ -52,7 +52,7 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Errada");
     expect(html).toContain("Correção pendente");
     expect(html).toContain("Nota 50");
-    expect(html).toContain("Escolha: 1 certo de 2 · Texto: 1 corrigido, 1 em correção");
+    expect(html).toContain("Escolha: 1 certo de 2 · Texto: 1 corrigido, 1 ainda sem nota");
     expect(html).not.toContain("na seleção");
     expect(html).toContain("1 resposta de texto ainda está sem nota");
     expect(html).toContain("Voltar a Agora");
@@ -67,7 +67,7 @@ describe("ReviewSummary", () => {
     );
     expect(html).toContain("<b>1</b><small>certo</small>");
     expect(html).not.toMatch(/\d+\/\d+/);
-    expect(html).toContain("Escolha: 1 certo de 1 · Texto: 2 em correção");
+    expect(html).toContain("Escolha: 1 certo de 1 · Texto: 2 ainda sem nota");
     expect(html).toContain("2 respostas de texto ainda estão sem nota");
   });
 
@@ -117,7 +117,7 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Wrong");
     expect(html).toContain("Grading pending");
     expect(html).toContain("Grade 50");
-    expect(html).toContain("Multiple choice: 1 of 2 correct · Written: 1 graded, 1 being graded");
+    expect(html).toContain("Multiple choice: 1 of 2 correct · Written: 1 graded, 1 not graded yet");
     expect(html).toContain("1 written answer has no grade yet");
     expect(html).toContain("Back to Now");
     expect(html).not.toContain("Revisão concluída");

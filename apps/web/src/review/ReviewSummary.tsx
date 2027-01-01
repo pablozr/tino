@@ -21,7 +21,7 @@ function goToToday() {
 
 /**
  * Placar por tipo de cartão, só quando há cartão de texto (card 205): escolha é conferida na hora, texto vai ao avaliador.
- * Ex.: "Escolha: 1 certo de 1 · Texto: 2 em correção".
+ * Ex.: "Escolha: 1 certo de 1 · Texto: 2 ainda sem nota".
  */
 export function scoreBreakdown(
   cards: ReviewItem["cards"],

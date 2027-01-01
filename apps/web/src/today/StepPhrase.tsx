@@ -2,6 +2,7 @@ import type { LessonRef, NextStepItem, OverviewCourse } from "@tino/core";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { todayMessages } from "./messages.ts";
+import type { reasonText } from "./next-step.ts";
 
 /** " 03" para "03-consenso"; nada quando o nome da aula não começa por número. */
 function lessonNumber({ lessonId }: LessonRef): string {
@@ -19,7 +20,7 @@ export function LessonPhrase({ lead, lesson }: { lead: (number: string) => strin
 }
 
 /** O que fazer, em uma frase: "Revisar 6 cartões de Filas", "Começar a aula 03: Consenso". */
-export function StepPhrase({ step, courses }: { step: NextStepItem; courses: OverviewCourse[] }) {
+export function StepPhrase({ step, courses }: { step: NextStepItem | Parameters<typeof reasonText>[0]; courses: OverviewCourse[] }) {
   const text = todayMessages[useLanguage()];
   if (step.kind === "choose_direction") return text.chooseNext;
   if (step.kind !== "review" && step.kind !== "continue_review") return <LessonPhrase lead={text.lessonStep[step.kind]} lesson={step} />;

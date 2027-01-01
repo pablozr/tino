@@ -11,6 +11,7 @@ import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { routineSchema } from "../routine/routine.schema.ts";
 import { studyDaySchema } from "../routine/study-day.schema.ts";
+import { weekClosingSchema } from "../routine/week-closing.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
 import { courseEvidenceSchema } from "../mastery/evidence.schema.ts";
@@ -129,6 +130,8 @@ export const todayResponseSchema = z.object({
   nextStep: nextStepSchema.optional(),
   /** Hoje segundo a rotina: dia livre ou de estudo, quantos minutos e quando é o próximo. */
   studyDay: studyDaySchema.optional(),
+  /** O resumo da semana passada, até ser respondido; `null` sem rotina ou com a semana já fechada. */
+  weekClosing: weekClosingSchema.nullable().optional(),
   /** Respostas de texto da revisão sem nota que o corretor ainda consegue corrigir. */
   ungraded: z.number().int().min(0).optional(),
   /** Só com `?minutes=`: o que cabe nesse tempo. */

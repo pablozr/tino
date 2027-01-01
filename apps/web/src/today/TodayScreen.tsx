@@ -1,20 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { UngradedAnswers } from "../review/UngradedAnswers.tsx";
+import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { ChooseDirection } from "./ChooseDirection.tsx";
 import { formatLongDate, nextReviewText } from "./format.ts";
 import { todayMessages } from "./messages.ts";
-import { NowStep, PreparationLine, usePreparation } from "./NowStep.tsx";
+import { FreeDay, NowStep, PreparationLine, usePreparation } from "./NowStep.tsx";
+import { shortWorkStep } from "./next-step.ts";
 import { sameLesson } from "./preparation.ts";
 import { SessionDetails } from "./SessionDetails.tsx";
 import { StepPhrase } from "./StepPhrase.tsx";
 import styles from "./TodayScreen.module.css";
-import { useToday } from "./useToday.ts";
+import { useShortStep, useToday } from "./useToday.ts";
+import { WeekClosing } from "./WeekClosing.tsx";
 
 /** A tela Agora: o que fazer, por quê e um botão. O resto do dia fica recolhido embaixo. */
 export function TodayScreen() {
@@ -28,19 +31,29 @@ export function TodayScreen() {
   const data = today.data;
   const session = data?.session?.items.length ? data.session : null;
   const now = data?.nextStep?.now;
-  const then = data?.nextStep?.then;
   const courses = overview.data?.courses ?? [];
   const choosing = now?.kind === "choose_direction";
   // Sem foco, `andamento.course` ainda pode trazer o estudo arquivado que estava nele.
   const focus = choosing && now.reason.code === "no_focus" ? null : (data?.andamento.course ?? null);
   const ownPreparation = preparation !== null && now !== undefined && "lessonRef" in now && sameLesson(preparation.lessonRef, now.lessonRef);
+  const freeDay = data?.studyDay?.free === true;
+  // Com a aula sendo escrita, a tela acompanha a escrita, seja que dia for.
+  const resting = freeDay && !choosing && !ownPreparation;
+  const canShorten = now !== undefined && !choosing && !freeDay && !ownPreparation && now.kind !== "prepare_lesson" && now.minutes > 10;
+  const [hurried, setHurried] = useState(false);
+  const shortStep = useShortStep(now !== undefined && (resting || (hurried && canShorten)));
+  const short = shortWorkStep(shortStep.data);
+  const shortened = hurried && canShorten ? short : null;
+  // Em dia livre ou com pouco tempo, mostrar o que viria depois seria cobrar mais.
+  const then = resting || shortened ? null : data?.nextStep?.then;
+  const closing = data?.weekClosing ?? null;
   const pending = session?.items.some((item) => item.status === "pending") ?? false;
   const nextReview = !pending && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : null;
   // Os estudos a escolher vêm da outra consulta; até ela chegar, nada de dizer que não há nenhum.
   const loading = today.isPending || (choosing && overview.isPending);
 
   // O botão usado some quando o passo muda. Se o foco caiu no corpo da página, ele vai para o título do passo novo.
-  const view = now && !loading ? `${now.kind} ${ownPreparation ? preparation.state : ""}` : null;
+  const view = now && !loading ? `${now.kind} ${ownPreparation ? preparation.state : ""} ${closing?.week ?? ""}` : null;
   const lastView = useRef<string | null>(null);
   useEffect(() => {
     if (view && lastView.current && view !== lastView.current && (!document.activeElement || document.activeElement === document.body)) {
@@ -48,6 +61,19 @@ export function TodayScreen() {
     }
     lastView.current = view;
   }, [view]);
+
+  // O passo trocou a pedido: quem usa leitor de tela ouve o novo.
+  const isShortened = shortened !== null;
+  const wasShortened = useRef(false);
+  useEffect(() => {
+    if (isShortened !== wasShortened.current) heading.current?.focus();
+    wasShortened.current = isShortened;
+  }, [isShortened]);
+
+  function toggleShort() {
+    setHurried(!isShortened);
+    if (shortStep.isError) void shortStep.refetch();
+  }
 
   return (
     <div className={styles.frame}>
@@ -62,13 +88,24 @@ export function TodayScreen() {
               finished={now.reason.code === "course_finished" && focus ? { id: focus.id, title: focus.title, total: now.reason.total } : null}
               courses={courses}
               headingRef={heading}
+              freeDay={freeDay}
             />
+          ) : resting ? (
+            <FreeDay step={shortStep.isPending ? null : (short ?? now)} courses={courses} headingRef={heading} />
           ) : (
-            <NowStep step={now} courses={courses} headingRef={heading} />
+            <NowStep
+              step={shortened ?? now}
+              courses={courses}
+              headingRef={heading}
+              note={shortened && shortened.kind !== "review" ? text.shortLesson : undefined}
+              secondary={canShorten ? <Button onClick={toggleShort}>{isShortened ? text.fullStep : text.shortOnTime}</Button> : null}
+            />
           )
         ) : null}
+        {hurried && canShorten && shortStep.isError ? <p role="alert" className={styles.failure}>{text.shortError}</p> : null}
         {data && !loading ? (
           <>
+            {closing ? <WeekClosing key={closing.week} closing={closing} /> : null}
             {ownPreparation ? null : <PreparationLine />}
             {data.ungraded ? <UngradedAnswers count={data.ungraded} /> : null}
             {then || focus ? (

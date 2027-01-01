@@ -1,4 +1,36 @@
+import type { WeekClosing } from "@tino/core";
 import { plural } from "../layout/studies.ts";
+
+type Week = Pick<WeekClosing, "studied" | "agreed" | "lessons" | "fulfilled">;
+
+const ptDays = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const ptArticle = (weekday: number) => (weekday === 0 || weekday === 6 ? "o" : "a");
+const enDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Só o que aconteceu: dia combinado sem estudo não vira conta de falta. */
+function ptWeek({ studied, agreed, lessons, fulfilled }: Week): string {
+  if (studied === 0) return "Não houve estudo na semana passada. Nada se acumulou: esta semana começa do zero.";
+  const onAgreed = agreed?.studied ?? 0;
+  const days = !agreed || onAgreed === 0 ? `em ${plural(studied, "dia", "dias")}` : agreed.total === 1 ? "no dia combinado" : `em ${onAgreed} dos ${agreed.total} dias combinados`;
+  const others = onAgreed > 0 ? studied - onAgreed : 0;
+  return [
+    `Você estudou ${days}${lessons > 0 ? ` e concluiu ${plural(lessons, "aula", "aulas")}` : ""}.`,
+    ...(others > 0 ? [`Também estudou em ${plural(others, "outro dia", "outros dias")}.`] : []),
+    ...(fulfilled ? ["Semana cumprida."] : []),
+  ].join(" ");
+}
+
+function enWeek({ studied, agreed, lessons, fulfilled }: Week): string {
+  if (studied === 0) return "There was no studying last week. Nothing piled up: this week starts fresh.";
+  const onAgreed = agreed?.studied ?? 0;
+  const days = !agreed || onAgreed === 0 ? `on ${plural(studied, "day", "days")}` : agreed.total === 1 ? "on the agreed day" : `on ${onAgreed} of the ${agreed.total} agreed days`;
+  const others = onAgreed > 0 ? studied - onAgreed : 0;
+  return [
+    `You studied ${days}${lessons > 0 ? ` and finished ${plural(lessons, "lesson", "lessons")}` : ""}.`,
+    ...(others > 0 ? [`You also studied on ${plural(others, "other day", "other days")}.`] : []),
+    ...(fulfilled ? ["Week fulfilled."] : []),
+  ].join(" ");
+}
 
 const pt = {
   title: "Agora",
@@ -35,6 +67,8 @@ const pt = {
     firstLesson: "É a primeira aula do estudo em foco.",
     nextLesson: (done: number, total: number) => `É a próxima aula do estudo em foco; você concluiu ${done} de ${total}.`,
     notWritten: "A aula está no plano, mas ainda não foi escrita.",
+    fits: (remaining: number) =>
+      remaining === 0 ? "São todos os cartões de hoje." : remaining === 1 ? "O outro cartão fica para depois." : `Os outros ${remaining} cartões ficam para depois.`,
     noFocus: "Nenhum estudo está em foco. O foco diz de onde vem a próxima aula.",
     finished: (total: number) => (total === 1 ? "A única aula está concluída." : `As ${total} aulas estão concluídas.`),
     firstTime: "Conte o assunto e quanto tempo por dia você tem para estudar. O orientador monta seu primeiro estudo na conversa.",
@@ -45,6 +79,27 @@ const pt = {
     continue_lesson: "Continuar a aula",
     start_lesson: "Começar a aula",
     prepare_lesson: "Preparar a aula",
+  },
+  shortOnTime: "Só tenho 10 minutos",
+  fullStep: "Ver o passo completo",
+  shortLesson: "Não há cartões para revisar. Faça só uma parte da aula; o resto fica para outro dia.",
+  shortError: "Não deu para buscar um passo curto. Clique de novo para tentar.",
+  freeDay: "Hoje é seu dia livre",
+  freeReview: "Se quiser, há uma revisão curta:",
+  freeLesson: "Se quiser adiantar:",
+  lastWeek: {
+    title: "Semana passada",
+    summary: ptWeek,
+    weekdays: ptDays,
+    proposal: (weekday: number) => `${ptArticle(weekday).toUpperCase()} ${ptDays[weekday]} não teve estudo nas duas últimas semanas. Quer tirar esse dia da rotina?`,
+    keep: "Manter",
+    remove: (weekday: number) => `Tirar ${ptArticle(weekday)} ${ptDays[weekday]}`,
+    edit: "Editar",
+    days: "Dias de estudo",
+    newDays: "Um dia novo entra com o tempo que você já usa nos outros.",
+    noDays: "Escolha ao menos um dia.",
+    save: "Salvar",
+    error: "Não deu para gravar a rotina. Tente de novo.",
   },
   then: "Depois disso",
   focus: "Foco",
@@ -127,6 +182,7 @@ const en: typeof pt = {
     firstLesson: "It's the first lesson of the course in focus.",
     nextLesson: (done, total) => `It's the next lesson of the course in focus; you have finished ${done} of ${total}.`,
     notWritten: "The lesson is in the plan but hasn't been written yet.",
+    fits: (remaining) => (remaining === 0 ? "That's all of today's cards." : remaining === 1 ? "The other card stays for later." : `The other ${remaining} cards stay for later.`),
     noFocus: "No course is in focus. The focus says where the next lesson comes from.",
     finished: (total) => (total === 1 ? "The only lesson is finished." : `All ${total} lessons are finished.`),
     firstTime: "Say the subject and how much time you have to study each day. The tutor puts together your first course in the chat.",
@@ -137,6 +193,27 @@ const en: typeof pt = {
     continue_lesson: "Continue the lesson",
     start_lesson: "Start the lesson",
     prepare_lesson: "Prepare the lesson",
+  },
+  shortOnTime: "I only have 10 minutes",
+  fullStep: "See the full step",
+  shortLesson: "There are no cards to review. Do just part of the lesson; the rest stays for another day.",
+  shortError: "Couldn't get a short step. Click again to retry.",
+  freeDay: "Today is your free day",
+  freeReview: "If you like, there's a short review:",
+  freeLesson: "If you want to get ahead:",
+  lastWeek: {
+    title: "Last week",
+    summary: enWeek,
+    weekdays: enDays,
+    proposal: (weekday) => `${enDays[weekday]} had no studying in the last two weeks. Do you want to remove that day from the routine?`,
+    keep: "Keep",
+    remove: (weekday) => `Remove ${enDays[weekday]}`,
+    edit: "Edit",
+    days: "Study days",
+    newDays: "A new day gets the same time you already use on the others.",
+    noDays: "Choose at least one day.",
+    save: "Save",
+    error: "Couldn't save the routine. Try again.",
   },
   then: "After that",
   focus: "Focus",

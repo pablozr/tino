@@ -20,8 +20,8 @@ A rotina fica em `rotina.json`, na raiz da pasta de dados, lida e gravada só pe
 {
   "version": 1,
   "days": [
-    { "weekday": 1, "cue": "Depois do jantar", "time": "19:30", "minutes": 25 },
-    { "weekday": 6, "cue": null, "time": null, "minutes": 60 }
+    { "weekday": 1, "cue": "Depois do jantar", "time": "19:30", "minutes": 25, "since": "2026-12-01" },
+    { "weekday": 6, "cue": null, "time": null, "minutes": 60, "since": "2026-12-15" }
   ],
   "slack": 1,
   "closedWeek": "2026-12-28"
@@ -34,6 +34,7 @@ A rotina fica em `rotina.json`, na raiz da pasta de dados, lida e gravada só pe
 | `days[].cue` | Texto de 1 a 80 caracteres, ou `null` |
 | `days[].time` | `HH:MM` na hora local, ou `null` para não lembrar nesse dia |
 | `days[].minutes` | Inteiro de 10 a 90 |
+| `days[].since` | Opcional. A data local desde quando o dia vale, `AAAA-MM-DD`. Quem grava é o servidor |
 | `slack` | 0 a 2, sempre menor que o número de dias; 0 na rotina vazia |
 | `closedWeek` | A segunda-feira da última semana fechada, ou `null` |
 
@@ -41,6 +42,9 @@ A rotina fica em `rotina.json`, na raiz da pasta de dados, lida e gravada só pe
 - **Arquivo ausente.** Equivale à rotina vazia. Nada é criado até o aluno salvar.
 - **Arquivo inválido.** Fica no lugar, sem ser renomeado, e vira um aviso. A gravação é recusada até que ele seja corrigido ou apagado. Os outros arquivos `.json` são guardados com outro nome porque o app consegue refazê-los ou seguir sem eles; a rotina é uma escolha do aluno, editável à mão, como `perfil.md` e `plano.md`.
 - **Edição à mão.** A leitura devolve uma `revision`, o resumo SHA-256 do conteúdo. A gravação envia a `revision` que leu, e o `vault` confere o arquivo de novo imediatamente antes de substituí-lo. Se mudou, nada é gravado e a API responde 409.
+- **Desde quando o dia vale.** Ao gravar, o servidor mantém o `since` dos dias que continuam e põe a data de hoje nos novos e nos que não tinham. Assim, a semana em que a rotina nasceu só conta os dias a partir da criação. Arquivos antigos, sem o campo, continuam válidos: enquanto faltar a data de algum dia, o resumo não fala em dias combinados nem propõe tirar um dia.
+- **Fechamento da semana.** `GET /api/today` devolve `weekClosing` enquanto a semana passada não foi fechada. Só ela entra: semanas anteriores não se acumulam. A resposta do aluno (manter, tirar um dia ou editar os dias) vai para `POST /api/routine/close-week` com a `revision` lida e grava, de uma vez, a mudança e o `closedWeek`.
+- **Proposta de tirar um dia.** Um dia por vez, e só se ele já valia nas duas últimas semanas e não teve estudo em nenhuma. Não há proposta se for o único dia da rotina nem se as duas semanas passaram inteiras sem estudo, porque isso é uma pausa do aluno, não um dia que não serve.
 
 ## Consequências
 
