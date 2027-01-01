@@ -135,7 +135,9 @@ export function createEnsureToday(deps: {
     const session = await vault.readToday();
     if (session?.date !== today) {
       if (session) await vault.archiveToday();
-      await vault.writeToday(await buildSession(today));
+      const built = await buildSession(today);
+      // Sem nada a planejar, não há o que gravar; a sessão é montada quando aparecer.
+      if (built.items.length > 0) await vault.writeToday(built);
       await refreshProfileAssessments(vault, now());
       return;
     }
