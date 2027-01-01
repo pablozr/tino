@@ -27,5 +27,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0022](0022-pergunta-sobre-o-raciocinio.md) | Pergunta sobre o raciocínio: uma pergunta, uma chance, nota só da primeira tentativa | Aceito |
 | [0023](0023-esforco-baixo-no-mapa-de-conceitos.md) | Esforço baixo na autoria do mapa de conceitos | Aceito |
 | [0027](0027-provedores-de-modelo.md) | Provedores de modelo no agente e piloto Codex CLI | Aceito |
+| [0028](0028-backup-diario-local.md) | Cópia diária local da pasta dos estudos | Proposto |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).

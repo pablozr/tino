@@ -60,7 +60,15 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 **Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
 
-**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`, assim como as cópias de segurança dos estudos. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+
+## Cópias de segurança
+
+Ao abrir o app, e quando o dia vira com ele aberto, o Tino copia a pasta dos estudos para `%LOCALAPPDATA%\Tino\backups`, uma vez por dia. Ficam as 7 cópias diárias mais recentes e mais 4 semanais. Se a pasta dos estudos encolher para menos da metade, as cópias maiores não são descartadas.
+
+Em **Configurações > Cópias de segurança**, **Restaurar** pede confirmação, guarda o estado atual numa cópia marcada **Antes de restaurar** (ficam as 5 mais recentes) e repõe os arquivos. O que foi criado depois da cópia continua na pasta: um arquivo que você apagou de propósito volta, e nenhum arquivo novo é removido.
+
+As cópias cobrem arquivo apagado, estragado ou uma edição infeliz. Elas ficam no mesmo computador, então **não protegem contra perda do disco**. Para isso, copie a pasta dos estudos para outro lugar.
 
 ## Consultar a privacidade
 

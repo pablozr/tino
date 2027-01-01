@@ -8,6 +8,7 @@ Your courses stay on your computer. Only what the task needs goes to the model y
 
 - **Courses.** By default, they are in `C:\Users\<your user name>\Documents\Tino`: courses, lessons, profile, plan, progress, reviews and chats. This folder is outside the program folder, so updating or uninstalling Tino doesn't delete what you studied.
 - **Index.** It is in `%LOCALAPPDATA%\Tino\index`. It is an SQLite copy, used for search and history, and can be rebuilt from your courses.
+- **Backups.** A daily copy of the courses folder is kept in `%LOCALAPPDATA%\Tino\backups`, with everything in it, chats included. Deleting something from your courses doesn't delete it from existing copies: they leave through rotation (7 daily, 4 weekly and 5 taken before a restore), and larger copies are kept if the folder shrinks a lot. To erase them right away, delete the `backups` folder. Uninstalling the app doesn't remove it.
 - **Usage logs.** They are in `%LOCALAPPDATA%\Tino\logs` and hold only technical usage data, without the text of your courses.
 - **App diagnostics.** They are in `%APPDATA%\Tino\diagnostics`, in the `server.log` file. It records the time in UTC, the state of the local server and the technical reason when the screen crashes or freezes, such as `renderer unresponsive` or `renderer crashed`. Tino keeps up to five files of 1 MB each, counting the current one, and they don't hold your messages, passwords or course content.
 - **Preferences.** The chosen provider and the language are in two small files in `%LOCALAPPDATA%\Tino`.
