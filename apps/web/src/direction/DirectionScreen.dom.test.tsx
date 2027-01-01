@@ -328,6 +328,29 @@ describe("o resultado", () => {
     expect(location.hash).toBe("#/hoje");
   });
 
+  it("confirmar a semana leva a Agora mesmo com a rotina gravada já na tela", async () => {
+    const chosen = chosenView({ steps: { course: true, focus: true, firstLesson: { lessonId: "01-inicio", title: "O que é um bom resultado" } } });
+    directions = directionsWith({ latest: chosen, current: chosen, suggestedDays: [{ weekday: 1, cue: null, time: null, minutes: 30 }] });
+    answer = (path) => {
+      if (path === "/api/routine") routine = { routine: { version: 1, days: [{ weekday: 1, cue: null, time: null, minutes: 30 }], slack: 0, closedWeek: null }, revision: "r1", issue: null };
+      return new Response(null, { status: 204 });
+    };
+    await open();
+    // A rotina nova chega e redesenha a tela enquanto outra consulta ainda responde.
+    let release = () => {};
+    const fetched = globalThis.fetch;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/today")) await held;
+      return fetched(url, init);
+    });
+    await click("Confirmar e ir para Agora");
+    expect(host.textContent).not.toContain("Confirmar e ir para Agora");
+    release();
+    await settle();
+    expect(location.hash).toBe("#/hoje");
+  });
+
   it("o que parou no meio continua do mesmo ponto", async () => {
     const half = chosenView({ steps: { course: false, focus: false, firstLesson: null } });
     directions = directionsWith({ latest: half, current: half });

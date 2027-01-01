@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Routine, RoutineDay } from "@tino/core";
 import { routineSchema } from "@tino/core/routine/routine.schema.ts";
 import { useEffect, useId, useRef, useState } from "react";
-import { routeHref } from "../app/routes.ts";
+import { parseRoute, routeHref } from "../app/routes.ts";
 import { ApiError, putJson } from "../api/client.ts";
 import { keysForTopics } from "../api/query-keys.ts";
 import { contentLang } from "../language/content-language.ts";
@@ -18,12 +18,16 @@ import { useRoutine } from "./useDirections.ts";
 const week = [1, 2, 3, 4, 5, 6, 0];
 const byWeek = (a: RoutineDay, b: RoutineDay) => week.indexOf(a.weekday) - week.indexOf(b.weekday);
 
-function useSaveRoutine() {
+function useSaveRoutine(onSaved: () => void) {
   const queryClient = useQueryClient();
   const reload = () => Promise.all(keysForTopics(["routine"]).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   return useMutation({
     mutationFn: (body: { routine: Routine; revision: string | null }) => putJson("/api/routine", body),
-    onSuccess: reload,
+    // Antes de recarregar: com a rotina nova a semana muda de lugar, e o `onSuccess` do `mutate` se perde com a montagem antiga.
+    onSuccess: () => {
+      onSaved();
+      return reload();
+    },
     // O arquivo pode ter mudado por fora: a próxima tentativa parte do que está gravado.
     onError: () => void reload(),
   });
@@ -126,7 +130,10 @@ export function WeekSection({ suggested, proposal, startOpen, onDismiss }: { sug
   const language = useLanguage();
   const text = directionMessages[language].week;
   const { data, isError, refetch } = useRoutine();
-  const save = useSaveRoutine();
+  const save = useSaveRoutine(() => {
+    // Quem já saiu de Rumo fica onde está.
+    if (proposal && parseRoute(location.hash).screen === "direction") location.hash = routeHref({ screen: "today" });
+  });
   const [editing, setEditing] = useState(startOpen);
   const title = useRef<HTMLHeadingElement>(null);
   const id = useId();
@@ -163,8 +170,7 @@ export function WeekSection({ suggested, proposal, startOpen, onDismiss }: { sug
           onSave={(routine) =>
             save.mutate({ routine, revision: data.revision }, {
               onSuccess: () => {
-                if (proposal) location.hash = routeHref({ screen: "today" });
-                else close();
+                if (!proposal) close();
               },
             })}
           onCancel={() => {
