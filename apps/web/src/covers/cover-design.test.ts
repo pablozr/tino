@@ -46,4 +46,9 @@ describe("capa do estudo", () => {
     expect(titleSize("Git", "plate")).toBe(14);
     expect(titleSize("Sistemas distribuídos", "plate")).toBeLessThan(9);
   });
+
+  it.each(["Comunicação", "Programação", "Matemática", "Economia comportamental"])("%s cabe inteira na largura da Georgia em negrito", (title) => {
+    const longest = Math.max(...title.split(" ").map((word) => word.length));
+    expect(titleSize(title, "band") * 0.64 * longest).toBeLessThanOrEqual(76);
+  });
 });
