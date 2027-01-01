@@ -1,4 +1,4 @@
-import { buildTrail, lessonRefKey } from "@tino/core";
+import { buildTrail, lessonRefKey, unlinkedRequires } from "@tino/core";
 import type { Lesson, LessonRef, Trail, VaultPort } from "@tino/core";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 
@@ -18,5 +18,7 @@ export async function buildTrailView(vault: VaultPort, courseId: string, now: Da
     if (other.ok) otherLessons.set(key, other.value);
   }
   const completedLessonIds = new Set(course.outline.filter((i) => lessonRefKey({ courseId: course.id, lessonId: i.id }) in progress.lessons).map((i) => i.id));
-  return buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds, reviewState, now });
+  const trail = buildTrail({ course, lessons, otherLessons, assessments, completedLessonIds, reviewState, now });
+  const unlinked = unlinkedRequires(course, lessons);
+  return { ...trail, units: trail.units.map((unit) => ({ ...unit, ...(unlinked.has(unit.lessonId) && { unlinked: unlinked.get(unit.lessonId) }) })) };
 }

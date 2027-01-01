@@ -39,6 +39,10 @@ const pt = {
     exercise: (kind: string) => `Exercício: ${kind}`,
     check: "Checagem",
   },
+  sources: {
+    title: "Fontes desta aula",
+    none: "Esta aula foi escrita sem fonte consultada.",
+  },
   kinds: {
     decidir: "Decidir",
     prever: "Prever",
@@ -65,6 +69,8 @@ const pt = {
     whyChoice: "Por que essa opção?",
     cannotExplain: "Não sei explicar",
     explainFirst: "Para enviar, escreva ou marque “Não sei explicar”.",
+    chooseFirst: "Para enviar, escolha uma opção.",
+    chooseAndExplainFirst: "Para enviar, escolha uma opção e escreva ou marque “Não sei explicar”.",
     expectedAnswer: "Resposta esperada",
     why: "Por que é assim",
     yourChoiceCorrect: "Sua escolha · certa",
@@ -160,6 +166,10 @@ const en: typeof pt = {
     exercise: (kind) => `Exercise: ${kind}`,
     check: "Check",
   },
+  sources: {
+    title: "Sources for this lesson",
+    none: "This lesson was written without consulting a source.",
+  },
   kinds: {
     decidir: "Decide",
     prever: "Predict",
@@ -186,6 +196,8 @@ const en: typeof pt = {
     whyChoice: "Why this option?",
     cannotExplain: "I can't explain it",
     explainFirst: "To send, write something or check “I can't explain it”.",
+    chooseFirst: "To send, choose an option.",
+    chooseAndExplainFirst: "To send, choose an option and write something or check “I can't explain it”.",
     expectedAnswer: "Expected answer",
     why: "Why it works this way",
     yourChoiceCorrect: "Your choice · correct",
