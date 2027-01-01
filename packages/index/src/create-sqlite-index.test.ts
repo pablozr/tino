@@ -68,6 +68,42 @@ describe("createSqliteIndex", () => {
     expect(index.status()).toMatchObject({ state: "ready", documents: 3, lastSyncAt: "2026-11-30T12:00:00.000Z" });
   });
 
+  it("um erro passageiro não deixa o índice degradado: tenta de novo após o intervalo", async () => {
+    let fail = true;
+    const manifest = () => (fail ? Promise.reject(new Error("EBUSY")) : vault.source.manifest());
+    index = createSqliteIndex({ file: ":memory:", vaultRoot: "vault", source: { ...vault.source, manifest }, now: () => clock, maxAgeMs: 1000 });
+
+    await index.sync();
+    expect(index.status()).toMatchObject({ state: "degraded", error: "EBUSY" });
+    fail = false;
+    await expect(index.search({ text: "idempotencia", kinds: ["lesson"] })).rejects.toThrow("EBUSY");
+
+    clock = new Date(clock.getTime() + 1001);
+    expect(await index.search({ text: "idempotencia", kinds: ["lesson"] })).toHaveLength(1);
+    expect(index.status()).toMatchObject({ state: "ready", error: null });
+
+    fail = true;
+    await index.sync();
+    fail = false;
+    await index.sync();
+    expect(index.status()).toMatchObject({ state: "ready", error: null });
+  });
+
+  it("índice fechado continua degradado, mesmo com uma sincronização em andamento", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const manifest = () => gate.then(() => vault.source.manifest());
+    index = createSqliteIndex({ file: ":memory:", vaultRoot: "vault", source: { ...vault.source, manifest }, now: () => clock, maxAgeMs: 1000 });
+
+    const running = index.sync();
+    index.close();
+    release();
+    await running;
+    clock = new Date(clock.getTime() + 1001);
+    await index.sync();
+    expect(index.status()).toMatchObject({ state: "degraded", error: expect.any(String) });
+  });
+
   it("a reconstrução dá o mesmo conteúdo que a sincronização incremental", async () => {
     dir = await mkdtemp(join(tmpdir(), "tino-index-"));
     const file = join(dir, "index.sqlite");

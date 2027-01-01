@@ -25,6 +25,7 @@ export function createSqliteIndex(options: {
 
   let db: DatabaseSync | null = null;
   let degradedReason: string | null = null;
+  let failedAt: Date | null = null;
   let dirty = true;
   let lastSyncAt: Date | null = null;
   let running: Promise<IndexSyncReport> | null = null;
@@ -34,6 +35,7 @@ export function createSqliteIndex(options: {
 
   function degrade(error: unknown): void {
     degradedReason = error instanceof Error ? error.message : String(error);
+    failedAt = now();
     log?.(`índice degradado: ${degradedReason}`);
   }
 
@@ -59,6 +61,8 @@ export function createSqliteIndex(options: {
       firstSyncDone = true;
       dirty = false;
       lastSyncAt = now();
+      // A falha era passageira. Com o banco fechado no meio do caminho, a marca de fechado fica.
+      if (db !== null) degradedReason = null;
       return report;
     } catch (error) {
       degrade(error);
@@ -88,7 +92,11 @@ export function createSqliteIndex(options: {
   }
 
   async function ensureFresh(): Promise<void> {
-    if (degradedReason !== null) return;
+    if (degradedReason !== null) {
+      // Um arquivo travado por instantes não pode desligar a busca: tenta de novo depois de um intervalo.
+      if (db !== null && failedAt !== null && now().getTime() - failedAt.getTime() > maxAgeMs) await sync();
+      return;
+    }
     const expired = lastSyncAt === null || now().getTime() - lastSyncAt.getTime() > maxAgeMs;
     if (dirty || expired) await sync();
   }
