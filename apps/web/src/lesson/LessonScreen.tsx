@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { REVIEW_SCORE } from "@tino/core/review/review.schema.ts";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { ApiError } from "../api/client.ts";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
@@ -9,6 +10,7 @@ import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { Icon } from "../ui/Icon.tsx";
+import { scrollToAnchor } from "../ui/motion.ts";
 import { CheckBlock } from "./CheckBlock.tsx";
 import { ExampleCallout } from "./ExampleCallout.tsx";
 import { Exercise } from "./Exercise.tsx";
@@ -17,7 +19,8 @@ import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonScreen.module.css";
 import { LessonSteps } from "./LessonSteps.tsx";
 import { lessonMessages } from "./messages.ts";
-import { lessonOutline } from "./outline.ts";
+import { lessonOutline, stepAnchor } from "./outline.ts";
+import { markRevisited } from "./revisit.ts";
 import { currentProgress, isFragile, openSteps, releaseAll, stepsDone } from "./step-progress.ts";
 import { nextPendingHref, stepHref, stepIndex } from "./steps.ts";
 import { useCompleteLesson } from "./useCompleteLesson.ts";
@@ -37,6 +40,16 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const previous = step > 0 ? items[step - 1] : undefined;
   const next = step >= 0 ? items[step + 1] : undefined;
   const data = lessonQuery.data;
+
+  // Abrir uma aula já concluída é reler. Só a primeira resposta nova do servidor conta: concluir aqui dentro não é releitura.
+  const opened = useRef<string | null>(null);
+  const completedAt = lessonQuery.isFetching ? undefined : data?.completedAt;
+  useEffect(() => {
+    const key = `${courseId}/${lessonId}`;
+    if (completedAt === undefined || opened.current === key) return;
+    opened.current = key;
+    if (completedAt !== null) markRevisited({ courseId, lessonId });
+  }, [completedAt, courseId, lessonId]);
 
   if (!data) {
     const missing = lessonQuery.error instanceof ApiError && lessonQuery.error.status === 404;
@@ -68,6 +81,10 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const progress = released ? releaseAll(steps, current) : current;
   const open = openSteps(steps, progress);
   const finished = stepsDone(steps, progress);
+  const started = !released && Object.keys(current).length > 0;
+  const resume = steps[open - 1];
+  const outcome = data.exerciseResult?.assessment;
+  const wrong = outcome?.status === "corrigida" && outcome.score !== null && outcome.score < REVIEW_SCORE.partial;
   const outline = lessonOutline(
     lesson.explanation,
     lesson.exercise.kind,
@@ -133,6 +150,12 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                   {data.resumes.label ? <>: <span lang={contentLang(data.resumes.label, data.courseTitle)}>{data.resumes.label}</span></> : "."}
                 </p>
               ) : null}
+              {/* A aula abre sempre no topo; quem parou no meio decide se vai direto. */}
+              {started && resume && (finished || open > 1) ? (
+                <Button variant="outline" className={styles.resume} onClick={() => scrollToAnchor(finished ? "exercicio" : stepAnchor(resume.id))}>
+                  {finished ? t.goToExercise : t.goToPart(open)}
+                </Button>
+              ) : null}
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />
             <LessonSteps courseId={courseId} lessonId={lessonId} steps={steps} orders={data.stepOrders} open={open} progress={progress} onMove={stepProgress.move} />
@@ -152,7 +175,8 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                     if (complete.isPending) return;
                     complete.mutate(ref, {
                       onSuccess: () => {
-                        location.hash = fromToday ? nextPendingHref(items, ref) : routeHref({ screen: "today" });
+                        // Errado o exercício, a aula seguinte da sessão pode depender desta: quem decide é o Agora.
+                        location.hash = fromToday && !wrong ? nextPendingHref(items, ref) : routeHref({ screen: "today" });
                       },
                     });
                   }}

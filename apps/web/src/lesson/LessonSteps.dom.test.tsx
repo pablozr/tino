@@ -9,6 +9,7 @@ import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
 import { LessonScreen } from "./LessonScreen.tsx";
+import { revisitSettled } from "./revisit.ts";
 
 const ref = { courseId: "sd", lessonId: "05-leitura" };
 const question = (name: string, right: number) => ({
@@ -284,6 +285,36 @@ describe("aula em passos", () => {
     answer("A 3");
     expect(text()).toContain("Conserto A 3");
     expect(button("Continuar")).toBeUndefined();
+  });
+
+  it("com progresso, oferece ir direto à parte parada, sem rolar sozinha", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    expect(button("Ir para")).toBeUndefined();
+    click("Palpite 1");
+    answer("A 1");
+    click("Continuar");
+    scroll.mockClear();
+    reopen();
+    expect(document.activeElement).toBe(document.body);
+    expect(scroll).not.toHaveBeenCalled();
+    click("Ir para a parte 2");
+    expect(document.activeElement?.id).toBe("parte-dois");
+    answer("C 3");
+    click("Continuar");
+    reopen();
+    click("Ir para o exercício");
+    expect(document.activeElement?.id).toBe("exercicio");
+    reopen({ ...response, completedAt: "2026-12-11T10:00:00.000Z" });
+    expect(button("Ir para")).toBeUndefined();
+  });
+
+  it("só reabrir uma aula já concluída conta como releitura; concluir agora, não", async () => {
+    const settled = () => revisitSettled(ref, "2026-12-11T10:00:00.000Z", { courseId: "sd", lessonId: "06-x" });
+    const completed = { ...response, completedAt: "2026-12-11T10:00:00.000Z" };
+    await act(async () => void client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], completed));
+    expect(settled()).toBe(false);
+    reopen(completed);
+    expect(settled()).toBe(true);
   });
 
   it("em inglês não sobra rótulo em português", () => {

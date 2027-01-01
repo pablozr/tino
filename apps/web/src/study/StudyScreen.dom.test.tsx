@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
+import { markRevisited } from "../lesson/revisit.ts";
 import { startTurn } from "../tutor/chat-stream.ts";
 import { keepDraft, resetDrafts } from "../tutor/draftStore.ts";
 import { StudyScreen } from "./StudyScreen.tsx";
@@ -413,12 +414,19 @@ describe("prova de cada aula", () => {
 });
 
 describe("base fraca da próxima aula", () => {
-  const weakBase = (reason: "wrong_last" | "review_due", dependents = 2) => ({ evidence: { weakBase: { lessonId: "01-intro", title: "Introdução", reason, dependents } } });
+  const weakBase = (reason: "wrong_last" | "review_due", dependents = 2) => ({
+    evidence: {
+      weakBase: {
+        lessonId: "01-intro", title: "Introdução", reason, dependents,
+        ...(reason === "wrong_last" ? { action: "read" as const, wrongAt: "2026-12-11T10:00:00.000Z", mistake: "Confundir fila com pilha" } : { action: "review" as const, wrongAt: null, mistake: null }),
+      },
+    },
+  });
   const line = () => stop("Filas").closest("li")!.previousElementSibling!;
 
   it("diz antes da próxima aula o que rever e por quê, com o caminho para a aula", () => {
     render(weakBase("wrong_last"));
-    expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, reveja “Introdução”: você errou na última vez e 2 aulas dependem dela.");
+    expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, releia “Introdução”: você errou na última vez e 2 aulas dependem dela.");
     expect(line().querySelector("a")?.textContent).toBe("Abrir a aula");
     expect(line().querySelector("a")?.getAttribute("href")).toBe("#/aula/sd/01-intro");
     expect(document.getElementById(line().querySelector("a")!.getAttribute("aria-describedby")!)).toBe(line().querySelector("p"));
@@ -429,12 +437,26 @@ describe("base fraca da próxima aula", () => {
     expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, reveja “Introdução”: um cartão dela venceu e 1 aula depende dela.");
     expect(line().querySelector("a")?.textContent).toBe("Revisar");
     expect(line().querySelector("a")?.getAttribute("href")).toBe("#/revisao/sd/01-intro");
-    expect(openUnit()).toBe(stop("Filas"));
+    expect(stop("Introdução").textContent).toContain("Próximo passo");
+    expect(openUnit()).toBe(stop("Introdução"));
+    click(stop("Filas"));
     expect(button("Pedir aula")).toBeDefined();
+  });
+
+  it("o selo fica na base, como no Agora, e volta para a aula nova depois da releitura", () => {
+    render(weakBase("wrong_last"));
+    expect(stop("Introdução").textContent).toContain("Próximo passo");
+    expect(stop("Filas").textContent).not.toContain("Próximo passo");
+    markRevisited({ courseId: "sd", lessonId: "01-intro" }, "2026-12-11T10:00:00.000Z");
+    render(weakBase("wrong_last"));
+    expect(host.textContent).not.toContain("Antes de");
+    expect(stop("Introdução").textContent).not.toContain("Próximo passo");
+    expect(stop("Filas").textContent).toContain("Próximo passo");
   });
 
   it("nunca bloqueia: a próxima aula pode ser pedida mesmo com a base por firmar", () => {
     render({ ...weakBase("wrong_last"), trail: { ...trail, next: null, units: [intro, locked(queues)] } });
+    click(stop("Filas"));
     expect(button("Pedir aula")).toBeDefined();
   });
 
@@ -446,7 +468,7 @@ describe("base fraca da próxima aula", () => {
 
   it("em inglês", () => {
     render({ ...weakBase("wrong_last"), language: "en" });
-    expect(line().querySelector("p")?.textContent).toBe("Before “Filas”, review “Introdução”: you got it wrong last time and 2 lessons depend on it.");
+    expect(line().querySelector("p")?.textContent).toBe("Before “Filas”, reread “Introdução”: you got it wrong last time and 2 lessons depend on it.");
   });
 });
 

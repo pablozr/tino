@@ -30,9 +30,11 @@ export function reasonText({ reason }: WorkStep, text: Messages): string {
     case "review_started":
       return text.reasons.started(reason.answered, reason.total);
     case "cards_due": {
-      const { due, early, requiredByNext } = reason;
-      return `${text.reasons.due(due)}${early ? text.reasons.early(early) : ""}${requiredByNext ? text.reasons.required(requiredByNext, due + early) : ""}.`;
+      const { due, early, requiredByNext, sureWrong } = reason;
+      return `${text.reasons.due(due)}${early ? text.reasons.early(early) : ""}${requiredByNext ? text.reasons.required(requiredByNext, due + early) : ""}${sureWrong ? text.reasons.sureWrong(sureWrong) : ""}.`;
     }
+    case "weak_base":
+      return reason.mistake === null ? text.reasons.weakBase : `${text.reasons.weakBaseMistake} “${reason.mistake}”.`;
     case "lesson_started":
       return text.reasons.lessonStarted;
     case "next_lesson":
@@ -46,7 +48,7 @@ export function reasonText({ reason }: WorkStep, text: Messages): string {
 
 /** Para onde o botão leva. Preparar não leva a lugar nenhum: acontece na própria tela. */
 export function stepHref(step: Exclude<WorkStep, { kind: "prepare_lesson" }>): string {
-  if (step.kind === "continue_lesson" || step.kind === "start_lesson") return routeHref({ screen: "lesson", ...step.lessonRef, from: "today" });
+  if (step.kind === "continue_lesson" || step.kind === "start_lesson" || step.kind === "revisit_lesson") return routeHref({ screen: "lesson", ...step.lessonRef, from: "today" });
   if ("cards" in step) return routeHref({ screen: "review", cards: step.cards });
   // Cartões de duas ou mais aulas abrem misturados (card 501).
   const [only, second] = step.lessons;

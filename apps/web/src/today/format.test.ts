@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatLongDate, formatMinutes, nextReviewText, sessionCount } from "./format.ts";
+import { formatLongDate, nextReviewText, sessionCount } from "./format.ts";
 
 describe("format", () => {
   it("escreve a data por extenso com inicial maiúscula", () => {
     expect(formatLongDate(new Date(2026, 10, 30), "pt")).toBe("Segunda, 30 de novembro");
     expect(formatLongDate(new Date(2026, 11, 5), "pt")).toBe("Sábado, 5 de dezembro");
-  });
-
-  it("escreve os minutos", () => {
-    expect(formatMinutes(15)).toBe("15 min");
   });
 
   it("conta sessões no singular e no plural", () => {

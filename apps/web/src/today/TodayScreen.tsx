@@ -1,36 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useOverview } from "../layout/useOverview.ts";
+import { settleRevisit } from "../lesson/revisit.ts";
 import { UngradedAnswers } from "../review/UngradedAnswers.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { ChooseDirection } from "./ChooseDirection.tsx";
 import { formatLongDate, nextReviewText } from "./format.ts";
 import { todayMessages } from "./messages.ts";
-import { FreeDay, NowStep, PreparationLine, usePreparation } from "./NowStep.tsx";
+import { FreeDay, NowStep, PreparationLine, SkipRevisit, usePreparation } from "./NowStep.tsx";
 import { shortWorkStep } from "./next-step.ts";
 import { sameLesson } from "./preparation.ts";
-import { SessionDetails } from "./SessionDetails.tsx";
 import { StepPhrase } from "./StepPhrase.tsx";
 import styles from "./TodayScreen.module.css";
 import { useShortStep, useToday } from "./useToday.ts";
 import { WeekClosing } from "./WeekClosing.tsx";
 
-/** A tela Agora: o que fazer, por quê e um botão. O resto do dia fica recolhido embaixo. */
+/** A tela Agora: o que fazer, por quê e um botão. Embaixo, o que vem depois e o estudo em foco. */
 export function TodayScreen() {
   const language = useLanguage();
   const text = todayMessages[language];
-  const { today, setStatus } = useToday();
+  const { today } = useToday();
   const overview = useOverview();
   const preparation = usePreparation();
   const heading = useRef<HTMLHeadingElement>(null);
 
   const data = today.data;
-  const session = data?.session?.items.length ? data.session : null;
-  const now = data?.nextStep?.now;
+  const planned = data?.nextStep;
+  const now = planned && settleRevisit(planned.now);
+  // Quem pula a releitura de uma aula ainda não escrita continua aqui: a tela relê a marca deste navegador.
+  const [, rereadMark] = useReducer((count: number) => count + 1, 0);
   const courses = overview.data?.courses ?? [];
   const choosing = now?.kind === "choose_direction";
   // Sem foco, `andamento.course` ainda pode trazer o estudo arquivado que estava nele.
@@ -39,15 +41,20 @@ export function TodayScreen() {
   const freeDay = data?.studyDay?.free === true;
   // Com a aula sendo escrita, a tela acompanha a escrita, seja que dia for.
   const resting = freeDay && !choosing && !ownPreparation;
-  const canShorten = now !== undefined && !choosing && !freeDay && !ownPreparation && now.kind !== "prepare_lesson" && now.minutes > 10;
+  const pendingCards = data?.session?.items.some((item) => item.kind === "review" && item.status === "pending") ?? false;
+  // Reler não tem tempo estimado; o passo curto só muda algo se houver cartões para adiantar.
+  const long = now?.kind === "revisit_lesson" ? pendingCards : (now?.minutes ?? 0) > 10;
+  const canShorten = long && !choosing && !freeDay && !ownPreparation && now?.kind !== "prepare_lesson";
   const [hurried, setHurried] = useState(false);
   const shortStep = useShortStep(now !== undefined && (resting || (hurried && canShorten)));
-  const short = shortWorkStep(shortStep.data);
+  const short = shortWorkStep(shortStep.data && settleRevisit(shortStep.data));
   const shortened = hurried && canShorten ? short : null;
   // Em dia livre ou com pouco tempo, mostrar o que viria depois seria cobrar mais.
-  const then = resting || shortened ? null : data?.nextStep?.then;
+  // Pulada a releitura, a aula nova subiu para agora; repeti-la embaixo confundiria.
+  const then = resting || shortened || !planned?.then || now !== planned.now ? null : settleRevisit(planned.then);
+  const offer = shortStep.isPending || !now || now.kind === "choose_direction" ? null : (short ?? now);
   const closing = data?.weekClosing ?? null;
-  const pending = session?.items.some((item) => item.status === "pending") ?? false;
+  const pending = data?.session?.items.some((item) => item.status === "pending") ?? false;
   const nextReview = !pending && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : null;
   // Os estudos a escolher vêm da outra consulta; até ela chegar, nada de dizer que não há nenhum.
   const loading = today.isPending || (choosing && overview.isPending);
@@ -91,14 +98,19 @@ export function TodayScreen() {
               freeDay={freeDay}
             />
           ) : resting ? (
-            <FreeDay step={shortStep.isPending ? null : (short ?? now)} courses={courses} headingRef={heading} />
+            <FreeDay step={offer} courses={courses} headingRef={heading} secondary={offer?.kind === "revisit_lesson" ? <SkipRevisit step={offer} onSkip={rereadMark} /> : null} />
           ) : (
             <NowStep
               step={shortened ?? now}
               courses={courses}
               headingRef={heading}
-              note={shortened && shortened.kind !== "review" ? text.shortLesson : undefined}
-              secondary={canShorten ? <Button onClick={toggleShort}>{isShortened ? text.fullStep : text.shortOnTime}</Button> : null}
+              short={isShortened}
+              secondary={
+                <>
+                  {!isShortened && now.kind === "revisit_lesson" ? <SkipRevisit step={now} onSkip={rereadMark} /> : null}
+                  {canShorten ? <Button onClick={toggleShort}>{isShortened ? text.fullStep : text.shortOnTime}</Button> : null}
+                </>
+              }
             />
           )
         ) : null}
@@ -131,7 +143,6 @@ export function TodayScreen() {
               </dl>
             ) : null}
             {nextReview ? <p className={styles.secondary}>{nextReview}</p> : null}
-            {session ? <SessionDetails session={session} startOpen={!now} onRecallDone={(id) => setStatus.mutate({ id, status: "done" })} /> : null}
           </>
         ) : null}
       </div>

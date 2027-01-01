@@ -53,6 +53,7 @@ const pt = {
   weak: {
     before: "Antes de",
     review: "reveja",
+    read: "releia",
     why: { wrong_last: "você errou na última vez e", review_due: "um cartão dela venceu e" },
     dependents: (count: number) => (count === 1 ? "1 aula depende dela" : `${count} aulas dependem dela`),
   },
@@ -125,6 +126,7 @@ const en: typeof pt = {
   weak: {
     before: "Before",
     review: "review",
+    read: "reread",
     why: { wrong_last: "you got it wrong last time and", review_due: "one of its cards is due and" },
     dependents: (count) => (count === 1 ? "1 lesson depends on it" : `${count} lessons depend on it`),
   },
