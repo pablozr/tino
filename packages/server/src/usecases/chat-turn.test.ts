@@ -191,6 +191,17 @@ describe("runChatTurn", () => {
     expect(await vault.readConversation("2026-11-30")).toMatchObject([{ role: "user", text: "oi" }]);
   });
 
+  it("grava o que o orientador fez quando a conexão fecha antes do texto", async () => {
+    const { vault } = await vaults.make();
+    const abort = new AbortController();
+    const tutor = createScriptedTutor({ chat: [{ type: "action", action }] });
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: abort.signal, now, send: () => abort.abort() });
+    expect(await vault.readConversation("2026-11-30")).toMatchObject([
+      { role: "user", text: "oi" },
+      { role: "assistant", text: "", actions: [action], error: { kind: "unknown", message: "Resposta interrompida." } },
+    ]);
+  });
+
   it("converte exceção do orientador em erro e ainda fecha o turno", async () => {
     const { vault } = await vaults.make();
     const tutor: TutorPort = {

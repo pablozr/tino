@@ -98,7 +98,8 @@ export async function runChatTurn(deps: {
   if (draft) texts.push(draft);
   const text = texts.join("\n\n");
   if (interrupted) {
-    if (text.trim() === "") return;
+    // Sem texto, mas com algo já feito, a conversa precisa registrar o que foi feito.
+    if (text.trim() === "" && actions.length === 0) return;
     error = interruptedReply;
   }
   const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));
