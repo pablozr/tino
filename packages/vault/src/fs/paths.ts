@@ -11,6 +11,13 @@ export function isSetAside(path: string): boolean {
   return SET_ASIDE_NAME.test(path.split(/[\\/]/).at(-1) ?? "");
 }
 
+export const SET_ASIDE_NAME = /^([^/\\]+)\.invalid-.*\.(json|md)$/;
+
+/** Cópia guardada de um arquivo ilegível: não é conteúdo, então listagens e vigia a ignoram. */
+export function isSetAside(path: string): boolean {
+  return SET_ASIDE_NAME.test(path.split(/[\\/]/).at(-1) ?? "");
+}
+
 function checked(kind: string, ok: boolean, value: string): void {
   if (!ok) throw new Error(`${kind} inválido: "${value}".`);
 }
