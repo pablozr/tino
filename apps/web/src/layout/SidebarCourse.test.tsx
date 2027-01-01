@@ -29,7 +29,7 @@ function linkName(html: string) {
   const [titleId = "", metaId = ""] = ids;
   const title = new RegExp(`<span id="${titleId}"[^>]*lang="([^"]+)"[^>]*>([^<]*)<span class="sr-only">,</span>`).exec(html);
   const metaStart = html.indexOf(`<span id="${metaId}"`);
-  const meta = html.slice(metaStart, html.indexOf("</a>", metaStart)).replace(/<[^>]+>/g, "");
+  const meta = [...html.slice(metaStart, html.indexOf("</a>", metaStart)).matchAll(/>([^<]*)/g)].map((m) => m[1]).join("");
   return { ids, titleLang: title?.[1], title: title?.[2], meta, name: `${title?.[2] ?? ""}, ${meta}` };
 }
 

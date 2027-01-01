@@ -18,6 +18,12 @@ Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar u
 
 Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
 
+## Buscar e pedir aulas
+
+Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou uma tela pelo nome.
+
+Na **Trilha**, a próxima aula que ainda não foi escrita aparece com **Pedir aula**. Ele abre a conversa com o orientador e a mensagem já escrita; envie para ele escrever a aula.
+
 ## Catálogo local de motores
 
 O servidor entrega o catálogo ao seletor em `GET /api/engines`. Cada opção de modelo traz os níveis de esforço oferecidos pelo Tino. O valor `default` representa o esforço padrão do motor.

@@ -69,7 +69,11 @@ describe("sessionDays e streakNote", () => {
 
   it("recebe de volta quem estudou hoje depois de 3 ou mais dias vazios", () => {
     expect(streakNote(week("xxxxxxxxxx...x"))).toBe("Você voltou hoje.");
-    expect(streakNote(week(".............x"))).toBe("Você voltou hoje.");
+    expect(streakNote(week("x............x"))).toBe("Você voltou hoje.");
+  });
+
+  it("não diz que voltou quem estudou hoje pela primeira vez na janela", () => {
+    expect(streakNote(week(".............x"))).toBeNull();
   });
 
   it("não lembra uma pausa antiga de quem já voltou", () => {
