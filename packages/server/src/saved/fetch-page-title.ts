@@ -29,6 +29,14 @@ for (const [net, prefix] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10]
 // ::/96 (IPv4-compatível, cobre :: e ::1), NAT64 e 6to4 embutem um IPv4 que pode ser interno.
 for (const [net, prefix] of [["::", 96], ["64:ff9b::", 96], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) blocked.addSubnet(net, prefix, "ipv6");
 
+// O Tino não acessa o X: o link fica guardado sem título buscado.
+const REFUSED_DOMAINS = ["x.com", "twitter.com", "t.co"];
+
+function isRefusedDomain(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.+$/, "");
+  return REFUSED_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
 /** `::ffff:a.b.c.d` (ou a forma hexadecimal que o URL normaliza) vira o IPv4 embutido. */
 function embeddedIpv4(address: string): string | null {
   const match = address.match(/^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/i);
@@ -134,6 +142,7 @@ export async function fetchPageTitle(url: string, deps: FetchTitleDeps = default
     let current = new URL(url);
     for (let redirects = 0; ; redirects++) {
       if (current.protocol !== "http:" && current.protocol !== "https:") return null;
+      if (isRefusedDomain(current.hostname)) return null;
       if (!(await isPublicHost(current.hostname, deps, signal))) return null;
       const res = await deps.fetch(current, { signal, headers: { accept: "text/html,application/xhtml+xml" } });
       const location = res.headers.get("location");

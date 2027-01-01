@@ -16,6 +16,8 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
       vault.readToday(),
       vault.listSaved(),
       vault.readStudies(),
+      // Só para que um rotina.json inválido entre em vault.issues().
+      vault.readRoutine(),
     ]);
     const conversations = await Promise.all(courses.map((course) => vault.readCourseConversation(course.id)));
     const body: OverviewResponse = {

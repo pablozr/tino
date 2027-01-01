@@ -4,7 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { afterEach, describe, expect, it } from "vitest";
-import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "../usecases/ensure-today.ts";
@@ -75,9 +74,7 @@ describe("índice reconstruível", () => {
 
   it("apagar o banco e sincronizar de novo dá o mesmo conteúdo de um índice novo", async () => {
     const { vault, root } = await vaults.make();
-    const draft = { rationale: "Teste.", items: [{ kind: "lesson" as const, lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }] };
-    const tutor = createScriptedTutor({ session: draft });
-    await createEnsureToday({ vault, tutor, now: () => new Date(2026, 10, 29, 9, 0, 0), log: () => {}, serialize: createSerialQueue() }).ensure();
+    await createEnsureToday({ vault, now: () => new Date(2026, 10, 29, 9, 0, 0), serialize: createSerialQueue() }).ensure();
     await vault.archiveToday();
 
     const file = join(root, "index.sqlite");

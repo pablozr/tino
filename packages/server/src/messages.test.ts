@@ -53,10 +53,11 @@ describe("mensagens do servidor nos dois idiomas", () => {
     try {
       const now = () => new Date(2026, 10, 30, 12, 0, 0);
       const { vault } = await vaults.make();
-      await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+      await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+      // Aviso que uma versão anterior deixou na sessão de hoje.
+      await vault.writeToday({ ...(await vault.readToday())!, notice: serverMessages.pt.notices.limit });
       const stored = await vault.readToday();
       expect(stored?.rationale).toBe("Sessão montada pelo app: revisão do dia e a próxima aula de Curso de exemplo.");
-      expect(stored?.notice).toBe(serverMessages.pt.notices.limit);
       expect(stored?.items.find((item) => item.kind === "review")?.title).toBe("Revisão: Primeira");
       expect(stored?.items.find((item) => item.kind === "lesson")?.subtitle).toBe("Aula 02 · resumo de Segunda");
       const view = await buildTodayView({ vault, index: createFakeIndex(), now, language: english });
