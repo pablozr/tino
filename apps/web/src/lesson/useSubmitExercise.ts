@@ -14,6 +14,7 @@ export function useSubmitExercise(ref: LessonRef) {
     onSuccess: (data) => {
       keepDraft(`exercise:${ref.courseId}/${ref.lessonId}`, "");
       keepDraft(`exercise:${ref.courseId}/${ref.lessonId}/option`, "");
+      keepDraft(`exercise:${ref.courseId}/${ref.lessonId}/unknown`, "");
       queryClient.setQueryData<LessonResponse>([...queryKeys.lesson, ref.courseId, ref.lessonId], (old) => old && { ...old, exerciseResult: data });
     },
   });

@@ -66,12 +66,17 @@ export function ExerciseResult({ assessment, ref }: { assessment: Assessment; re
 
   const score = assessment.score ?? 0;
   const textScore = criteria.length > 0 ? Math.round((criteria.reduce((sum, c) => sum + VERDICT_WEIGHT[c.verdict], 0) / criteria.length) * 100) : null;
+  // Resposta sem texto: o resultado diz que faltou a explicação e se ela entrou na nota (só entra quando a aula pede o texto).
+  const unexplained = assessment.answer.text.trim() === "" && criteria.length === 0;
+  const optionScore = option?.correct ? 100 : 0;
+  const counted = option === null || score !== optionScore;
   const optionLabel = option ? (option.correct ? t.result.optionCorrect : t.result.optionWrong) : null;
-  const title = [optionLabel, textScore === null ? null : t.result.textScore(textScore)].filter((part) => part !== null).join(", ");
+  const title = [optionLabel, textScore === null ? null : t.result.textScore(textScore), unexplained ? t.result.noExplanation : null].filter((part) => part !== null).join(", ");
   const meta = [
-    option ? t.result.optionMeta(option.correct, option.correct ? 100 : 0) : null,
+    option ? t.result.optionMeta(option.correct, optionScore) : null,
     textScore === null ? null : t.result.textMeta(textScore),
-    option && textScore !== null ? t.result.average(score) : null,
+    unexplained && (counted || option?.correct) ? t.result.noExplanationMeta(counted) : null,
+    option && (textScore !== null || (unexplained && counted)) ? t.result.average(score) : null,
     assessment.gradedBy?.by === "grader" ? t.result.gradedByGrader : null,
     assessment.gradedBy?.by === "core" ? t.result.gradedByCore : null,
   ].filter((part) => part !== null);

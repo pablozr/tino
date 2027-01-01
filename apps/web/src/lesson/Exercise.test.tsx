@@ -160,6 +160,42 @@ describe("Exercise", () => {
   });
 });
 
+describe("Exercise: sem explicação", () => {
+  const blank = { ...graded, answer: { option: 1, text: "" }, criteria: [], gradedBy: { by: "core" as const } };
+  const right = { chosen: 1, expected: 1, correct: true };
+  const { answerLabel: _, ...noLabel } = decidir;
+
+  it("sem answerLabel a nota é só a da opção, e o resultado diz que faltou a explicação", () => {
+    const html = render(noLabel, { assessment: { ...blank, score: 100, option: right }, rubric });
+    expect(html).toContain("Corrigida · opção certa, sem explicação");
+    expect(html).toContain("explicação não dada: sem nota");
+    expect(html).not.toContain("média");
+    expect(html).not.toContain('type="text"');
+    const en = render(noLabel, { assessment: { ...blank, score: 100, option: right }, rubric }, "en");
+    expect(en).toContain("Graded · correct option, no explanation");
+    expect(en).toContain("no explanation given: not graded");
+  });
+
+  it("quando a explicação vale nota, o zero dela aparece na conta", () => {
+    const html = render(decidir, { assessment: { ...blank, score: 50, option: right }, rubric });
+    expect(html).toContain("explicação não dada: 0");
+    expect(html).toContain("média 50");
+  });
+
+  it("opção errada já zera: só diz que não há explicação", () => {
+    const html = render(noLabel, { assessment: { ...blank, score: 0, option: { chosen: 2, expected: 1, correct: false } }, rubric });
+    expect(html).toContain("opção errada, sem explicação");
+    expect(html).not.toContain("explicação não dada");
+  });
+
+  it("exercício só de texto em branco", () => {
+    const html = render({ kind: "explicar", prompt: "Explique." }, { assessment: { ...blank, answer: { text: "" }, score: 0, option: null }, rubric: { criteria: ["c"] } });
+    expect(html).toContain("Corrigida · sem explicação");
+    expect(html).toContain("explicação não dada: 0");
+    expect(html).not.toContain("média");
+  });
+});
+
 describe("Exercise: por que é assim", () => {
   const why = { ...rubric, explanation: "A fila **repete**." };
 
