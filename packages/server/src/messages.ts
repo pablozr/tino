@@ -35,6 +35,7 @@ const pt = {
   cardOptionOutOfRange: "Opção fora do intervalo do cartão.",
   exerciseNotAnswered: "O exercício desta aula ainda não foi respondido.",
   exerciseOptionOutOfRange: "Opção fora do intervalo do exercício.",
+  exerciseOptionMissing: "Escolha uma opção do exercício antes de enviar.",
   reviewNotInTodaySession: "Esta revisão não está na sessão de hoje.",
   tutorFailedMidResponse: "O orientador falhou no meio da resposta.",
   notices: {
@@ -83,6 +84,7 @@ const en: typeof pt = {
   cardOptionOutOfRange: "Option outside the card's range.",
   exerciseNotAnswered: "This lesson's exercise has not been answered yet.",
   exerciseOptionOutOfRange: "Option outside the exercise's range.",
+  exerciseOptionMissing: "Choose one of the exercise's options before sending.",
   reviewNotInTodaySession: "This review is not in today's session.",
   tutorFailedMidResponse: "The tutor failed in the middle of the response.",
   notices: {

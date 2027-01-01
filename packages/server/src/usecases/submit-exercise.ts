@@ -35,6 +35,7 @@ export async function submitExercise(
     if (body.option !== undefined && (options === undefined || body.option > options.length)) {
       throw new HttpError(400, "invalid_input", t.exerciseOptionOutOfRange);
     }
+    if (body.option === undefined && options !== undefined) throw new HttpError(400, "invalid_input", t.exerciseOptionMissing);
 
     const answer = { ...(body.option === undefined ? {} : { option: body.option }), text: body.text.trim(), confidence: body.confidence };
     const answeredAt = now().toISOString();

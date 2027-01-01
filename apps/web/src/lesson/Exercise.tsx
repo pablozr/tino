@@ -74,7 +74,11 @@ export function Exercise({
   const shownText = graded ? graded.answer.text : text;
   const order = optionOrder ?? (options ?? []).map((_, index) => index + 1);
   const pickedPosition = order.indexOf(picked ?? 0) + 1 || undefined;
-  const canSend = unknown || text.trim() !== "";
+  // Escolha pede a opção marcada, mesmo com "Não sei explicar": o que dá para não saber é o porquê.
+  const missingOption = options !== undefined && pickedPosition === undefined;
+  const missingText = !unknown && text.trim() === "";
+  const canSend = !missingOption && !missingText;
+  const sendHint = missingOption ? (missingText ? t.exercise.chooseAndExplainFirst : t.exercise.chooseFirst) : t.exercise.explainFirst;
   const hintId = useId();
   const hasCriteria = (graded?.criteria.length ?? 0) > 0;
   // Card 395: correção pendente não esconde o que falta. Com login ausente ou vencido, mostra os passos do Claude Code
@@ -187,6 +191,8 @@ export function Exercise({
           ref={optionsRef}
           role="radiogroup"
           aria-label={t.exercise.options}
+          aria-required={locked ? undefined : true}
+          aria-describedby={!locked && missingOption ? hintId : undefined}
           className={styles.options}
           onKeyDown={(event) => {
             if (!locked) onRadioKeyDown(event, pickedPosition, order.length, (position) => setOption(order[position - 1]!));
@@ -265,7 +271,7 @@ export function Exercise({
       {locked ? null : (
         <div className={styles.actions}>
           <ConfidenceButtons disabled={!canSend} pending={submitExercise.isPending} onPick={submit} />
-          {canSend ? null : <p id={hintId} className={styles.note}>{t.exercise.explainFirst}</p>}
+          {canSend ? null : <p id={hintId} className={styles.note}>{sendHint}</p>}
         </div>
       )}
       {submitExercise.isError ? <p className={styles.note}>{t.sendError}</p> : null}

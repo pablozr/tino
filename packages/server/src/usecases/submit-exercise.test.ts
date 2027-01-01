@@ -224,6 +224,13 @@ describe("submitExercise", () => {
     expect(error).toMatchObject({ status: 400, code: "invalid_input" });
   });
 
+  it("exercício de escolha sem opção marcada dá 400 e não grava", async () => {
+    const { vault } = await vaults.make();
+    const deps = { vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() };
+    await expect(submitExercise(deps, decidir, { text: "porque sim", elapsedMs: 1, confidence: "acho" })).rejects.toMatchObject({ status: 400, code: "invalid_input" });
+    expect(await vault.listAssessments()).toEqual([]);
+  });
+
   it("o corretor roda fora da fila", async () => {
     const { vault } = await vaults.make();
     const serialize = createSerialQueue();
