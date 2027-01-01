@@ -344,7 +344,10 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(textOf(heading)).toBe("Sistemas distribuídos");
     expect(langOf(heading)).toBe("pt-BR");
     expect(langOf(byText("a[href='#/aula/sd/02-filas'] span[class*='title']", "Filas e idempotência"))).toBe("pt-BR");
-    expect(langOf(host.querySelector("a[href='#/aula/sd/02-filas'] span[class*='hint']"))).toBeNull();
+    // A dica do estado é da interface: existe no cartão e fica sem marca de idioma.
+    const hint = host.querySelector("a[href='#/aula/sd/02-filas'] span[class*='tag']");
+    expect(textOf(hint)).not.toBe("");
+    expect(langOf(hint)).toBeNull();
     expect(langOf(byText("span[class*='title']", "Consenso"))).toBe("pt-BR");
     expect(langOf(byText("span[class*='title']", "Arquitetura hexagonal"))).toBe("pt-BR");
     expect(byText("span[class*='title']", "Quorum").hasAttribute("lang")).toBe(false);
