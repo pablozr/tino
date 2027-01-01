@@ -13,11 +13,13 @@ import {
   savedResponseSchema,
   followUpResponseSchema,
   submitExerciseResponseSchema,
+  formatCourseMarkdown,
+  parsePlanMarkdown,
   todayResponseSchema,
   trailResponseSchema,
 } from "@tino/core";
 import type { Course, RecurringMistake, SessionDraft, TutorErrorKind } from "@tino/core";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
@@ -122,7 +124,7 @@ async function boot(
         healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
-        lessonRoutes({ vault, grader, now, serialize }),
+        lessonRoutes({ vault, tutor, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),
@@ -179,6 +181,50 @@ describe("rotas", () => {
     expect(missing.status).toBe(404);
     const bad = await send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: '{"archived":"sim"}' });
     expect(bad.status).toBe(400);
+  });
+
+  describe("PUT /api/focus", () => {
+    const focus = (port: number, body: string) => send(port, { method: "PUT", path: "/api/focus", headers: json, body });
+    const newCourse = async () => {
+      await mkdir(join(vaultRoot, "cursos", "rust"), { recursive: true });
+      await writeFile(join(vaultRoot, "cursos", "rust", "COURSE.md"), formatCourseMarkdown({ ...mapped, id: "rust", title: "Rust" }));
+    };
+
+    it("troca só o curso em foco, e o próximo passo acompanha", async () => {
+      const port = await boot();
+      await newCourse();
+      await writeFile(join(vaultRoot, "plano.md"), "---\ncurrentCourse: exemplo\ndailyMinutes: 40\nstartedOn: 2026-11-02\nweeks: 8\n---\n\nMeu texto.\n");
+      expect((await focus(port, '{"courseId":"rust"}')).status).toBe(204);
+      const plan = parsePlanMarkdown(await readFile(join(vaultRoot, "plano.md"), "utf8"));
+      expect(plan).toEqual({ ok: true, value: { currentCourse: "rust", dailyMinutes: 40, startedOn: "2026-11-02", weeks: 8, body: "Meu texto." } });
+      const today = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+      expect(today.nextStep?.now).toMatchObject({ kind: "prepare_lesson", lessonRef: { courseId: "rust", lessonId: "01-primeira" } });
+    });
+
+    it("cria o plano quando ele não existe", async () => {
+      const port = await boot();
+      await rm(join(vaultRoot, "plano.md"));
+      expect((await focus(port, '{"courseId":"exemplo"}')).status).toBe(204);
+      expect(parsePlanMarkdown(await readFile(join(vaultRoot, "plano.md"), "utf8"))).toEqual({ ok: true, value: { currentCourse: "exemplo", dailyMinutes: 25, body: "" } });
+    });
+
+    it("recusa corpo inválido, curso ausente, arquivado e plano ilegível, sem tocar no plano", async () => {
+      const port = await boot();
+      const before = await readFile(join(vaultRoot, "plano.md"), "utf8");
+      expect((await focus(port, "{}")).status).toBe(400);
+      expect((await focus(port, '{"courseId":"nada"}')).status).toBe(404);
+      await send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: '{"archived":true}' });
+      expect((await focus(port, '{"courseId":"exemplo"}')).status).toBe(409);
+      expect(await readFile(join(vaultRoot, "plano.md"), "utf8")).toBe(before);
+
+      await send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: '{"archived":false}' });
+      const broken = "---\ndailyMinutes: 5\n---\n\nMeu texto.\n";
+      await writeFile(join(vaultRoot, "plano.md"), broken);
+      const res = await focus(port, '{"courseId":"exemplo"}');
+      expect(res.status).toBe(409);
+      expect(res.json).toMatchObject({ error: { code: "conflict" } });
+      expect(await readFile(join(vaultRoot, "plano.md"), "utf8")).toBe(broken);
+    });
   });
 
   it("GET /api/today não prepara a sessão", async () => {

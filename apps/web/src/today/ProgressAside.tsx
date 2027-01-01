@@ -37,7 +37,7 @@ export function ProgressAside({ andamento }: { andamento: TodayAndamento | undef
         ) : null}
       </dl>
       {trail ? (
-        <a href={routeHref({ screen: "trail", courseId: trail.courseId })} className={styles.trail}>
+        <a href={routeHref({ screen: "study", courseId: trail.courseId })} className={styles.trail}>
           <Icon name="play" className={styles.trailIcon} />
           <span>
             {text.nextTrailPrefix}{" "}

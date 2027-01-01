@@ -1,45 +1,13 @@
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--card);
-}
-
-.head {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.cover {
-  flex: none;
-  align-self: flex-start;
-  width: 54px;
-}
-
-.eyebrow,
 .note {
   margin: 0;
   color: var(--text-secondary);
   font-size: 13px;
 }
 
-.title {
-  margin: 4px 0 6px;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
 .concepts {
   margin: 0;
   padding: 0;
-  border-block: 1px solid var(--border);
+  border-top: 1px solid var(--border);
   list-style: none;
 }
 
@@ -47,7 +15,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 0;
+  padding: 10px 0;
   color: var(--text-secondary);
   line-height: 20px;
 }
@@ -85,8 +53,14 @@
   font-size: 13px;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
 .action {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   height: var(--h-btn-lg);
@@ -100,4 +74,12 @@
 
 .action:hover {
   filter: brightness(1.06);
+}
+
+.secondary {
+  color: var(--text-secondary);
+}
+
+.secondary:hover {
+  color: var(--text);
 }

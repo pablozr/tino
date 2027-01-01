@@ -169,7 +169,7 @@ describe("acessibilidade automática das telas principais (card 257)", () => {
 describe("abertura com o servidor lento", () => {
   it.each([
     ["#/hoje", "Abrindo o dia…", "Filas e idempotência"],
-    ["#/trilha/sd", "Abrindo a trilha…", "Montar o mapa"],
+    ["#/trilha/sd", "Abrindo o estudo…", "Montar o mapa"],
     ["#/orientador", "Abrindo a conversa…", "Pergunte o que estudar hoje"],
   ])("%s mantém o aviso até chegar o conteúdo", async (hash, message, expected) => {
     vi.useRealTimers();

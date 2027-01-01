@@ -1,8 +1,4 @@
 const pt = {
-  title: "Trilha",
-  backToStudy: "Voltar ao estudo",
-  notFoundAction: "Voltar ao Hoje",
-  notFoundText: "A trilha mostra os conceitos de um estudo. Este estudo não foi encontrado.",
   loadError: "Não foi possível abrir a trilha.",
   loading: "Abrindo a trilha…",
   mapLabel: "Mapa do estudo",
@@ -23,6 +19,8 @@ const pt = {
   notWritten: "O orientador ainda não escreveu esta aula.",
   needs: (missing: string) => `Precisa de: ${missing}`,
   states: { firme: "firme", fragil: "revisar", andamento: "em andamento", liberado: "a estudar", trancado: "trancado" },
+  planned: "planejada",
+  completed: "concluída",
   trailLabel: (title: string) => `Trilha de ${title}`,
   firmOf: (firm: number, total: number) => `${firm} de ${total} ${total === 1 ? "firme" : "firmes"}`,
   calibrationLabel: "Certeza x acerto",
@@ -38,10 +36,6 @@ const pt = {
 };
 
 const en: typeof pt = {
-  title: "Learning path",
-  backToStudy: "Back to course",
-  notFoundAction: "Back to Today",
-  notFoundText: "The learning path shows the concepts of a course. This course was not found.",
   loadError: "Couldn't open the learning path.",
   loading: "Opening the learning path…",
   mapLabel: "Course map",
@@ -53,7 +47,7 @@ const en: typeof pt = {
   partialLabel: "Incomplete map",
   partialText: "Some lessons are still missing from the map.",
   balloon: "Start",
-  request: "Request",
+  request: "Request lesson",
   unit: (index) => `Lesson ${index}`,
   nextStep: "Next step",
   toReview: (count) => `${count} to review`,
@@ -62,6 +56,8 @@ const en: typeof pt = {
   notWritten: "The tutor hasn't written this lesson yet.",
   needs: (missing) => `Needs: ${missing}`,
   states: { firme: "solid", fragil: "review", andamento: "in progress", liberado: "to study", trancado: "locked" },
+  planned: "planned",
+  completed: "completed",
   trailLabel: (title) => `Learning path for ${title}`,
   firmOf: (firm, total) => `${firm} of ${total} solid`,
   calibrationLabel: "Confidence x accuracy",

@@ -38,3 +38,6 @@ export const completeLessonRequestSchema = lessonRefSchema;
 
 /** POST /api/courses/:course/archive */
 export const archiveCourseRequestSchema = z.object({ archived: z.boolean() });
+
+/** PUT /api/focus */
+export const focusCourseRequestSchema = z.object({ courseId: courseIdSchema });

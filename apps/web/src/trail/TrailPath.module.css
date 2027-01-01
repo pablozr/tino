@@ -70,6 +70,21 @@
   color: var(--on-accent);
 }
 
+.card {
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+}
+
+.stop[data-open] .card {
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.heading {
+  margin: 0;
+  font: inherit;
+}
+
 .unit {
   display: flex;
   flex-direction: column;
@@ -77,7 +92,7 @@
   gap: 2px;
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-xl);
   background: transparent;
   color: inherit;
@@ -96,9 +111,11 @@
   background: var(--hover);
 }
 
-.unit[aria-pressed="true"] {
-  border-color: var(--border);
-  background: var(--card);
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 14px 16px;
 }
 
 .eyebrow {

@@ -1,0 +1,105 @@
+import { exerciseAssessment } from "../assessment/assessment.rules.ts";
+import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import type { LessonRef } from "../lesson/lesson.types.ts";
+import { courseProgress } from "../progress/progress.rules.ts";
+import { CARD_MINUTES, MAX_REVIEW_CARDS, dueCards, parseReviewCardKey, reviewCardKey } from "../review/review.rules.ts";
+import type { ReviewCard } from "../review/review.types.ts";
+import type { Trail } from "../trail/trail.types.ts";
+import type { NextStep, NextStepInput, NextStepItem } from "./next-step.types.ts";
+
+type OpenCard = { ref: LessonRef; kind: ReviewCard["kind"]; due: boolean };
+
+/** Com a sessão de hoje montada, só os cartões dela podem ser respondidos hoje; sem ela, valem os vencidos que ela vai trazer. */
+function openCards({ now, session, reviewState }: NextStepInput): OpenCard[] {
+  if (session === null) {
+    return dueCards(reviewState, now, new Set(), MAX_REVIEW_CARDS).map((key) => {
+      const { courseId, lessonId } = parseReviewCardKey(key);
+      return { ref: { courseId, lessonId }, kind: reviewState.cards[key]!.kind, due: true };
+    });
+  }
+  return session.items.flatMap((item) => {
+    if (item.kind !== "review" || item.status !== "pending") return [];
+    return item.cards
+      .filter((card) => card.status === "pending")
+      .map((card) => {
+        const state = reviewState.cards[reviewCardKey(item.lessonRef, card.id)];
+        return { ref: item.lessonRef, kind: card.kind, due: state !== undefined && new Date(state.fsrs.due) <= now };
+      });
+  });
+}
+
+/** Aulas donas dos conceitos que a aula exige, segundo a trilha. */
+function requiredLessonKeys(trail: Trail | null, lessonId: string | undefined): Set<string> {
+  if (trail === null) return new Set();
+  const requires = new Set(trail.units.find((unit) => unit.lessonId === lessonId)?.nodes.flatMap((node) => node.requires));
+  const owners = trail.units.filter((unit) => unit.lessonId !== lessonId && unit.nodes.some((node) => requires.has(node.id)));
+  return new Set(owners.map((unit) => lessonRefKey({ courseId: trail.courseId, lessonId: unit.lessonId })));
+}
+
+function reviewStep(input: NextStepInput, nextLessonId: string | undefined): Extract<NextStepItem, { kind: "continue_review" | "review" }> | null {
+  const cards = openCards(input);
+  if (cards.length === 0) return null;
+
+  const byLesson = new Map<string, { lessonRef: LessonRef; cards: number }>();
+  for (const { ref } of cards) {
+    const key = lessonRefKey(ref);
+    byLesson.set(key, { lessonRef: ref, cards: (byLesson.get(key)?.cards ?? 0) + 1 });
+  }
+  const step = { lessons: [...byLesson.values()], minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0) };
+
+  const today = (input.session?.items ?? []).flatMap((item) => (item.kind === "review" && item.status !== "skipped" ? item.cards : []));
+  const answered = today.filter((card) => card.status === "answered").length;
+  if (answered > 0) return { kind: "continue_review", ...step, reason: { code: "review_started", answered, total: today.length } };
+
+  const due = cards.filter((card) => card.due).length;
+  if (due === 0) return null;
+  const required = requiredLessonKeys(input.focus?.trail ?? null, nextLessonId);
+  const requiredByNext = cards.filter((card) => required.has(lessonRefKey(card.ref))).length;
+  return { kind: "review", ...step, reason: { code: "cards_due", due, early: cards.length - due, requiredByNext } };
+}
+
+/** O que falta no curso em foco: a aula começada, as outras escritas e, por fim, a primeira só planejada. */
+function lessonSteps({ focus, progress, assessments }: NextStepInput): Extract<NextStepItem, { lessonRef: LessonRef }>[] {
+  if (focus === null) return [];
+  const { course } = focus;
+  const count = courseProgress(course, progress);
+  const pending = course.lessons
+    .map((lesson) => ({ lessonRef: { courseId: course.id, lessonId: lesson.id }, title: lesson.title, courseTitle: course.title, minutes: lesson.minutes }))
+    .filter(({ lessonRef }) => progress.lessons[lessonRefKey(lessonRef)] === undefined);
+  const started = pending.find(({ lessonRef }) => exerciseAssessment(assessments, lessonRef) !== undefined);
+
+  const steps: Extract<NextStepItem, { lessonRef: LessonRef }>[] = [];
+  if (started) steps.push({ kind: "continue_lesson", ...started, reason: { code: "lesson_started", ...count } });
+  for (const lesson of pending) {
+    if (lesson !== started) steps.push({ kind: "start_lesson", ...lesson, reason: { code: "next_lesson", ...count } });
+  }
+  const planned = course.planned[0];
+  if (planned) {
+    steps.push({
+      kind: "prepare_lesson",
+      lessonRef: { courseId: course.id, lessonId: planned.id },
+      title: planned.title,
+      courseTitle: course.title,
+      minutes: planned.minutes ?? null,
+      reason: { code: "lesson_not_written", ...count },
+    });
+  }
+  return steps;
+}
+
+/**
+ * A única coisa a fazer agora e a que vem depois, sem IA. Ordem: continuar a revisão ou a aula começada, revisar os
+ * cartões vencidos, começar a próxima aula escrita do foco, preparar a próxima só planejada, escolher o rumo.
+ */
+export function nextStep(input: NextStepInput): NextStep {
+  const lessons = lessonSteps(input);
+  const review = reviewStep(input, lessons[0]?.lessonRef.lessonId);
+
+  const steps: NextStepItem[] = [...lessons];
+  if (review) steps.splice(review.kind === "review" && lessons[0]?.kind === "continue_lesson" ? 1 : 0, 0, review);
+  if (lessons.length === 0) {
+    const reason = input.focus === null ? { code: "no_focus" as const } : { code: "course_finished" as const, ...courseProgress(input.focus.course, input.progress) };
+    steps.push({ kind: "choose_direction", minutes: null, reason });
+  }
+  return { now: steps[0]!, then: steps[1] ?? null };
+}
