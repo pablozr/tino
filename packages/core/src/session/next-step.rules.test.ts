@@ -66,7 +66,7 @@ const card = (cardId: string, score: number, confidence: Confidence, hour = 10):
   graded({ ...exercise(ref("01-a")), id: `${cardId}@${hour}`, item: { target: "card", ...ref("01-a"), cardId }, answeredAt: `2026-11-30T${hour}:00:00.000Z` }, score, confidence);
 
 function run(input: Partial<NextStepInput>) {
-  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, ...input });
+  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], ...input });
   expect(nextStepSchema.parse(result)).toEqual(result);
   return result;
 }
@@ -181,6 +181,12 @@ describe("nextStep", () => {
       expect(then).toMatchObject({ kind: "start_lesson", lessonRef: ref("02-b") });
     });
 
+    it("com duas bases, a segunda vem depois da primeira e as duas guardam a saída", () => {
+      const { now: step, then } = run({ ...studied, weakBase: weak("read"), otherBases: [{ ...weak("read"), lessonId: "00-z", title: "Aula 00-z" }] });
+      expect(step).toMatchObject({ kind: "revisit_lesson", lessonRef: ref("01-a"), others: [{ lessonRef: ref("00-z"), title: "Aula 00-z" }], before: { lessonRef: ref("02-b") } });
+      expect(then).toMatchObject({ kind: "revisit_lesson", lessonRef: ref("00-z"), others: [], before: { lessonRef: ref("02-b") } });
+    });
+
     it("a saída também leva à aula só planejada", () => {
       const { now: step } = run({ focus: focus(["01-a"], ["02-b"]), progress: done("alfa/01-a"), weakBase: weak("read") });
       expect(step).toMatchObject({ kind: "revisit_lesson", before: { kind: "prepare_lesson", lessonRef: ref("02-b") } });
@@ -238,7 +244,7 @@ describe("nextStep", () => {
 
 describe("shortStep", () => {
   function short(minutes: number, input: Partial<NextStepInput>) {
-    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, ...input }, minutes);
+    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], ...input }, minutes);
     expect(shortStepSchema.parse(result)).toEqual(result);
     return result;
   }

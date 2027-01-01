@@ -17,7 +17,7 @@ type ReviewInput = Pick<NextStepInput, "now" | "session" | "reviewState">;
 type OpenCard = { ref: LessonRef; cardId: string; kind: ReviewCard["kind"]; due: boolean };
 
 /** Com a sessão de hoje montada, só os cartões dela podem ser respondidos hoje; sem ela, valem os vencidos que ela vai trazer. */
-function openCards({ now, session, reviewState }: ReviewInput): OpenCard[] {
+export function openCards({ now, session, reviewState }: ReviewInput): OpenCard[] {
   if (session === null) {
     return dueCards(reviewState, now, new Set(), MAX_REVIEW_CARDS).map((key) => {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
@@ -124,13 +124,16 @@ export function nextLesson(course: CourseSummary, progress: Progress, assessment
   return step === undefined ? null : { lessonId: step.lessonRef.lessonId, title: step.title };
 }
 
-/** Reler a base fraca entra antes da aula nova; quando a revisão de hoje já cuida dela, não entra. */
-function withWeakBase({ focus, weakBase }: NextStepInput, lessons: LessonStep[]): (LessonStep | Extract<NextStepItem, { kind: "revisit_lesson" }>)[] {
+/** Reler cada base fraca entra antes da aula nova; a que a revisão de hoje já cobre não entra. */
+function withWeakBase({ focus, weakBase, otherBases }: NextStepInput, lessons: LessonStep[]): (LessonStep | Extract<NextStepItem, { kind: "revisit_lesson" }>)[] {
   const [before] = lessons;
-  if (focus === null || weakBase?.action !== "read" || weakBase.wrongAt === null || before === undefined || before.kind === "continue_lesson") return lessons;
-  const { lessonId, title, wrongAt, mistake } = weakBase;
-  const lessonRef = { courseId: focus.course.id, lessonId };
-  return [{ kind: "revisit_lesson", lessonRef, title, courseTitle: focus.course.title, minutes: null, reason: { code: "weak_base", wrongAt, mistake }, before }, ...lessons];
+  if (focus === null || before === undefined || before.kind === "continue_lesson") return lessons;
+  const bases = (weakBase ? [weakBase, ...otherBases] : []).flatMap(({ action, lessonId, title, wrongAt, mistake }) =>
+    action === "read" && wrongAt !== null
+      ? [{ lessonRef: { courseId: focus.course.id, lessonId }, title, courseTitle: focus.course.title, reason: { code: "weak_base" as const, wrongAt, mistake } }]
+      : [],
+  );
+  return [...bases.map((base, index) => ({ kind: "revisit_lesson" as const, ...base, minutes: null, others: bases.slice(index + 1), before })), ...lessons];
 }
 
 function chooseDirection({ focus, progress }: NextStepInput): Extract<NextStepItem, { kind: "choose_direction" }> {

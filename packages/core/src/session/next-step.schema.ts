@@ -25,12 +25,18 @@ const chooseDirection = z.object({
   reason: z.discriminatedUnion("code", [z.object({ code: z.literal("no_focus") }), z.object({ code: z.literal("course_finished"), ...lessonCount })]),
 });
 
+const weakBase = {
+  ...lessonStep,
+  reason: z.object({ code: z.literal("weak_base"), wrongAt: isoDateTimeSchema, mistake: z.string().nullable() }),
+};
+
 /** Reler a aula de que a próxima depende, porque o aluno errou nela. */
 const revisitLesson = z.object({
   kind: z.literal("revisit_lesson"),
-  ...lessonStep,
+  ...weakBase,
   minutes: z.null(),
-  reason: z.object({ code: z.literal("weak_base"), wrongAt: isoDateTimeSchema, mistake: z.string().nullable() }),
+  /** As outras bases em que ele errou: resolvida esta, vale a primeira delas ainda por reler. */
+  others: z.array(z.object(weakBase)),
   /** A aula nova que esperou: a saída de quem não quer reler, ou já releu. */
   before: z.discriminatedUnion("kind", [startLesson, prepareLesson]),
 });

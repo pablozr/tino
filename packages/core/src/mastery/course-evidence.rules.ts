@@ -4,7 +4,7 @@ import type { Course } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { openMistakes } from "../mistake/open-mistakes.rules.ts";
-import { nextLesson, reviewCards } from "../session/next-step.rules.ts";
+import { nextLesson, openCards, reviewCards } from "../session/next-step.rules.ts";
 import { toLocalDate } from "../shared/date.rules.ts";
 import { resolveTrailUnits } from "../trail/trail.rules.ts";
 import type { CourseEvidence, CourseEvidenceInput, WeakBase } from "./evidence.types.ts";
@@ -52,6 +52,7 @@ function weakness(
   { course, lessons, assessments, now }: WeakInput,
   { lessonId, state, written, answers }: CourseEvidence["lessons"][number],
   inReview: boolean,
+  hasOpenCard: boolean,
 ): Pick<WeakBase, "reason" | "action" | "wrongAt" | "mistake"> | null {
   if (state !== "wrong_last" && state !== "review_due") return null;
   if (inReview) return { reason: state, action: "review", wrongAt: null, mistake: null };
@@ -63,7 +64,8 @@ function weakness(
     reason: state,
     action: "read",
     wrongAt: answers.findLast((answer) => answer.result === "wrong")?.at ?? null,
-    mistake: mistakes.find((mistake) => mistake.lessonId === lessonId)?.label ?? null,
+    // Um cartão antecipado dela ainda pode ser respondido hoje: o nome do erro entregaria a resposta.
+    mistake: hasOpenCard ? null : (mistakes.find((mistake) => mistake.lessonId === lessonId)?.label ?? null),
   };
 }
 
@@ -88,10 +90,12 @@ export function courseEvidence({ course, lessons, assessments, reviewState, sess
   const started = next !== null && exerciseAssessment(assessments, { courseId: course.id, lessonId: next.lessonId }) !== undefined;
   const bases = next === null || started ? undefined : required.get(next.lessonId);
   const inReview = new Set(reviewCards({ now, session, reviewState }).map(({ ref }) => lessonRefKey(ref)));
+  const open = new Set(openCards({ now, session, reviewState }).map(({ ref }) => lessonRefKey(ref)));
   const weak = evidence
     .flatMap((lesson) => {
       if (!bases?.has(lesson.lessonId)) return [];
-      const found = weakness({ course, lessons, assessments, now }, lesson, inReview.has(lessonRefKey({ courseId: course.id, lessonId: lesson.lessonId })));
+      const key = lessonRefKey({ courseId: course.id, lessonId: lesson.lessonId });
+      const found = weakness({ course, lessons, assessments, now }, lesson, inReview.has(key), open.has(key));
       return found === null ? [] : [{ lessonId: lesson.lessonId, title: lesson.title, ...found, dependents: lesson.dependents }];
     })
     .sort(
@@ -103,6 +107,7 @@ export function courseEvidence({ course, lessons, assessments, reviewState, sess
     courseId: course.id,
     nextLesson: next === null ? null : { ...next, written: lessons.has(next.lessonId) },
     weakBase: weak[0] ?? null,
+    otherBases: weak.slice(1).filter((base) => base.action === "read"),
     lessons: evidence,
   };
 }

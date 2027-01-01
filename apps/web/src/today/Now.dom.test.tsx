@@ -44,6 +44,7 @@ const steps = {
   revisit: {
     kind: "revisit_lesson", lessonRef: ref("02-filas"), title: "Filas", courseTitle: "Sistemas distribuídos", minutes: null,
     reason: { code: "weak_base", wrongAt: "2026-12-11T10:00:00.000Z", mistake: "Confundir fila com pilha" },
+    others: [],
     before: { kind: "start_lesson", ...lesson, minutes: 20, reason: { code: "next_lesson", ...counts } },
   },
   prepare: { kind: "prepare_lesson", ...lesson, minutes: 20, reason: { code: "lesson_not_written", ...counts } },
@@ -418,6 +419,18 @@ describe("reler a base antes da aula nova", () => {
     expect(host.textContent).not.toContain("Depois disso");
     await open({ ...revisit, reason: { ...revisit.reason, wrongAt: "2999-01-01T00:00:00.000Z" } }, steps.start);
     expect(title()).toBe("Reler a aula 06: Filas");
+  });
+
+  it("com duas bases, resolver a primeira leva à segunda, e só depois à aula nova", async () => {
+    const [first, second] = [ref("09-f"), ref("10-g")];
+    const revisit = { ...steps.revisit, lessonRef: first, others: [{ lessonRef: second, title: "Pilhas", courseTitle: steps.revisit.courseTitle, reason: { ...steps.revisit.reason, mistake: null } }] };
+    markRevisited(first, steps.revisit.reason.wrongAt);
+    await open(revisit);
+    expect(title()).toBe("Reler a aula 10: Pilhas");
+    expect(host.textContent).not.toContain("Confundir fila com pilha");
+    markRevisited(second, steps.revisit.reason.wrongAt);
+    await open(revisit);
+    expect(title()).toBe("Começar a aula 03: Consenso");
   });
 
   it("com a aula nova por escrever, a saída mostra o preparo na mesma tela e leva o foco", async () => {

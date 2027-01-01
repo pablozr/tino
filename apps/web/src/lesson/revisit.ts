@@ -35,10 +35,14 @@ export function revisitSettled(base: LessonRef, wrongAt: string, next: LessonRef
   return revisitedAt(base) >= Date.parse(wrongAt) || Object.keys(readProgress(next)).length > 0;
 }
 
-/** O passo que vale neste navegador: com a releitura resolvida, a aula nova que esperava por ela. */
-export function settleRevisit<T extends { kind: string }>(step: T): T | Revisit["before"] {
+/** O passo que vale neste navegador: a primeira base ainda por reler ou, com todas resolvidas, a aula nova que esperava por elas. */
+export function settleRevisit<T extends { kind: string }>(step: T): T | Revisit | Revisit["before"] {
   const item: { kind: string } = step;
-  return isRevisit(item) && revisitSettled(item.lessonRef, item.reason.wrongAt, item.before.lessonRef) ? item.before : step;
+  if (!isRevisit(item)) return step;
+  const bases = [item, ...item.others];
+  const index = bases.findIndex((base) => !revisitSettled(base.lessonRef, base.reason.wrongAt, item.before.lessonRef));
+  if (index === 0) return step;
+  return index < 0 ? item.before : { ...item, ...bases[index]!, others: bases.slice(index + 1) };
 }
 
 function isRevisit(step: { kind: string }): step is Revisit {

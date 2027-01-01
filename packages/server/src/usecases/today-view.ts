@@ -52,10 +52,10 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const localized = usable && localizeSession(usable, language);
   const now = deps.now();
   const course = focus && (await vault.readCourse(focus.course.id));
-  const weakBase = course?.ok
-    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState, session: usable, progress, now }).weakBase
+  const evidence = course?.ok
+    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState, session: usable, progress, now })
     : null;
-  const stepInput = { now, session: usable, reviewState, focus, progress, assessments, weakBase };
+  const stepInput = { now, session: usable, reviewState, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [] };
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,

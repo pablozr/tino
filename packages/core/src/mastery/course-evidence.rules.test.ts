@@ -113,6 +113,10 @@ describe("courseEvidence", () => {
       else expect(weakBase).toMatchObject({ lessonId: "01-a", ...expected });
     });
 
+    it("com um cartão antecipado dela ainda por responder hoje, pede para reler sem nomear o erro", () => {
+      expect(build(plan, { "01-a": "proven" }, { extra: [wrong as Assessment], session: reviewed("pending") }).weakBase).toMatchObject({ action: "read", wrongAt: wrong.answeredAt, mistake: null });
+    });
+
     it("aula nova com o exercício enviado não volta para a base", () => {
       expect(build(plan, { "01-a": "wrong" }, { extra: [answer("02-b", 20, 0)] }).weakBase).toBeNull();
     });
@@ -126,6 +130,12 @@ describe("courseEvidence", () => {
     const plan = (...extra: OutlineItem[]) => course(item("01-a"), item("02-b"), item("03-c", "01-a", "02-b"), ...extra);
     expect(build(plan(item("04-d", "02-b")), { "01-a": "wrong", "02-b": "wrong" }).weakBase?.lessonId).toBe("02-b");
     expect(build(plan(), { "01-a": "wrong", "02-b": "wrong" }).weakBase?.lessonId).toBe("01-a");
+  });
+
+  it("traz as outras bases para reler depois da primeira", () => {
+    const e = build(course(item("01-a"), item("02-b"), item("03-c", "01-a", "02-b")), { "01-a": "wrong", "02-b": "wrong" });
+    expect(e.weakBase?.lessonId).toBe("01-a");
+    expect(e.otherBases.map((base) => base.lessonId)).toEqual(["02-b"]);
   });
 
   it("aula fraca de que a próxima não depende não é base, e a próxima segue sugerida", () => {

@@ -71,10 +71,14 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
   // A prova e o aviso da base seguem a mesma próxima aula do Hoje; sem ela, vale a da trilha.
   const nextId = evidence ? evidence.nextLesson?.lessonId : data.next?.lessonId;
   const next = data.units.find((unit) => unit.lessonId === nextId);
-  // O Agora propõe esta mesma base antes da aula nova, e a releitura a resolve nos dois.
-  const weak = next && evidence?.weakBase;
-  const settled = weak?.action === "read" && weak.wrongAt !== null && revisitSettled({ courseId: course.id, lessonId: weak.lessonId }, weak.wrongAt, { courseId: course.id, lessonId: next!.lessonId });
-  const base = settled ? null : weak;
+  // O Agora propõe esta mesma base antes da aula nova, e a releitura a resolve nos dois; aí vale a base seguinte.
+  const base =
+    next && evidence?.weakBase
+      ? [evidence.weakBase, ...evidence.otherBases].find(
+          ({ action, lessonId, wrongAt }) =>
+            action !== "read" || wrongAt === null || !revisitSettled({ courseId: course.id, lessonId }, wrongAt, { courseId: course.id, lessonId: next.lessonId }),
+        )
+      : undefined;
   const step = data.units.find((unit) => unit.lessonId === base?.lessonId) ?? next;
   const focus = step ?? data.units.find((unit) => ["wrong_last", "review_due"].includes(proofOf(unit.lessonId)?.state ?? "")) ?? data.units[0];
   const unit = chosen === undefined ? focus : data.units.find((item) => item.lessonId === chosen);

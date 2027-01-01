@@ -25,4 +25,6 @@ export type NextStepInput = {
   assessments: Assessment[];
   /** A base fraca da próxima aula do foco, de `courseEvidence`. */
   weakBase: WeakBase | null;
+  /** As outras bases para reler, por importância. */
+  otherBases: WeakBase[];
 };

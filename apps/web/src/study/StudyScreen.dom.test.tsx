@@ -92,6 +92,7 @@ const evidence: CourseEvidence = {
   courseId: "sd",
   nextLesson: { lessonId: "02-filas", title: "Filas", written: false },
   weakBase: null,
+  otherBases: [],
   lessons: [proofOf("01-intro", "incomplete", 1), proofOf("02-filas", "none")],
 };
 
@@ -452,6 +453,13 @@ describe("base fraca da próxima aula", () => {
     expect(host.textContent).not.toContain("Antes de");
     expect(stop("Introdução").textContent).not.toContain("Próximo passo");
     expect(stop("Filas").textContent).toContain("Próximo passo");
+  });
+
+  it("com a primeira base relida, aponta a seguinte", () => {
+    markRevisited({ courseId: "sd", lessonId: "01-intro" }, "2026-12-11T10:00:00.000Z");
+    const first = weakBase("wrong_last").evidence.weakBase;
+    render({ evidence: { weakBase: first, otherBases: [{ ...first, lessonId: "01-b", title: "Pilhas" }] } });
+    expect(host.textContent).toContain("releia “Pilhas”");
   });
 
   it("nunca bloqueia: a próxima aula pode ser pedida mesmo com a base por firmar", () => {
