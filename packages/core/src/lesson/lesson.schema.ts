@@ -155,6 +155,14 @@ export const cardsSchema = z
   .max(5)
   .refine((cards) => new Set(cards.map((c) => c.id)).size === cards.length, "ids de cartão repetidos");
 
+/** Página lida para escrever a aula. */
+export const lessonSourceSchema = z.object({
+  title: z.string().min(1),
+  url: z.url({ protocol: /^https$/ }),
+  /** Data ou versão do que foi lido: "versão 4.2", "2026-10". */
+  asOf: z.string().min(1).max(60),
+});
+
 export const lessonFrontmatterSchema = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
@@ -169,6 +177,7 @@ export const lessonFrontmatterSchema = z.object({
     .optional(),
   /** O texto de cada passo fica no corpo do arquivo, na seção "## Passo: <id>". */
   steps: z.array(z.object(stepShape)).min(1).max(3).refine(uniqueStepIds, REPEATED_STEP_IDS).optional(),
+  sources: z.array(lessonSourceSchema).min(1).max(6).optional(),
   exercise: exerciseSchema,
   check: checkSchema.optional(),
   cards: cardsSchema.optional(),

@@ -1,4 +1,4 @@
-import { cardSchema, cardVariantSchema, checkOutlineConcepts, courseSchema, lessonSchema, outlineConceptsSchema, outlineItemSchema, rubricSchema } from "@tino/core";
+import { cardSchema, cardVariantSchema, checkOutlineConcepts, courseSchema, lessonSchema, lessonSourceSchema, outlineConceptsSchema, outlineItemSchema, rubricSchema } from "@tino/core";
 import { z } from "zod";
 
 const CONCEPTS_PER_LESSON = 2;
@@ -11,7 +11,7 @@ const LONGER_CHARS = 15;
 const explainedRubric = rubricSchema.required({ explanation: true });
 const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
 
-const lessonDraftBase = lessonSchema.omit({ id: true }).extend({
+const lessonDraftBase = lessonSchema.omit({ id: true, sources: true }).extend({
   concepts: lessonSchema.shape.concepts.unwrap().max(CONCEPTS_PER_LESSON),
   steps: lessonSchema.shape.steps.unwrap(),
   exercise: z.object({ ...lessonSchema.shape.exercise.shape, rubric: explainedRubric }),
@@ -36,8 +36,7 @@ function choiceQuestions({ steps, exercise, cards }: z.infer<typeof lessonDraftB
   ];
 }
 
-/** O formato de uma aula nova: mais exigente que o do cofre, que ainda aceita aulas antigas. O id vem do pedido e o tipo do cartão, da presença de opções. */
-export const lessonDraftSchema = lessonDraftBase.superRefine((draft, ctx) => {
+function checkLessonDraft(draft: z.infer<typeof lessonDraftBase>, ctx: z.RefinementCtx) {
   if (draft.exercise.options && !draft.exercise.answerLabel) {
     ctx.addIssue({ code: "custom", path: ["exercise", "answerLabel"], message: "exercício com options exige answerLabel pedindo o porquê da escolha" });
   }
@@ -55,7 +54,12 @@ export const lessonDraftSchema = lessonDraftBase.superRefine((draft, ctx) => {
       ctx.addIssue({ code: "custom", path: [], message: `a opção certa está na posição ${position + 1} em ${same.length} de ${questions.length} perguntas; mude a ordem das opções de algumas e ajuste expectedOption e misconceptions` });
     }
   }
-});
+}
+
+/** O formato de uma aula nova: mais exigente que o do cofre, que ainda aceita aulas antigas. O id vem do pedido e o tipo do cartão, da presença de opções. */
+export const lessonDraftSchema = lessonDraftBase.superRefine(checkLessonDraft);
+
+export const sourcedLessonDraftSchema = lessonDraftBase.extend({ sources: z.array(lessonSourceSchema).min(2).max(4) }).superRefine(checkLessonDraft);
 
 /** O que o modelo escreve de um curso: id e data vêm do pedido. */
 export const courseDraftSchema = courseSchema

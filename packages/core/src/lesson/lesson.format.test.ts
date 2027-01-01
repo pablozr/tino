@@ -85,6 +85,15 @@ describe("formato da aula", () => {
     expect(parseLessonMarkdown(invalido.id, formatLessonMarkdown(invalido)).ok).toBe(false);
   });
 
+  it("faz ida e volta com fontes e recusa fonte sem https ou sem data e versão", () => {
+    const source = { title: "Guia de filas", url: "https://example.com/filas", asOf: "versão 4.2" };
+    const lesson = sampleLesson({ sources: [source] });
+    expect(parseLessonMarkdown(lesson.id, formatLessonMarkdown(lesson))).toEqual({ ok: true, value: lesson });
+    for (const broken of [{ ...source, url: "http://example.com/filas" }, { ...source, asOf: "" }]) {
+      expect(parseLessonMarkdown(lesson.id, formatLessonMarkdown({ ...lesson, sources: [broken] })).ok).toBe(false);
+    }
+  });
+
   it("faz ida e volta com mermaid, svg, tabela e destaque na explicação, mesmo com \"## \" dentro dos blocos", () => {
     // Conteúdo fictício: o autor pode misturar esses blocos na explicação.
     const explanation = [

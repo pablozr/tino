@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./tutor/context.prompt.ts";
 import { loadPrompt, localizePromptText, localizedPrompt, PROMPT_FILES, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
+const NAMES = ["tutor.system", "author-lesson-sources.user", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
 
 // Versões dos prompts em português. Com português, o texto final precisa ser o mesmo,
 // exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português, e entrevista,
@@ -11,6 +11,7 @@ const NAMES = ["tutor.system", "interview.system", "session.system", "session.us
 const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "author-course.system": "d6380d026bff",
   "author-course.user": "9768c81d471e",
+  "author-lesson-sources.user": "99babc9779e1",
   "author-lesson.system": "ac884ea57e3e",
   "author-lesson.user": "1c0a56c18734",
   "author-map.system": "e514272348dc",

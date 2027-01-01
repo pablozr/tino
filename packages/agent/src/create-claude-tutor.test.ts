@@ -10,11 +10,11 @@ import { sampleCourse, sampleDraft, sampleLesson } from "./testing/tool-test-dat
 
 const lessonDraft = sampleDraft({ title: "Cache" });
 
-function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string, string> = {}) {
+function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string, string> = {}, options: { authorSources?: boolean } = {}) {
   const fake = createFakeQuery(turns);
   const memory = createMemoryVault({ courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] });
   const runs: RunRecord[] = [];
-  const tutor = createClaudeTutor({ vault: memory.vault, index: createMemoryIndex(), cwd: ".", models: DEFAULT_MODELS, env, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00-03:00"), onRun: (r) => void runs.push(r) });
+  const tutor = createClaudeTutor({ vault: memory.vault, index: createMemoryIndex(), cwd: ".", models: DEFAULT_MODELS, env, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00-03:00"), onRun: (r) => void runs.push(r), ...options });
   return { fake, memory, runs, tutor };
 }
 
@@ -73,6 +73,16 @@ describe("createClaudeTutor", () => {
     expect(tutor.status().lastApiKeySource).toBe("none");
     await tutor.close();
     expect(fake.state.closed).toBe(2);
+  });
+
+  it.each([[{}, []], [{ authorSources: true }, ["WebSearch", "WebFetch"]]])("com %j, o autor chamado pelo chat recebe as ferramentas %j", async (options, tools) => {
+    const { fake, tutor } = setup([
+      [initMessage("none"), { tool: "author_lesson", input: { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" } }, resultMessage()],
+      [resultMessage({ structured: lessonDraft })],
+      [resultMessage({ structured: lessonDraft })],
+    ], {}, options);
+    for await (const _ of tutor.chat({ message: "crie a aula de cache", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) void _;
+    expect(fake.calls[1]?.options.tools).toEqual(tools);
   });
 
   it("status informa só booleanos e o SDK nunca recebe ANTHROPIC_*", async () => {
