@@ -23,6 +23,7 @@ import type {
   todayResponseSchema,
   mistakesResponseSchema,
   calibrationResponseSchema,
+  evidenceResponseSchema,
   trailResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
@@ -48,6 +49,7 @@ export type OverviewCourse = z.infer<typeof overviewCourseSchema>;
 export type TrailResponse = z.infer<typeof trailResponseSchema>;
 export type MistakesResponse = z.infer<typeof mistakesResponseSchema>;
 export type CalibrationResponse = z.infer<typeof calibrationResponseSchema>;
+export type EvidenceResponse = z.infer<typeof evidenceResponseSchema>;
 export type OverviewResponse = z.infer<typeof overviewResponseSchema>;
 export type TodayAndamento = z.infer<typeof todayAndamentoSchema>;
 export type TodayResponse = z.infer<typeof todayResponseSchema>;

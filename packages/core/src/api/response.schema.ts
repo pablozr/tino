@@ -11,6 +11,7 @@ import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
+import { courseEvidenceSchema } from "../mastery/evidence.schema.ts";
 import { nextStepSchema } from "../session/next-step.schema.ts";
 import { todaySessionSchema, tutorErrorKindSchema } from "../session/session.schema.ts";
 import { modelConfigSchema, modelEffortSchema, modelNameSchema } from "../tutor/models.schema.ts";
@@ -131,6 +132,9 @@ export const trailResponseSchema = trailSchema;
 
 /** GET /api/courses/:c/mistakes */
 export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMistakeSchema) });
+
+/** GET /api/courses/:c/evidence */
+export const evidenceResponseSchema = courseEvidenceSchema;
 
 /** GET /api/courses/:c/calibration */
 export const calibrationResponseSchema = calibrationSchema.extend({

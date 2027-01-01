@@ -4,6 +4,7 @@ import {
   calibrationResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
+  evidenceResponseSchema,
   healthResponseSchema,
   lessonResponseSchema,
   mistakesResponseSchema,
@@ -39,6 +40,7 @@ import { vaultHash } from "../config/load-config.ts";
 import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 import { calibrationRoutes } from "./calibration.routes.ts";
+import { evidenceRoutes } from "./evidence.routes.ts";
 import { mistakesRoutes } from "./mistakes.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
@@ -129,6 +131,7 @@ async function boot(
         trailRoutes({ vault, tutor, serialize, now }),
         mistakesRoutes({ vault, index, now }),
         calibrationRoutes({ vault, now }),
+        evidenceRoutes({ vault, now }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
@@ -491,6 +494,28 @@ describe("rotas", () => {
       delayedRecall: { graded: 0, right: 0 },
     });
     expect((await send(port, { path: "/api/courses/nada/calibration" })).status).toBe(404);
+  });
+
+  it("GET /api/courses/:course/evidence devolve a conta de cada aula e a base que a próxima pede para rever", async () => {
+    const port = await boot();
+    await writeFile(join(vaultRoot, "cursos", "exemplo", "COURSE.md"), formatCourseMarkdown(mapped));
+    await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":1,"elapsedMs":1200,"confidence":"certeza"}' });
+    const res = await send(port, { path: "/api/courses/exemplo/evidence" });
+    expect(res.status).toBe(200);
+    const evidence = evidenceResponseSchema.parse(res.json);
+    expect(evidence.nextLesson).toMatchObject({ lessonId: "02-segunda" });
+    expect(evidence.weakBase).toMatchObject({ lessonId: "01-primeira", reason: "wrong_last", dependents: 2 });
+    expect(evidence.lessons.map((l) => l.state)).toEqual(["wrong_last", "none", "none"]);
+    expect(evidence.lessons[0]).toMatchObject({
+      proof: { days: { have: 0, need: 2, missing: 2 }, spaced: { have: 0, need: 1, missing: 1, minDays: 7 } },
+      answers: [{ at: now().toISOString(), source: "exercise", cardId: null, result: "wrong", confidence: "certeza", daysSincePrevious: null, counted: false, reason: "wrong" }],
+    });
+  });
+
+  it("GET /api/courses/:course/evidence recusa curso ausente ou id inválido", async () => {
+    const port = await boot();
+    expect((await send(port, { path: "/api/courses/nada/evidence" })).json).toMatchObject({ error: { code: "not_found" } });
+    expect((await send(port, { path: "/api/courses/NADA!/evidence" })).status).toBe(400);
   });
 
   it("POST /api/courses/:course/trail/build grava o mapa, e um segundo pedido dá 409", async () => {
