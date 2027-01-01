@@ -30,5 +30,6 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0029](0029-aulas-em-passos.md) | Aulas em passos, com profundidade cobrada no rascunho | Proposto |
 | [0030](0030-rotina-em-arquivo-proprio.md) | Rotina semanal em arquivo próprio | Proposto |
 | [0031](0031-dia-de-estudo-segue-a-rotina.md) | Dia de estudo pela rotina e sem IA ao abrir | Proposto |
+| [0032](0032-rumo-pesquisado-com-consentimento.md) | Rumo pesquisado com consentimento | Proposto |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).

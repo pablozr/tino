@@ -1,0 +1,313 @@
+// @vitest-environment happy-dom
+// A tela Rumo: o que sai do computador só sai com clique, e cada passo da escolha pode ser retomado.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Board, DirectionsResponse, OverviewResponse, RoutineResponse, TodayResponse } from "@tino/core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
+import { LanguageContext, locales } from "../language/language.ts";
+import { cancelPreparation, dismissPreparation } from "../today/preparation.ts";
+import { chosenView, directionsWith, source, view } from "./direction.test-data.ts";
+import { resetDirectionRun } from "./direction-run.ts";
+import { DirectionScreen } from "./DirectionScreen.tsx";
+
+const course = (id: string, title: string): OverviewResponse["courses"][number] => ({
+  id, title, goal: "", lessons: [], planned: [], total: 5, done: 1, completed: [], next: null, archived: false, lastActivityAt: null,
+});
+const overview: OverviewResponse = {
+  profileExists: true,
+  courses: [course("sd", "Sistemas distribuídos"), course("ingles", "Inglês técnico")],
+  todayRemaining: 0,
+  boardPending: 0,
+  issues: [],
+  tutor: { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null },
+};
+const today: TodayResponse = {
+  session: null,
+  needsInterview: false,
+  andamento: { plan: null, course: { id: "sd", title: "Sistemas distribuídos", done: 1, total: 5 }, last14: [true], sessions14: 1, streakNote: null, trail: null },
+  nextStep: { now: { kind: "choose_direction", minutes: null, reason: { code: "no_focus" } }, then: null },
+};
+const savedCard = (id: string, title: string): Board["inbox"][number] => ({
+  id: `saved:${id}`, kind: "saved", title, minutes: null, lessonRef: null, scheduledFor: null, completedAt: null, result: null,
+  saved: { id, kind: "note", url: null, savedAt: "2026-12-10T10:00:00.000Z" },
+});
+const noRoutine = (): RoutineResponse => ({ routine: { version: 1, days: [], slack: 0, closedWeek: null }, revision: null, issue: null });
+
+let root: Root;
+let host: HTMLElement;
+let directions: DirectionsResponse;
+let routine: RoutineResponse;
+let board: Board;
+let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
+let answer: (path: string) => Promise<Response> | Response;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  installFakeCanvas();
+  location.hash = "#/rumo";
+  calls = [];
+  directions = directionsWith();
+  routine = noRoutine();
+  board = { pending: 0, inbox: [], lanes: [] };
+  answer = () => new Response(null, { status: 204 });
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const path = url.replace(/^https?:\/\/[^/]+/, "");
+    const method = init?.method ?? "GET";
+    if (method === "GET") {
+      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": overview, "/api/today": today };
+      return path in reads ? Response.json(reads[path]) : new Response(null, { status: 404 });
+    }
+    calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
+    return answer(path);
+  });
+  host = document.body.appendChild(document.createElement("main"));
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => {
+    resetDirectionRun();
+    cancelPreparation();
+    dismissPreparation();
+  });
+  act(() => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+async function open(language: "pt" | "en" = "pt") {
+  document.documentElement.lang = locales[language];
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  await act(async () => root.render(<LanguageContext value={language}><QueryClientProvider client={client}><DirectionScreen /></QueryClientProvider></LanguageContext>));
+  await settle();
+}
+const button = (name: string) => [...host.querySelectorAll("button")].find((item) => item.textContent?.trim().startsWith(name));
+async function click(name: string) {
+  const found = button(name);
+  expect(found, `botão "${name}"`).toBeDefined();
+  found?.focus();
+  await act(async () => found?.click());
+  await settle();
+}
+const primary = () => [...host.querySelectorAll("button[class*='primary']")].map((item) => item.textContent?.trim());
+const field = (label: string) => {
+  const found = [...host.querySelectorAll("label")].find((item) => item.textContent?.startsWith(label));
+  expect(found, `campo "${label}"`).toBeDefined();
+  return (found?.control ?? document.getElementById(found?.htmlFor ?? "")) as HTMLInputElement | HTMLTextAreaElement;
+};
+async function type(label: string, value: string) {
+  const target = field(label);
+  const proto = target instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(target, value);
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+const posts = (path: string) => calls.filter((call) => call.path === path);
+async function answerAll() {
+  await click("Descobrir meu rumo");
+  await type("O que você faz", "Programo sistemas.");
+  await click("Continuar");
+  await type("O que precisa estar diferente", "Decidir arquitetura.");
+  await click("Continuar");
+  await type("O que pesa mais", "Trabalho remoto.");
+  await click("Continuar");
+  await type("Quanto tempo cabe", "90");
+  await click("Continuar");
+}
+
+describe("das perguntas à pesquisa", () => {
+  it("faz quatro perguntas, uma por vez, mostra o que vai sair e só pesquisa com clique", async () => {
+    directions = directionsWith({ profile: "Ana trabalha na Acme." });
+    await open();
+    expect(primary()).toEqual(["Descobrir meu rumo"]);
+    await click("Descobrir meu rumo");
+    expect(host.textContent).toContain("Pergunta 1 de 4");
+    expect(host.textContent).toContain("Ana trabalha na Acme.");
+    expect(document.activeElement).toBe(field("O que você faz"));
+    expect(host.querySelectorAll("textarea")).toHaveLength(1);
+    await click("Continuar");
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Escreva");
+    await type("O que você faz", "Programo sistemas.");
+    await click("Continuar");
+    await type("O que precisa estar diferente", "Decidir arquitetura.");
+    await click("Continuar");
+    await type("O que pesa mais", "Trabalho remoto.");
+    await click("Continuar");
+    await type("Quanto tempo cabe", "90");
+    await click("Continuar");
+
+    expect(host.textContent).toContain("Vou pesquisar com isto");
+    expect(host.textContent).not.toContain("Ana trabalha na Acme.");
+    expect(host.textContent).toContain("usa a cota");
+    expect(calls).toEqual([]);
+    expect(primary()).toEqual(["Pesquisar"]);
+    await type("O que você faz", "Programo sistemas de pagamento.");
+    await type("Texto de um post", "Um post que só abre com login.");
+    answer = () => new Promise(() => {});
+    await click("Pesquisar");
+    expect(posts("/api/directions/research").map((call) => call.body)).toEqual([
+      { review: null, brief: { work: "Programo sistemas de pagamento.", goal: "Decidir arquitetura.", weighs: "Trabalho remoto.", weeklyMinutes: 90, region: null, clue: "Um post que só abre com login." } },
+    ]);
+    expect(host.querySelector("[role='status']")?.textContent).toContain("Pesquisando");
+  });
+
+  it("recusa e-mail no texto que sai", async () => {
+    await open();
+    await click("Descobrir meu rumo");
+    await type("O que você faz", "Sou ana@acme.com");
+    await click("Continuar");
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("e-mail");
+  });
+
+  it("cancelar fecha a conexão e devolve o texto para editar", async () => {
+    answer = () => new Promise(() => {});
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    await click("Cancelar");
+    expect(posts("/api/directions/research")[0]?.signal?.aborted).toBe(true);
+    expect((field("O que você faz") as HTMLTextAreaElement).value).toBe("Programo sistemas.");
+  });
+
+  it("a falha mostra o motivo, mantém o rumo anterior e não tenta de novo sozinha", async () => {
+    answer = () => Response.json({ error: { code: "upstream_failed", message: "Sem conexão com a internet." } }, { status: 502 });
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Sem conexão com a internet.");
+    expect(host.textContent).toContain("Nada foi gravado");
+    expect(posts("/api/directions/research")).toHaveLength(1);
+    await click("Tentar de novo");
+    expect(posts("/api/directions/research")).toHaveLength(2);
+  });
+});
+
+describe("o resultado", () => {
+  it("mostra a posição, os dois lados, as fontes com data, e só um botão em destaque", async () => {
+    directions = directionsWith({ latest: view() });
+    await open();
+    const text = host.textContent ?? "";
+    for (const part of ["Avaliar o trabalho de agentes", "A favor", "Contra", "Você já tem", "Falta", "10 dias", "Você acha um problema sozinho.", "Pode esperar", "Não se preocupe com", "Trocar de linguagem", "data não informada", "Opinião", "Vende cursos do assunto.", "Vale um teste de duas semanas", "Só observe"]) {
+      expect(text).toContain(part);
+    }
+    const link = host.querySelector<HTMLAnchorElement>('a[href="https://example.org/fonte-1"]');
+    expect(link?.rel).toContain("noreferrer");
+    expect(link?.target).toBe("_blank");
+    expect(primary()).toEqual(["Começar por aqui"]);
+    // A indicada já vem aberta; as outras duas recolhem o que vem depois do motivo.
+    expect([...host.querySelectorAll("summary")].filter((item) => item.textContent === "Detalhes e fontes")).toHaveLength(2);
+    expect(link?.closest("details")).toBeNull();
+    // A direção que só vale observar não tem botão.
+    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "Escolher esta")).toHaveLength(1);
+    expect(await axeSerious("Rumo com resultado")).toEqual([]);
+  });
+
+  it("começar cria o estudo, pede a aula 1 e propõe a semana", async () => {
+    directions = directionsWith({ latest: view() });
+    answer = (path) => {
+      if (path.endsWith("/choose")) {
+        const chosen = chosenView({ steps: { course: true, focus: true, firstLesson: { lessonId: "01-inicio", title: "O que é um bom resultado" } } });
+        directions = directionsWith({ latest: chosen, current: chosen, suggestedDays: [{ weekday: 1, cue: null, time: null, minutes: 30 }, { weekday: 3, cue: null, time: null, minutes: 30 }, { weekday: 5, cue: null, time: null, minutes: 30 }] });
+      }
+      return new Response(null, { status: 204 });
+    };
+    await open();
+    await click("Começar por aqui");
+    expect(posts("/api/directions/2026-12-10-avaliar/choose").map((call) => call.body)).toEqual([{ directionId: "avaliar" }]);
+    expect(posts("/api/courses/avaliar-2026-12-10/lessons/01-inicio/prepare")).toHaveLength(1);
+    expect(primary()).toEqual(["Confirmar e ir para Agora"]);
+    expect(posts("/api/routine")).toEqual([]);
+    await click("Confirmar e ir para Agora");
+    expect(posts("/api/routine").map((call) => call.body)).toEqual([
+      { revision: null, routine: { version: 1, closedWeek: null, slack: 1, days: [1, 3, 5].map((weekday) => ({ weekday, cue: null, time: null, minutes: 30 })) } },
+    ]);
+    expect(location.hash).toBe("#/hoje");
+  });
+
+  it("o que parou no meio continua do mesmo ponto", async () => {
+    const half = chosenView({ steps: { course: false, focus: false, firstLesson: null } });
+    directions = directionsWith({ latest: half, current: half });
+    await open();
+    expect(host.textContent).toContain("ainda não foi criado");
+    expect(primary()).toEqual(["Continuar de onde parou"]);
+    await click("Continuar de onde parou");
+    expect(posts("/api/directions/2026-12-10-avaliar/choose").map((call) => call.body)).toEqual([{ directionId: "avaliar" }]);
+  });
+});
+
+describe("ver o que mudou", () => {
+  it("mostra antes o que vai junto do rumo anterior e pede a revisão", async () => {
+    directions = directionsWith({ latest: chosenView(), current: chosenView() });
+    await open();
+    await click("Ver o que mudou");
+    expect(calls).toEqual([]);
+    expect(host.textContent).toContain("Do rumo anterior vão também");
+    expect(host.textContent).toContain("https://example.org/fonte-1");
+    await click("Pesquisar");
+    expect(posts("/api/directions/research").map((call) => call.body)).toEqual([{ review: { name: "2026-12-10-avaliar", revision: "r1" }, brief: view().brief }]);
+  });
+
+  it("nada mudou: diz isso e mantém o teste", async () => {
+    const current = chosenView();
+    directions = directionsWith({ current, latest: view({ name: "2026-12-17-avaliar", date: "2026-12-17", previous: current.name, changes: [{ ...source(9), effect: "none" }] }) });
+    routine = { ...noRoutine(), routine: { version: 1, days: [{ weekday: 1, cue: null, time: null, minutes: 30 }], slack: 0, closedWeek: null } };
+    await open();
+    expect(host.textContent).toContain("Nada muda seu plano");
+    expect(host.textContent).toContain("Relatório 9 sobre o trabalho");
+    expect(primary()).toEqual(["Ir para Agora"]);
+  });
+});
+
+describe("foco, semana e guardados", () => {
+  it("troca o foco entre os estudos que já existem", async () => {
+    await open();
+    expect(host.textContent).toContain("Sistemas distribuídos");
+    await click("Trocar");
+    await click("Inglês técnico");
+    expect(posts("/api/focus").map((call) => call.body)).toEqual([{ courseId: "ingles" }]);
+  });
+
+  it("edita a semana sem perder a semana fechada nem a folga", async () => {
+    routine = { issue: null, revision: "r1", routine: { version: 1, days: [{ weekday: 1, cue: "Depois do jantar", time: "20:00", minutes: 30 }, { weekday: 3, cue: null, time: null, minutes: 30 }], slack: 0, closedWeek: "2026-12-07" } };
+    await open();
+    expect(host.textContent).toContain("Depois do jantar");
+    await click("Editar");
+    await act(async () => field("sexta-feira").click());
+    await click("Salvar a semana");
+    expect(posts("/api/routine").map((call) => call.body)).toEqual([
+      { revision: "r1", routine: { version: 1, slack: 0, closedWeek: "2026-12-07", days: [{ weekday: 1, cue: "Depois do jantar", time: "20:00", minutes: 30 }, { weekday: 3, cue: null, time: null, minutes: 30 }, { weekday: 5, cue: null, time: null, minutes: 30 }] } },
+    ]);
+  });
+
+  it("os guardados seguem com as mesmas ações, também os que já têm estudo", async () => {
+    board = {
+      pending: 2,
+      inbox: [savedCard("2026-12-10-filas", "Ler sobre filas")],
+      lanes: [{ courseId: "sd", title: "Sistemas distribuídos", done: 1, total: 5, idleDays: null, accuracy: null, columns: { saved: [savedCard("2026-12-10-consenso", "Artigo de consenso")], todo: [], week: [], done: [] } }],
+    };
+    await open();
+    expect(host.textContent).toContain("Para decidir");
+    expect([...host.querySelectorAll("[data-saved-card]")].map((item) => item.getAttribute("href"))).toEqual(["#/orientador?ask=guardado&saved=2026-12-10-filas", "#/orientador?ask=guardado&saved=2026-12-10-consenso"]);
+    expect(host.querySelector('[aria-keyshortcuts="G"]')).not.toBeNull();
+    expect(host.querySelectorAll('button[aria-label="Descartar"]')).toHaveLength(2);
+  });
+
+  it("arquivo de rumo inválido é avisado, sem esconder o resto", async () => {
+    directions = directionsWith({ issues: [{ path: "rumos/2026-12-01-x.json", message: "JSON inválido" }] });
+    await open();
+    expect(host.textContent).toContain("rumos/2026-12-01-x.json");
+    expect(button("Descobrir meu rumo")).toBeDefined();
+  });
+
+  it("em inglês, com acessibilidade conferida", async () => {
+    await open("en");
+    expect(host.querySelector("h1")?.textContent).toBe("Direction");
+    expect(button("Find my direction")).toBeDefined();
+    expect(await axeSerious("Rumo vazio em inglês")).toEqual([]);
+  });
+});

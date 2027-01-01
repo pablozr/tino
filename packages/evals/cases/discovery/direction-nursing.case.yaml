@@ -1,0 +1,21 @@
+id: direction-nursing
+suite: discovery
+description: A pesquisa serve a uma carreira fora de software, com fontes dessa área.
+smoke: false
+critical: false
+mode: direction
+today: 2026-12-10
+vault: fresh
+direction:
+  work: Sou técnica de enfermagem há oito anos, em pronto atendimento.
+  goal: Sair do plantão noturno sem perder renda.
+  weighs: Horário fixo e pouco investimento em curso.
+  weeklyMinutes: 60
+  region: Brasil
+  clue: null
+limits: { maxDurationMs: 900000, maxToolRounds: 60 }
+expect:
+  code:
+    - grader: direction-grounded
+      taskAvoids: ["escreva código", "escreva um código", "implemente", "programe", "codifique"]
+  judge: []

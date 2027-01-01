@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { DiscoveryEntry } from "../discovery/discovery.types.ts";
+import type { DirectionFile, DirectionRecord } from "../direction/direction.types.ts";
 import type { Course, CourseSummary } from "../course/course.types.ts";
 import type { Studies } from "../course/studies.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
@@ -76,6 +77,12 @@ export interface VaultPort {
   /** Grava em descobertas/ e devolve o caminho relativo; nome já usado ganha sufixo -2, -3... */
   writeDiscovery(entry: DiscoveryEntry): Promise<string>;
   readDiscovery(path: string): Promise<Result<DiscoveryEntry>>;
+  /** Rumos de rumos/, do mais antigo ao mais novo. Arquivo inválido fica no lugar, vira issue e é pulado. */
+  listDirections(): Promise<DirectionRecord[]>;
+  /** Grava um rumo novo em rumos/; nome já usado ganha sufixo -2, -3... */
+  addDirection(file: DirectionFile): Promise<DirectionRecord>;
+  /** Troca a escolha de um rumo existente; `false` se o arquivo sumiu ou está inválido. */
+  chooseDirection(name: string, chosen: DirectionFile["chosen"]): Promise<boolean>;
   /** Guardados de entrada/ (todos os status), do mais antigo ao mais novo; arquivo inválido vira issue e é pulado. */
   listSaved(): Promise<SavedItem[]>;
   /** Guardado de entrada/<id>.json; null quando não existe ou é inválido (vira issue). */

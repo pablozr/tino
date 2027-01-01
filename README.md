@@ -53,7 +53,7 @@ For the live tutor, [connect your account](#providers-and-models). The [demo (pt
 
 ### Update and uninstall
 
-- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Quit** in the tray icon with **Saved** or **Settings** open. Closing the window only hides Tino, and quitting from another screen such as **Today** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
+- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Quit** in the tray icon with **Direction** or **Settings** open. Closing the window only hides Tino, and quitting from another screen such as **Today** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
 - **Portable ZIP.** Follow the update notice to Releases. Quit Tino and replace the application folder with the newly extracted copy.
 - **Remove Tino.** Go to **Windows Settings → Apps → Installed apps → Tino → Uninstall**, or delete the portable application folder. Your study files stay in `Documents\Tino`.
 

@@ -192,8 +192,8 @@ describe("quem ainda não entrou no Claude Code (card 395)", () => {
     expect(requests.find((item) => item.path === "/api/chat")?.body).toMatchObject({ message: "Quero estudar filas" });
   });
 
-  it("Claude Code ausente: Quadro diz o que falta e como resolver; instalar e conferir recupera sem reiniciar", async () => {
-    await open("#/quadro", { status: "not_installed", loginStatus: "unknown" });
+  it("Claude Code ausente: Rumo diz o que falta e como resolver; instalar e conferir recupera sem reiniciar", async () => {
+    await open("#/rumo", { status: "not_installed", loginStatus: "unknown" });
     const main = host.querySelector("main")!;
     expect(main.textContent).toContain("O Claude Code não está instalado neste computador. Para instalar, execute no PowerShell irm https://claude.ai/install.ps1 | iex, rode claude auth login e entre na sua conta para usar o orientador.");
     expect(main.querySelector('a[href="#/configuracoes?provedor=claude"]')?.textContent).toBe("Ver como conectar");
@@ -212,7 +212,7 @@ describe("quem ainda não entrou no Claude Code (card 395)", () => {
     expect(main.textContent).toContain("Conectado, pela sua assinatura");
     expect(claudeCard()?.querySelector("button[data-provider-login]")).toBeNull();
 
-    go("#/quadro");
+    go("#/rumo");
     await flush();
     expect(main.textContent).not.toContain("O Claude Code não está instalado neste computador.");
   });

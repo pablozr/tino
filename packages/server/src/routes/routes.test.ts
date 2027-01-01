@@ -168,6 +168,14 @@ describe("rotas", () => {
     expect(body.courses[0]?.lastActivityAt).toEqual(expect.any(String));
   });
 
+  it("GET /api/overview conta em boardPending só o que falta decidir, sem as aulas", async () => {
+    const port = await boot();
+    const pending = async () => overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json).boardPending;
+    expect(await pending()).toBe(0);
+    await send(port, { method: "POST", path: "/api/saved", headers: json, body: '{"text":"monads em typescript"}' });
+    expect(await pending()).toBe(1);
+  });
+
   it("o contador do menu segue a tela Agora: sem a revisão de aula apagada e sem a sessão de outro dia", async () => {
     const port = await boot();
     const left = async () => overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json).todayRemaining;

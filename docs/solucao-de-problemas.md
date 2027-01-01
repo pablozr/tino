@@ -71,7 +71,7 @@ O orientador, a correção de respostas escritas, a pesquisa e o download de atu
 
 ## A atualização falhou
 
-O Tino instalado procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você sai com o **Sair** no ícone do Tino, com **Guardados** ou **Configurações** abertas. Fechar a janela no **X** só oculta o app e não instala a atualização.
+O Tino instalado procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você sai com o **Sair** no ícone do Tino, com **Rumo** ou **Configurações** abertas. Fechar a janela no **X** só oculta o app e não instala a atualização.
 
 Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura.
 

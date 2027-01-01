@@ -23,6 +23,13 @@ export function normalizeUrl(raw: string): string {
 }
 
 const fetchInputSchema = z.object({ url: z.string() });
+const textBlocksSchema = z.array(z.object({ text: z.string() }));
+
+/** Redirecionamento para outro site: o WebFetch responde sem erro, mas só com este aviso. A página não foi lida. */
+function isRedirectNotice(content: unknown): boolean {
+  const text = typeof content === "string" ? content : textBlocksSchema.safeParse(content).data?.[0]?.text;
+  return text?.trimStart().startsWith("REDIRECT DETECTED:") ?? false;
+}
 
 /**
  * Uma conversa curta com o modelo que devolve dados no schema dado. Sem ferramentas, ou só WebSearch e WebFetch com `web`.
@@ -97,7 +104,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
             if (message.kind === "tool-results") {
               for (const block of message.results) {
                 const url = pendingFetches.get(block.id);
-                if (url !== undefined && block.ok) fetchedUrls.add(normalizeUrl(url));
+                if (url !== undefined && block.ok && !isRedirectNotice(block.content)) fetchedUrls.add(normalizeUrl(url));
               }
             }
           },

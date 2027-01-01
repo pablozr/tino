@@ -15,7 +15,7 @@ export function formatMinutes(minutes: number): string {
 }
 
 // "AAAA-MM-DD" no fuso local, igual ao servidor (ambos rodam na mesma máquina).
-function localDate(date: Date): string {
+export function localDate(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 

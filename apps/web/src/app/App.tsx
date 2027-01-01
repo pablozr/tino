@@ -11,7 +11,7 @@ import { contentId, SkipLink } from "../layout/SkipLink.tsx";
 import { UpdateNotice } from "../layout/UpdateNotice.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { VaultIssuesNotice } from "../layout/VaultIssuesNotice.tsx";
-import { BoardScreen } from "../board/BoardScreen.tsx";
+import { DirectionScreen } from "../direction/DirectionScreen.tsx";
 import { SearchDialog } from "../search/SearchDialog.tsx";
 import { ReviewScreen } from "../review/ReviewScreen.tsx";
 import { SettingsScreen } from "../settings/SettingsScreen.tsx";
@@ -83,7 +83,7 @@ export function App() {
                   draft={route.draft}
                   saved={route.saved}
                 /> : null}
-              {route.screen === "board" ? <BoardScreen /> : null}
+              {route.screen === "direction" ? <DirectionScreen /> : null}
               {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
             </div>
           </div>

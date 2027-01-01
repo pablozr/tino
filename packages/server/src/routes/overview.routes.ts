@@ -1,15 +1,12 @@
-import type { LanguagePreference } from "@tino/core";
-import { buildBoard, completedLessonIds, lastCourseActivity, lessonRefKey, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
+import { completedLessonIds, lastCourseActivity, lessonRefKey, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
-import { currentLanguage } from "../messages.ts";
 import { answerable, openReviewLessons, readLessonCards } from "../usecases/read-lesson-cards.ts";
 
-export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; language?: LanguagePreference }): Router {
+export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date }): Router {
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
-    const language = await currentLanguage(deps.language);
     const [profile, { courses }, progress, today, saved, studies] = await Promise.all([
       vault.readProfile(),
       vault.listCourses(),
@@ -43,8 +40,8 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
         };
       }),
       todayRemaining: session ? remainingItems(session) : 0,
-      // pending não depende de avaliações
-      boardPending: buildBoard({ courses, progress, today, assessments: [], saved, todayDate, language }).pending,
+      // Em Rumo só os guardados esperam decisão; as aulas ficam em Agora e em Estudo.
+      boardPending: saved.filter((item) => item.status === "open").length,
       issues: vault.issues(),
       tutor: tutor.status(),
     };

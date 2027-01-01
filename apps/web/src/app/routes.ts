@@ -6,7 +6,7 @@ import { courseIdSchema } from "@tino/core/shared/id.schema.ts";
 
 type Route =
   | { screen: "today" }
-  | { screen: "board" }
+  | { screen: "direction" }
   | { screen: "settings"; provider?: SelectorEngineId }
   | { screen: "lesson"; courseId: string; lessonId: string; from?: "today" }
   // Sem aula, é a revisão misturada de todas as aulas do dia ou só dos `cards`; com eles no endereço, recarregar não puxa outros.
@@ -56,7 +56,8 @@ export function parseRoute(hash: string): Route {
       ...(saved.success ? { saved: saved.data } : {}),
     };
   }
-  if (screen === "quadro") return { screen: "board" };
+  // `quadro` e `guardados` são links antigos: o que ficava neles mora em Rumo.
+  if (screen === "rumo" || screen === "quadro" || screen === "guardados") return { screen: "direction" };
   if (screen === "configuracoes") {
     // Provedor que a tela destaca ao abrir (card 235): o foco vai para o cartão dele.
     const provider = selectorEngineIdSchema.safeParse(params.get("provedor"));
@@ -70,8 +71,8 @@ export function routeHref(route: Route): string {
   switch (route.screen) {
     case "today":
       return "#/hoje";
-    case "board":
-      return "#/quadro";
+    case "direction":
+      return "#/rumo";
     case "settings":
       return `#/configuracoes${route.provider ? `?provedor=${route.provider}` : ""}`;
     case "lesson":

@@ -1,4 +1,5 @@
 import type { Course } from "../course/course.types.ts";
+import type { DirectionBrief, DirectionRecord, DirectionResearch } from "../direction/direction.types.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import type { AbortSignalLike } from "../shared/abort.types.ts";
 import type { Result } from "../shared/result.types.ts";
@@ -34,6 +35,14 @@ export interface TutorPort {
     brief: string;
     signal: AbortSignalLike;
   }): Promise<Result<null, { kind: TutorErrorKind; message: string }>>;
+  /** Escreve e grava o curso com o plano, sem passar pelo chat. Curso que já existe conta como pronto. Usa a fila de escrita por conta própria. */
+  createCourse(input: { courseId: string; brief: string; signal: AbortSignalLike }): Promise<Result<null, { kind: TutorErrorKind; message: string }>>;
+  /** Pesquisa na web só com `brief`; `previous` faz a pesquisa dizer o que mudou. Não grava. */
+  researchDirection(input: {
+    brief: DirectionBrief;
+    previous: DirectionRecord | null;
+    signal: AbortSignalLike;
+  }): Promise<Result<DirectionResearch, { kind: TutorErrorKind; message: string }>>;
   status(): TutorStatus;
   close(): Promise<void>;
 }

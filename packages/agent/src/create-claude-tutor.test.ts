@@ -141,4 +141,21 @@ describe("createClaudeTutor", () => {
     expect(await pending).toMatchObject({ ok: false });
     expect(memory.writes).toEqual([]);
   });
+
+  it("createCourse escreve o curso pelo autor; repetir encontra o que já existe", async () => {
+    const outline = ["a", "b", "c"].map((id, i) => ({ id: `0${i + 1}-${id}`, title: id.toUpperCase(), concepts: [{ id, label: id.toUpperCase() }] }));
+    const { fake, memory, runs, tutor } = setup([[resultMessage({ structured: { title: "Avaliar", goal: "Saber avaliar", description: "Curso.", outline } })]]);
+    const input = { courseId: "avaliar-2026-11-30", brief: "Teste de 10 dias", signal: new AbortController().signal };
+    expect(await tutor.createCourse(input)).toEqual({ ok: true, value: null });
+    expect(memory.writes).toEqual(["cursos/avaliar-2026-11-30/COURSE.md"]);
+    expect(fake.received[0]).toContain("Teste de 10 dias");
+    expect(await tutor.createCourse(input)).toEqual({ ok: true, value: null });
+    expect(runs.map((r) => r.kind)).toEqual(["author"]);
+  });
+
+  it("createCourse devolve o tipo da falha e não grava nada", async () => {
+    const { memory, tutor } = setup([[resultMessage({ subtype: "error_max_budget_usd" })]]);
+    expect(await tutor.createCourse({ courseId: "novo", brief: "x", signal: new AbortController().signal })).toEqual({ ok: false, error: { kind: "limit", message: tutorErrorMessage("limit") } });
+    expect(memory.writes).toEqual([]);
+  });
 });

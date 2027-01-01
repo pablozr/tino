@@ -29,6 +29,8 @@ export const BEHAVIOR_INPUTS = [
   { dir: "packages/agent/src/agents/grader", pattern: /^(?!.*\.test)[^/]+\.(?:md|ts)$/ },
   core("assessment", "assessment.schema.ts"),
   core("discovery", "discovery.schema.ts"),
+  core("direction", "direction.schema.ts"),
+  core("direction", "direction.rules.ts"),
   core("lesson", "lesson.schema.ts"),
   core("mistake", "mistake.schema.ts"),
   core("course", "course.schema.ts"),
@@ -68,6 +70,8 @@ export const RESEARCH_INPUTS = [
   CLAUDE_RUNTIME,
   { dir: "packages/agent/src/tools", pattern: /^discover-topics\.tool\.ts$/ },
   core("discovery", "discovery.schema.ts"),
+  core("direction", "direction.schema.ts"),
+  core("direction", "direction.rules.ts"),
 ];
 
 /** Caminhos (relativos à raiz do repositório, com `/`) que uma entrada casa hoje, em ordem. */

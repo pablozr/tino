@@ -43,6 +43,15 @@ describe("evalCaseSchema", () => {
     expect(evalCaseSchema.safeParse(raw).success).toBe(false);
   });
 
+  it("caso direction exige o resumo que sairia para a web", () => {
+    const base = { ...parse(caseYaml), suite: "discovery", mode: "direction", turns: undefined };
+    const direction = { work: "Programo.", goal: "Liderar.", weighs: "Remoto.", weeklyMinutes: 90, region: null, clue: null };
+    expect(evalCaseSchema.safeParse({ ...base, direction }).success).toBe(true);
+    expect(evalCaseSchema.safeParse(base).success).toBe(false);
+    expect(evalCaseSchema.safeParse({ ...base, direction: { ...direction, work: "ana@empresa.com" } }).success).toBe(false);
+    expect(evalCaseSchema.safeParse({ ...parse(caseYaml), direction }).success).toBe(false);
+  });
+
   it("caso map exige map e recusa turns", () => {
     const base = { ...parse(caseYaml), suite: "authoring", mode: "map", turns: undefined };
     const map = { courseId: "sistemas-distribuidos" };

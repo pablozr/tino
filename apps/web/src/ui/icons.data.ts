@@ -4,6 +4,7 @@ export const icons = {
   today: `<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"/>`,
   tutor: `<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11A1.5 1.5 0 0 1 3 9.5z"/>`,
   settings: `<path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/>`,
+  direction: `<circle cx="8" cy="8" r="5.5"/><path d="M10.3 5.7L9 9l-3.3 1.3L7 7z"/>`,
   board: `<rect x="2.5" y="3" width="4" height="10" rx="1"/><rect x="9.5" y="3" width="4" height="6.5" rx="1"/>`,
   book: `<path d="M8 4.2C6.8 3.3 5.2 3 3 3v9c2.2 0 3.8.3 5 1.2 1.2-.9 2.8-1.2 5-1.2V3c-2.2 0-3.8.3-5 1.2zM8 4.2v9"/>`,
   recall: `<path d="M3 7a4 4 0 0 1 4-4h4.5M9.5 1l2 2-2 2M13 9a4 4 0 0 1-4 4H4.5M6.5 15l-2-2 2-2"/>`,

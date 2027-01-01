@@ -30,7 +30,7 @@ export function getPreparation() {
 }
 
 /** Uma aula por vez: com outra sendo escrita, não faz nada. */
-export async function prepareLesson({ lessonRef, title, courseTitle }: PrepareStep, queryClient: QueryClient) {
+export async function prepareLesson({ lessonRef, title, courseTitle }: Pick<PrepareStep, "lessonRef" | "title" | "courseTitle">, queryClient: QueryClient) {
   if (controller) return;
   const abort = new AbortController();
   controller = abort;

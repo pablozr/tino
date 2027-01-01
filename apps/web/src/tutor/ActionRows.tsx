@@ -27,7 +27,8 @@ export function ActionRows({ actions }: { actions: AgentAction[] }) {
         return (
           <ListRow key={`${action.label}-${index}`} className={styles.row}>
             {action.link ? (
-              <a href={routeHref(action.link)} className={styles.content}>
+              // Conversas gravadas ainda apontam para o quadro, que virou Rumo.
+              <a href={routeHref(action.link.screen === "board" ? { screen: "direction" } : action.link)} className={styles.content}>
                 {content}
               </a>
             ) : (

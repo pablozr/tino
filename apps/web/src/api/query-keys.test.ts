@@ -29,6 +29,13 @@ describe("keysForTopics", () => {
     }
   });
 
+  it("atualiza o rumo quando muda algo que ele mostra", () => {
+    for (const topic of ["directions", "routine", "courses", "plan", "profile"] as const) {
+      expect(keysForTopics([topic])).toContainEqual(queryKeys.directions);
+    }
+    expect(keysForTopics(["routine"])).toEqual(expect.arrayContaining([queryKeys.routine, queryKeys.today]));
+  });
+
   it("reabre Agora quando a rotina muda: o dia livre e o resumo da semana vêm dela", () => {
     expect(keysForTopics(["routine"])).toContainEqual(queryKeys.today);
   });

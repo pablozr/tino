@@ -113,6 +113,7 @@ describe("planBudget", () => {
   it("conta a montagem do mapa como uma chamada, com um reparo no máximo", () => {
     const map = { mode: "map", expect: { code: [], judge: [] } } as unknown as EvalCase;
     expect(planBudget([map], 3)).toEqual({ minimum: 3, subject: 3, judge: 0, nominal: 3, maximum: 6 });
+    expect(planBudget([{ ...map, mode: "direction" }], 3)).toEqual({ minimum: 3, subject: 3, judge: 0, nominal: 3, maximum: 6 });
   });
 });
 

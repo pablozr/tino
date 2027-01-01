@@ -4,14 +4,10 @@ import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { neighbourAfterRemoval } from "../layout/studies.ts";
 import { Icon } from "../ui/Icon.tsx";
-import styles from "./BoardCard.module.css";
-import { cardHint, savedHint } from "./format.ts";
+import { savedHint } from "./format.ts";
 import { boardMessages } from "./messages.ts";
+import styles from "./SavedCard.module.css";
 import { useDiscardSaved } from "./useSaved.ts";
-
-type Column = "saved" | "todo" | "week" | "done";
-
-const tagIcon = { planned: "circleDashed", saved: "note", todo: "lesson", week: "play", done: "check", review: "recall" } as const;
 
 /** O cartão descartado some: o foco vai para o guardado seguinte, o anterior se era o último, ou o título da tela. */
 function moveFocusFrom(id: string) {
@@ -24,19 +20,20 @@ function moveFocusFrom(id: string) {
   (link ?? document.querySelector<HTMLElement>("main h1"))?.focus();
 }
 
-function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
+/** Uma linha do que foi guardado: abre a conversa para decidir, ou descarta. */
+export function SavedCard({ card, inbox = false }: { card: Card; inbox?: boolean }) {
   const discard = useDiscardSaved();
   const language = useLanguage();
   if (!card.saved) return null;
   const { id, kind } = card.saved;
   return (
-    <div className={`${styles.card} ${styles.savedCard}`}>
-      <a href={routeHref({ screen: "tutor", ask: "guardado", saved: id })} data-saved-card={id} className={styles.savedLink}>
-        <span className={styles.savedTitle}>
+    <div className={styles.card}>
+      <a href={routeHref({ screen: "tutor", ask: "guardado", saved: id })} data-saved-card={id} className={styles.link}>
+        <span className={styles.heading}>
           <Icon name={kind === "link" ? "link" : "note"} />
           <span className={styles.title} lang={contentLang(card.title)}>{card.title}</span>
         </span>
-        <span className={`${styles.hint} ${styles.savedHint}`}>{savedHint(card, new Date(), inbox, language)}</span>
+        <span className={styles.hint}>{savedHint(card, new Date(), inbox, language)}</span>
       </a>
       <button
         type="button"
@@ -51,20 +48,5 @@ function SavedCard({ card, inbox }: { card: Card; inbox: boolean }) {
         <Icon name="close" />
       </button>
     </div>
-  );
-}
-
-export function BoardCard({ card, column, courseTitle, inbox = false }: { card: Card; column: Column; courseTitle: string; inbox?: boolean }) {
-  const language = useLanguage();
-  if (card.kind === "saved") return <SavedCard card={card} inbox={inbox} />;
-  const href = card.lessonRef
-    ? routeHref({ screen: "lesson", ...card.lessonRef })
-    : routeHref({ screen: "tutor", draft: boardMessages[language].draft(card.title, courseTitle) });
-  const state = card.kind === "planned" ? "planned" : column === "done" && card.result?.backToReview ? "review" : column;
-  return (
-    <a href={href} className={styles.card}>
-      <span className={styles.title} lang={contentLang(card.title, courseTitle)}>{card.title}</span>
-      <span className={styles.tag} data-state={state}><Icon name={tagIcon[state]} />{cardHint(card, column, language)}</span>
-    </a>
   );
 }

@@ -6,7 +6,7 @@ const pt = {
   // O nome de cada tela na faixa da janela; o menu usa os mesmos.
   screens: {
     today: "Agora",
-    board: "Guardados",
+    direction: "Rumo",
     settings: "Configurações",
     tutor: "Conversar",
     study: "Estudo",
@@ -68,7 +68,7 @@ const pt = {
     title: "Privacidade",
     local: "Seus estudos ficam neste computador, na pasta dos estudos.",
     sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas. No piloto, se você escolher o Codex, o chat envia isso ao Codex, e não ao Claude.",
-    web: "A pesquisa e o título dos links guardados acessam a web.",
+    web: "A pesquisa e o título dos links guardados acessam a web. Em Rumo, só o resumo que você confere antes é usado na pesquisa, nunca o seu perfil.",
     fullMap: "Ver o mapa completo",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/mapa-privacidade.md",
   },
@@ -106,7 +106,7 @@ const pt = {
 const en: typeof pt = {
   screens: {
     today: "Now",
-    board: "Saved",
+    direction: "Direction",
     settings: "Settings",
     tutor: "Chat",
     study: "Course",
@@ -165,7 +165,7 @@ const en: typeof pt = {
     title: "Privacy",
     local: "Your courses stay on this computer, in the courses folder.",
     sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers. In the pilot, if you choose Codex, the chat sends this to Codex instead of Claude.",
-    web: "Research and the titles of saved links use the web.",
+    web: "Research and the titles of saved links use the web. In Direction, only the summary you check first is used for research, never your profile.",
     fullMap: "See the full map",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/privacy-map.md",
   },

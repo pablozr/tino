@@ -1,0 +1,386 @@
+/* Seções em linhas finas, uma embaixo da outra; a hierarquia vem do título e do espaço, não de cartões. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(720px + 2 * var(--page-gutter));
+  padding: 8px var(--page-gutter) 48px;
+  container-type: inline-size;
+}
+
+.section,
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form {
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.head h2 {
+  margin: 0;
+  outline: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.current {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.body,
+.hint,
+.failure,
+.status p,
+.trial p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  max-width: 42em;
+  color: var(--text-body);
+  line-height: 1.6;
+}
+
+.hint {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.failure {
+  color: var(--miss);
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A região de anúncio fica na página mesmo vazia, sem ocupar o espaço de um item. */
+.status:empty {
+  margin-top: -16px;
+}
+
+.actions,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.foot {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.foot > :first-child {
+  flex: 1 1 200px;
+}
+
+.subtitle {
+  margin: 0;
+  outline: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label,
+.slack label {
+  font-weight: 500;
+}
+
+.field input,
+.field textarea,
+.dayFields input,
+.slack select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field .short {
+  max-width: 120px;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--miss);
+}
+
+.details summary {
+  min-height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.details[open] > summary {
+  margin-bottom: 12px;
+}
+
+.profile {
+  margin: 8px 0 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-strong);
+  color: var(--text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list > .option:not(:first-child) {
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.option header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.option h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.points {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.trial {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-body);
+  line-height: 1.5;
+}
+
+.sources,
+.rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.sources li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sources a {
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.sources a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A linha do cabeçalho ou do rodapé vizinho já separa: duas juntas pareceriam um erro. */
+.head + .rows {
+  margin-top: -16px;
+  border-top: 0;
+}
+
+.ignored li:last-child {
+  border-bottom: 0;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rows li > :first-child::first-letter,
+.check::first-letter {
+  text-transform: uppercase;
+}
+
+.week {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.week legend {
+  padding: 0 0 8px;
+  font-weight: 500;
+}
+
+.day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.day:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.check {
+  display: flex;
+  flex: 0 0 148px;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.dayFields {
+  display: flex;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.dayFields label {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dayFields span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.dayFields input[type="number"] {
+  width: 76px;
+}
+
+.dayFields input[type="time"] {
+  width: 124px;
+}
+
+.dayFields .cue {
+  flex: 1 1 160px;
+}
+
+.slack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.slack select {
+  width: auto;
+}
+
+.saved {
+  margin-top: -16px;
+}
+
+@container (max-width: 480px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .sources a {
+    color: LinkText;
+  }
+}

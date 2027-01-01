@@ -97,7 +97,7 @@ Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Ago
 
 - **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova.
 - **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
-- **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista ou escreva em **Quero aprender…** para levar o pedido à conversa.
+- **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista, escreva em **Quero aprender…** para levar o pedido à conversa ou clique em **Não sei o que estudar** para [descobrir seu rumo](#descobrir-seu-rumo).
 
 **Só tenho 10 minutos**, ao lado do botão, troca o passo por um que cabe nesse tempo: alguns cartões ou, sem cartões, uma parte da aula. A revisão abre só com os cartões mostrados e termina neles; os outros continuam para depois. **Ver o passo completo** desfaz a troca. A opção não aparece quando o passo já leva 10 minutos ou menos.
 
@@ -110,7 +110,29 @@ Sem rotina, nada disso aparece.
 
 O **foco** é o estudo de onde vem a próxima aula. Para trocar, abra outro estudo e clique em **Definir como foco**.
 
-Os links guardados, o andamento do plano e os últimos 14 dias ficam em **Guardados**, no fim da barra lateral.
+Os links guardados, o andamento do plano e os últimos 14 dias ficam em **Rumo**, na barra lateral.
+
+## Descobrir seu rumo
+
+Use **Rumo** quando não souber o que estudar. O Tino pesquisa na web o que pesa na sua área hoje e recomenda uma direção para testar por 7 a 14 dias.
+
+1. Clique em **Descobrir meu rumo** e responda a quatro perguntas, uma por vez.
+2. Confira o texto em **Vou pesquisar com isto**. Só ele e a data de hoje entram na pesquisa; seu perfil, não. O Tino barra e-mail, mas não reconhece nomes: tire nomes de pessoas e de empresas.
+3. Se um post deixou você em dúvida, cole o texto dele. O Tino não abre posts que exigem login e trata o texto colado como pista, não como prova.
+4. Clique em **Pesquisar**. A pesquisa usa a cota da sua conta do Claude e pode levar alguns minutos. Você pode mudar de tela ou **Cancelar**.
+
+O resultado traz duas ou três direções, e só uma é para **Agora**. Cada uma mostra o que há a favor e contra, o que você já tem, o que falta, o teste e as fontes abertas na pesquisa. **Não se preocupe com** lista o que dá para ignorar. Uma direção marcada **Só observe** ainda não tem sinal suficiente e não pode ser escolhida.
+
+**Começar por aqui** cria o estudo com o plano, põe esse estudo em foco e prepara a aula 1. Nessa etapa o Claude recebe também o seu perfil, como em todo curso novo. Em seguida, o Tino sugere os dias de estudo: mude o que quiser e clique em **Confirmar e ir para Agora**. Se algo falhar no meio, **Continuar de onde parou** retoma sem criar outro estudo.
+
+A mesma tela tem outras partes:
+
+- **Foco atual:** o estudo de onde vem a próxima aula. **Trocar** escolhe outro.
+- **Minha semana:** os dias, os minutos e os lembretes da sua rotina.
+- **Para decidir:** os links e as ideias que você guardou.
+- **Ver o que mudou:** pesquisa de novo a partir do rumo que você escolheu e pode concluir que nada muda seu plano. Só roda quando você clica.
+
+Cada pesquisa fica em um arquivo da pasta `rumos/`, na pasta dos estudos. Se ela falhar ou for cancelada, nada é gravado e o rumo anterior continua valendo. Um arquivo com erro fica como está, e a tela avisa qual é.
 
 ## Buscar e pedir aulas
 
@@ -178,7 +200,7 @@ O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o com
 
 ## Atualizar e desinstalar
 
-**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com **Guardados** ou **Configurações** na tela, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com **Rumo** ou **Configurações** na tela, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
 
 **Claude Code e Codex.** Ao abrir e a cada 30 minutos, o Tino compara a versão instalada de cada CLI com a publicada no npm. Se houver uma mais nova, um pop-up oferece **Atualizar agora**, que roda `claude update` ou `codex update` neste computador e relê a lista de modelos. Nada é atualizado sem o clique. `GET /api/engines/updates` lista as versões novas, e o `POST` com `engineId` atualiza.
 
@@ -192,7 +214,7 @@ O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o com
 
 Abra **Privacidade** no pé da barra lateral. O aviso resume o que fica na pasta dos estudos, o que é enviado ao Claude e quando o Tino consulta a web.
 
-Os arquivos de estudo ficam na pasta dos estudos. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
+Os arquivos de estudo ficam na pasta dos estudos. O orientador, a correção e a autoria enviam ao Claude os dados necessários para a tarefa. A pesquisa e a consulta de títulos dos links guardados acessam a web. Em **Rumo**, a pesquisa usa só o texto que você confere antes. Para ver os detalhes por tipo de dado, abra **Ver o mapa completo** no aviso ou consulte o [mapa de privacidade](mapa-privacidade.md).
 
 ## Perguntas frequentes
 

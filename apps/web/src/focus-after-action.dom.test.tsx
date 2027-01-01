@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BoardCard } from "./board/BoardCard.tsx";
+import { SavedCard } from "./board/SavedCard.tsx";
 import { SaveInterest } from "./board/SaveInterest.tsx";
 import { CheckBlock } from "./lesson/CheckBlock.tsx";
 import { Exercise } from "./lesson/Exercise.tsx";
@@ -113,9 +113,9 @@ it("Guardar link: o foco fica no campo enquanto envia e quando falha, e o Esc ai
   expectFocus(button(/^Guardar link/));
 });
 
-it("Quadro: descartar leva o foco ao guardado seguinte, ao anterior ou ao título", async () => {
+it("Rumo: descartar leva o foco ao guardado seguinte, ao anterior ou ao título", async () => {
   const card = (id: string) => ({ id, kind: "saved", title: id, saved: { id, kind: "link", url: null, savedAt: "2026-12-16T10:00:00.000Z" } }) as unknown as Card;
-  const board = (ids: string[]) => <><h1 tabIndex={-1}>Quadro</h1>{ids.map((id) => <BoardCard key={id} card={card(id)} column="saved" courseTitle="" inbox />)}</>;
+  const board = (ids: string[]) => <><h1 tabIndex={-1}>Rumo</h1>{ids.map((id) => <SavedCard key={id} card={card(id)} inbox />)}</>;
   const discard = (id: string) => host.querySelector(`[data-saved-card="${id}"]`)!.parentElement!.querySelector("button")!;
   await render(board(["a", "b"]));
   await press(discard("a"));

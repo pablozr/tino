@@ -1,8 +1,8 @@
 import type { OverviewCourse } from "@tino/core";
 import { type ReactNode, useState } from "react";
 import { routeHref } from "../app/routes.ts";
-import { BoardCard } from "../board/BoardCard.tsx";
 import { boardMessages } from "../board/messages.ts";
+import { SavedCard } from "../board/SavedCard.tsx";
 import { useBoard } from "../board/useBoard.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
@@ -153,7 +153,7 @@ function More({ course }: { course: OverviewCourse }) {
         <Fold title={boardMessages[language].savedCount(saved.length)}>
           <ul className={styles.saved}>
             {saved.map((card) => (
-              <li key={card.id}><BoardCard card={card} column="saved" courseTitle={course.title} /></li>
+              <li key={card.id}><SavedCard card={card} /></li>
             ))}
           </ul>
         </Fold>

@@ -37,7 +37,7 @@ async function boot(language: Language = "pt") {
     port, devOrigins: false, webDist: null, log: () => {},
     routers: [
       routineRoutes({ vault, now: () => new Date(2027, 0, 5, 12), serialize: createSerialQueue(), language: preference }),
-      overviewRoutes({ vault, tutor, now: () => new Date(2027, 0, 1), language: preference }),
+      overviewRoutes({ vault, tutor, now: () => new Date(2027, 0, 1) }),
     ],
   }));
   const { port } = running;

@@ -1,5 +1,6 @@
-import { courseSchema } from "@tino/core";
+import { courseSchema, directionProblems, directionResearchSchema, directionStrength } from "@tino/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { briefSample, directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createFakeTutor } from "./fake-tutor.ts";
@@ -68,5 +69,28 @@ describe("createFakeTutor", () => {
     expect(await tutor.prepareLesson({ ...input, signal: new AbortController().signal })).toEqual({ ok: true, value: null });
     expect(await vault.readLesson(input)).toMatchObject({ ok: true, value: { title: "Terceira" } });
     expect((await vault.listCourses("exemplo")).courses[0]?.planned).toEqual([]);
+  });
+
+  it("pesquisa um rumo válido, com a revisão em que nada muda e a falha pedida", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createFakeTutor({ vault, serialize: createSerialQueue(), delayMs: 0 });
+    const signal = new AbortController().signal;
+    const first = await tutor.researchDirection({ brief: briefSample(), previous: null, signal });
+    if (!first.ok) throw new Error(first.error.message);
+    expect(directionResearchSchema.safeParse(first.value).success).toBe(true);
+    expect(directionProblems(first.value, "2026-12-31")).toEqual([]);
+    expect(first.value.directions.map((direction) => directionStrength(direction, "2026-12-31"))).toEqual(["trial", "weak_trial", "watch"]);
+    const review = await tutor.researchDirection({ brief: briefSample(), previous: { ...directionFileSample(), name: "2026-12-31-a" }, signal });
+    expect(review.ok && review.value.changes.map((change) => change.effect)).toEqual(["none"]);
+    expect((await tutor.researchDirection({ brief: briefSample({ work: "[erro]" }), previous: null, signal })).ok).toBe(false);
+  });
+
+  it("cria o curso do teste uma vez só", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createFakeTutor({ vault, serialize: createSerialQueue(), delayMs: 0 });
+    const input = { courseId: "avaliar-2026-12-31", brief: "x", signal: new AbortController().signal };
+    expect((await tutor.createCourse(input)).ok).toBe(true);
+    expect((await tutor.createCourse(input)).ok).toBe(true);
+    expect((await vault.readCourse("avaliar-2026-12-31")).ok).toBe(true);
   });
 });
