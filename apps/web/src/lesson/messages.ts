@@ -39,6 +39,10 @@ const pt = {
     exercise: (kind: string) => `Exercício: ${kind}`,
     check: "Checagem",
   },
+  sources: {
+    title: "Fontes desta aula",
+    none: "Esta aula foi escrita sem fonte consultada.",
+  },
   kinds: {
     decidir: "Decidir",
     prever: "Prever",
@@ -159,6 +163,10 @@ const en: typeof pt = {
     example: "Example",
     exercise: (kind) => `Exercise: ${kind}`,
     check: "Check",
+  },
+  sources: {
+    title: "Sources for this lesson",
+    none: "This lesson was written without consulting a source.",
   },
   kinds: {
     decidir: "Decide",
