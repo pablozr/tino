@@ -1,5 +1,6 @@
 import { Rating, State, createEmptyCard, fsrs, generatorParameters } from "ts-fsrs";
 import type { Card as FsrsCard } from "ts-fsrs";
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Confidence } from "../calibration/calibration.types.ts";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
@@ -77,6 +78,16 @@ export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, 
     pendingAssessmentId: null,
     log: [...card.log, { at: now.toISOString(), rating, assessmentId }],
   };
+}
+
+/**
+ * Reagenda o cartão com a nota de uma avaliação corrigida. Se o histórico já tem essa avaliação, ou ela não traz nota,
+ * só libera o cartão: a mesma nota nunca conta duas vezes.
+ */
+export function applyAssessment(card: ReviewCard, assessment: Pick<Assessment, "id" | "answer" | "elapsedMs" | "score">, now: Date): ReviewCard {
+  const { id, score, elapsedMs, answer } = assessment;
+  if (score === null || card.log.some((entry) => entry.assessmentId === id)) return { ...card, pendingAssessmentId: null };
+  return applyRating(card, ratingFor({ score, kind: card.kind, elapsedMs, confidence: answer.confidence }), now, id);
 }
 
 /** Chance estimada de lembrar do cartão em `now`; `null` enquanto o cartão é novo e nunca foi revisado. */

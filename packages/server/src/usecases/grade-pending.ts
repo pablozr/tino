@@ -1,4 +1,4 @@
-import { applyRating, assessmentMistake, combineScore, declaredMistakes, exerciseGradeItem, lessonCards, lessonRefKey, ratingFor, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
+import { applyAssessment, assessmentMistake, combineScore, declaredMistakes, exerciseGradeItem, lessonCards, lessonRefKey, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GradeItem, GraderPort, Lesson, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
@@ -78,10 +78,7 @@ export function createGradePending(deps: {
         } else {
           const key = reviewCardKey(a.item, a.item.cardId);
           const card = state.cards[key];
-          if (card !== undefined) {
-            const rating = ratingFor({ score, kind: card.kind, elapsedMs: a.elapsedMs, confidence: a.answer.confidence });
-            state = { ...state, cards: { ...state.cards, [key]: applyRating(card, rating, at, a.id) } };
-          }
+          if (card !== undefined) state = { ...state, cards: { ...state.cards, [key]: applyAssessment(card, corrected, at) } };
         }
         changed = true;
       }
