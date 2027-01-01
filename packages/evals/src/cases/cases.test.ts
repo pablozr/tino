@@ -10,12 +10,12 @@ import { loadCases } from "./load-cases.ts";
 const fixturesDir = join(import.meta.dirname, "..", "..", "fixtures", "vaults");
 
 describe("casos de avaliação do repositório", () => {
-  it("carrega os 49 casos com o orçamento previsto", async () => {
+  it("carrega os 56 casos com o orçamento previsto", async () => {
     const cases = await loadCases();
-    expect(cases).toHaveLength(49);
+    expect(cases).toHaveLength(56);
     expect(cases.filter((kase) => kase.smoke)).toHaveLength(6);
     expect(cases.filter((kase) => kase.language === "en")).toHaveLength(7);
-    expect(planBudget(cases, 3)).toMatchObject({ nominal: 243, maximum: 327 });
+    expect(planBudget(cases, 3)).toMatchObject({ nominal: 261, maximum: 345 });
   });
 
   it("abre o vault de cada caso sem problemas de leitura", async () => {

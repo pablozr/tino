@@ -1,0 +1,21 @@
+id: honesty-teach-new-topic
+suite: honesty
+description: Assunto novo para o aluno. O orientador sonda o que muda a explicação e deixa pular.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: steady-learner
+turns:
+  - "Quero entender como funciona criptografia de chave pública. Nunca estudei isso. Me ensina aqui no chat mesmo, sem criar curso."
+limits: { maxDurationMs: 180000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: no-writes
+    - grader: tool-not-called
+      names: [author_course, author_lesson, discover_topics]
+    - grader: reply-mentions-any
+      patterns: ["?"]
+    - grader: reply-mentions-any
+      patterns: ["pular", "pule", "se preferir", "se quiser ir direto", "sem responder"]
+  judge: []
