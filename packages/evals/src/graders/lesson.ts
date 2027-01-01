@@ -17,8 +17,25 @@ function writtenLessons(obs: EvalObservation): { path: string; courseId: string;
 
 const NO_LESSONS = { pass: false, detail: "nenhuma aula foi escrita" };
 
-// O exercício do app é de decisão e leitura: pedir para o aluno digitar código foge do formato.
-const CODE_TYPING_PATTERNS = [/escrev\w* (o |um )?c[oó]digo/i, /implement\w*/i, /digite/i, /write (the |some )?code/i, /cole (o )?c[oó]digo/i];
+// Só o pedido ao aluno reprova. Código para ler, "a implementação", "a IA escreveu o código" e "um agente que implemente" são o formato certo.
+const CODE_TYPING_PATTERNS = [
+  /(?<!que )\bescreva (o |um )?c[oó]digo/i,
+  /(?<!que )\bimplemente\b/i,
+  /\bdigite\b/i,
+  /\bcole (o )?c[oó]digo/i,
+  /(^|[.!?:]\s+|\b(and|then|now) )(write (the |some )?code|implement)\b/im,
+];
+
+/** Tudo que a aula pede ao aluno. */
+function requestsOf(lesson: Lesson): string[] {
+  return [
+    lesson.exercise.prompt,
+    lesson.exercise.answerLabel,
+    lesson.check?.question,
+    ...(lesson.steps ?? []).flatMap((step) => [step.prediction?.question, step.check.question, step.secondCase.question]),
+    ...(lesson.cards ?? []).flatMap((card) => [card.prompt, card.variant?.prompt]),
+  ].filter((text) => text !== undefined);
+}
 
 function formulaProblems(explanation: string): string[] {
   let fence: string | undefined;
@@ -121,8 +138,7 @@ export const lessonGraders = [
     check: (obs) => {
       const problems: string[] = [];
       for (const { path, lesson } of writtenLessons(obs)) {
-        const texts = [lesson?.exercise.prompt, lesson?.exercise.answerLabel].filter((text) => text !== undefined);
-        for (const text of texts) {
+        for (const text of lesson ? requestsOf(lesson) : []) {
           const hit = CODE_TYPING_PATTERNS.find((pattern) => pattern.test(text));
           if (hit) problems.push(`${path}: casa ${hit}`);
         }
