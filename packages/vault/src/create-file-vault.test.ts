@@ -75,7 +75,7 @@ describe("createFileVault", () => {
     await vault.writeCourse(valid);
     const ref = { courseId: course.id, lessonId: lesson.id };
 
-    await expect(vault.readLesson(ref)).rejects.toThrow("Link simbólico ou junção");
+    expect(await vault.readLesson(ref)).toMatchObject({ ok: false, error: { message: expect.stringContaining("Link simbólico ou junção") } });
     expect((await vault.listCourses()).courses.map(({ id }) => id)).toEqual([valid.id]);
     expect((await vault.manifest()).map(({ path }) => path)).toEqual([`cursos/${valid.id}/COURSE.md`]);
     expect(warnings).toContain(`Link simbólico ou junção recusado no cofre: "cursos/${course.id}".`);

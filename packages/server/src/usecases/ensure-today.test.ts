@@ -1,7 +1,9 @@
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { markLessonDone, newReviewCard } from "@tino/core";
 import type { Routine, TodaySession, VaultPort } from "@tino/core";
+import { createFileVault } from "@tino/vault";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
@@ -71,10 +73,20 @@ describe("createEnsureToday", () => {
     const courses = join(root, "cursos");
     await rename(courses, join(root, "guardados"));
     await ensureAt(vault);
-    expect((await vault.readToday())?.items).toEqual([]);
+    expect(await vault.readToday()).toBeNull();
     await rename(join(root, "guardados"), courses);
     await ensureAt(vault);
     expect(lessonIds(await vault.readToday())).toEqual(["02-segunda"]);
+  });
+
+  it("com a pasta vazia, não grava nada", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tino-vazio-"));
+    try {
+      await ensureAt(createFileVault({ root }));
+      expect(await readdir(root)).toEqual([]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   describe("minutos do dia", () => {

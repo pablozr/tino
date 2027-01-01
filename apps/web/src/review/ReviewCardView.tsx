@@ -21,6 +21,7 @@ export function ReviewCardView({
   isLast,
   focusPrompt = false,
   from,
+  onSent,
   onAnswered,
   onNext,
 }: {
@@ -34,6 +35,7 @@ export function ReviewCardView({
   focusPrompt?: boolean;
   /** Revisão misturada: o nome da aula, que só aparece depois da resposta. */
   from?: string | undefined;
+  onSent?: (result: AnswerCardResponse) => void;
   onAnswered: (result: AnswerCardResponse) => void;
   onNext: () => void;
 }) {
@@ -42,7 +44,7 @@ export function ReviewCardView({
   const [option, setOption] = useState<number>();
   const startedAt = useRef(Date.now());
   const optionsRef = useRef<HTMLDivElement>(null);
-  const answerCard = useAnswerCard();
+  const answerCard = useAnswerCard(onSent);
   const options = card.options ?? [];
   // Fixada ao montar: reconsultar as avaliações não troca as opções de quem está respondendo.
   const [order] = useState(() => optionOrder ?? options.map((_, index) => index + 1));

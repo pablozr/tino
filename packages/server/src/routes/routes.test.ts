@@ -187,6 +187,29 @@ describe("rotas", () => {
     expect((await send(port, { path: "/api/overview" })).status).toBe(200);
   });
 
+  it.each([
+    { name: "recusado pelo cofre", spoil: (file: string, root: string) => link(file, join(root, "segundo-nome.md")) },
+    { name: "inválido", spoil: (file: string) => writeFile(file, "sem cabeçalho") },
+  ])("GET /api/today responde e o aviso lista o arquivo de aula $name", async ({ spoil }) => {
+    const port = await boot();
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    await spoil(join(vaultRoot, "cursos", "exemplo", "01-primeira.md"), vaultRoot);
+    const res = await send(port, { path: "/api/today" });
+    expect(res.status).toBe(200);
+    const ids = todayResponseSchema.parse(res.json).session?.items.map((item) => item.id);
+    expect(ids).toEqual(["lesson-1"]);
+    const overview = overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json);
+    expect(overview.issues.map((issue) => issue.path)).toContain("cursos/exemplo/01-primeira.md");
+  });
+
+  it("GET /api/today responde e o aviso lista o COURSE.md recusado pelo cofre", async () => {
+    const port = await boot();
+    await link(join(vaultRoot, "cursos", "exemplo", "COURSE.md"), join(vaultRoot, "segundo-nome.md"));
+    expect((await send(port, { path: "/api/today" })).status).toBe(200);
+    const overview = overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json);
+    expect(overview.issues.map((issue) => issue.path)).toContain("cursos/exemplo/COURSE.md");
+  });
+
   it("POST /api/courses/:course/archive arquiva, desarquiva e é idempotente", async () => {
     const port = await boot();
     const archive = (archived: boolean) => send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: JSON.stringify({ archived }) });
