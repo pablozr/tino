@@ -1,8 +1,7 @@
 import type { ReviewItem, TrailNode, TrailUnit } from "@tino/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
-import { Cover } from "../covers/Cover.tsx";
 import { boardMessages } from "../board/messages.ts";
 import { useLanguage } from "../language/language.ts";
 import { focusScreenHeading } from "../layout/heading.ts";
@@ -14,8 +13,9 @@ import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
 import { MistakesBlock } from "./MistakesBlock.tsx";
 import { trailMessages } from "./messages.ts";
-import { TrailMap } from "./TrailMap.tsx";
+import { TrailPath, unitState } from "./TrailPath.tsx";
 import styles from "./TrailScreen.module.css";
+import { UnitDetail } from "./UnitDetail.tsx";
 import { useCalibration } from "./useCalibration.ts";
 import { useMistakes } from "./useMistakes.ts";
 import { useBuildTrail, useTrail } from "./useTrail.ts";
@@ -29,7 +29,8 @@ export function TrailScreen({ courseId }: { courseId: string }) {
   const mistakes = useMistakes(courseId);
   const calibration = useCalibration(courseId);
   const { today } = useToday();
-  const [locked, setLocked] = useState<TrailNode>();
+  const [chosen, setChosen] = useState<string>();
+  const detail = useRef<HTMLDivElement>(null);
   const data = trail.data;
   const back = (
     <a href={routeHref({ screen: "study", courseId })} className={styles.back}>
@@ -84,12 +85,10 @@ export function TrailScreen({ courseId }: { courseId: string }) {
       : routeHref({ screen: "tutor", draft: boardMessages[language].draft(unit.title, title) });
   }
 
-  const missing = locked
-    ? locked.requires
-        .map((id) => data.units.flatMap((unit) => unit.nodes).find((node) => node.id === id))
-        .filter((node): node is TrailNode => node !== undefined && node.state !== "firme" && node.state !== "andamento")
-        .map((node) => node.label)
-    : [];
+  const unit =
+    data.units.find((item) => item.lessonId === (chosen ?? data.next?.lessonId)) ??
+    data.units.find((item) => unitState(item) === "fragil") ??
+    data.units[0];
 
   const buildButton = (variant: "primary" | "outline", label: string) => (
     <Button
@@ -137,14 +136,16 @@ export function TrailScreen({ courseId }: { courseId: string }) {
                   )}
                 </section>
               ) : null}
-              <TrailMap trail={data} hrefFor={hrefFor} onLocked={setLocked} />
-              {/* Sempre montado, para o leitor de tela anunciar; no fim da coluna do mapa e preso à base da área visível, perto do nó clicado. */}
-              <p role="status" className={locked ? styles.hint : "sr-only"}>
-                {locked ? text.lockedHint(locked.label, missing.join(", ")) : ""}
-              </p>
+              <TrailPath trail={data} selected={unit?.lessonId ?? ""} onSelect={(lessonId) => {
+                setChosen(lessonId);
+                // Em janela estreita o detalhe fica acima do caminho e pode estar fora da vista.
+                detail.current?.scrollIntoView({ block: "nearest" });
+              }} />
             </div>
-            <div className={styles.side}>
-              <Cover id={courseId} title={data.title} ribbon className={styles.cover} />
+            <div className={styles.side} ref={detail}>
+              {unit ? <UnitDetail trail={data} unit={unit} hrefFor={hrefFor} /> : null}
+            </div>
+            <div className={styles.insights}>
               <MistakesBlock courseId={courseId} mistakes={mistakes.data?.mistakes ?? []} units={data.units} />
               {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
             </div>

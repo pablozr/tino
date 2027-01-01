@@ -1,0 +1,103 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.cover {
+  flex: none;
+  align-self: flex-start;
+  width: 54px;
+}
+
+.eyebrow,
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.title {
+  margin: 4px 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.concepts {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--border);
+  list-style: none;
+}
+
+.concept {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--text-secondary);
+  line-height: 20px;
+}
+
+.concept + .concept {
+  border-top: 1px solid var(--border);
+}
+
+.concept > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.concept[data-state="fragil"] > svg,
+.concept[data-state="fragil"] .state {
+  color: var(--partial);
+}
+
+.concept[data-state="firme"] .state {
+  color: var(--ok);
+}
+
+.label {
+  flex: 1;
+  color: var(--text);
+}
+
+.needs {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.state {
+  font-size: 13px;
+}
+
+.action {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-btn-lg);
+  padding: 0 14px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.action:hover {
+  filter: brightness(1.06);
+}

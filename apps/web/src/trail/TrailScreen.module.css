@@ -48,56 +48,54 @@
   color: var(--accent);
 }
 
-.hint {
-  position: sticky;
-  bottom: 20px;
-  z-index: 1;
-  margin: 0;
-  padding: 14px 18px;
-  border-radius: var(--radius-lg);
-  background: var(--pop);
-  box-shadow: var(--shadow-pop);
-  color: var(--text);
-}
-
 .actions {
   display: flex;
   gap: 12px;
 }
 
-/* O caminho à esquerda; o livro do estudo e o que ele sabe sobre os erros, à direita. */
+/* O caminho à esquerda; a aula escolhida, parada à direita enquanto ele rola. */
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 470px) minmax(240px, 340px);
-  justify-content: space-between;
-  gap: 40px 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  align-items: start;
+  gap: 32px 48px;
   padding: 0 var(--page-gutter) 64px;
 }
 
-.map,
-.side {
+.map {
   display: flex;
   flex-direction: column;
   gap: 24px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .side {
-  gap: 36px;
+  position: sticky;
+  top: 0;
+  min-width: 0;
 }
 
-.cover {
-  width: 200px;
-  margin-bottom: 8px;
+.insights {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 32px 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.insights:empty {
+  display: none;
 }
 
 @container (max-width: 839.98px) {
   .columns {
-    grid-template-columns: minmax(0, 470px);
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .cover {
-    display: none;
+  .side {
+    position: static;
+    order: -1;
   }
 }

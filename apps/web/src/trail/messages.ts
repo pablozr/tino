@@ -1,5 +1,3 @@
-import type { TrailNodeState } from "@tino/core";
-
 const pt = {
   title: "Trilha",
   backToStudy: "Voltar ao estudo",
@@ -15,23 +13,18 @@ const pt = {
   buildMap: "Montar o mapa",
   partialLabel: "Mapa incompleto",
   partialText: "Algumas aulas ainda estão fora do mapa.",
-  lockedHint: (label: string, missing: string) => `${label} precisa de: ${missing}`,
   balloon: "Começar",
   request: "Pedir aula",
-  reviewSuffix: "revisar",
+  unit: (index: number) => `Aula ${index}`,
+  nextStep: "Próximo passo",
+  toReview: (count: number) => `${count} para revisar`,
+  review: "Revisar",
+  openLesson: "Abrir a aula",
+  notWritten: "O orientador ainda não escreveu esta aula.",
+  needs: (missing: string) => `Precisa de: ${missing}`,
+  states: { firme: "firme", fragil: "revisar", andamento: "em andamento", liberado: "a estudar", trancado: "trancado" },
   trailLabel: (title: string) => `Trilha de ${title}`,
-  unitLabel: (index: number, title: string, firm: number, total: number) =>
-    `Unidade ${index}: ${title}, ${firm} de ${total} firmes`,
-  unitEyebrow: "UNIDADE",
   firmOf: (firm: number, total: number) => `${firm} de ${total} ${total === 1 ? "firme" : "firmes"}`,
-  locked: (label: string) => `${label}, trancado`,
-  spoken: (label: string, state: TrailNodeState, next: boolean) => {
-    if (next) return state === "fragil" ? `${label}, revisar, próximo passo` : `${label}, próximo passo`;
-    if (state === "firme") return `${label}, firme`;
-    if (state === "fragil") return `${label}, revisar`;
-    if (state === "andamento") return `${label}, em andamento`;
-    return label;
-  },
   calibrationLabel: "Certeza x acerto",
   calibrationTitle: "Certeza x acerto",
   calibrationWindow: (days: number) => `últimos ${days} dias`,
@@ -59,22 +52,18 @@ const en: typeof pt = {
   buildMap: "Build the map",
   partialLabel: "Incomplete map",
   partialText: "Some lessons are still missing from the map.",
-  lockedHint: (label, missing) => `${label} needs: ${missing}`,
   balloon: "Start",
   request: "Request",
-  reviewSuffix: "review",
+  unit: (index) => `Lesson ${index}`,
+  nextStep: "Next step",
+  toReview: (count) => `${count} to review`,
+  review: "Review",
+  openLesson: "Open lesson",
+  notWritten: "The tutor hasn't written this lesson yet.",
+  needs: (missing) => `Needs: ${missing}`,
+  states: { firme: "solid", fragil: "review", andamento: "in progress", liberado: "to study", trancado: "locked" },
   trailLabel: (title) => `Learning path for ${title}`,
-  unitLabel: (index, title, firm, total) => `Unit ${index}: ${title}, ${firm} of ${total} solid`,
-  unitEyebrow: "UNIT",
   firmOf: (firm, total) => `${firm} of ${total} solid`,
-  locked: (label) => `${label}, locked`,
-  spoken: (label, state, next) => {
-    if (next) return state === "fragil" ? `${label}, review, next step` : `${label}, next step`;
-    if (state === "firme") return `${label}, solid`;
-    if (state === "fragil") return `${label}, review`;
-    if (state === "andamento") return `${label}, in progress`;
-    return label;
-  },
   calibrationLabel: "Confidence x accuracy",
   calibrationTitle: "Confidence x accuracy",
   calibrationWindow: (days) => `last ${days} days`,
