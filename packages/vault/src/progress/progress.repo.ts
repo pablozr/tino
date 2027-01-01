@@ -15,7 +15,7 @@ export function createProgressRepo(root: string, book: IssueBook) {
     if (text === null) return emptyProgress();
     const parsed = parseJsonText(text, progressSchema);
     if (!parsed.ok) {
-      await quarantine(root, book, file, `progresso.json inválido: ${parsed.error.message}`);
+      await quarantine(root, book, file, text, `progresso.json inválido: ${parsed.error.message}`);
       return emptyProgress();
     }
     book.clear(rel);

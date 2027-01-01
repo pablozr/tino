@@ -3,7 +3,9 @@ import * as fs from "node:fs/promises";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { emptyProgress } from "@tino/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createFileVault } from "../create-file-vault.ts";
 import { createBackups } from "./backup.ts";
 
 // Só para simular disco cheio e arquivo travado; o resto é o disco de verdade, em pasta temporária.
@@ -288,5 +290,61 @@ describe("restauração", { timeout: 60_000 }, () => {
     clock = new Date(2027, 0, 1, 12);
     await restoreOver("depois de acertar o relógio");
     expect(await savedTexts()).toEqual(expect.arrayContaining(["depois de acertar o relógio", "no futuro 0"]));
+  });
+});
+
+describe("o que acontece nos estudos durante a restauração", { timeout: 60_000 }, () => {
+  const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  const realRename = async () => (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")).rename;
+
+  it("uma mensagem da conversa fica nos estudos ou na cópia de antes", async () => {
+    const entry = (text: string) => ({ at: "2027-01-01T10:00:00.000Z", role: "user" as const, text });
+    const vault = createFileVault({ root });
+    await vault.appendConversation("2027-01-01", entry("cedo"));
+    await backups().ensureDaily();
+    await vault.appendConversation("2027-01-01", entry("antes"));
+
+    const real = await realRename();
+    let sent: Promise<void> | undefined;
+    vi.mocked(fs.rename).mockImplementation(async (from, to) => {
+      if (String(to).endsWith("2027-01-01.jsonl")) {
+        sent = vault.appendConversation("2027-01-01", entry("durante"));
+        await Promise.race([sent, pause(200)]);
+      }
+      return real(from, to);
+    });
+    await backups().restore("2027-01-01");
+    vi.mocked(fs.rename).mockImplementation(real);
+    await sent;
+
+    const preId = (await ids())[0]!;
+    const everywhere = (await read("conversas/2027-01-01.jsonl")) + (await readFile(join(dir, preId, "conversas", "2027-01-01.jsonl"), "utf8"));
+    expect(everywhere).toContain("antes");
+    expect(everywhere).toContain("durante");
+  });
+
+  it("uma leitura que achou o arquivo quebrado não tira do lugar o que acabou de voltar", async () => {
+    const good = JSON.stringify(emptyProgress());
+    await put("progresso.json", good);
+    await backups().ensureDaily();
+    await put("progresso.json", "{quebrado");
+
+    const vault = createFileVault({ root });
+    const real = await realRename();
+    let reading: Promise<unknown> | undefined;
+    let restored = () => {};
+    const swapped = new Promise<void>((done) => { restored = done; });
+    vi.mocked(fs.rename).mockImplementation(async (from, to) => {
+      if (String(to).includes(".invalid-")) await swapped;
+      if (!String(to).endsWith("progresso.json")) return real(from, to);
+      reading = vault.readProgress();
+      await pause(200);
+      await real(from, to);
+      restored();
+    });
+    await backups().restore("2027-01-01");
+    await reading;
+    vi.mocked(fs.rename).mockImplementation(real);
+    expect(await read("progresso.json")).toBe(good);
   });
 });

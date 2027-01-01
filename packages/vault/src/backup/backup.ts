@@ -4,6 +4,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { addDays, backupIdSchema, toLocalDate } from "@tino/core";
 import type { Backup, BackupError } from "@tino/core";
 import { renameWithRetry, retryBusy } from "../fs/atomic-write.ts";
+import { exclusive } from "../fs/exclusive.ts";
 import { TEMP_MARK } from "../fs/paths.ts";
 import { resolveVaultRoot, vaultPathInfo } from "../fs/vault-path.ts";
 
@@ -183,6 +184,38 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     }
   }
 
+  /** Cria a cópia de hoje se ainda não há. Nunca lança: a falha vai para o log e para `error()`. */
+  async function ensureDaily(): Promise<void> {
+    try {
+      const today = toLocalDate(now());
+      if (!(await copies()).some((copy) => copy.id === today) && (await create(today))) await rotate();
+      lastError = null;
+    } catch (error) {
+      const code = errorCode(error);
+      lastError = code === "ENOSPC" ? "disk_full" : code === "EPERM" || code === "EACCES" || code === "EBUSY" ? "blocked" : "unknown";
+      log(`cópia diária falhou: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /** Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. */
+  async function restore(id: string): Promise<boolean> {
+    const taken = new Set((await copies()).map((copy) => copy.id));
+    if (!taken.has(id)) return false;
+    const moment = new Date(now());
+    const preId = () => {
+      const time = [moment.getHours(), moment.getMinutes(), moment.getSeconds()].map((part) => String(part).padStart(2, "0")).join("");
+      return `${PRE_RESTORE}${toLocalDate(moment)}-${time}-${String(moment.getMilliseconds()).padStart(3, "0")}`;
+    };
+    while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
+    await create(preId());
+    await writeBack(join(dir, id));
+    // Com o relógio atrasado, uma cópia "do futuro" também conta como recente.
+    const limit = addDays(toLocalDate(now()), -KEEP_PRE_RESTORE_DAYS);
+    const old = (await copies()).filter((copy) => copy.kind === "pre_restore" && copy.date < limit);
+    await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== id));
+    return true;
+  }
+
   return {
     async list(): Promise<Backup[]> {
       return (await copies()).map(({ bytes: _bytes, ...backup }) => backup);
@@ -190,36 +223,7 @@ export function createBackups(options: { root: string; dir: string; now: () => D
 
     error: () => lastError,
 
-    /** Cria a cópia de hoje se ainda não há. Nunca lança: a falha vai para o log e para `error()`. */
-    async ensureDaily(): Promise<void> {
-      try {
-        const today = toLocalDate(now());
-        if (!(await copies()).some((copy) => copy.id === today) && (await create(today))) await rotate();
-        lastError = null;
-      } catch (error) {
-        const code = errorCode(error);
-        lastError = code === "ENOSPC" ? "disk_full" : code === "EPERM" || code === "EACCES" || code === "EBUSY" ? "blocked" : "unknown";
-        log(`cópia diária falhou: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    },
-
-    /** Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. */
-    async restore(id: string): Promise<boolean> {
-      const taken = new Set((await copies()).map((copy) => copy.id));
-      if (!taken.has(id)) return false;
-      const moment = new Date(now());
-      const preId = () => {
-        const time = [moment.getHours(), moment.getMinutes(), moment.getSeconds()].map((part) => String(part).padStart(2, "0")).join("");
-        return `${PRE_RESTORE}${toLocalDate(moment)}-${time}-${String(moment.getMilliseconds()).padStart(3, "0")}`;
-      };
-      while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
-      await create(preId());
-      await writeBack(join(dir, id));
-      // Com o relógio atrasado, uma cópia "do futuro" também conta como recente.
-      const limit = addDays(toLocalDate(now()), -KEEP_PRE_RESTORE_DAYS);
-      const old = (await copies()).filter((copy) => copy.kind === "pre_restore" && copy.date < limit);
-      await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== id));
-      return true;
-    },
+    ensureDaily: () => exclusive(ensureDaily),
+    restore: (id: string) => exclusive(() => restore(id)),
   };
 }

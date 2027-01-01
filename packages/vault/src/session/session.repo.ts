@@ -20,7 +20,7 @@ export function createSessionRepo(root: string, book: IssueBook, log: (message: 
     if (text === null) return null;
     const parsed = parseJsonText(text, todaySessionSchema);
     if (!parsed.ok) {
-      await quarantine(root, book, today, `hoje.json inválido: ${parsed.error.message}`);
+      await quarantine(root, book, today, text, `hoje.json inválido: ${parsed.error.message}`);
       return null;
     }
     book.clear(todayRel);
