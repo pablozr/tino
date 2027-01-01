@@ -9,6 +9,7 @@ export * from "./lesson/lesson.schema.ts";
 export * from "./lesson/lesson.types.ts";
 export * from "./lesson/lesson.format.ts";
 export * from "./lesson/lesson.rules.ts";
+export * from "./lesson/option-order.rules.ts";
 export * from "./assessment/assessment.schema.ts";
 export * from "./assessment/assessment.types.ts";
 export * from "./assessment/assessment.rules.ts";
