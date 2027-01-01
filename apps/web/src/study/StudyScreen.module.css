@@ -1,94 +1,188 @@
-/* Mede a largura que sobra para o Estudo: abaixo dela, conversa e trilha empilham. */
+/* Mede a largura que sobra para o Estudo: com espaço, caminho e conversa lado a lado; sem ele, um de cada vez. */
 .frame {
   display: flex;
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
   container-type: inline-size;
+  background: var(--surface);
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cover {
+  flex: none;
+  width: 26px;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle,
+.views button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle {
+  flex: none;
+  margin-left: auto;
+  border: 1px solid var(--border-strong);
+}
+
+.toggle:hover,
+.views button:hover {
+  color: var(--text);
+}
+
+.toggle[aria-expanded="true"],
+.views button[aria-pressed="true"] {
+  background: var(--segment-active);
+  color: var(--text);
+}
+
+.toggle:focus-visible,
+.views button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.views {
+  flex: none;
+  display: none;
+  gap: 2px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--well);
 }
 
 .body {
   display: flex;
   flex: 1;
-  min-width: 0;
   min-height: 0;
 }
 
-.card {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.scroll {
+.path {
   /* Posicionado: os textos .sr-only (absolute) rolam aqui dentro, sem criar uma segunda rolagem no painel. */
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-width: 0;
   overflow: auto;
 }
 
-.thread {
-  width: 100%;
-  max-width: 660px;
-  margin: 0 auto;
-  padding: 40px 24px 24px;
-}
-
-.composer {
+/* Recolhida, a conversa some da vista mas segue montada: a resposta em andamento e o rascunho continuam. */
+.chat {
   flex: none;
   display: flex;
-  justify-content: center;
-  padding: 8px 24px 20px;
-}
-
-.composer > * {
-  max-width: 720px;
+  flex-direction: column;
+  width: clamp(340px, 38%, 460px);
+  min-height: 0;
+  border-left: 1px solid var(--border);
 }
 
 .message {
-  padding: 40px;
+  margin: 0;
+  padding: 40px 24px;
   color: var(--text-secondary);
   font-size: 14px;
 }
 
-/* Lado a lado, a conversa ficaria com menos de ~360 px (zoom 150% ou mais na janela mínima):
-   ela ocupa a altura toda e a trilha vem logo abaixo, na mesma rolagem. */
-@container (max-width: 639.98px) {
-  .body {
-    position: relative;
-    flex-direction: column;
-    overflow-y: auto;
+@container (min-width: 840px) {
+  /* Lado a lado, o botão principal da tela é o da aula: o de enviar fica neutro. */
+  .chat {
+    --send-bg: var(--text);
+    --send-text: var(--surface);
   }
 
-  /* Pelo menos a altura toda; se título, mensagens e caixa não couberem, cresce e a tela rola. */
-  .card {
-    flex: none;
-    min-height: 100%;
-  }
-
-  .scroll {
-    flex: 1 0 auto;
-    min-height: 12em;
-    height: 0;
-  }
-
-  .thread {
-    padding: 16px;
-  }
-
-  .composer {
-    padding: 8px 16px 16px;
+  .frame[data-chat="closed"] .chat {
+    display: none;
   }
 }
 
-/* Conversa vazia: a abertura fica no meio da altura livre. */
-.empty {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100%;
+@container (max-width: 839.98px) {
+  .toggle {
+    display: none;
+  }
+
+  .views {
+    display: flex;
+  }
+
+  .chat {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    border-left: 0;
+  }
+
+  .frame[data-view="path"] .chat,
+  .frame[data-view="chat"] .path {
+    display: none;
+  }
+}
+
+/* Zoom alto: o título fica com a linha só para ele. */
+@container (max-width: 479.98px) {
+  .header {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .title {
+    flex: 1;
+  }
+
+  .views {
+    width: 100%;
+  }
+
+  .views button {
+    flex: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .views button {
+    border: 1px solid ButtonText;
+  }
+
+  .toggle[aria-expanded="true"],
+  .views button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

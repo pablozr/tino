@@ -59,10 +59,9 @@ describe("parseRoute", () => {
     expect(routeHref({ screen: "study", courseId: "sd", lesson: "02-filas" })).toBe("#/estudo/sd?lesson=02-filas");
   });
 
-  it("lê a trilha e ignora curso inválido", () => {
-    expect(parseRoute("#/trilha/sd")).toEqual({ screen: "trail", courseId: "sd" });
+  it("o link antigo da trilha leva ao estudo", () => {
+    expect(parseRoute("#/trilha/sd")).toEqual({ screen: "study", courseId: "sd" });
     expect(parseRoute("#/trilha/..%2Fx")).toEqual({ screen: "tutor" });
-    expect(routeHref({ screen: "trail", courseId: "sd" })).toBe("#/trilha/sd");
   });
 
   it("lê as configurações", () => {
