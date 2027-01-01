@@ -83,7 +83,7 @@ export function App() {
                   draft={route.draft}
                   saved={route.saved}
                 /> : null}
-              {route.screen === "direction" ? <DirectionScreen /> : null}
+              {route.screen === "direction" ? <DirectionScreen week={route.week} /> : null}
               {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
             </div>
           </div>

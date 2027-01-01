@@ -29,18 +29,49 @@ export function getPreparation() {
   return current;
 }
 
+const storageKey = "tino.aula-em-escrita";
+const storedAs = (ref: LessonRef) => `${ref.courseId}/${ref.lessonId}`;
+
+/** A aula que está sendo escrita, para avisar depois de recarregar; `null` apaga. */
+function remember(ref: LessonRef | null) {
+  try {
+    if (ref) sessionStorage.setItem(storageKey, storedAs(ref));
+    else sessionStorage.removeItem(storageKey);
+  } catch {
+    // Ausente, bloqueado ou cheio: só não há o aviso.
+  }
+}
+
+/** Recarregar cancelou a escrita desta aula. */
+export function wasInterrupted(ref: LessonRef) {
+  try {
+    return !controller && sessionStorage.getItem(storageKey) === storedAs(ref);
+  } catch {
+    return false;
+  }
+}
+
 /** Uma aula por vez: com outra sendo escrita, não faz nada. */
 export async function prepareLesson({ lessonRef, title, courseTitle }: Pick<PrepareStep, "lessonRef" | "title" | "courseTitle">, queryClient: QueryClient) {
   if (controller) return;
   const abort = new AbortController();
   controller = abort;
   const preparation = { lessonRef, title, courseTitle, error: null };
+  remember(lessonRef);
   set({ ...preparation, state: "writing" });
   try {
     await postJson(`/api/courses/${lessonRef.courseId}/lessons/${lessonRef.lessonId}/prepare`, {}, abort.signal);
-    if (!abort.signal.aborted) set({ ...preparation, state: "done" });
+    if (!abort.signal.aborted) {
+      remember(null);
+      set({ ...preparation, state: "done" });
+    }
   } catch (error) {
-    if (!abort.signal.aborted) set({ ...preparation, state: "failed", error: error instanceof ApiError && error.code ? error.message : null });
+    const sentence = error instanceof ApiError && error.code ? error.message : null;
+    // Sem frase do servidor pode ser a página recarregando: a marca fica.
+    if (!abort.signal.aborted) {
+      if (sentence) remember(null);
+      set({ ...preparation, state: "failed", error: sentence });
+    }
   } finally {
     if (controller === abort) controller = null;
   }
@@ -52,6 +83,7 @@ export function cancelPreparation() {
   if (!controller) return;
   controller.abort();
   controller = null;
+  remember(null);
   set(null);
 }
 

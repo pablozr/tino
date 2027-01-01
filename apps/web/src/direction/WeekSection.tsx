@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Routine, RoutineDay } from "@tino/core";
 import { routineSchema } from "@tino/core/routine/routine.schema.ts";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { ApiError, putJson } from "../api/client.ts";
 import { keysForTopics } from "../api/query-keys.ts";
@@ -121,17 +121,20 @@ function WeekEditor({ routine, days, proposal, pending, onSave, onCancel }: {
   );
 }
 
-/** Os dias de estudo. Com `proposal`, o editor já abre com a sugestão, e confirmar leva a Agora. */
-export function WeekSection({ suggested, proposal, onDismiss }: { suggested: RoutineDay[]; proposal: boolean; onDismiss: () => void }) {
+/** Os dias de estudo. Com `proposal`, o editor já abre com a sugestão, e confirmar leva a Agora. `startOpen`: veio pelo link de Agora. */
+export function WeekSection({ suggested, proposal, startOpen, onDismiss }: { suggested: RoutineDay[]; proposal: boolean; startOpen: boolean; onDismiss: () => void }) {
   const language = useLanguage();
   const text = directionMessages[language].week;
   const { data, isError, refetch } = useRoutine();
   const save = useSaveRoutine();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startOpen);
   const title = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const editable = data !== undefined && data.issue === null;
   const open = editable && (editing || proposal);
+  useEffect(() => {
+    if (startOpen && editable) title.current?.focus();
+  }, [startOpen, editable]);
 
   function close() {
     setEditing(false);

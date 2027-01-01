@@ -8,7 +8,7 @@ import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { todayMessages } from "./messages.ts";
 import { reasonText, stepHref } from "./next-step.ts";
-import { cancelPreparation, dismissPreparation, getPreparation, prepareLesson, sameLesson, subscribePreparation } from "./preparation.ts";
+import { cancelPreparation, dismissPreparation, getPreparation, prepareLesson, sameLesson, subscribePreparation, wasInterrupted } from "./preparation.ts";
 import { LessonPhrase, StepPhrase } from "./StepPhrase.tsx";
 import styles from "./TodayScreen.module.css";
 
@@ -76,6 +76,7 @@ export function NowStep({
       ) : (
         <div className={styles.reason}>
           {failed ? <p role="alert" className={styles.failure}>{own.error ?? text.connectionLost}</p> : null}
+          {!preparation && shown.kind === "prepare_lesson" && wasInterrupted(shown.lessonRef) ? <p role="alert" className={styles.failure}>{text.interrupted}</p> : null}
           <p>
             {shown.minutes !== null ? `${text.about(shown.minutes)} ` : ""}
             {note ?? reasonText(shown, text)}

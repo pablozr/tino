@@ -9,7 +9,7 @@ import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { LanguageContext, locales } from "../language/language.ts";
 import { cancelPreparation, dismissPreparation } from "../today/preparation.ts";
 import { chosenView, directionsWith, source, view } from "./direction.test-data.ts";
-import { resetDirectionRun } from "./direction-run.ts";
+import { reloadDirectionRun, resetDirectionRun } from "./direction-run.ts";
 import { DirectionScreen } from "./DirectionScreen.tsx";
 
 const course = (id: string, title: string): OverviewResponse["courses"][number] => ({
@@ -40,6 +40,8 @@ let host: HTMLElement;
 let directions: DirectionsResponse;
 let routine: RoutineResponse;
 let board: Board;
+let studies: OverviewResponse;
+let day: TodayResponse;
 let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
 let answer: (path: string) => Promise<Response> | Response;
 
@@ -51,12 +53,14 @@ beforeEach(() => {
   directions = directionsWith();
   routine = noRoutine();
   board = { pending: 0, inbox: [], lanes: [] };
+  studies = overview;
+  day = today;
   answer = () => new Response(null, { status: 204 });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const method = init?.method ?? "GET";
     if (method === "GET") {
-      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": overview, "/api/today": today };
+      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": studies, "/api/today": day };
       return path in reads ? Response.json(reads[path]) : new Response(null, { status: 404 });
     }
     calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
@@ -187,6 +191,97 @@ describe("das perguntas à pesquisa", () => {
   });
 });
 
+/** Recarregar: a tela sai, o módulo relê o armazenamento e a tela volta. */
+async function reload() {
+  act(() => root.unmount());
+  reloadDirectionRun();
+  root = createRoot(host);
+  await open();
+}
+
+describe("recarregar no meio da pesquisa", () => {
+  it("traz as respostas de volta, avisa e só pesquisa com clique", async () => {
+    answer = () => new Promise(() => {});
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    calls = [];
+    await reload();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("A pesquisa foi interrompida.");
+    expect((field("O que você faz") as HTMLTextAreaElement).value).toBe("Programo sistemas.");
+    expect((field("Quanto tempo cabe") as HTMLInputElement).value).toBe("90");
+    expect(calls).toEqual([]);
+    await click("Pesquisar de novo");
+    expect(posts("/api/directions/research")).toHaveLength(1);
+  });
+
+  it("depois de cancelar o texto, não sobra nada", async () => {
+    answer = () => new Promise(() => {});
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    await click("Cancelar");
+    await click("Cancelar");
+    await reload();
+    expect(host.textContent).not.toContain("interrompida");
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("pesquisa terminada não deixa aviso", async () => {
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    await reload();
+    expect(host.textContent).not.toContain("interrompida");
+  });
+
+  it.each(["{", JSON.stringify({ brief: { work: 1 }, review: null })])("conteúdo inválido no armazenamento é ignorado: %s", async (stored) => {
+    sessionStorage.setItem("tino.rumo-pesquisa", stored);
+    await reload();
+    expect(host.textContent).not.toContain("interrompida");
+    expect(button("Descobrir meu rumo")).toBeDefined();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("sem armazenamento a pesquisa funciona igual", async () => {
+    vi.stubGlobal("sessionStorage", undefined);
+    answer = () => new Promise(() => {});
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    expect(posts("/api/directions/research")).toHaveLength(1);
+  });
+});
+
+describe("primeira vez", () => {
+  const nothing = () => {
+    studies = { ...overview, courses: [] };
+    day = { ...today, andamento: { ...today.andamento, course: null, last14: [false], sessions14: 0 } };
+  };
+  const headings = () => [...host.querySelectorAll("h2")].map((item) => item.textContent);
+
+  it("mostra só a Direção, já na primeira pergunta", async () => {
+    nothing();
+    await open();
+    expect(headings()).toEqual(["Direção"]);
+    expect(host.textContent).toContain("Pergunta 1 de 4");
+    await click("Cancelar");
+    expect(button("Descobrir meu rumo")).toBeDefined();
+  });
+
+  it.each([
+    ["curso", () => { studies = overview; }],
+    ["rotina", () => { routine = { ...noRoutine(), routine: { version: 1, days: [{ weekday: 1, cue: null, time: null, minutes: 30 }], slack: 0, closedWeek: null } }; }],
+    ["guardado", () => { board = { pending: 1, inbox: [savedCard("2026-12-10-filas", "Ler sobre filas")], lanes: [] }; }],
+  ])("quem já tem %s continua vendo os blocos", async (_name, have) => {
+    nothing();
+    have();
+    await open();
+    expect(headings()).toEqual(["Foco atual", "Direção", "Minha semana", "Para decidir"]);
+    expect(button("Descobrir meu rumo")).toBeDefined();
+  });
+});
+
 describe("o resultado", () => {
   it("mostra a posição, os dois lados, as fontes com data, e só um botão em destaque", async () => {
     directions = directionsWith({ latest: view() });
@@ -221,6 +316,10 @@ describe("o resultado", () => {
     expect(posts("/api/directions/2026-12-10-avaliar/choose").map((call) => call.body)).toEqual([{ directionId: "avaliar" }]);
     expect(posts("/api/courses/avaliar-2026-12-10/lessons/01-inicio/prepare")).toHaveLength(1);
     expect(primary()).toEqual(["Confirmar e ir para Agora"]);
+    // A proposta vem logo abaixo da direção escolhida, antes das outras.
+    const page = host.textContent ?? "";
+    expect(page.indexOf("Minha semana")).toBeLessThan(page.indexOf("As outras direções"));
+    expect(page.indexOf("Minha semana")).toBeLessThan(page.indexOf("Foco atual"));
     expect(posts("/api/routine")).toEqual([]);
     await click("Confirmar e ir para Agora");
     expect(posts("/api/routine").map((call) => call.body)).toEqual([
