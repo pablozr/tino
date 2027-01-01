@@ -5,6 +5,7 @@ import { createCourseRepo } from "./course/course.repo.ts";
 import { createDiscoveryRepo } from "./discovery/discovery.repo.ts";
 import { createIssueBook } from "./fs/issue-book.ts";
 import { lessonFile } from "./fs/paths.ts";
+import { withSetAsideNotices } from "./fs/set-aside.ts";
 import { resolveVaultRoot, vaultPathInfo } from "./fs/vault-path.ts";
 import { createManifestReader } from "./manifest/manifest.ts";
 import { createProfileRepo } from "./profile/profile.repo.ts";
@@ -37,7 +38,7 @@ export function createFileVault(options: { root: string; log?: (message: string)
       vaultPathInfo(root, file, "file");
       return file;
     },
-    issues: () => book.list(),
-    watch: (listener) => createWatcher(root, listener),
+    issues: () => withSetAsideNotices(root, book.list()),
+    watch: (listener) => createWatcher(root, listener, log),
   };
 }

@@ -1,9 +1,9 @@
 import { EventEmitter } from "node:events";
 import type { FSWatcher, WatchListener } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, vi } from "vitest";
-import type { VaultTopic } from "@tino/core";
+import { vaultTopicSchema, type VaultTopic } from "@tino/core";
 import { createFileVault } from "../create-file-vault.ts";
 import { createWatcher } from "./watcher.ts";
 import { vaultTest, sampleCourse, sampleSession } from "../testing/vault.test-data.ts";
@@ -110,6 +110,103 @@ describe("watcher", () => {
     await waitFor(() => calls.length > 0);
     expect(calls.flat()).toContain("saved");
   });
+
+  vaultTest("em erro registra, reabre com espera crescente até o teto e para quando fechado", async (roots) => {
+    const root = await roots.make();
+    const opened: { watcher: FSWatcher; emit: WatchListener<string> }[] = [];
+    let failOpen = false;
+    const original = watchFileEvents.getMockImplementation();
+    watchFileEvents.mockImplementation((_root, _options, listener) => {
+      if (failOpen) throw new Error("pasta sumiu");
+      const watcher = Object.assign(new EventEmitter(), { close: vi.fn(), ref: vi.fn(), unref: vi.fn() });
+      opened.push({ watcher, emit: listener });
+      return watcher;
+    });
+    const log = vi.fn();
+    const calls: VaultTopic[][] = [];
+    vi.useFakeTimers();
+    try {
+      const close = createWatcher(root, (topics) => calls.push(topics), log);
+      opened[0]?.watcher.emit("error", new Error("EPERM"));
+      expect(log).toHaveBeenCalledWith(expect.stringContaining("EPERM"));
+      vi.advanceTimersByTime(999);
+      expect(opened).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      expect(opened).toHaveLength(2);
+      // O que mudou com o observador fechado não gerou evento: a reabertura avisa tudo.
+      vi.advanceTimersByTime(200);
+      expect(calls).toEqual([vaultTopicSchema.options]);
+      opened[1]?.emit("change", "hoje.json");
+      vi.advanceTimersByTime(200);
+      expect(calls).toEqual([vaultTopicSchema.options, ["today"]]);
+
+      // Falhas seguidas, inclusive ao abrir: 1, 2, 4, ... segundos, no máximo 60.
+      failOpen = true;
+      opened[1]?.watcher.emit("error", new Error("EPERM"));
+      vi.advanceTimersByTime(200_000);
+      const before = log.mock.calls.length;
+      vi.advanceTimersByTime(60_000);
+      expect(log.mock.calls.length).toBe(before + 1);
+
+      failOpen = false;
+      vi.advanceTimersByTime(60_000);
+      expect(opened).toHaveLength(3);
+      opened[2]?.watcher.emit("error", new Error("EPERM"));
+      close();
+      // Eventos da mesma leva podem chegar depois de fechado.
+      opened[2]?.watcher.emit("error", new Error("EPERM"));
+      opened[2]?.emit("change", "hoje.json");
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(600_000);
+      expect(opened).toHaveLength(3);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      watchFileEvents.mockImplementation(original!);
+    }
+  });
+
+  vaultTest("pasta apagada de verdade não gira em laço, e o observador volta quando ela volta", async (roots) => {
+    const root = join(await roots.make(), "dados");
+    const original = watchFileEvents.getMockImplementation()!;
+    let events = 0;
+    let opened = 0;
+    watchFileEvents.mockImplementation((path, options, listener) => {
+      const watcher = original(path, options, (...args) => {
+        events++;
+        listener(...args);
+      });
+      opened++;
+      return watcher;
+    });
+    const log = vi.fn();
+    const calls: VaultTopic[][] = [];
+    try {
+      roots.onCleanup(createWatcher(root, (topics) => calls.push(topics), log));
+      await rm(root, { recursive: true });
+      // A segunda falha é a reabertura com a pasta ainda ausente: dá mais de 1 s para um laço aparecer.
+      await waitFor(() => log.mock.calls.length >= 2, 10_000);
+      expect(events).toBeLessThan(20);
+      expect(opened).toBe(1);
+
+      // A pasta volta já com arquivos, como numa restauração de backup: nenhum evento deles chega.
+      const restored = `${root}-restaurada`;
+      await mkdir(restored);
+      await writeFile(join(restored, "perfil.md"), "---\nupdatedAt: 2026-11-30\n---\n");
+      await rename(restored, root);
+      await waitFor(() => opened === 2, 10_000);
+      await waitFor(() => calls.length > 0);
+      expect(calls[0]).toEqual(vaultTopicSchema.options);
+
+      calls.length = 0;
+      await writeFile(join(root, "plano.md"), "---\n---\n");
+      await waitFor(() => calls.length > 0);
+      expect(calls[0]).toEqual(["plan"]);
+      expect(opened).toBe(2);
+    } finally {
+      watchFileEvents.mockImplementation(original);
+    }
+  }, 30_000);
 
   vaultTest("cria a pasta quando ela ainda não existe", async (roots) => {
     const parent = await roots.make();
