@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ChooseDirectionRequest, DirectionBrief, ResearchDirectionRequest } from "@tino/core";
+import { researchDirectionRequestSchema } from "@tino/core/api/api.schema.ts";
 import { directionsResponseSchema } from "@tino/core/api/response.schema.ts";
 import { ApiError, getJson, postJson } from "../api/client.ts";
 import { queryKeys, topicKeys } from "../api/query-keys.ts";
@@ -15,8 +16,42 @@ type Run = Task & {
   error: string | null;
 };
 
+/** O passo da conferência: o texto que sai, antes do clique. */
+export const consentStep = 4;
+const storageKey = "tino.rumo-pesquisa";
+
+/** Guarda o pedido enquanto a pesquisa não termina; `null` apaga. Sem armazenamento, a tela só não lembra. */
+function remember(task: ResearchDirectionRequest | null) {
+  try {
+    if (task) sessionStorage.setItem(storageKey, JSON.stringify(task));
+    else sessionStorage.removeItem(storageKey);
+  } catch {
+    // Ausente, bloqueado ou cheio.
+  }
+}
+
+function toDraft(from: DirectionBrief | null, weeklyMinutes: number | null): BriefDraft {
+  const minutes = from?.weeklyMinutes ?? weeklyMinutes;
+  return { work: from?.work ?? "", goal: from?.goal ?? "", weighs: from?.weighs ?? "", weeklyMinutes: minutes === null ? "" : String(minutes), region: from?.region ?? "", clue: from?.clue ?? "" };
+}
+
+/** Recarregar cancela a pesquisa no servidor: o texto volta para a conferência, e só um clique pesquisa de novo. */
+function restore(): { form: Form | null; run: Run | null; interrupted: boolean } {
+  try {
+    const stored = researchDirectionRequestSchema.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
+    if (stored.success) {
+      const { brief, review } = stored.data;
+      return { form: { step: consentStep, review: review !== null, draft: toDraft(brief, null) }, run: null, interrupted: true };
+    }
+  } catch {
+    // Conteúdo que não é JSON ou armazenamento indisponível.
+  }
+  remember(null);
+  return { form: null, run: null, interrupted: false };
+}
+
 // Fora da tela, como a escrita da aula: sair de Rumo não perde as respostas nem interrompe a pesquisa.
-let current: { form: Form | null; run: Run | null } = { form: null, run: null };
+let current = restore();
 let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
 
@@ -34,11 +69,16 @@ export function getDirectionRun() {
   return current;
 }
 
+/** O que recarregar a página faz com este módulo. */
+export function reloadDirectionRun() {
+  controller = null;
+  current = restore();
+}
+
 /** Abre as perguntas (`step` 0 a 3) ou a conferência do texto (4). Um rumo anterior já vem respondido. */
 export function openForm(step: number, review: boolean, from: DirectionBrief | null, weeklyMinutes: number | null) {
-  const minutes = from?.weeklyMinutes ?? weeklyMinutes;
-  const draft = { work: from?.work ?? "", goal: from?.goal ?? "", weighs: from?.weighs ?? "", weeklyMinutes: minutes === null ? "" : String(minutes), region: from?.region ?? "", clue: from?.clue ?? "" };
-  set({ form: { step, review, draft } });
+  remember(null);
+  set({ form: { step, review, draft: toDraft(from, weeklyMinutes) }, interrupted: false });
 }
 
 export function updateForm(change: Partial<BriefDraft>, step?: number) {
@@ -47,7 +87,8 @@ export function updateForm(change: Partial<BriefDraft>, step?: number) {
 }
 
 export function closeForm() {
-  set({ form: null });
+  remember(null);
+  set({ form: null, interrupted: false });
 }
 
 /** Uma por vez: com outra em andamento, não faz nada. Só roda por clique, e nunca repete sozinha. */
@@ -55,7 +96,7 @@ async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSig
   if (controller) return;
   const abort = new AbortController();
   controller = abort;
-  set({ run: { ...task, state: "running", error: null } });
+  set({ run: { ...task, state: "running", error: null }, interrupted: false });
   let failure: { error: string | null } | null = null;
   try {
     await work(abort.signal);
@@ -66,17 +107,20 @@ async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSig
   await Promise.all([...topicKeys.courses, ...topicKeys.plan].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   if (controller !== abort) return;
   controller = null;
+  if (!failure) remember(null);
   set(failure ? { run: { ...task, state: "failed", ...failure } } : { run: null, form: null });
 }
 
 export function startResearch(brief: DirectionBrief, review: ResearchDirectionRequest["review"], queryClient: QueryClient) {
   const body: ResearchDirectionRequest = { brief, review };
+  if (!controller) remember(body);
   return run({ kind: "research", brief, review }, queryClient, (signal) => postJson("/api/directions/research", body, signal));
 }
 
 /** Cria o estudo e o põe em foco; a aula 1 segue no preparo que Agora já mostra. Repetir retoma de onde parou. */
 export function startChoice(choice: { name: string; directionId: string; title: string }, queryClient: QueryClient) {
   const body: ChooseDirectionRequest = { directionId: choice.directionId };
+  remember(null);
   return run({ kind: "choose", ...choice }, queryClient, async (signal) => {
     await postJson(`/api/directions/${choice.name}/choose`, body, signal);
     const { current: chosen } = await queryClient.fetchQuery({ queryKey: queryKeys.directions, staleTime: 0, queryFn: () => getJson("/api/directions", directionsResponseSchema) });

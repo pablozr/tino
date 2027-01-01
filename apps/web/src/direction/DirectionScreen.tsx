@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useBoard } from "../board/useBoard.ts";
 import { SavedCard } from "../board/SavedCard.tsx";
 import { SaveInterest } from "../board/SaveInterest.tsx";
@@ -14,6 +14,7 @@ import { useToday } from "../today/useToday.ts";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { DirectionSection } from "./DirectionSection.tsx";
+import { openForm } from "./direction-run.ts";
 import styles from "./DirectionScreen.module.css";
 import { directionMessages } from "./messages.ts";
 import { useDirectionRun, useDirections, useRoutine } from "./useDirections.ts";
@@ -74,33 +75,60 @@ function SavedSection() {
 }
 
 /** Para onde a pessoa vai: o foco, a direção em teste, a semana e o que falta decidir. */
-export function DirectionScreen() {
+export function DirectionScreen({ week = false }: { week?: boolean | undefined }) {
   const text = useMessages(directionMessages);
   const { data, isError, refetch } = useDirections();
-  const routine = useRoutine().data;
-  const andamento = useToday().today.data?.andamento;
+  const routineQuery = useRoutine();
+  const routine = routineQuery.data;
+  const overview = useOverview();
+  const board = useBoard();
+  const today = useToday().today;
+  const andamento = today.data?.andamento;
   const { form, run } = useDirectionRun();
   const [dismissed, setDismissed] = useState(false);
   // Sem rotina legível não há o que propor: o teste segue para Agora.
   const noRoutine = routine !== undefined && routine.issue === null && routine.routine.days.length === 0;
   const started = data?.current?.steps?.course === true && !form && !run;
-  const proposal = started && noRoutine && !dismissed;
+  // Depois de "Agora não" a semana fica onde estava, fechada.
+  const inline = started && noRoutine;
+  const proposal = inline && !dismissed;
+
+  // O que a pessoa já criou nunca some. Sem nada disso e sem pesquisa, só a Direção, já perguntando.
+  const own = Boolean(
+    overview.data?.courses.length || routine?.routine.days.length || routine?.issue || board.data?.inbox.length ||
+    board.data?.lanes.some((lane) => lane.columns.saved.length > 0) || andamento?.course || andamento?.plan || andamento?.sessions14,
+  );
+  const failed = isError || overview.isError || board.isError || routineQuery.isError || today.isError;
+  const others = week || own || failed || Boolean(data?.latest || data?.current);
+  const bare = !others && Boolean(data && routine && overview.data && board.data && today.data);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!bare || opened.current || form || run) return;
+    opened.current = true;
+    openForm(0, false, null, data?.weeklyMinutes ?? null);
+  }, [bare, form, run, data]);
+
+  const weekSection = <WeekSection suggested={data?.suggestedDays ?? []} proposal={proposal} startOpen={week} onDismiss={() => setDismissed(true)} />;
   return (
     <>
       <TopBar title={text.title} large />
       <div className={styles.screen}>
         {data?.issues.map((issue) => <p key={issue.path} role="alert" className={styles.failure}>{text.brokenFile(issue.path)}</p>)}
-        <FocusSection />
+        {others && !inline ? <FocusSection /> : null}
         {data ? (
-          <DirectionSection data={data} today={localDate(new Date())} routineReady={!proposal} />
+          <DirectionSection data={data} today={localDate(new Date())} routineReady={!proposal} week={inline ? weekSection : null} />
         ) : isError ? (
           <ErrorState message={text.loadError} onRetry={() => void refetch()} />
         ) : (
           <p className={styles.hint}>{text.loading}</p>
         )}
-        <WeekSection suggested={data?.suggestedDays ?? []} proposal={proposal} onDismiss={() => setDismissed(true)} />
-        <SavedSection />
-        {andamento ? <ProgressAside andamento={andamento} /> : null}
+        {others ? (
+          <>
+            {inline ? <FocusSection /> : weekSection}
+            <SavedSection />
+            {andamento ? <ProgressAside andamento={andamento} /> : null}
+          </>
+        ) : null}
       </div>
     </>
   );
