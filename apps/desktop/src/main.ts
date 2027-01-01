@@ -10,7 +10,7 @@ import { createReminderPreference } from "./config/reminder-preference";
 import { resolveLanguage } from "./language/language";
 import { createReminder } from "./reminder/reminder";
 import { reminderHandlers } from "./reminder/reminder-handlers";
-import { readStudyState } from "./reminder/study-state";
+import { readRoutineDays, readStudyState } from "./reminder/study-state";
 import { createServerSupervisor, type SERVER_STATES } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
@@ -217,10 +217,15 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       const handlers = reminderHandlers(win, preference);
       ipcMain.handle("reminder:get", handlers.get);
       ipcMain.handle("reminder:set", handlers.set);
+      // Fora destes estados, quem está na porta pode ser outro Tino, com outros estudos.
+      const canRead = () => serverState === "ready" || serverState === "reused";
       const reminder = createReminder({
         preference,
-        // Fora destes estados, quem está na porta pode ser outro Tino, com outros estudos.
-        study: async () => serverState === "ready" || serverState === "reused" ? readStudyState(fetch, settings.port, new Date()) : null,
+        routine: async () => {
+          if (!canRead()) throw new Error("servidor indisponível");
+          return readRoutineDays(fetch, settings.port);
+        },
+        study: async () => canRead() ? readStudyState(fetch, settings.port, new Date()) : null,
         language: currentLanguage,
         notify: tray.notify,
         open: openToday,
