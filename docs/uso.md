@@ -78,7 +78,7 @@ Ao abrir o app, e quando o dia vira com ele aberto, o Tino copia a pasta dos est
 
 Em **Configurações > Cópias de segurança**, **Restaurar** pede confirmação, guarda o estado atual numa cópia marcada **Antes de restaurar** (ficam pelo menos todas as dos últimos 7 dias e as 5 mais recentes das anteriores) e repõe os arquivos. O que foi criado depois da cópia continua na pasta: um arquivo que você apagou de propósito volta, e nenhum arquivo novo é removido.
 
-Se um arquivo estiver bloqueado, for somente leitura ou tiver um link no caminho, nada muda e o Tino diz qual é. Se o app for fechado no meio, ele termina a restauração ao abrir de novo. Se não conseguir, abre com um aviso: restaure uma das cópias para resolver. A marcada **Antes da restauração que parou** tem os estudos como estavam antes.
+Se um arquivo estiver bloqueado, for somente leitura ou tiver um link no caminho, nada muda e o Tino diz qual é. Se o app for fechado no meio da troca dos arquivos, ele termina a restauração ao abrir de novo. Se não conseguir, abre com um aviso: restaure uma das cópias para resolver. A marcada **Antes da restauração que parou** tem os estudos como estavam antes da primeira tentativa. Se você estudou entre uma tentativa e outra, isso está na cópia **Antes de restaurar** mais recente.
 
 As cópias cobrem arquivo apagado, estragado ou uma edição infeliz. Elas ficam no mesmo computador, então **não protegem contra perda do disco**. Para isso, copie a pasta dos estudos para outro lugar.
 

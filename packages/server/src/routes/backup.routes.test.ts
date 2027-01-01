@@ -91,7 +91,7 @@ describe("rotas de cópias", () => {
       restore: () => Promise.reject(new RestoreError("perfil.md", true, new Error("EPERM"))),
       pendingBefore: () => before,
     });
-    expect((await app.restore("2027-01-01")).json).toMatchObject({ error: { message: expect.stringContaining('marcada "Antes da restauração que parou"') } });
+    expect((await app.restore("2027-01-01")).json).toMatchObject({ error: { message: expect.stringMatching(/marcada "Antes da restauração que parou" é de antes da primeira tentativa.*"Antes de restaurar" mais recente/) } });
     expect(backupsResponseSchema.parse((await app.list()).json).pendingBefore).toBe(before);
   });
 

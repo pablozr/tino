@@ -86,7 +86,7 @@ const pt = {
   },
   restore: {
     title: "Uma restauração dos seus estudos não terminou",
-    body: "Alguns arquivos podem ser da cópia e outros de antes. Nada foi apagado: para voltar ao que você tinha, restaure a cópia marcada \"Antes da restauração que parou\". Se nenhuma estiver marcada, escolha pela data. Restaurar qualquer cópia por inteiro também resolve.",
+    body: "Alguns arquivos podem ser da cópia e outros de antes. Nada foi apagado: a cópia marcada \"Antes da restauração que parou\" é de antes da primeira tentativa, e o que você estudou depois dela está na cópia \"Antes de restaurar\" mais recente. Se nenhuma estiver marcada, escolha pela data. Restaurar qualquer cópia por inteiro também resolve.",
     open: "Ver cópias nas configurações",
   },
   now: "agora",
@@ -189,7 +189,7 @@ const en: typeof pt = {
   },
   restore: {
     title: "A restore of your courses didn't finish",
-    body: "Some files may come from the copy and others from before. Nothing was deleted: to go back to what you had, restore the copy marked \"Before the restore that stopped\". If none is marked, choose by date. Fully restoring any copy also fixes it.",
+    body: "Some files may come from the copy and others from before. Nothing was deleted: the copy marked \"Before the restore that stopped\" is from before the first attempt, and anything you studied after it is in the latest \"Before restore\" copy. If none is marked, choose by date. Fully restoring any copy also fixes it.",
     open: "See copies in settings",
   },
   now: "just now",

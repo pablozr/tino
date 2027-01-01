@@ -25,7 +25,7 @@ const pt = {
   restoreBlocked: (file: string) => `Nada mudou nos seus estudos: o arquivo "${file}" está bloqueado ou é somente leitura. Libere o arquivo e tente de novo.`,
   restoreLink: (file: string) => `Nada mudou nos seus estudos: no caminho de "${file}" há um link, ou uma pasta no lugar de um arquivo (ou o contrário), e o Tino não grava ali. Tire-o do lugar e tente de novo.`,
   restoreStopped: (file: string, marked: boolean) =>
-    `A restauração parou no meio, no arquivo "${file}". ${marked ? 'O que você tinha está inteiro na cópia marcada "Antes da restauração que parou". ' : ""}Libere o arquivo e restaure de novo.`,
+    `A restauração parou no meio, no arquivo "${file}". ${marked ? 'A cópia marcada "Antes da restauração que parou" é de antes da primeira tentativa. O que você estudou depois dela está na cópia "Antes de restaurar" mais recente. ' : ""}Libere o arquivo e restaure de novo.`,
   savedAlreadyResolved: "O guardado já foi resolvido.",
   todaysSessionMissing: "Ainda não há sessão de hoje.",
   cardNotInTodayReview: "Este cartão não está na revisão de hoje.",
@@ -72,7 +72,7 @@ const en: typeof pt = {
   restoreBlocked: (file) => `Nothing changed in your courses: the file "${file}" is locked or read-only. Free the file and try again.`,
   restoreLink: (file) => `Nothing changed in your courses: there is a link, or a folder in place of a file (or the reverse), in the path of "${file}", and Tino doesn't write there. Move it away and try again.`,
   restoreStopped: (file, marked) =>
-    `The restore stopped midway, at the file "${file}". ${marked ? 'Everything you had is in the copy marked "Before the restore that stopped". ' : ""}Free the file and restore again.`,
+    `The restore stopped midway, at the file "${file}". ${marked ? 'The copy marked "Before the restore that stopped" is from before the first attempt. Anything you studied after it is in the latest "Before restore" copy. ' : ""}Free the file and restore again.`,
   savedAlreadyResolved: "The saved item has already been resolved.",
   todaysSessionMissing: "There is no session for today yet.",
   cardNotInTodayReview: "This card is not in today's review.",
