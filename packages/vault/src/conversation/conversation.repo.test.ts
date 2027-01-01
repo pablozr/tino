@@ -1,4 +1,4 @@
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect } from "vitest";
 import type { ConversationEntry } from "@tino/core";
@@ -11,6 +11,21 @@ function entry(text: string, role: ConversationEntry["role"] = "user"): Conversa
 }
 
 describe("conversation.repo", () => {
+  vaultTest("cauda truncada em CRLF, CR ou multibyte não engole a entrada seguinte", async (roots) => {
+    const line = JSON.stringify(entry("um"));
+    const cases: [string | Buffer, number][] = [[`${line}\r\n{"at":`, 2], [`${line}\r\n{"at":\r`, 2], [`${line}\r\n`, 2], [Buffer.from([0x7b, 0xc3]), 1], ["", 1], [`\uFEFF${line}`, 2]];
+    for (const [tail, count] of cases) {
+      const root = await roots.make();
+      const repo = createConversationRepo(root, createIssueBook());
+      await mkdir(join(root, "conversas"));
+      await writeFile(join(root, "conversas", "2026-11-30.jsonl"), tail);
+      await repo.appendConversation("2026-11-30", entry("nova"));
+      const texts = (await repo.readConversation("2026-11-30")).map((e) => e.text);
+      expect(texts, String(tail)).toHaveLength(count);
+      expect(texts.at(-1)).toBe("nova");
+    }
+  });
+
   vaultTest("uma linha cortada não leva a seguinte junto", async (roots) => {
     const root = await roots.make();
     const repo = createConversationRepo(root, createIssueBook());
