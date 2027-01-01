@@ -106,11 +106,9 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
   // Junto das preferências do computador, fora dos estudos; o índice é descartável e não serve de lugar.
   const backups = createBackups({ root: config.dataDir, dir: join(dirname(config.languageFile), "backups", vaultHash(config.dataDir)), now, log });
-  let pendingBackup = Promise.resolve();
-  // Na fila das gravações, para a cópia sair coerente; ninguém espera por ela, só o desligamento.
-  const backupToday = () => {
-    pendingBackup = serialize(() => backups.ensureDaily());
-  };
+  // Na fila das gravações, para a cópia sair coerente. A abertura não espera por ela, mas toda gravação pedida enquanto ela roda espera,
+  // e a primeira do dia pode levar segundos em pastas grandes (ADR 0028).
+  const backupToday = () => void serialize(() => backups.ensureDaily());
   // Com o orientador real, abrir o dia também tenta corrigir o que ficou pendente (texto sem agente, falhas antigas).
   const openDay = () => ensureToday.ensure().then(() => (config.tutor === "fake" ? undefined : gradePending()));
   const sse = createSseHub();
@@ -127,7 +125,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
       engineRoutes(catalog, engineStorage, undefined, resolvePilotHome, language, config.tutor === "claude" ? createCliUpdates(log) : undefined),
       languageRoutes(language),
-      overviewRoutes({ vault, tutor, now, language }),
+      overviewRoutes({ vault, tutor, now, language, restoreInterrupted: backups.interrupted }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),
       lessonRoutes({ vault, grader, now, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
@@ -143,7 +141,12 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       eventsRoutes({ sse }),
     ],
   });
-  const server = createServer(app);
+  const opened = Promise.withResolvers<void>();
+  // Até a abertura terminar, só a sonda do app instalado tem resposta; os outros pedidos esperam, para não ler estudos pela metade.
+  const server = createServer((req, res) => {
+    if (req.url === "/health") app(req, res);
+    else void opened.promise.then(() => app(req, res));
+  });
 
   let unwatch = () => {};
   let dayWatch = { stop: () => {} };
@@ -153,6 +156,17 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     async start() {
       // Antes de tudo: o vigia do cofre cria a pasta, e é a falta dela que indica instalação nova.
       if (!config.mcpDesktop) await language.chooseInitial().catch(logError);
+      // Escuta antes de mexer nos estudos e nas cópias: uma segunda instância para aqui, com a porta ocupada.
+      await new Promise<void>((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(config.port, "127.0.0.1", () => {
+          server.off("error", reject);
+          resolve();
+        });
+      });
+      log(`escutando em 127.0.0.1:${config.port} (hoje ${toLocalDate(now())})`);
+      // Uma restauração cortada no meio termina antes de qualquer leitura ou gravação dos estudos.
+      if (!config.mcpDesktop) await serialize(() => backups.finishInterrupted());
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
       // A cópia entra na fila antes da sessão do dia, então pega os estudos como estavam.
@@ -172,15 +186,8 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
         return openDay();
       };
       if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: newDay, log });
+      opened.resolve();
 
-      await new Promise<void>((resolve, reject) => {
-        server.once("error", reject);
-        server.listen(config.port, "127.0.0.1", () => {
-          server.off("error", reject);
-          resolve();
-        });
-      });
-      log(`escutando em 127.0.0.1:${config.port} (hoje ${toLocalDate(now())})`);
       if (config.mcpDesktop && mcp) {
         try {
           await mcp.offerDesktopRound({
@@ -204,7 +211,8 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       dayWatch.stop();
       unwatch();
       await tutor.close();
-      await pendingBackup;
+      // Cópia, restauração e gravações que já estavam na fila terminam antes de desligar.
+      await serialize(async () => {});
       sse.closeAll();
       server.closeAllConnections();
       await new Promise<void>((resolve) => (server.listening ? server.close(() => resolve()) : resolve()));

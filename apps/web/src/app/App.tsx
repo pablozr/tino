@@ -4,6 +4,7 @@ import { postJson, serverPort, serverPortBusy } from "../api/client.ts";
 import { useServerEvents } from "../api/useServerEvents.ts";
 import { EngineUpdateNotice } from "../layout/EngineUpdateNotice.tsx";
 import { EnvNotice } from "../layout/EnvNotice.tsx";
+import { RestoreNotice } from "../layout/RestoreNotice.tsx";
 import { ServerNotice } from "../layout/ServerNotice.tsx";
 import { ProviderNotice } from "../settings/ProviderNotice.tsx";
 import { Sidebar } from "../layout/Sidebar.tsx";
@@ -57,6 +58,7 @@ export function App() {
       {route.screen === "review" ? null : <Sidebar connected={connected} onSearch={() => setSearching(true)} />}
       <main id={contentId} tabIndex={-1} className={styles.main}>
         {stalled || serverPortBusy() ? <ServerNotice port={serverPort()} desktop={location.protocol === "app:"} /> : null}
+        {overview?.restoreInterrupted ? <RestoreNotice /> : null}
         {overview ? <VaultIssuesNotice issues={overview.issues} /> : null}
         {overview ? <EnvNotice tutor={overview.tutor} /> : null}
         {route.screen !== "tutor" && route.screen !== "study" && route.screen !== "settings" ? <ProviderNotice /> : null}

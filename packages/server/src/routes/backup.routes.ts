@@ -1,5 +1,6 @@
 import { backupIdSchema } from "@tino/core";
 import type { LanguagePreference } from "@tino/core";
+import { RestoreError } from "@tino/vault";
 import type { createBackups } from "@tino/vault";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
@@ -22,10 +23,12 @@ export function backupRoutes({ backups, serialize, log, language }: BackupDeps):
   router.post("/api/backups/:id/restore", async (req, res) => {
     const t = await serverMessagesFor(language);
     const id = parseInput(backupIdSchema, req.params.id, t.invalidInput);
-    // Na fila das gravações: nada escreve nos estudos enquanto os arquivos voltam.
+    // Na fila das gravações. A conversa não passa por ela: quem a segura é o `exclusive` do vault, que a restauração também usa.
     const found = await serialize(() => backups.restore(id)).catch((error: unknown) => {
       log(error);
-      throw new HttpError(500, "internal", t.restoreFailed);
+      if (!(error instanceof RestoreError)) throw new HttpError(500, "internal", t.restoreNotStarted);
+      if (error.partial) throw new HttpError(500, "internal", t.restoreStopped(error.file));
+      throw new HttpError(409, "conflict", t.restoreBlocked(error.file));
     });
     if (!found) throw new HttpError(404, "not_found", t.backupNotFound);
     res.status(204).end();

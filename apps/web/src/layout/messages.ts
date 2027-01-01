@@ -84,6 +84,11 @@ const pt = {
     openStudies: "Abrir pasta dos estudos",
     dismiss: "Continuar",
   },
+  restore: {
+    title: "Uma restauração dos seus estudos não terminou",
+    body: "Alguns arquivos podem ser da cópia e outros de antes. Nada foi apagado: o que você tinha está na cópia \"antes de restaurar\" mais recente. Para resolver, restaure uma das cópias.",
+    open: "Ver cópias nas configurações",
+  },
   now: "agora",
   yesterday: "ontem",
   // Forma curta da barra lateral, com as unidades abreviadas para não cortar o nome do curso.
@@ -181,6 +186,11 @@ const en: typeof pt = {
     filesLabel: "Files with problems",
     openStudies: "Open courses folder",
     dismiss: "Continue",
+  },
+  restore: {
+    title: "A restore of your courses didn't finish",
+    body: "Some files may come from the copy and others from before. Nothing was deleted: what you had is in the most recent \"before restore\" copy. To fix it, restore one of the copies.",
+    open: "See copies in settings",
   },
   now: "just now",
   yesterday: "yesterday",

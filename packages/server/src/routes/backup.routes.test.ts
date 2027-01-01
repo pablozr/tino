@@ -1,7 +1,7 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { backupsResponseSchema } from "@tino/core";
-import { createBackups } from "@tino/vault";
+import { RestoreError, createBackups } from "@tino/vault";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp } from "../http/create-app.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
@@ -18,7 +18,7 @@ afterEach(async () => {
   await temp.cleanup();
 });
 
-async function setup() {
+async function setup(override: Partial<ReturnType<typeof createBackups>> = {}) {
   const root = await temp.makePreferenceDir();
   const dir = join(await temp.makePreferenceDir(), "backups");
   await mkdir(root, { recursive: true });
@@ -29,7 +29,7 @@ async function setup() {
   await writeFile(join(root, "perfil.md"), "estragado");
   running = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: (message) => logs.push(message),
-    routers: [backupRoutes({ backups, serialize: createSerialQueue(), log: (error) => logs.push(String(error)) })],
+    routers: [backupRoutes({ backups: { ...backups, ...override }, serialize: createSerialQueue(), log: (error) => logs.push(String(error)) })],
   }));
   const { port } = running;
   return {
@@ -62,15 +62,36 @@ describe("rotas de cópias", () => {
     expect(await readFile(join(app.root, "perfil.md"), "utf8")).toBe("estragado");
   });
 
-  it("falha na restauração responde com uma frase e vai para o log", async () => {
+  it("arquivo somente leitura: diz qual é e que nada mudou", async () => {
+    const app = await setup();
+    await chmod(join(app.root, "perfil.md"), 0o444);
+    const response = await app.restore("2027-01-01");
+    await chmod(join(app.root, "perfil.md"), 0o666);
+    expect(response.status).toBe(409);
+    expect(response.json).toMatchObject({ error: { code: "conflict", message: expect.stringMatching(/^Nada mudou .*"perfil\.md"/) } });
+    expect(await readFile(join(app.root, "perfil.md"), "utf8")).toBe("estragado");
+  });
+
+  it.each([
+    ["no meio", new RestoreError("cursos/a/01.md", true, new Error("EPERM")), /parou no meio.*"cursos\/a\/01\.md".*antes de restaurar/i],
+    ["antes de começar", new Error("ENOSPC"), /^Nada mudou/],
+  ])("falha %s responde com o que de fato aconteceu", async (_when, error, message) => {
+    const app = await setup({ restore: () => Promise.reject(error) });
+    const response = await app.restore("2027-01-01");
+    expect(response.status).toBe(500);
+    expect(response.json).toMatchObject({ error: { code: "internal", message: expect.stringMatching(message) } });
+    expect(app.logs.join()).toContain(error.message);
+  });
+
+  it("pasta no lugar do arquivo responde com uma frase e vai para o log", async () => {
     const app = await setup();
     // Uma pasta no lugar do arquivo: a cópia não consegue voltar.
     await rm(join(app.root, "perfil.md"));
     await mkdir(join(app.root, "perfil.md"));
 
     const response = await app.restore("2027-01-01");
-    expect(response.status).toBe(500);
-    expect(response.json).toMatchObject({ error: { code: "internal", message: expect.stringContaining("antes de restaurar") } });
+    expect(response.status).toBe(409);
+    expect(response.json).toMatchObject({ error: { message: expect.stringContaining("perfil.md") } });
     expect(app.logs.join()).toContain("perfil.md");
   });
 });
