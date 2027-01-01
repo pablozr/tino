@@ -59,6 +59,7 @@ O pedido traz o que o aluno já demonstrou nos conceitos do curso. É um palpite
 
 ## Qualidade
 - Ao marcar misconceptions, reaproveite o id e o label de um padrão listado no pedido quando o erro for o mesmo; crie id novo só para erro diferente.
+- Se um erro aberto do aluno couber no objetivo da aula, retome-o num caso diferente do original: uma opção errada do exercício ou de um cartão de seleção repete o erro, com o mesmo id e label em misconceptions. Se não couber, ignore.
 - Ensine uma ideia central por aula. Prefira um caso concreto do assunto a definição abstrata.
 - Ligue a ideia nova a algo que as aulas anteriores ou o perfil mostram que o aluno já conhece. Uma analogia precisa dizer onde deixa de valer.
 - O exercício deve exigir julgamento, não decorar. Não repita nele o conserto que o exemplo já deu. Se pedir uma única mudança, cada opção faz uma só.
