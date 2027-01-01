@@ -165,15 +165,18 @@ describe("Exercise: sem explicação", () => {
   const right = { chosen: 1, expected: 1, correct: true };
   const { answerLabel: _, ...noLabel } = decidir;
 
-  it("sem answerLabel a nota é só a da opção, e o resultado diz que faltou a explicação", () => {
+  it("sem answerLabel, a opção certa não vira nota: o resultado diz que faltou a explicação", () => {
     const html = render(noLabel, { assessment: { ...blank, score: 100, option: right }, rubric });
-    expect(html).toContain("Corrigida · opção certa, sem explicação");
+    expect(html).toContain("Opção certa, sem explicação");
     expect(html).toContain("explicação não dada: sem nota");
+    expect(html).toContain("conferido pelo app");
+    expect(html).not.toMatch(/\b100\b/);
     expect(html).not.toContain("média");
     expect(html).not.toContain('type="text"');
     const en = render(noLabel, { assessment: { ...blank, score: 100, option: right }, rubric }, "en");
-    expect(en).toContain("Graded · correct option, no explanation");
+    expect(en).toContain("Correct option, no explanation");
     expect(en).toContain("no explanation given: not graded");
+    expect(en).not.toMatch(/\b100\b/);
   });
 
   it("quando a explicação vale nota, o zero dela aparece na conta", () => {
