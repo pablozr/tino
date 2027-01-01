@@ -15,6 +15,7 @@ export const queryKeys = {
   engineUpdates: ["engine-updates"],
   enginePreference: ["enginePreference"],
   language: ["language"],
+  backups: ["backups"],
 };
 
 // Chaves a invalidar quando o vault avisa que um assunto mudou. `lesson` é prefixo das chaves por aula.
