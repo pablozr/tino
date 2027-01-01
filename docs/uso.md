@@ -66,6 +66,8 @@ Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **
 
 No app de desktop instalado ou no zip portátil, em **Configurações**, na seção **Lembrete diário**, ligue o lembrete e escolha o horário. Ele vem desligado, com o horário em 19:00. A partir desse horário, se houver cartões para rever e você ainda não tiver estudado no dia, o Tino mostra uma notificação do Windows, no máximo uma vez por dia. Clicar nela abre a tela **Hoje**.
 
+Se você tem uma rotina semanal, valem os dias e as horas dela no lugar do horário das Configurações: o aviso sai só em dia de estudo com hora marcada, e também quando há só uma aula para fazer.
+
 O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o computador estiver dormindo ou o app fechado no horário, o aviso aparece quando voltar, no mesmo dia. A consulta só lê os seus estudos e não chama a IA. A escolha fica em `%APPDATA%\Tino\reminder.json`.
 
 ## Atualizar e desinstalar

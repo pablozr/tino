@@ -45,6 +45,6 @@ A rotina fica em `rotina.json`, na raiz da pasta de dados, lida e gravada só pe
 ## Consequências
 
 - O chat não vê nem altera a rotina. Para isso seria preciso outra decisão e uma nova avaliação do orientador.
-- Os minutos por dia passam a existir em dois lugares: `dailyMinutes` no plano e `minutes` na rotina. A montagem do dia ainda usa só o plano; a regra de precedência fica para a tarefa que ligar as duas.
+- Os minutos por dia passam a existir em dois lugares: `dailyMinutes` no plano e `minutes` na rotina. A regra de precedência está no [ADR 0031](0031-dia-de-estudo-segue-a-rotina.md).
 - Quem grava precisa ler antes e tratar o 409, lendo de novo.
 - Resta um intervalo muito curto entre a última conferência e a troca do arquivo, porque o sistema de arquivos não oferece "substitua se não mudou". Uma edição salva exatamente nele seria perdida.
