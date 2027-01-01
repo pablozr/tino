@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { App } from "../app/App.tsx";
+import { directionsWith } from "../direction/direction.test-data.ts";
 import { LanguageContext, locales } from "./language.ts";
 import { resetModelChoice } from "../tutor/modelChoice.ts";
 
@@ -235,6 +236,8 @@ function showApp(hash: string, data: Fixtures, language: "pt" | "en") {
   client.setQueryData(queryKeys.conversation, { entries: data.entries });
   client.setQueryData([...queryKeys.conversation, "sd"], { entries: data.entries });
   client.setQueryData(queryKeys.board, data.board);
+  client.setQueryData(queryKeys.directions, directionsWith());
+  client.setQueryData(queryKeys.routine, { routine: { version: 1, days: [], slack: 0, closedWeek: null }, revision: null, issue: null });
   client.setQueryData([...queryKeys.trail, "sd"], data.trail);
   client.setQueryData(queryKeys.engines, { engines });
   client.setQueryData(queryKeys.enginePreference, { preference: null });
@@ -338,19 +341,9 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(await axeSerious("Estudo em inglês com conteúdo em português")).toEqual([]);
   });
 
-  it("Guardados: faixa, cartões, guardados e andamento; curto ou ambíguo não recebe marca", async () => {
-    showApp("#/quadro", data, "en");
-    const section = host.querySelector("section[aria-labelledby]");
-    const heading = section ? document.getElementById(section.getAttribute("aria-labelledby") ?? "") : null;
-    expect(section?.hasAttribute("aria-label")).toBe(false);
-    expect(textOf(heading)).toBe("Sistemas distribuídos");
-    expect(langOf(heading)).toBe("pt-BR");
-    expect(langOf(byText("a[href='#/aula/sd/02-filas'] span[class*='title']", "Filas e idempotência"))).toBe("pt-BR");
-    // A dica do estado é da interface: existe no cartão e fica sem marca de idioma.
-    const hint = host.querySelector("a[href='#/aula/sd/02-filas'] span[class*='tag']");
-    expect(textOf(hint)).not.toBe("");
-    expect(langOf(hint)).toBeNull();
-    expect(langOf(byText("span[class*='title']", "Consenso"))).toBe("pt-BR");
+  it("Rumo: foco, guardados e andamento; curto ou ambíguo não recebe marca", async () => {
+    showApp("#/rumo", data, "en");
+    expect(langOf(byText("p[class*='current']", "Sistemas distribuídos"))).toBe("pt-BR");
     expect(langOf(byText("span[class*='title']", "Arquitetura hexagonal"))).toBe("pt-BR");
     expect(byText("span[class*='title']", "Quorum").hasAttribute("lang")).toBe(false);
 
@@ -362,7 +355,7 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Sistemas distribuídos"))).toBe("pt-BR");
     expect(textOf(host.querySelector("aside a[href='#/estudo/sd'] > span"))).toContain("Next on the learning path: Quórum · Sistemas distribuídos");
 
-    expect(await axeSerious("Guardados em inglês com conteúdo em português")).toEqual([]);
+    expect(await axeSerious("Rumo em inglês com conteúdo em português")).toEqual([]);
   });
 
   it("Configurações: só o link do curso na lateral é conteúdo", async () => {
@@ -455,14 +448,9 @@ describe("interface em português, conteúdo em inglês", () => {
     expect(await axeSerious("Estudo em português com conteúdo em inglês")).toEqual([]);
   });
 
-  it("Guardados: faixa, cartões, guardados e andamento em inglês; nome próprio curto herda", async () => {
-    showApp("#/quadro", data, "pt");
-    const section = host.querySelector("section[aria-labelledby]");
-    const heading = section ? document.getElementById(section.getAttribute("aria-labelledby") ?? "") : null;
-    expect(textOf(heading)).toBe("Distributed systems");
-    expect(langOf(heading)).toBe("en-US");
-    expect(langOf(byText("a[href='#/aula/sd/02-filas'] span[class*='title']", "Leader replication"))).toBe("en-US");
-    expect(langOf(byText("span[class*='title']", "Consensus"))).toBe("en-US");
+  it("Rumo: foco, guardados e andamento em inglês; nome próprio curto herda", async () => {
+    showApp("#/rumo", data, "pt");
+    expect(langOf(byText("p[class*='current']", "Distributed systems"))).toBe("en-US");
     expect(langOf(byText("span[class*='title']", "Hexagonal architecture"))).toBe("en-US");
     expect(byText("span[class*='title']", "Kafka").hasAttribute("lang")).toBe(false);
 
@@ -473,7 +461,7 @@ describe("interface em português, conteúdo em inglês", () => {
     expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Quorum"))).toBe("en-US");
     expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Distributed systems"))).toBe("en-US");
 
-    expect(await axeSerious("Guardados em português com conteúdo em inglês")).toEqual([]);
+    expect(await axeSerious("Rumo em português com conteúdo em inglês")).toEqual([]);
   });
 
   it("Configurações: só o link do curso na lateral é conteúdo", async () => {

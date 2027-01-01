@@ -9,7 +9,8 @@ import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/less
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
-import { routineSchema } from "../routine/routine.schema.ts";
+import { directionFileSchema, directionNameSchema } from "../direction/direction.schema.ts";
+import { routineDaySchema, routineSchema } from "../routine/routine.schema.ts";
 import { studyDaySchema } from "../routine/study-day.schema.ts";
 import { weekClosingSchema } from "../routine/week-closing.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
@@ -201,6 +202,32 @@ export const boardResponseSchema = boardSchema;
 
 /** GET e PUT /api/routine. Com `issue`, o arquivo está inválido e `routine` vem vazia. */
 export const routineResponseSchema = z.object({ routine: routineSchema, revision: z.string().nullable(), issue: vaultIssueSchema.nullable() });
+
+/** Um rumo com o que o app calcula dele; nada disso vai para o arquivo. */
+export const directionViewSchema = directionFileSchema.safeExtend({
+  name: directionNameSchema,
+  /** Identifica o conteúdo mostrado; volta no pedido de revisão. */
+  revision: z.string().min(1),
+  strengths: z.record(courseIdSchema, z.enum(["strong", "trial", "weak_trial", "watch"])),
+  /** Último dia do teste da direção escolhida. */
+  trialEnd: isoDateSchema.nullable(),
+  /** O que já existe da direção escolhida; null sem escolha. `firstLesson` é a aula 1 ainda por escrever. */
+  steps: z.object({ course: z.boolean(), focus: z.boolean(), firstLesson: z.object({ lessonId: lessonIdSchema, title: z.string() }).nullable() }).nullable(),
+});
+
+/** GET /api/directions */
+export const directionsResponseSchema = z.object({
+  latest: directionViewSchema.nullable(),
+  /** O que vale: a escolha mais recente. */
+  current: directionViewSchema.nullable(),
+  issues: z.array(vaultIssueSchema),
+  /** Só para a pessoa não repetir o que já escreveu; não entra na pesquisa. */
+  profile: z.string().nullable(),
+  /** Minutos da rotina atual; null sem rotina. */
+  weeklyMinutes: z.number().int().nullable(),
+  /** Dias propostos pelo tempo que a pessoa informou no rumo vigente. */
+  suggestedDays: z.array(routineDaySchema),
+});
 
 /** POST /api/saved */
 export const savedResponseSchema = z.object({ item: savedItemSchema });

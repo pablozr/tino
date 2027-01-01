@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { discoveryFileName, savedFileName, emptyProgress, emptyReviewState, emptyRoutine, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
-import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import { directionFileName, discoveryFileName, savedFileName, emptyProgress, emptyReviewState, emptyRoutine, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
+import type { Assessment, ConversationEntry, Course, DirectionRecord, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -18,6 +18,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
   const saved = new Map<string, SavedItem>();
+  const directions = new Map<string, DirectionRecord>();
   const writes: string[] = [];
 
   const vault: VaultPort = {
@@ -91,6 +92,19 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     async readDiscovery(path) {
       const entry = discoveries.get(path);
       return entry ? { ok: true, value: entry } : { ok: false, error: { message: `Descoberta "${path}" não existe.` } };
+    },
+    listDirections: async () => [...directions.values()],
+    async addDirection(file) {
+      const name = directionFileName(file);
+      const record = { ...file, name };
+      directions.set(name, record);
+      writes.push(`rumos/${name}.json`);
+      return record;
+    },
+    async chooseDirection(name, chosen) {
+      const record = directions.get(name);
+      if (record) directions.set(name, { ...record, chosen });
+      return record !== undefined;
     },
     listSaved: async () => [...saved.values()].sort((a, b) => (a.savedAt < b.savedAt ? -1 : a.savedAt > b.savedAt ? 1 : 0)),
     readSaved: async (id) => saved.get(id) ?? null,

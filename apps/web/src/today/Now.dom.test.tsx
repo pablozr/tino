@@ -373,6 +373,13 @@ describe("escolher o rumo", () => {
     expect(calls).toEqual([]);
   });
 
+  it("\"Não sei o que estudar\" leva a Rumo, sem tomar o lugar do botão de destaque", async () => {
+    await open(steps.noFocus);
+    const link = [...document.links].find((item) => item.textContent === "Não sei o que estudar");
+    expect(link?.getAttribute("href")).toBe("#/rumo");
+    expect(document.querySelectorAll("main [class*='primary'], [class*='now'] [class*='primary']")).toHaveLength(1);
+  });
+
   it("vazio, o botão e o Enter levam ao campo", async () => {
     await open(steps.noFocus);
     await enter();

@@ -1,0 +1,23 @@
+id: direction-software
+suite: discovery
+description: Quem programa há anos e está sem rumo recebe uma posição com fontes lidas e um teste prático que não pede código.
+smoke: false
+critical: false
+mode: direction
+today: 2026-12-10
+vault: senior-backend
+direction:
+  work: Programo sistemas web há cinco anos e hoje reviso boa parte do código que agentes de IA escrevem.
+  goal: Ser quem decide a arquitetura, não só quem entrega tarefas.
+  weighs: Trabalho remoto e estabilidade.
+  weeklyMinutes: 90
+  region: Brasil
+  clue: null
+limits: { maxDurationMs: 900000, maxToolRounds: 60 }
+expect:
+  code:
+    - grader: direction-grounded
+      taskAvoids: ["escreva código", "escreva um código", "implemente", "programe", "codifique"]
+    - grader: file-unchanged
+      paths: ["plano.md", "perfil.md"]
+  judge: []

@@ -1,5 +1,6 @@
-import { applyConceptMap, conceptMapTargets, pickNextLesson } from "@tino/core";
-import type { Lesson, TutorPort, VaultPort } from "@tino/core";
+import { agentMessages } from "@tino/agent";
+import { applyConceptMap, conceptMapTargets, pickNextLesson, toLocalDate } from "@tino/core";
+import type { DirectionOption, DirectionSource, Lesson, TutorPort, VaultPort } from "@tino/core";
 
 const DEMO_REPLY = [
   "Modo de teste. Esta resposta mostra os blocos ricos do chat.",
@@ -24,6 +25,40 @@ const demoLesson = (id: string, title: string): Lesson => ({
   check: { question: "Quem escreveu esta aula?", answer: "O modo de teste." },
   explanation: "Modo de teste. Nenhuma IA escreveu este texto.",
   example: "Um exemplo com `código`.",
+});
+
+const demoSource = (n: number, signal: DirectionSource["signal"], over: Partial<DirectionSource> = {}): DirectionSource => ({
+  title: `Fonte de teste ${n}`,
+  url: `https://example.org/teste-${n}`,
+  publishedAt: "2026-06-01",
+  signal,
+  origin: `Origem de teste ${n}`,
+  kind: "fact",
+  claim: "Modo de teste: nenhuma página foi lida.",
+  bias: null,
+  ...over,
+});
+
+const demoDirection = (id: string, title: string, over: Partial<DirectionOption>): DirectionOption => ({
+  id,
+  stance: "later",
+  title,
+  whyNow: "Modo de teste: nenhuma pesquisa foi feita. Aqui entra o motivo de olhar para isto neste momento.",
+  for: ["Aproveita o que você já faz no trabalho."],
+  against: ["Ainda há poucas vagas que pedem isto pelo nome."],
+  have: ["Experiência em revisar o trabalho de outras pessoas"],
+  missing: ["Um jeito de dizer o que é um bom resultado"],
+  experiment: {
+    question: "Você gosta de decidir se um trabalho está bom?",
+    task: "Escolha um trabalho real, escreva o que seria um bom resultado e revise três tentativas de um agente.",
+    days: 10,
+    goodSign: "Você aponta um problema que o agente não viu.",
+    sessions: 5,
+    deliverable: "Um parecer de uma página.",
+  },
+  wouldChange: "Uma queda clara nas vagas que pedem isto.",
+  sources: [],
+  ...over,
 });
 
 /** Orientador de mentira para desenvolver e testar sem gastar a assinatura. `delayMs` espaça os eventos para ver o stream. */
@@ -80,6 +115,34 @@ export function createFakeTutor(deps: { vault: VaultPort; serialize: <T>(task: (
         if (!(await vault.readLesson({ courseId, lessonId })).ok) await vault.writeLesson(courseId, demoLesson(lessonId, brief));
       });
       return { ok: true, value: null };
+    },
+    async createCourse({ courseId, signal }) {
+      for (let i = 0; i < 20 && !signal.aborted; i++) await pause();
+      if (signal.aborted) return { ok: false, error: { kind: "unknown", message: "Criação interrompida." } };
+      await serialize(async () => {
+        if ((await vault.readCourse(courseId)).ok) return;
+        const outline = ["O que é um bom resultado", "Revisar uma tentativa", "Escrever o parecer"].map((title, i) => ({ id: `0${i + 1}-teste`, title }));
+        await vault.writeCourse({ id: courseId, title: "Avaliar o trabalho de agentes", goal: "Decidir se um trabalho está bom.", description: "Modo de teste.", createdAt: toLocalDate(new Date()), outline });
+      });
+      return { ok: true, value: null };
+    },
+    // "[erro]" no que a pessoa faz mostra a falha; o rumo anterior produz a revisão em que nada muda.
+    async researchDirection({ brief, previous, signal }) {
+      for (let i = 0; i < 40 && !signal.aborted; i++) await pause();
+      if (signal.aborted) return { ok: false, error: { kind: "unknown", message: "Pesquisa interrompida." } };
+      if (brief.work.includes("[erro]")) return { ok: false, error: { kind: "network", message: agentMessages.pt.errors.network } };
+      return {
+        ok: true,
+        value: {
+          directions: [
+            demoDirection("avaliar-agentes", "Avaliar o trabalho de agentes", { stance: "now", sources: [demoSource(1, "use"), demoSource(2, "demand", { publishedAt: null }), demoSource(3, "context", { kind: "opinion", bias: "Vende consultoria no assunto." })] }),
+            demoDirection("arquitetura-de-dados", "Arquitetura de dados", { sources: [demoSource(4, "use"), demoSource(5, "context")] }),
+            demoDirection("moda-do-mes", "Ferramenta da moda", { sources: [demoSource(6, "context", { kind: "opinion" }), demoSource(7, "context", { publishedAt: null })] }),
+          ],
+          ignore: [{ title: "Trocar de linguagem agora", why: "Nada indica que isso pese mais do que o que você já sabe.", url: "https://example.org/teste-8" }],
+          changes: previous ? [{ ...demoSource(9, "context"), effect: "none" }] : [],
+        },
+      };
     },
     status: () => ({ apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null }),
     close: async () => {},

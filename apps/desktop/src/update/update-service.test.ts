@@ -68,6 +68,13 @@ describe("atualização pela distribuição do desktop", () => {
     expect(updates.installOnQuit(settings)).toBe(false);
   });
 
+  it("instala ao sair de Rumo, onde não há estudo aberto", async () => {
+    const { updates } = fakeFeed();
+    await vi.advanceTimersByTimeAsync(0);
+    updates.stop();
+    expect(updates.installOnQuit("app://tino/index.html?port=47821#/rumo")).toBe(true);
+  });
+
   it("avisa no portátil sem baixar nem instalar, e volta a consultar após quatro horas", async () => {
     const { feed, onState, updates } = fakeFeed(false);
     await vi.advanceTimersByTimeAsync(4 * hours - 1);

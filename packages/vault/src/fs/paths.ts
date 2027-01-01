@@ -1,5 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { courseIdSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema, savedIdSchema } from "@tino/core";
+import { courseIdSchema, directionNameSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema, savedIdSchema } from "@tino/core";
 import type { VaultTopic } from "@tino/core";
 
 const TEMP_MARK = ".tmp-";
@@ -97,6 +97,15 @@ export function discoveryFile(root: string, name: string): string {
   return inside(root, "descobertas", `${name}.md`);
 }
 
+export function directionsDir(root: string): string {
+  return inside(root, "rumos");
+}
+
+export function directionFile(root: string, name: string): string {
+  checked("nome de rumo", directionNameSchema.safeParse(name).success, name);
+  return inside(root, "rumos", `${name}.json`);
+}
+
 export function savedDir(root: string): string {
   return inside(root, "entrada");
 }
@@ -139,6 +148,7 @@ export function topicForPath(rel: string): VaultTopic | null {
   if (first === "avaliacoes" && normalized.endsWith(".json")) return "assessments";
   if (first === "cursos") return "courses";
   if (first === "descobertas" && normalized.endsWith(".md")) return "discoveries";
+  if (first === "rumos" && normalized.endsWith(".json")) return "directions";
   if (first === "entrada" && normalized.endsWith(".json")) return "saved";
   if (first === "conversas" && normalized.endsWith(".jsonl")) return "conversation";
   return null;

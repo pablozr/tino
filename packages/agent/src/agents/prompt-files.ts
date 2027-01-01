@@ -18,6 +18,8 @@ export const PROMPT_FILES = {
   "grade-answers.system": "grader/grade-answers.system.md",
   "grade-answers.user": "grader/grade-answers.user.md",
   "interview.system": "tutor/interview.system.md",
+  "research-direction.system": "research/research-direction.system.md",
+  "research-direction.user": "research/research-direction.user.md",
   "session.system": "session/session.system.md",
   "session.user": "session/session.user.md",
   "structured-repair.user": "structured-repair.user.md",

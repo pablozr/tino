@@ -94,7 +94,7 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | `save_interest` | Save a link or topic the student wants to come back to (chat only) |
 | `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |
 | `propose_session` | Propose today's session (only available to session generation, which the app no longer calls; the evals still cover it) |
-| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` research run; not in the interview, session or authoring runs) |
+| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` and direction research runs; not in the interview, session or authoring runs) |
 
 Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
 
@@ -102,7 +102,7 @@ Each tool validates its input with the same zod schemas the rest of the app uses
 
 Changing a prompt is changing behavior, so the tutor has its own test harness in [`packages/evals`](../packages/evals/README.md):
 
-- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, topic discovery, the first interview, and billing through the subscription rather than an API key.
+- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, topic discovery, direction research, the first interview, and billing through the subscription rather than an API key.
 - **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
 - **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
 - **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). CI fails when the fingerprint changes without a new baseline.
@@ -179,7 +179,7 @@ The full product design (in Portuguese) is in [`docs/superpowers/specs`](superpo
 
 ## Data and privacy
 
-User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
+User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the "Guardar link" button on the Direction screen, or asking the tutor to save something) are one file each in `entrada/<id>.json`; each direction research run is one file in `rumos/<date>-<slug>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
 
 Open **Privacidade** at the bottom of the sidebar to see what stays in the data folder, what Tino sends to Claude for the task and when Tino accesses the web. **Ver o mapa completo** opens the [privacy map](privacy-map.md).
 

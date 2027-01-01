@@ -8,6 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "./a11y-check.ts";
+import { directionsWith, view } from "./direction/direction.test-data.ts";
 import { queryKeys } from "./api/query-keys.ts";
 import { App } from "./app/App.tsx";
 import { resetModelChoice } from "./tutor/modelChoice.ts";
@@ -150,6 +151,8 @@ function renderApp(hash: string, cold = false) {
     client.setQueryData(queryKeys.conversation, conversation);
   }
   client.setQueryData(queryKeys.board, board);
+  client.setQueryData(queryKeys.directions, directionsWith({ latest: view() }));
+  client.setQueryData(queryKeys.routine, { routine: { version: 1, days: [{ weekday: 1, cue: "Depois do jantar", time: "20:00", minutes: 30 }], slack: 0, closedWeek: null }, revision: "r1", issue: null });
   client.setQueryData([...queryKeys.conversation, "sd"], conversation);
   client.setQueryData(queryKeys.engines, { engines });
   client.setQueryData(queryKeys.enginePreference, { preference: null });
@@ -161,7 +164,7 @@ describe("acessibilidade automática das telas principais (card 257)", () => {
     ["Agora", "#/hoje", "Filas e idempotência"],
     ["Conversa", "#/orientador", "Vamos começar pela entrega pelo menos uma vez."],
     ["Estudo", "#/estudo/sd?lesson=02-filas", "Sistemas distribuídos"],
-    ["Guardados", "#/quadro", "Arquitetura hexagonal"],
+    ["Rumo", "#/rumo", "Arquitetura hexagonal"],
   ])("%s", async (scene, hash, expected) => {
     renderApp(hash);
     // Confere que a tela certa abriu com os dados fictícios, e não um "carregando" ou um erro.

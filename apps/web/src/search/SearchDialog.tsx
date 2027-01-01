@@ -57,7 +57,7 @@ export function SearchDialog({ overview, onClose }: { overview: OverviewResponse
     })),
   );
   const places: Item[] = [
-    ...(["today", "tutor", "board", "settings"] as const).map((screen) => ({
+    ...(["today", "tutor", "direction", "settings"] as const).map((screen) => ({
       key: screen,
       name: screens[screen],
       mark: <Icon name={screen} />,

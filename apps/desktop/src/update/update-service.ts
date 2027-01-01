@@ -16,7 +16,7 @@ export function canInstallFrom(page: string): boolean {
   const url = URL.parse(page);
   if (url?.protocol !== "app:" || url.host !== "tino" || url.pathname !== "/index.html") return false;
   const [screen] = url.hash.replace(/^#\/?/, "").split("?");
-  return screen === "quadro" || screen === "configuracoes";
+  return screen === "rumo" || screen === "configuracoes";
 }
 
 export function createUpdateService(deps: {

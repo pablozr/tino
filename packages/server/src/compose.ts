@@ -22,6 +22,7 @@ import { codexCli } from "./mcp/run-codex-cli.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
+import { directionRoutes } from "./routes/direction.routes.ts";
 import { engineRoutes } from "./routes/engine.routes.ts";
 import { eventsRoutes } from "./routes/events.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
@@ -118,7 +119,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
       engineRoutes(catalog, engineStorage, undefined, resolvePilotHome, language, config.tutor === "claude" ? createCliUpdates(log) : undefined),
       languageRoutes(language),
-      overviewRoutes({ vault, tutor, now, language }),
+      overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),
       lessonRoutes({ vault, tutor, grader, now, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
@@ -129,6 +130,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       calibrationRoutes({ vault, now, language }),
       evidenceRoutes({ vault, now, language }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError, language }),
+      directionRoutes({ vault, tutor, now, serialize, language }),
       boardRoutes({ vault, now, language }),
       savedRoutes({ vault, now, serialize, fetchTitle, log, language }),
       conversationRoutes({ vault, now, language }),

@@ -82,6 +82,10 @@ export async function runTrial(input: {
       } else {
         error = { kind: "unknown", message: course.error.message };
       }
+    } else if (kase.mode === "direction" && kase.direction) {
+      const result = await tutor.researchDirection({ brief: kase.direction, previous: null, signal: controller.signal });
+      if (result.ok) await vault.addDirection({ version: 1, date: kase.today, researchedAt: now().toISOString(), brief: kase.direction, ...result.value, previous: null, chosen: null });
+      else error = result.error;
     } else {
       const generalHistory: ConversationEntry[] = [];
       const courseHistories = new Map<string, ConversationEntry[]>();

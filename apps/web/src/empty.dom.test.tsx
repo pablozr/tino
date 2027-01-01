@@ -4,7 +4,8 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { queryKeys } from "./api/query-keys.ts";
-import { BoardScreen } from "./board/BoardScreen.tsx";
+import { directionsWith } from "./direction/direction.test-data.ts";
+import { DirectionScreen } from "./direction/DirectionScreen.tsx";
 import { Sidebar } from "./layout/Sidebar.tsx";
 import { ReviewScreen } from "./review/ReviewScreen.tsx";
 import { StudyScreen } from "./study/StudyScreen.tsx";
@@ -27,6 +28,8 @@ beforeEach(() => {
     andamento: { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null },
   });
   client.setQueryData(queryKeys.board, { inbox: [], lanes: [], pending: 0 });
+  client.setQueryData(queryKeys.directions, directionsWith());
+  client.setQueryData(queryKeys.routine, { routine: { version: 1, days: [], slack: 0, closedWeek: null }, revision: null, issue: null });
 });
 
 afterEach(() => {
@@ -60,17 +63,16 @@ it("com todos arquivados mantém acesso à lista", () => {
   checkLink("Criar estudo", "#/orientador");
 });
 
-it("explica o histórico sem sessões, junto dos guardados", () => {
-  render(<BoardScreen />);
+it("explica o histórico sem sessões, no fim de Rumo", () => {
+  render(<DirectionScreen />);
   expect(document.body.textContent).toContain("Nenhuma sessão registrada");
   checkLink("Planejar uma sessão", "#/orientador");
 });
 
-it("sem cartões no quadro oferece planejar ou guardar", () => {
-  render(<BoardScreen />);
-  expect(document.body.textContent).toContain("Ainda não há nenhum");
+it("sem nada guardado oferece guardar", () => {
+  render(<DirectionScreen />);
+  expect(document.body.textContent).toContain("Nada guardado");
   expect(document.querySelector('[aria-keyshortcuts="G"]')).not.toBeNull();
-  checkLink("Planejar um estudo", "#/orientador");
 });
 
 it("sem revisão da aula explica quando os cartões aparecem", () => {
@@ -114,10 +116,10 @@ it.each(["guardado", undefined])("conversa vazia mantém o aviso de guardado no 
   render(<TutorScreen ask={ask} draft={undefined} saved="2026-12-12-exemplo" />);
   expect(follow).not.toHaveBeenCalled();
   expect(send).not.toHaveBeenCalled();
-  checkLink("Ver guardados", "#/quadro");
+  checkLink("Ver guardados", "#/rumo");
 });
 
-it("guardado ausente oferece o quadro sem enviar a pergunta", () => {
+it("guardado ausente oferece Rumo sem enviar a pergunta", () => {
   const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
   const follow = vi.spyOn(scroll, "createFollower");
   client.setQueryData(queryKeys.conversation, { entries: [{ role: "user", text: "Olá", at: "2026-12-11T10:00:00.000Z" }] });
@@ -125,7 +127,7 @@ it("guardado ausente oferece o quadro sem enviar a pergunta", () => {
   expect(send).not.toHaveBeenCalled();
   expect(follow).toHaveBeenCalled();
   expect(document.body.textContent).toContain("não está mais entre os guardados");
-  checkLink("Ver guardados", "#/quadro");
+  checkLink("Ver guardados", "#/rumo");
 });
 
 it("espera a consulta do quadro e pergunta só uma vez pelo guardado confirmado", async () => {

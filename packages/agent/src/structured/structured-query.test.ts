@@ -123,7 +123,7 @@ describe("runStructuredQuery", () => {
     expect(fake.received).toHaveLength(1);
   });
 
-  it("entrega ao validate só as URLs que o WebFetch leu sem erro", async () => {
+  it("entrega ao validate só as URLs que o WebFetch leu, sem erro nem redirecionamento", async () => {
     const good = { title: "A", items: ["x"] };
     const fake = createFakeQuery([
       [
@@ -133,6 +133,10 @@ describe("runStructuredQuery", () => {
         toolResultMessage("t2", "falhou", true),
         rawToolUse("WebSearch", { query: "x" }, "t3"),
         toolResultMessage("t3", "ok"),
+        rawToolUse("WebFetch", { url: "https://exemplo.com/c", prompt: "x" }, "t4"),
+        toolResultMessage("t4", "REDIRECT DETECTED: The URL redirects to a location that was not fetched automatically."),
+        rawToolUse("WebFetch", { url: "https://exemplo.com/d", prompt: "x" }, "t5"),
+        toolResultMessage("t5", "A página explica o aviso REDIRECT DETECTED: e como tratá-lo."),
         resultMessage({ structured: good }),
       ],
     ]);
@@ -142,7 +146,7 @@ describe("runStructuredQuery", () => {
       return { ok: true, value };
     };
     expect(await run(fake, { web: true, validate }).promise).toMatchObject({ ok: true });
-    expect(seen).toEqual(["https://exemplo.com/a"]);
+    expect(seen).toEqual(["https://exemplo.com/a", "https://exemplo.com/d"]);
     expect(fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
   });
 });

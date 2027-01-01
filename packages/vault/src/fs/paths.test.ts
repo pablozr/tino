@@ -45,6 +45,7 @@ describe("paths", () => {
     expect(topicForPath("rotina.json.tmp-abc")).toBeNull();
     expect(topicForPath("entrada/2026-11-30-x.json")).toBe("saved");
     expect(topicForPath("entrada/x.md")).toBeNull();
+    expect(topicForPath("rumos/2026-12-31-x.json")).toBe("directions");
     expect(topicForPath("hoje.json.tmp-ab12")).toBeNull();
     expect(topicForPath("cursos/a/03-x.md.tmp-ab12")).toBeNull();
     expect(topicForPath("outra-coisa.txt")).toBeNull();

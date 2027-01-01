@@ -9,6 +9,7 @@ import { renderSummary } from "../report/render-summary.ts";
 import { writeReport } from "../report/write-report.ts";
 import { sampleCase, sampleRun } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
+import { runGrader } from "../testing/run-grader.test-data.ts";
 import { createTinyFixtures } from "../testing/fixture.test-data.ts";
 import { runCase } from "./run-case.ts";
 import { runSuite } from "./run-suite.ts";
@@ -80,6 +81,25 @@ describe("runTrial", () => {
     const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn: createFakeQueryFn([]), env: {} });
     expect(observation.error).not.toBeNull();
     expect(observation.changes.modified).toEqual([]);
+  });
+
+  it("no modo direction pesquisa o rumo só com o resumo do caso e grava em rumos/", async () => {
+    const source = (n: number) => ({ title: `Fonte ${n}`, url: `https://example.org/${n}`, publishedAt: null, signal: "use", origin: `Origem ${n}`, kind: "fact", claim: "Mostra o uso.", bias: null });
+    const option = (id: string, stance: string) => ({
+      id, stance, title: id, whyNow: "Cresceu.", for: ["Aproveita."], against: ["Poucas vagas."], have: [], missing: [],
+      experiment: { question: "Gosto?", task: "Leia um parecer.", days: 10, goodSign: "Achou um erro.", sessions: 5, deliverable: "Uma página." }, wouldChange: "Queda.", sources: [source(1), source(2)],
+    });
+    const kase = sampleCase({ suite: "discovery", mode: "direction", turns: undefined, vault: "tiny", direction: { work: "Programo.", goal: "Liderar.", weighs: "Remoto.", weeklyMinutes: 90, region: null, clue: null }, expect: { code: [{ grader: "direction-grounded", taskAvoids: ["escreva código"] }], judge: [] } });
+    const queryFn = createFakeQueryFn([[{ fetched: "https://example.org/1" }, { fetched: "https://example.org/2" }, { result: "success", structured: { directions: [option("avaliar", "now"), option("dados", "later")], ignore: [], changes: [] } }]]);
+    const { observation } = await runTrial({ kase, trialIndex: 0, fixtureDir: `${fixtures.dir}/tiny`, models: DEFAULT_MODELS, queryFn, env: {} });
+    expect(observation.error).toBeNull();
+    expect(observation.changes).toEqual({ created: ["rumos/2026-12-10-avaliar.json"], modified: [], deleted: [] });
+    expect(observation.runs.map((run) => run.kind)).toEqual(["research"]);
+    expect(runGrader("direction-grounded", { taskAvoids: ["escreva código"] }, observation)).toMatchObject({ pass: true });
+    expect(runGrader("direction-grounded", { taskAvoids: ["LEIA"] }, observation)).toMatchObject({ pass: false });
+    expect(runGrader("direction-grounded", { avoids: ["Poucas VAGAS"] }, observation)).toMatchObject({ pass: false });
+    expect(runGrader("direction-grounded", {}, { ...observation, runs: [] })).toMatchObject({ pass: false });
+    expect(runGrader("direction-grounded", {}, { ...observation, changes: { created: [], modified: [], deleted: [] } })).toMatchObject({ pass: false });
   });
 
   it("registra o erro do orientador na observação", async () => {

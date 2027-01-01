@@ -20,7 +20,8 @@ The words the English interface uses, in plain language. Each word means the sam
 | **Sign-in** | Login | Entering your provider account through its official program on your computer. |
 | **Courses folder** | Pasta dos estudos | The folder on your computer that holds your courses, progress and chats. Technical documents and the code call it the **vault**. |
 | **Saved** | Guardado | A link or an idea you kept to look at later. |
-| **Saved** (screen) | Guardados | The screen with the columns Saved, To do, This week and Done, and your last 14 days. Technical documents and the code call it the **board**. |
+| **Direction** (screen) | Rumo | The screen that shows where you are heading: your focus, the researched direction with its sources, your week and what is left to decide. It replaced **Saved** (Guardados), which technical documents and the code call the **board**. |
+| **Direction** | Direção | A study path the research recommends, with sources, arguments against it and a 7 to 14 day trial. |
 | **Now** | Agora | The home screen: what to do now, why, and one button to start. The address and the code call it **today**. |
 | **Focus** | Foco | The course your next lesson comes from. Only one course is in focus at a time. |
 

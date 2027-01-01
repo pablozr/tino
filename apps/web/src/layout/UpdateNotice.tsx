@@ -72,9 +72,9 @@ function useUpdateStatus(bridge: UpdateBridge | undefined): DesktopUpdateStatus 
 const RESTART_TRIES = 10;
 const RESTART_WAIT_MS = 300;
 
-/** O desktop só reinicia com o Quadro ou as Configurações abertos e sem gravação em curso: abre o Quadro e insiste um pouco. */
-async function restartFromBoard(bridge: UpdateBridge, canRestart: boolean): Promise<boolean> {
-  if (!canRestart) location.hash = routeHref({ screen: "board" });
+/** O desktop só reinicia com Rumo ou as Configurações abertos e sem gravação em curso: abre Rumo e insiste um pouco. */
+async function restartFromDirection(bridge: UpdateBridge, canRestart: boolean): Promise<boolean> {
+  if (!canRestart) location.hash = routeHref({ screen: "direction" });
   for (let attempt = 0; attempt < RESTART_TRIES; attempt++) {
     if (!canRestart || attempt > 0) await new Promise((resolve) => setTimeout(resolve, RESTART_WAIT_MS));
     if (await bridge.restart().catch(() => false)) return true;
@@ -98,7 +98,7 @@ export function UpdateNotice({ bridge = window.tinoUpdate }: { bridge?: UpdateBr
     if (status.state !== "ready" || busy) return;
     setBusy(true);
     setFailed(false);
-    void restartFromBoard(bridge, status.canRestart).then((ok) => {
+    void restartFromDirection(bridge, status.canRestart).then((ok) => {
       setFailed(!ok);
       setBusy(false);
     });

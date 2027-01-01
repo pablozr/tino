@@ -8,22 +8,6 @@ export function shortDate(iso: string, language: Language): string {
   return language === "pt" ? text.replace(" de ", " ").replace(".", "") : text;
 }
 
-export function cardHint(card: BoardCard, column: "saved" | "todo" | "week" | "done", language: Language): string {
-  const text = boardMessages[language];
-  if (card.kind === "planned") return text.notWritten;
-  if (column === "done" && card.result) {
-    return `${text.result(card.result.right, card.result.total)}${card.result.backToReview ? ` · ${text.backToReview}` : ""}`;
-  }
-  if (column === "done") return card.completedAt ? text.completedOn(shortDate(card.completedAt, language)) : text.completed;
-  const minutes = card.minutes === null ? null : `${card.minutes} min`;
-  if (column === "week") return minutes ? `${text.today} · ${minutes}` : text.today;
-  return minutes ? `${text.ready} · ${minutes}` : text.ready;
-}
-
-export function idleLabel(idleDays: number | null, language: Language): string | null {
-  return idleDays !== null && idleDays >= 3 ? boardMessages[language].idle(idleDays) : null;
-}
-
 export const dayMs = 86_400_000;
 
 export function startOfDay(date: Date): number {
@@ -40,7 +24,7 @@ export function savedAge(savedAt: string, now: Date, language: Language): string
   return text.savedDaysAgo(days);
 }
 
-// Na faixa "Sem assunto" o cartão diz de onde veio; nas faixas de curso o ícone já diz.
+// Sem estudo, a linha diz de onde veio; com estudo, o ícone já diz.
 export function savedHint(card: BoardCard, now: Date, inInbox: boolean, language: Language): string {
   if (!card.saved) return "";
   const age = savedAge(card.saved.savedAt, now, language);
