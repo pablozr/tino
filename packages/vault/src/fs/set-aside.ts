@@ -2,8 +2,9 @@ import { constants, readdirSync } from "node:fs";
 import type { Dirent } from "node:fs";
 import { access, copyFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
-import type { VaultIssue } from "@tino/core";
+import type { Result, VaultIssue } from "@tino/core";
 import { SET_ASIDE_NAME, relativeToRoot } from "./paths.ts";
+import { readText } from "./read-files.ts";
 import { vaultPathInfo } from "./vault-path.ts";
 
 /** Nome livre `<nome>.invalid-<ts>.<ext>` ao lado do arquivo. */
@@ -22,11 +23,17 @@ export async function asidePath(file: string): Promise<string> {
   }
 }
 
-export async function copyAside(root: string, file: string): Promise<void> {
+async function copyAside(root: string, file: string): Promise<void> {
   vaultPathInfo(root, file, "file");
   const target = await asidePath(file);
   vaultPathInfo(root, target, "file");
   await copyFile(file, target, constants.COPYFILE_EXCL);
+}
+
+/** Um arquivo que o aluno editou e não dá para ler parece ausente para quem grava; a cópia evita perdê-lo. */
+export async function keepUnreadable(root: string, file: string, parse: (text: string) => Result<unknown>): Promise<void> {
+  const text = await readText(root, file);
+  if (text !== null && !parse(text).ok) await copyAside(root, file);
 }
 
 function entriesOf(root: string, dir: string): Dirent[] {
@@ -39,7 +46,7 @@ function entriesOf(root: string, dir: string): Dirent[] {
   }
 }
 
-// Em .json o Tino segue com o estado vazio; em .md (aula e curso) ele grava uma versão nova por cima.
+// Em .json o Tino segue com o estado vazio; em .md (aula, curso, perfil e plano) ele grava uma versão nova por cima.
 export function keptNotice(file: string, kept: string[]): string {
   const what = file.endsWith(".json")
     ? `O Tino não conseguiu ler ${file}, e o histórico dele recomeçou do zero. O arquivo antigo está`

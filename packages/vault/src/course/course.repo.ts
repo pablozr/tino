@@ -4,7 +4,7 @@ import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { courseDir, courseFile, coursesDir, isSetAside, lessonFile, relativeToRoot } from "../fs/paths.ts";
-import { copyAside } from "../fs/set-aside.ts";
+import { keepUnreadable } from "../fs/set-aside.ts";
 import { skipBlockedPath, vaultPathInfo } from "../fs/vault-path.ts";
 
 const COURSE_FILE_NAME = "COURSE.md";
@@ -120,17 +120,11 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     };
   }
 
-  // Um arquivo que o aluno editou e não dá para ler parece ausente para quem grava; a cópia evita perdê-lo.
-  async function keepUnreadable(file: string, parse: (text: string) => Result<Course | Lesson>): Promise<void> {
-    const text = await readText(root, file);
-    if (text !== null && !parse(text).ok) await copyAside(root, file);
-  }
-
   async function writeCourse(course: Course): Promise<void> {
     writeEpoch++;
     const file = courseFile(root, course.id);
     parseCache.delete(file);
-    await keepUnreadable(file, (text) => parseCourseMarkdown(course.id, text));
+    await keepUnreadable(root, file, (text) => parseCourseMarkdown(course.id, text));
     await writeFileAtomic(root, file, formatCourseMarkdown(course));
     book.clear(relativeToRoot(root, file));
   }
@@ -139,7 +133,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     writeEpoch++;
     const file = lessonFile(root, courseId, lesson.id);
     parseCache.delete(file);
-    await keepUnreadable(file, (text) => parseLessonMarkdown(lesson.id, text));
+    await keepUnreadable(root, file, (text) => parseLessonMarkdown(lesson.id, text));
     await writeFileAtomic(root, file, formatLessonMarkdown(lesson));
     book.clear(relativeToRoot(root, file));
   }

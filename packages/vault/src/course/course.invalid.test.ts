@@ -52,4 +52,20 @@ describe("aula e curso ilegíveis", () => {
     }
     expect((await readdir(join(root, "cursos", COURSE))).sort()).toEqual(["03-filas.md", "COURSE.md"]);
   });
+
+  vaultTest("perfil e plano ilegíveis também ganham cópia antes da gravação", async (roots) => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    await writeFile(join(root, "perfil.md"), "meu perfil escrito à mão\n");
+    await writeFile(join(root, "plano.md"), "meu plano escrito à mão\n");
+
+    await vault.writeProfile({ updatedAt: "2026-11-30", repos: [], body: "Perfil novo." });
+    await vault.writePlan({ currentCourse: COURSE, dailyMinutes: 25, startedOn: "2026-11-30", weeks: 4, body: "Plano novo." });
+
+    const names = await readdir(root);
+    const copyOf = (name: string) => readFile(join(root, names.find((n) => n.startsWith(`${name}.invalid-`)) ?? ""), "utf8");
+    expect(await copyOf("perfil")).toBe("meu perfil escrito à mão\n");
+    expect(await copyOf("plano")).toBe("meu plano escrito à mão\n");
+    expect(vault.issues().map((i) => i.path).sort()).toEqual(["perfil.md", "plano.md"]);
+  });
 });
