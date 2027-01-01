@@ -2,7 +2,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { courseIdSchema, directionNameSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema, savedIdSchema } from "@tino/core";
 import type { VaultTopic } from "@tino/core";
 
-const TEMP_MARK = ".tmp-";
+export const TEMP_MARK = ".tmp-";
 
 export const SET_ASIDE_NAME = /^([^/\\]+)\.invalid-.*\.(json|md)$/;
 

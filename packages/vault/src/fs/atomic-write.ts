@@ -11,14 +11,10 @@ function sleep(ms: number): Promise<void> {
 }
 
 // No Windows, antivírus e editores seguram o arquivo por instantes e o rename falha com EPERM/EBUSY.
-/** `beforeRename` roda a cada tentativa; se lançar, nada é renomeado. */
-export async function renameWithRetry(root: string, from: string, to: string, beforeRename?: () => Promise<void>): Promise<void> {
+export async function retryBusy(action: () => Promise<void>): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await beforeRename?.();
-      vaultPathInfo(root, from, "file");
-      vaultPathInfo(root, to, "file");
-      await rename(from, to);
+      await action();
       return;
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
@@ -27,6 +23,16 @@ export async function renameWithRetry(root: string, from: string, to: string, be
       await sleep(delay);
     }
   }
+}
+
+/** `beforeRename` roda a cada tentativa; se lançar, nada é renomeado. */
+export async function renameWithRetry(root: string, from: string, to: string, beforeRename?: () => Promise<void>): Promise<void> {
+  await retryBusy(async () => {
+    await beforeRename?.();
+    vaultPathInfo(root, from, "file");
+    vaultPathInfo(root, to, "file");
+    await rename(from, to);
+  });
 }
 
 export async function writeFileAtomic(root: string, file: string, data: string, beforeReplace?: () => Promise<void>): Promise<void> {

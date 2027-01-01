@@ -3,7 +3,12 @@ import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { answerable, openReviewLessons, readLessonCards } from "../usecases/read-lesson-cards.ts";
 
-export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date }): Router {
+export function overviewRoutes(deps: {
+  vault: VaultPort;
+  tutor: TutorPort;
+  now: () => Date;
+  restoreInterrupted?: () => boolean;
+}): Router {
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
@@ -43,6 +48,7 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
       // Em Rumo só os guardados esperam decisão; as aulas ficam em Agora e em Estudo.
       boardPending: saved.filter((item) => item.status === "open").length,
       issues: vault.issues(),
+      restoreInterrupted: deps.restoreInterrupted?.() ?? false,
       tutor: tutor.status(),
     };
     res.json(body);

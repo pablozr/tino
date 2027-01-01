@@ -17,7 +17,7 @@ export function createAssessmentRepo(root: string, book: IssueBook, log: (messag
     if (text === null) return empty;
     const parsed = parseJsonText(text, assessmentDaySchema);
     if (!parsed.ok) {
-      await quarantine(root, book, file, `Avaliações de ${date} inválidas: ${parsed.error.message}`);
+      await quarantine(root, book, file, text, `Avaliações de ${date} inválidas: ${parsed.error.message}`);
       return empty;
     }
     book.clear(relativeToRoot(root, file));

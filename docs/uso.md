@@ -224,7 +224,17 @@ O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o com
 
 **Desinstalar.** Abra Configurações do Windows, Aplicativos, Tino e escolha Desinstalar. Isso remove o app, não os seus estudos.
 
-**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+**Onde ficam os dados.** Os estudos ficam em `Documentos\Tino`. O índice, os logs técnicos de uso, a preferência de provedor e o idioma ficam em `%LOCALAPPDATA%\Tino`, assim como as cópias de segurança dos estudos. O diagnóstico do app, que também registra falhas da tela, fica em `%APPDATA%\Tino\diagnostics`. Nada disso está na pasta de instalação, então atualizar ou desinstalar não apaga seus estudos. No app instalado, **Configurações > Sobre** tem **Abrir pasta dos estudos** e **Abrir pasta de logs** (este abre a pasta de diagnóstico).
+
+## Cópias de segurança
+
+Ao abrir o app, e quando o dia vira com ele aberto, o Tino copia a pasta dos estudos para `%LOCALAPPDATA%\Tino\backups`, uma vez por dia. Ficam as 7 cópias diárias mais recentes e mais 4 semanais. Se a pasta dos estudos encolher para menos da metade, as cópias maiores não são descartadas. Uma cópia feita com o relógio adiantado continua na lista e não impede a cópia do dia certo.
+
+Em **Configurações > Cópias de segurança**, **Restaurar** pede confirmação, guarda o estado atual numa cópia marcada **Antes de restaurar** (ficam pelo menos todas as dos últimos 7 dias e as 5 mais recentes das anteriores) e repõe os arquivos. O que foi criado depois da cópia continua na pasta: um arquivo que você apagou de propósito volta, e nenhum arquivo novo é removido.
+
+Se um arquivo estiver bloqueado, for somente leitura ou tiver um link no caminho, nada muda e o Tino diz qual é. Se o app for fechado no meio da troca dos arquivos, ele termina a restauração ao abrir de novo. Se não conseguir, abre com um aviso: restaure uma das cópias para resolver. A marcada **Antes da restauração que parou** tem os estudos como estavam antes da primeira tentativa. Se você estudou entre uma tentativa e outra, isso está na cópia **Antes de restaurar** mais recente.
+
+As cópias cobrem arquivo apagado, estragado ou uma edição infeliz. Elas ficam no mesmo computador, então **não protegem contra perda do disco**. Para isso, copie a pasta dos estudos para outro lugar.
 
 ## Consultar a privacidade
 

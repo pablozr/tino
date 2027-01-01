@@ -79,6 +79,7 @@ export * from "./conversation/conversation.types.ts";
 export * from "./conversation/rich-block.schema.ts";
 export * from "./ports/vault.schema.ts";
 export * from "./ports/vault.port.ts";
+export * from "./backup/backup.schema.ts";
 export * from "./index/index.schema.ts";
 export * from "./index/index.types.ts";
 export * from "./ports/index.port.ts";

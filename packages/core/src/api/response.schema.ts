@@ -109,6 +109,8 @@ export const overviewResponseSchema = z.object({
   todayRemaining: z.number().int().min(0),
   boardPending: z.number().int().min(0),
   issues: z.array(vaultIssueSchema),
+  /** Uma restauração parou no meio e não terminou: os estudos podem misturar duas datas. */
+  restoreInterrupted: z.boolean().optional(),
   tutor: tutorStatusSchema,
 });
 

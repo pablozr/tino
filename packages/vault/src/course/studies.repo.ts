@@ -15,7 +15,7 @@ export function createStudiesRepo(root: string, book: IssueBook) {
     if (text === null) return { version: 1, archived: [] };
     const parsed = parseJsonText(text, studiesSchema);
     if (!parsed.ok) {
-      await quarantine(root, book, file, `estudos.json inválido: ${parsed.error.message}`);
+      await quarantine(root, book, file, text, `estudos.json inválido: ${parsed.error.message}`);
       return { version: 1, archived: [] };
     }
     book.clear(rel);
