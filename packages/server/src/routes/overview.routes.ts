@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { buildBoard, completedLessonIds, lastCourseActivity, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
+import { buildBoard, completedLessonIds, lastCourseActivity, lessonRefKey, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { currentLanguage } from "../messages.ts";
@@ -22,7 +22,11 @@ export function overviewRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: 
     ]);
     const todayDate = toLocalDate(now());
     // A mesma sessão que a tela Agora mostra: a de hoje, sem cartão de aula que não existe mais.
-    const session = today?.date === todayDate ? answerable(today, await readLessonCards(vault, openReviewLessons(today))) : null;
+    // Só relê aula que entrou na lista: a recusada pelo cofre derrubaria o menu inteiro.
+    const listed = new Set(courses.flatMap((course) => course.lessons.map((lesson) => lessonRefKey({ courseId: course.id, lessonId: lesson.id }))));
+    const session = today?.date === todayDate
+      ? answerable(today, await readLessonCards(vault, openReviewLessons(today).filter((ref) => listed.has(lessonRefKey(ref)))))
+      : null;
     const conversations = await Promise.all(courses.map((course) => vault.readCourseConversation(course.id)));
     const body: OverviewResponse = {
       profileExists: profile !== null,
