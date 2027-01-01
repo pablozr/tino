@@ -41,6 +41,8 @@ When the session includes reviews and no new lesson, **Hoje** shows **Hoje é di
 
 Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](adr/0018-fsrs-cartoes-e-avaliacoes.md).
 
+The weekly routine lives in `rotina.json`: study days (`weekday` from 0, Sunday, to 6; optional `cue` and reminder `time`; 10 to 90 `minutes`), the `slack` allowed per week and `closedWeek`, the Monday of the last closed week. A missing file means an empty routine. An invalid file stays where it is, shows up as an issue and blocks saving until it is fixed or deleted. `GET /api/routine` returns a `revision` that `PUT /api/routine` sends back, so a manual edit made in between is answered with 409 instead of being overwritten. Format and reasons are in [ADR 0030](adr/0030-rotina-em-arquivo-proprio.md).
+
 ## Architecture
 
 ```mermaid
