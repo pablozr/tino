@@ -66,7 +66,9 @@ export async function runChatTurn(deps: {
       ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
       ...(deps.reportModel ? { onModel: (id) => { model = id; } } : {}),
     })) {
-      if (signal.aborted) break;
+      // O que o orientador já fez fica registrado, mesmo que a conexão tenha fechado: depois disso só as ações interessam.
+      if (ev.type === "action") actions.push(ev.action);
+      if (signal.aborted) continue;
       if (ev.type === "text") {
         texts.push(ev.text);
         draft = "";
@@ -79,8 +81,7 @@ export async function runChatTurn(deps: {
         lastActivity = now();
         const step = steps.get(ev.id);
         if (step) steps.set(ev.id, { ...step, ok: ev.ok, ms: ev.ms });
-      } else if (ev.type === "action") actions.push(ev.action);
-      else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
+      } else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
       if (ev.type === "step_start") send({ ...ev, label: localizeToolStepLabel(ev.label, language) });
       else if (ev.type === "status") send({ ...ev, text: localizeChatStatus(ev.text, language) });
       else if (ev.type === "error") send({ ...ev, message: localizeErrorMessage({ kind: ev.kind, message: ev.message }, language).message });
@@ -98,7 +99,8 @@ export async function runChatTurn(deps: {
   if (draft) texts.push(draft);
   const text = texts.join("\n\n");
   if (interrupted) {
-    if (text.trim() === "") return;
+    // Sem texto, mas com algo já feito, a conversa precisa registrar o que foi feito.
+    if (text.trim() === "" && actions.length === 0) return;
     error = interruptedReply;
   }
   const finished = [...steps.values()].flatMap((step) => (step.ok === undefined || step.ms === undefined ? [] : [{ ...step, ok: step.ok, ms: step.ms }]));

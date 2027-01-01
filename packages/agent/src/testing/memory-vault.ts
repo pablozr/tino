@@ -9,6 +9,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let profile: Profile | null = seed.profile ?? null;
   let plan: Plan | null = seed.plan ?? null;
   let today: TodaySession | null = seed.today ?? null;
+  const sessions: TodaySession[] = [];
   let progress: Progress = emptyProgress();
   let studies: Studies = { version: 1, archived: [] };
   let review: ReviewState = emptyReviewState();
@@ -20,8 +21,11 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   const vault: VaultPort = {
     readToday: async () => today,
     writeToday: async (s) => void (today = s),
-    archiveToday: async () => void (today = null),
-    listSessions: async () => [],
+    archiveToday: async () => {
+      if (today) sessions.push(today);
+      today = null;
+    },
+    listSessions: async (sinceDate) => sessions.filter((session) => session.date >= sinceDate),
     async listCourses() {
       const summaries = [...courses.values()].map((c) =>
         summarizeCourse(c, [...lessons].filter(([key]) => key.startsWith(`${c.id}/`)).map(([, l]) => l)),

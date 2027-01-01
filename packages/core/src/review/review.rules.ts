@@ -1,5 +1,6 @@
 import { Rating, State, createEmptyCard, fsrs, generatorParameters } from "ts-fsrs";
 import type { Card as FsrsCard } from "ts-fsrs";
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Confidence } from "../calibration/calibration.types.ts";
 import { lessonCards, lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
@@ -83,6 +84,16 @@ export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, 
   };
 }
 
+/**
+ * Reagenda o cartão com a nota de uma avaliação corrigida. Se o histórico já tem essa avaliação, ou ela não traz nota,
+ * só libera o cartão: a mesma nota nunca conta duas vezes.
+ */
+export function applyAssessment(card: ReviewCard, assessment: Pick<Assessment, "id" | "answer" | "elapsedMs" | "score">, now: Date): ReviewCard {
+  const { id, score, elapsedMs, answer } = assessment;
+  if (score === null || card.log.some((entry) => entry.assessmentId === id)) return { ...card, pendingAssessmentId: null };
+  return applyRating(card, ratingFor({ score, kind: card.kind, elapsedMs, confidence: answer.confidence }), now, id);
+}
+
 /** Chance estimada de lembrar do cartão em `now`; `null` enquanto o cartão é novo e nunca foi revisado. */
 export function cardRetention(state: FsrsCardState, now: Date): number | null {
   if (state.state === State.New) return null;
@@ -117,26 +128,32 @@ export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boo
 }
 
 const EARLY_MAX_CARDS = 3;
-const EARLY_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
+const EARLY_WINDOW_DAYS = 2;
 
 /**
  * Chaves dos cartões sem correção pendente: primeiro os vencidos, os das aulas-base do próximo passo na frente e depois
  * os mais atrasados; sobrando espaço, até 3 cartões dessas aulas que vencem em até 2 dias entram antecipados.
+ * O cartão já avaliado hoje não volta hoje, nem se a sessão do dia for montada de novo.
  */
 export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = MAX_REVIEW_CARDS): string[] {
-  const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null);
+  const today = toLocalDate(now);
+  const ratedToday = (card: ReviewCard) => card.fsrs.lastReview !== null && toLocalDate(new Date(card.fsrs.lastReview)) === today;
+  const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null && !ratedToday(card));
   const byDue = ([, a]: [string, ReviewCard], [, b]: [string, ReviewCard]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0);
   const isBase = ([key]: [string, ReviewCard]) => baseLessonKeys.has(lessonRefKey(parseReviewCardKey(key)));
+  // Por dia local, como em `nextReviewDay`: a sessão da manhã já leva o que vence à noite.
+  const dueDay = ([, card]: [string, ReviewCard]) => toLocalDate(new Date(card.fsrs.due));
+  const lastEarlyDay = addDays(today, EARLY_WINDOW_DAYS);
 
   const due = open
-    .filter(([, card]) => new Date(card.fsrs.due) <= now)
+    .filter((entry) => dueDay(entry) <= today)
     .sort((a, b) => Number(isBase(b)) - Number(isBase(a)) || byDue(a, b))
     .slice(0, limit)
     .map(([key]) => key);
 
   const room = Math.min(EARLY_MAX_CARDS, limit - due.length);
   const early = open
-    .filter(([, card]) => new Date(card.fsrs.due) > now && new Date(card.fsrs.due).getTime() <= now.getTime() + EARLY_WINDOW_MS)
+    .filter((entry) => dueDay(entry) > today && dueDay(entry) <= lastEarlyDay)
     .filter(isBase)
     .sort(byDue)
     .slice(0, Math.max(0, room))

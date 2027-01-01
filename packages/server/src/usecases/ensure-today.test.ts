@@ -206,6 +206,66 @@ describe("createEnsureToday", () => {
     expect((await vault.readProfile())!.body).toContain("### Frágeis\n- exemplo — domínio 20 (média 20, 1 avaliação)");
   });
 
+  it("repara cartões presos ao montar o dia: nota corrigida é aplicada uma vez, sem avaliação libera e pendente fica", async () => {
+    const { vault, root } = await vaults.make();
+    const file = join(root, "cursos", "exemplo", "01-primeira.md");
+    await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `cards:\n${fiveCards}\ncheck:`));
+    const gradedAt = "2026-11-20T10:00:00.000Z";
+    const assessment = (cardId: string, status: "corrigida" | "pendente") => ({
+      id: `av-${cardId}`,
+      item: { target: "card" as const, courseId: "exemplo", lessonId: "01-primeira", cardId },
+      answer: { text: "x", confidence: "acho" as const },
+      answeredAt: gradedAt,
+      elapsedMs: 1000,
+      status,
+      score: status === "corrigida" ? 100 : null,
+      option: null,
+      criteria: [],
+      gradedBy: status === "corrigida" ? { by: "core" as const } : null,
+      gradedAt: status === "corrigida" ? gradedAt : null,
+    });
+    await vault.saveAssessment(assessment("c1", "corrigida"));
+    await vault.saveAssessment(assessment("c3", "pendente"));
+    await vault.saveAssessment(assessment("c4", "corrigida"));
+    const stuck = (cardId: string) => ({ ...newReviewCard("texto", new Date(2026, 10, 1)), pendingAssessmentId: `av-${cardId}` });
+    const logged = { at: gradedAt, rating: 3, assessmentId: "av-c4" };
+    await vault.writeReviewState({
+      version: 1,
+      cards: {
+        "exemplo/01-primeira#c1": stuck("c1"),
+        "exemplo/01-primeira#c2": stuck("c2"),
+        "exemplo/01-primeira#c3": stuck("c3"),
+        "exemplo/01-primeira#c4": { ...stuck("c4"), log: [logged] },
+      },
+    });
+
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+
+    const { cards } = await vault.readReviewState();
+    expect(cards["exemplo/01-primeira#c1"]).toMatchObject({ pendingAssessmentId: null, log: [{ at: gradedAt, rating: 4, assessmentId: "av-c1" }] });
+    expect(cards["exemplo/01-primeira#c2"]).toMatchObject({ pendingAssessmentId: null, log: [] });
+    expect(cards["exemplo/01-primeira#c3"]).toMatchObject({ pendingAssessmentId: "av-c3", log: [] });
+    expect(cards["exemplo/01-primeira#c4"]).toMatchObject({ pendingAssessmentId: null, log: [logged] });
+    const [review] = (await vault.readToday())!.items;
+    expect(review?.kind === "review" && review.cards.map((c) => c.id).sort()).toEqual(["c1", "c2", "c4"]);
+  });
+
+  it("cartões órfãos (aula apagada ou cartão removido) não ocupam as vagas do dia e continuam no arquivo", async () => {
+    const { vault } = await vaults.make();
+    const old = newReviewCard("texto", new Date(2026, 9, 1));
+    const orphans = Object.fromEntries([
+      ...Array.from({ length: 9 }, (_, n) => [`apagado/01-primeira#c${n}`, old] as const),
+      ["exemplo/01-primeira#removido", old] as const,
+    ]);
+    await vault.writeReviewState({ version: 1, cards: { ...orphans, "exemplo/01-primeira#check": newReviewCard("texto", new Date(2026, 10, 1)) } });
+
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+
+    const [review] = (await vault.readToday())!.items;
+    expect(review).toMatchObject({ id: "review-exemplo-01-primeira", cards: [{ id: "check" }] });
+    expect(Object.keys((await vault.readReviewState()).cards)).toHaveLength(11);
+  });
+
   it("limita a revisão a 10 cartões por dia", async () => {
     const { vault, root } = await vaults.make();
     const first = await readFile(join(root, "cursos", "exemplo", "01-primeira.md"), "utf-8");

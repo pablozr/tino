@@ -4,6 +4,7 @@ import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { readText } from "../fs/read-files.ts";
 import { planFile, profileFile, relativeToRoot } from "../fs/paths.ts";
+import { keepUnreadable } from "../fs/set-aside.ts";
 
 export function createProfileRepo(root: string, book: IssueBook) {
   async function readMarkdown<T>(file: string, parse: (md: string) => Result<T>): Promise<T | null> {
@@ -22,15 +23,16 @@ export function createProfileRepo(root: string, book: IssueBook) {
     return parsed.value;
   }
 
-  async function writeMarkdown(file: string, text: string): Promise<void> {
+  async function writeMarkdown(file: string, parse: (md: string) => Result<unknown>, text: string): Promise<void> {
+    await keepUnreadable(root, file, parse);
     await writeFileAtomic(root, file, text);
     book.clear(relativeToRoot(root, file));
   }
 
   return {
     readProfile: () => readMarkdown(profileFile(root), parseProfileMarkdown),
-    writeProfile: (p: Profile) => writeMarkdown(profileFile(root), formatProfileMarkdown(p)),
+    writeProfile: (p: Profile) => writeMarkdown(profileFile(root), parseProfileMarkdown, formatProfileMarkdown(p)),
     readPlan: () => readMarkdown(planFile(root), parsePlanMarkdown),
-    writePlan: (p: Plan) => writeMarkdown(planFile(root), formatPlanMarkdown(p)),
+    writePlan: (p: Plan) => writeMarkdown(planFile(root), parsePlanMarkdown, formatPlanMarkdown(p)),
   };
 }

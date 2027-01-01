@@ -1,6 +1,6 @@
 import type { LanguagePreference } from "@tino/core";
-import { applyRating, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, ratingFor, reviewCardKey, setItemStatus } from "@tino/core";
-import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewCard, ReviewItem, TodaySession, VaultPort } from "@tino/core";
+import { addDays, applyAssessment, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, reviewCardKey, setItemStatus, toLocalDate } from "@tino/core";
+import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -29,11 +29,11 @@ export async function answerCard(
     throw new HttpError(409, "conflict", t.cardNotInTodayReview);
   }
 
+  // Desde a véspera: a sessão do dia pode ter sido montada entre um envio que falhou e o reenvio.
+  const latest = lastCardAssessment(await vault.listAssessments({ from: addDays(session.date, -1) }), ref, card.id);
   if (sessionCard.status === "answered") {
-    const today = await vault.listAssessments({ from: session.date, to: session.date });
-    const existing = lastCardAssessment(today, ref, card.id);
-    if (existing === undefined) throw new HttpError(409, "conflict", t.cardAnsweredNoAssessment);
-    return { assessment: existing, rubric: card.rubric };
+    if (latest === undefined) throw new HttpError(409, "conflict", t.cardAnsweredNoAssessment);
+    return { assessment: latest, rubric: card.rubric };
   }
 
   const state = await vault.readReviewState();
@@ -41,39 +41,51 @@ export async function answerCard(
   const reviewCard = state.cards[key];
   if (reviewCard === undefined) throw new HttpError(409, "conflict", t.cardNotInReviewState);
 
-  if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
-    throw new HttpError(400, "invalid_input", t.cardOptionOutOfRange);
-  }
   const answer = { ...(card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() }), confidence: body.confidence };
-  const at = now();
-  const answeredAt = at.toISOString();
-  const target = { target: "card" as const, ...ref, cardId: card.id };
-  const optionCheck = answer.option !== undefined && card.rubric.expectedOption !== undefined ? checkOption(answer.option, card.rubric.expectedOption) : null;
-  const base: Assessment = {
-    id: assessmentId(target, answeredAt),
-    item: target,
-    answer,
-    answeredAt,
-    elapsedMs: body.elapsedMs,
-    status: "pendente",
-    score: null,
-    option: optionCheck,
-    criteria: [],
-    gradedBy: null,
-    gradedAt: null,
-  };
 
-  let assessment = base;
-  let nextCard: ReviewCard = { ...reviewCard, pendingAssessmentId: base.id };
-  if (card.kind === "selecao" || isBlankAnswer(answer)) {
-    const score = combineScore(optionCheck?.correct ?? null, null);
-    const mistake = assessmentMistake({ misconceptions: card.rubric.misconceptions, chosen: answer.option, graded: null, score });
-    assessment = { ...base, status: "corrigida", score, mistake, gradedBy: { by: "core" }, gradedAt: answeredAt };
-    nextCard = applyRating(reviewCard, ratingFor({ score, kind: card.kind, elapsedMs: body.elapsedMs, confidence: body.confidence }), at, base.id);
+  // Avaliação gravada com o cartão ainda por responder: um envio anterior parou no meio. Vale ela, e só se completa o resto.
+  // A da véspera só é reenvio se a resposta é a mesma e o cartão ficou por responder na sessão de ontem.
+  const isResend = async (a: Assessment) => {
+    if (toLocalDate(new Date(a.answeredAt)) >= session.date) return true;
+    if (a.answer.option !== answer.option || a.answer.text !== answer.text) return false;
+    const earlier = (await vault.listSessions(addDays(session.date, -1))).filter((s) => s.date < session.date);
+    return earlier.some((s) => s.items.some((i) =>
+      i.kind === "review" && i.lessonRef.courseId === ref.courseId && i.lessonRef.lessonId === ref.lessonId
+      && i.cards.some((c) => c.id === card.id && c.status === "pending")));
+  };
+  let assessment = latest !== undefined && (await isResend(latest)) ? latest : undefined;
+  if (assessment === undefined) {
+    if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
+      throw new HttpError(400, "invalid_input", t.cardOptionOutOfRange);
+    }
+    const answeredAt = now().toISOString();
+    const target = { target: "card" as const, ...ref, cardId: card.id };
+    const optionCheck = answer.option !== undefined && card.rubric.expectedOption !== undefined ? checkOption(answer.option, card.rubric.expectedOption) : null;
+    assessment = {
+      id: assessmentId(target, answeredAt),
+      item: target,
+      answer,
+      answeredAt,
+      elapsedMs: body.elapsedMs,
+      status: "pendente",
+      score: null,
+      option: optionCheck,
+      criteria: [],
+      gradedBy: null,
+      gradedAt: null,
+    };
+    if (card.kind === "selecao" || isBlankAnswer(answer)) {
+      const score = combineScore(optionCheck?.correct ?? null, null);
+      const mistake = assessmentMistake({ misconceptions: card.rubric.misconceptions, chosen: answer.option, graded: null, score });
+      assessment = { ...assessment, status: "corrigida", score, mistake, gradedBy: { by: "core" }, gradedAt: answeredAt };
+    }
+    await vault.saveAssessment(assessment);
   }
-  await vault.saveAssessment(assessment);
+
+  const gradedAt = new Date(assessment.gradedAt ?? assessment.answeredAt);
+  const nextCard = assessment.status === "corrigida" ? applyAssessment(reviewCard, assessment, gradedAt) : { ...reviewCard, pendingAssessmentId: assessment.id };
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
-  if (assessment.status === "corrigida") await refreshProfileAssessments(vault, at);
+  if (assessment.status === "corrigida") await refreshProfileAssessments(vault, now());
 
   const cards = item.cards.map((c) => (c.id === card.id ? { ...c, status: "answered" as const } : c));
   let updated: TodaySession = { ...session, items: session.items.map((i) => (i.id === item.id ? { ...item, cards } : i)) };

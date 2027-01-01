@@ -35,9 +35,13 @@ export function createConversationRepo(root: string, book: IssueBook) {
     const run = queue.then(async () => {
       vaultPathInfo(root, file, "file");
       await mkdir(dirname(file), { recursive: true });
-      const handle = await openVaultFile(root, file, constants.O_APPEND | constants.O_WRONLY | constants.O_CREAT);
+      const handle = await openVaultFile(root, file, constants.O_APPEND | constants.O_RDWR | constants.O_CREAT);
       try {
-        await handle.appendFile(line, "utf8");
+        // Uma gravação cortada deixa a última linha sem fim; sem a quebra, a entrada nova se perde junto com ela.
+        const { size } = await handle.stat();
+        const last = Buffer.alloc(1);
+        if (size > 0) await handle.read(last, 0, 1, size - 1);
+        await handle.appendFile(size > 0 && last[0] !== 0x0a ? `\n${line}` : line, "utf8");
       } finally {
         await handle.close();
       }
