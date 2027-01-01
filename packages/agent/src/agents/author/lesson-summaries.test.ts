@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
 import { resultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
-import { createTestContext, sampleDraftCards, sampleCourse, sampleLesson } from "../../testing/tool-test-data.ts";
+import { createTestContext, sampleCourse, sampleDraft, sampleLesson } from "../../testing/tool-test-data.ts";
 import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
 
 const title = "Limites de tentativa no pico";
@@ -11,8 +11,7 @@ const themes = [
   "repetição de requisições", "chaves de idempotência", "retentativas com jitter", "filas de mensagens",
   "confirmação de entrega", "eventos duplicados", "limites de vazão", "circuit breaker",
 ];
-const { id: _id, ...draft } = sampleLesson({ title, concepts: ["limite-de-tentativa"], prerequisites: ["02-producao"] });
-const lessonDraft = { ...draft, cards: sampleDraftCards };
+const lessonDraft = sampleDraft({ title, concepts: ["limite-de-tentativa"], prerequisites: ["02-producao"] });
 
 function fixture(size = 12) {
   const written = themes.slice(0, size).map((theme, i) => sampleLesson({

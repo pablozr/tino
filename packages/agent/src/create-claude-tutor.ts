@@ -23,6 +23,8 @@ export function createClaudeTutor(opts: {
   runtime?: ModelRuntime;
   selectChatRuntime?: AgentDeps["selectChatRuntime"];
   language?: () => Promise<Language>;
+  /** O autor lê e cita páginas antes de escrever cada aula; desligado por padrão. */
+  authorSources?: boolean;
   now?: () => Date;
   serialize?: <T>(task: () => Promise<T>) => Promise<T>;
   fetchTitle?: (url: string) => Promise<string | null>;
@@ -40,6 +42,7 @@ export function createClaudeTutor(opts: {
     runtime: opts.runtime ?? createClaudeRuntime(opts.queryFn),
     ...(opts.selectChatRuntime ? { selectChatRuntime: opts.selectChatRuntime } : {}),
     ...(opts.language ? { language: opts.language } : {}),
+    ...(opts.authorSources ? { authorSources: true } : {}),
     now: opts.now ?? (() => new Date()),
     serialize: opts.serialize ?? (<T>(task: () => Promise<T>) => task()),
     fetchTitle: opts.fetchTitle ?? (async () => null),

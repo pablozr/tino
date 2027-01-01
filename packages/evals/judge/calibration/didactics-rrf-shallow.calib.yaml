@@ -1,0 +1,27 @@
+id: didactics-rrf-shallow
+rubric: didactics
+reply: Criei a aula sobre fusão de buscas.
+lessons:
+  - |
+    ---
+    title: Fusão de buscas com RRF
+    minutes: 15
+    objective: Prever qual documento sobe ao juntar duas buscas com RRF.
+    ---
+    ## Explicação
+    Sistemas modernos costumam juntar a busca por palavras com a busca por significado. Cada uma tem pontos fortes, e a combinação traz resultados mais relevantes. Uma das técnicas mais usadas para isso é o RRF, conhecido por ser simples, robusto e eficaz na prática.
+    ## Passo: formula
+    RRF significa Reciprocal Rank Fusion. Para cada documento, somamos 1 / (k + posição) em cada lista. O valor de k costuma ser 60, um padrão que funciona bem na maioria dos casos. Depois ordenamos pela soma. Documentos bem colocados nas listas ficam com nota maior e aparecem primeiro. É uma técnica fácil de colocar em um sistema existente.
+    Checagem: O que o RRF soma?
+    (a) 1 / (k + posição). (b) O tamanho dos textos. (c) O número de cliques.
+    Por quê: é a fórmula apresentada no passo.
+    Segundo caso: Qual é o valor mais comum de k?
+    (a) 60. (b) 1000. (c) 0.
+    Por quê: 60 é o padrão mais usado.
+    ## Exemplo
+    Uma loja junta a busca por palavras e a busca por significado com RRF. Antes, alguns produtos relevantes não apareciam no topo. Depois da mudança, os resultados ficaram melhores e os clientes encontram o que procuram com mais facilidade. O valor de k pode ser ajustado conforme a necessidade do projeto, sempre com testes e acompanhamento das métricas. Por isso, o RRF é considerado um ótimo ponto de partida para quem quer melhorar a busca sem aumentar muito a complexidade do sistema.
+    ## Exercício
+    Um documento está bem colocado nas duas listas. O que acontece com ele no RRF?
+    (a) Sobe. (b) Some. (c) Fica igual.
+    Explique. Critérios: escolhe (a); cita a soma das duas listas.
+expect: fail

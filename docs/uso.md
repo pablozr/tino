@@ -14,6 +14,81 @@ O Tino desenha a fórmula em MathML, que expõe sua estrutura ao leitor de tela.
 
 Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar uma fórmula, ele mostra o LaTeX original como código. Na conversa, a expressão aparece como texto.
 
+## Editar uma aula em passos
+
+As aulas novas ensinam em 1 a 3 passos. Cada passo explica uma parte e confere a ideia em dois casos. Você pode editar o arquivo `.md` da aula à mão:
+
+- As perguntas de cada passo ficam no topo do arquivo, em `steps`.
+- O texto do passo fica no corpo, em uma seção `## Passo: <id>`, com o mesmo `id` e na mesma ordem de `steps`. As seções ficam nesta ordem: `## Explicação` (a abertura), os passos e `## Exemplo` (o fechamento).
+- Toda pergunta de passo tem 3 opções e só uma certa. No `check` e no `secondCase`, cada opção errada precisa de `repair`, que conserta aquele erro, e `why` explica a certa. O palpite (`prediction`) é opcional e nunca vale nota.
+- Não use títulos de nível 2 (`##`) dentro do texto. Use `###`.
+
+```markdown
+---
+title: O 200 OK que a réplica não viu
+summary: por que o dado gravado some na leitura seguinte
+objective: Decidir de onde ler um dado que o usuário acabou de gravar.
+minutes: 15
+concepts:
+  - atraso-de-replica
+steps:
+  - id: promessa
+    title: O que o 200 promete
+    prediction:
+      question: O líder respondeu 200. A réplica já tem o dado?
+      options:
+        - text: Sim, sempre
+          correct: false
+        - text: Não dá para saber
+          correct: true
+        - text: Não, nunca
+          correct: false
+    check:
+      question: O atraso é de 900 ms e a leitura espera 200 ms. O que aparece?
+      options:
+        - text: O nome antigo
+          correct: true
+        - text: O nome novo
+          correct: false
+          repair: Aos 200 ms a réplica ainda não aplicou a mudança.
+        - text: Um erro
+          correct: false
+          repair: A réplica responde normalmente, com o que ela tem.
+      why: A espera termina antes de a réplica aplicar a mudança.
+    secondCase:
+      question: O líder agora espera a réplica antes do 200. O que aparece?
+      options:
+        - text: O nome antigo
+          correct: false
+          repair: O 200 só sai depois que a réplica aplicou.
+        - text: Um erro
+          correct: false
+          repair: Nada falhou, a resposta só demorou mais.
+        - text: O nome novo
+          correct: true
+      why: O 200 passou a prometer também a réplica.
+exercise:
+  kind: explicar
+  prompt: Uma IA propôs esperar 200 ms antes de ler. Você aprova? Por quê?
+  rubric:
+    criteria:
+      - Diz que o atraso pode passar de 200 ms
+---
+## Explicação
+
+Ana troca o nome, recarrega a página e vê o nome antigo.
+
+## Passo: promessa
+
+Não dá para saber. O líder responde depois de gravar nele mesmo, sem esperar a réplica.
+
+## Exemplo
+
+O caso completo, o limite e a alternativa.
+```
+
+`sources` (páginas lidas para escrever a aula) e `variant` em cada cartão (outro caso da mesma ideia) também são opcionais. Aulas sem `steps` continuam valendo.
+
 ## Ver o que fazer agora
 
 O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte, e **Sessão de hoje** abre a lista completa do dia.

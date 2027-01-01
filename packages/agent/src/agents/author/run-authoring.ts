@@ -1,4 +1,4 @@
-import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptMapDraftSchema, conceptMapTargets, declaredMistakes, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, applyConceptMap, conceptLabel, conceptLevel, conceptMapDraftSchema, conceptMapTargets, conceptStats, declaredMistakes, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { AbortSignalLike, Course, Issue, Language, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
@@ -11,40 +11,42 @@ import type { ToolContext } from "../../tools/tool-context.ts";
 import { toolError, toolOk } from "../../tools/tool-result.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
-import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+import { courseDraftSchema, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
 import { lessonSummaries } from "./lesson-summaries.ts";
-import { buildCourse, buildLesson, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
+import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
 const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
 
 /**
  * Pede o rascunho ao modelo de autoria, valida no domínio e, se falhar, devolve os problemas na mesma sessão
- * (até `limits.author.repairAttempts` vezes). Falha de infraestrutura não é repetida.
+ * (até `repairAttempts` vezes). Falha de infraestrutura não é repetida. Com `sources`, o pedido ganha esse trecho no fim
+ * e o autor pode ler a web; `validate` recebe as URLs lidas.
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; validate: (draft: D) => Result<R, Issue[]>; effort?: RuntimeEffort; language: Language },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; effort?: RuntimeEffort; language: Language },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = localizedPrompt(opts.system, opts.language);
   const user = loadPrompt(opts.user);
-  const request = renderTemplate(user.text, opts.vars);
+  const { sources } = opts;
+  const request = renderTemplate(user.text, opts.vars) + (sources ? `\n\n${sources.text}` : "");
   const drafted = await runStructuredQuery({
     runtime: ctx.runtime,
     schema: opts.schema,
     model: ctx.models.author,
     env: ctx.env,
     cwd: ctx.cwd,
-    system: { ...system, version: `${system.version}+${user.version}` },
+    system: { ...system, version: `${system.version}+${user.version}${sources ? `+${sources.version}` : ""}` },
     // O Claude Code escolhe a duração do cache, inclusive depois do bloco do perfil.
     prompt: opts.profile === undefined ? request : [
       { type: "text", text: `Perfil do aluno:\n${opts.profile}\n\n` },
       { type: "text", text: request },
     ],
-    limits: ctx.limits.author,
-    web: false,
+    limits: sources ? ctx.limits.sourcedAuthor : ctx.limits.author,
+    web: sources !== undefined,
     effort: opts.effort,
-    validate: (draft) => {
-      const checked = opts.validate(draft);
+    validate: (draft, seen) => {
+      const checked = opts.validate(draft, seen);
       return checked.ok ? checked : { ok: false, error: issueLines(checked.error) };
     },
     kind: "author",
@@ -61,6 +63,18 @@ async function draftWithRepair<D, R>(
 const planConcepts = (concepts: OutlineConcept[] | undefined) =>
   concepts?.map((c) => `- ${c.id}: ${c.label}${c.requires?.length ? ` (depende de: ${c.requires.join(", ")})` : ""}`).join("\n") ?? "(o plano não define conceitos para esta aula)";
 
+const LEVEL_LABEL = { firme: "firme", andamento: "em andamento", fragil: "frágil" } as const;
+
+/** O que as notas dizem de cada conceito já avaliado no curso. */
+async function studentLevel(ctx: ToolContext, course: Course, lessons: Lesson[]): Promise<string> {
+  const [assessments, reviewState] = await Promise.all([ctx.vault.listAssessments(), ctx.vault.readReviewState()]);
+  const written = writtenLessonConcepts(course, new Map(lessons.map((l) => [l.id, l])));
+  const labels = new Map(course.outline.flatMap((o) => (o.concepts ?? []).map((c) => [c.id, c.label] as const)));
+  const lines = conceptStats(assessments, written, reviewState, ctx.now()).map((s) => `- ${labels.get(s.concept) ?? conceptLabel(s.concept)}: ${LEVEL_LABEL[conceptLevel(s)]} (domínio ${s.mastery})`);
+  return lines.join("\n") || "(nenhum conceito avaliado ainda)";
+}
+
+const NO_PROFILE = "(o aluno ainda não tem perfil)";
 const UPSTREAM_ACTION = "Avise o aluno que a escrita falhou e ofereça tentar de novo; não repita a chamada agora.";
 
 export async function authorLesson(ctx: ToolContext, input: { courseId: string; lessonId: string; brief: string }): Promise<ToolOutcome> {
@@ -76,11 +90,15 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const readable = writtenLessons.flatMap((r) => (r.ok ? [r.value] : []));
   const known = declaredMistakes(readable);
   const listingIncomplete = issues.some((issue) => issue.path.startsWith(`cursos/${courseId}/`));
+  const profile = await ctx.vault.readProfile();
   const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
+  const planned = course.value.outline.find((o) => o.id === lessonId);
+
   ctx.emit({ type: "status", text: writingLessonStatus(lessonId) });
-  const drafted = await draftWithRepair(ctx, {
-    schema: lessonDraftSchema,
+  const sourcesPrompt = ctx.authorSources ? loadPrompt("author-lesson-sources.user") : undefined;
+  const drafted = await draftWithRepair<z.infer<typeof lessonDraftSchema>, Lesson>(ctx, {
+    schema: sourcesPrompt ? sourcedLessonDraftSchema : lessonDraftSchema,
     system: "author-lesson.system",
     user: "author-lesson.user",
     vars: {
@@ -89,13 +107,20 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       lessonId,
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
       written: lessonSummaries({ course: course.value, lessonId, brief, written, readable: listingIncomplete ? [] : readable }),
-      planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
+      planConcepts: planConcepts(planned?.concepts),
+      plannedMinutes: planned?.minutes?.toString() ?? "(o plano não define)",
+      studentLevel: await studentLevel(ctx, course.value, readable),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
       studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
       brief,
     },
+    profile: profile?.body ?? NO_PROFILE,
     language,
-    validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft),
+    ...(sourcesPrompt ? { sources: { text: renderTemplate(sourcesPrompt.text, { today: toLocalDate(ctx.now()) }), version: sourcesPrompt.version } } : {}),
+    validate: (draft, { fetchedUrls }) => {
+      const built = buildLesson(lessonId, target.value.writtenIds, draft);
+      return built.ok && sourcesPrompt ? checkLessonSources(built.value, fetchedUrls) : built;
+    },
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
 
@@ -115,7 +140,9 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   if (blocked) return blocked;
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
-  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}`);
+  const leftOut = (planned?.concepts ?? []).filter((c) => !drafted.value.concepts?.includes(c.id)).map((c) => c.label);
+  const leftOutNote = leftOut.length > 0 ? `\nConceitos do plano que ficaram para outra aula: ${leftOut.join(", ")}. Diga isso ao aluno e ofereça uma aula nova para eles.` : "";
+  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}${leftOutNote}`);
 }
 
 export async function authorCourse(ctx: ToolContext, input: { courseId: string; brief: string }): Promise<ToolOutcome> {
@@ -131,7 +158,7 @@ export async function authorCourse(ctx: ToolContext, input: { courseId: string; 
     system: "author-course.system",
     user: "author-course.user",
     vars: { courseId, brief },
-    profile: profile?.body ?? "(o aluno ainda não tem perfil)",
+    profile: profile?.body ?? NO_PROFILE,
     language,
     validate: (draft) => buildCourse(courseId, ctx.now(), draft),
   });

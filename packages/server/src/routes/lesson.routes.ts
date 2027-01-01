@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, revealRubric, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, revealRubric, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { abortOnClose } from "../http/abort-on-close.ts";
@@ -30,6 +30,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
       filePath: vault.lessonFilePath(ref),
       completedAt: progress.lessons[lessonRefKey(ref)]?.completedAt ?? null,
       exerciseResult: answered === undefined ? null : { assessment: answered, rubric: revealRubric(lesson.value) },
+      ...(lesson.value.steps && { stepOrders: stepOptionOrders(lesson.value.steps, lessonRefKey(ref)) }),
       // Calculada aqui porque a régua pode citar a ordem, e a tela não pode vê-la antes da resposta.
       ...(exercise.options && { optionOrder: optionOrder({ ...exercise, options: exercise.options }, `${lessonRefKey(ref)}#exercise`) }),
     };

@@ -49,7 +49,7 @@ const SUBAGENT_STRUCTURED = { dir: "packages/agent/src/structured", pattern: /^s
 /** Subconjunto conservador de `BEHAVIOR_INPUTS` que molda a saída do autor (curso e aula). */
 export const AUTHOR_INPUTS = [
   SHARED_PROMPTS,
-  { dir: AUTHOR.dir, pattern: /^(?:author-(?:lesson|course)\.(?:system|user)\.md|(?!.*\.test)[^/]+\.ts)$/ },
+  { dir: AUTHOR.dir, pattern: /^(?:author-(?:lesson|course)\.(?:system|user)\.md|author-lesson-sources\.user\.md|(?!.*\.test)[^/]+\.ts)$/ },
   SUBAGENT_STRUCTURED,
   SUBAGENT_CONFIG,
   CLAUDE_RUNTIME,

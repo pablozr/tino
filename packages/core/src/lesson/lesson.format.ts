@@ -8,6 +8,8 @@ import type { Lesson } from "./lesson.types.ts";
 const EXPLANATION = "Explicação";
 const EXAMPLE = "Exemplo";
 
+const stepHeading = (stepId: string) => `Passo: ${stepId}`;
+
 function bodyError(message: string): Result<Lesson> {
   return { ok: false, error: { path: "corpo", message } };
 }
@@ -21,26 +23,48 @@ export function parseLessonMarkdown(id: string, md: string): Result<Lesson> {
   const meta = lessonFrontmatterSchema.safeParse(split.value.data);
   if (!meta.success) return { ok: false, error: issueFromZod(meta.error) };
 
+  const { steps, ...rest } = meta.data;
+  const expected = [EXPLANATION, ...(steps ?? []).map((step) => stepHeading(step.id)), EXAMPLE];
+  const inOrder = expected.map((name) => `"## ${name}"`).join(", ");
+
   const sections = splitH2Sections(split.value.body);
   const headings = sections.map((s) => s.heading);
-  const unexpected = headings.find((h) => h !== EXPLANATION && h !== EXAMPLE);
-  if (unexpected !== undefined) {
-    return bodyError(`Seção "## ${unexpected}" não é aceita; use só "## ${EXPLANATION}" e "## ${EXAMPLE}".`);
+  const unexpected = headings.find((h) => !expected.includes(h));
+  if (unexpected !== undefined) return bodyError(`Seção "## ${unexpected}" não é aceita; use só ${inOrder}.`);
+  const missing = expected.find((name) => !headings.includes(name));
+  if (missing !== undefined) return bodyError(`Falta a seção "## ${missing}".`);
+  if (headings.length !== expected.length || headings.some((h, i) => h !== expected[i])) {
+    return bodyError(`As seções devem vir nesta ordem, cada uma uma só vez: ${inOrder}.`);
   }
-  for (const name of [EXPLANATION, EXAMPLE]) {
-    if (!headings.includes(name)) return bodyError(`Falta a seção "## ${name}".`);
-  }
-  if (headings.length !== 2 || headings[0] !== EXPLANATION) {
-    return bodyError(`As seções devem vir nesta ordem, cada uma uma só vez: "## ${EXPLANATION}" e depois "## ${EXAMPLE}".`);
-  }
-  const [explanation, example] = sections.map((s) => s.content);
-  if (!explanation) return bodyError(`A seção "## ${EXPLANATION}" está vazia.`);
-  if (!example) return bodyError(`A seção "## ${EXAMPLE}" está vazia.`);
+  const empty = sections.find((s) => !s.content);
+  if (empty) return bodyError(`A seção "## ${empty.heading}" está vazia.`);
 
-  return { ok: true, value: { ...meta.data, id, explanation, example } };
+  const contentOf = (name: string) => sections.find((s) => s.heading === name)?.content ?? "";
+  return {
+    ok: true,
+    value: {
+      ...rest,
+      id,
+      explanation: contentOf(EXPLANATION),
+      example: contentOf(EXAMPLE),
+      ...(steps ? { steps: steps.map((step) => ({ ...step, text: contentOf(stepHeading(step.id)) })) } : {}),
+    },
+  };
 }
 
 export function formatLessonMarkdown(lesson: Lesson): string {
-  const { id: _id, explanation, example, ...frontmatter } = lesson;
-  return joinFrontmatter(frontmatter, `## ${EXPLANATION}\n\n${explanation}\n\n## ${EXAMPLE}\n\n${example}\n`);
+  const { id: _id, explanation, example, steps, exercise, check, cards, ...head } = lesson;
+  const frontmatter = {
+    ...head,
+    steps: steps?.map(({ text: _text, ...step }) => step),
+    exercise,
+    check,
+    cards,
+  };
+  const sections = [
+    `## ${EXPLANATION}\n\n${explanation}`,
+    ...(steps ?? []).map((step) => `## ${stepHeading(step.id)}\n\n${step.text}`),
+    `## ${EXAMPLE}\n\n${example}`,
+  ];
+  return joinFrontmatter(frontmatter, `${sections.join("\n\n")}\n`);
 }

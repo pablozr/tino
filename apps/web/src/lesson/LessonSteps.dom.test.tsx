@@ -1,0 +1,309 @@
+// @vitest-environment happy-dom
+// A aula em passos: o que aparece a cada resposta, para onde vai o foco e o que volta ao reabrir.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { LessonResponse } from "@tino/core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
+import { queryKeys } from "../api/query-keys.ts";
+import { LanguageContext } from "../language/language.ts";
+import { LessonScreen } from "./LessonScreen.tsx";
+
+const ref = { courseId: "sd", lessonId: "05-leitura" };
+const question = (name: string, right: number) => ({
+  question: `Pergunta ${name}?`,
+  options: [1, 2, 3].map((n) => ({ text: `${name} ${n}`, correct: n === right, ...(n === right ? {} : { repair: `Conserto ${name} ${n}` }) })),
+  why: `Porquê ${name}`,
+});
+const response: LessonResponse = {
+  courseId: "sd",
+  courseTitle: "Sistemas distribuídos",
+  fileName: "05-leitura.md",
+  filePath: "C:/cofre-ficticio/estudos/sd/05-leitura.md",
+  completedAt: null,
+  exerciseResult: null,
+  stepOrders: { um: { prediction: [3, 1, 2], check: [2, 3, 1], second: [3, 2, 1] }, dois: { check: [1, 2, 3], second: [1, 2, 3] } },
+  lesson: {
+    id: "05-leitura",
+    title: "Leitura atrasada",
+    summary: "resumo",
+    objective: "Objetivo.",
+    minutes: 15,
+    explanation: "A abertura.",
+    example: "O fechamento.",
+    steps: [
+      {
+        id: "um",
+        title: "Primeiro passo",
+        prediction: { question: "O que acontece?", options: [{ text: "Palpite 1", correct: true }, { text: "Palpite 2", correct: false }, { text: "Palpite 3", correct: false }] },
+        text: "Explicação do primeiro.\n\n### Detalhe\n\nMais.",
+        check: question("A", 1),
+        secondCase: question("B", 2),
+      },
+      { id: "dois", title: "Segundo passo", text: "Explicação do segundo.", check: question("C", 3), secondCase: question("D", 1) },
+    ],
+    exercise: { kind: "explicar", prompt: "Exercício final?" },
+  },
+};
+
+let root: Root;
+let host: HTMLElement;
+let client: QueryClient;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+  installFakeCanvas();
+  localStorage.clear();
+  document.documentElement.lang = "pt-BR";
+  document.title = "Tino";
+  open();
+});
+afterEach(() => {
+  close();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function open(data: LessonResponse = response, language: "pt" | "en" = "pt") {
+  client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], data);
+  host = document.body.appendChild(document.createElement("main"));
+  root = createRoot(host);
+  act(() =>
+    root.render(
+      <LanguageContext value={language}>
+        <QueryClientProvider client={client}>
+          <LessonScreen {...ref} fromToday={false} />
+        </QueryClientProvider>
+      </LanguageContext>,
+    ),
+  );
+}
+function close() {
+  act(() => root.unmount());
+  host.remove();
+}
+function reopen(data?: LessonResponse, language?: "pt" | "en") {
+  close();
+  open(data, language);
+}
+const article = () => host.querySelector("article")!;
+const text = () => article().textContent ?? "";
+const button = (name: string) => [...article().querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith(name) && !b.disabled);
+const click = (name: string) => act(() => button(name)!.click());
+const answer = (option: string) => {
+  click(option);
+  click("Conferir");
+};
+const aside = (label: string) => [...host.querySelectorAll<HTMLButtonElement>("aside[aria-label='Nesta aula'] button")].find((b) => b.textContent?.startsWith(label))!;
+const describedBy = (element: Element | null) => document.getElementById(element?.getAttribute("aria-describedby") ?? "")?.textContent;
+const labelledBy = (element: Element | null) => document.getElementById(element?.getAttribute("aria-labelledby") ?? "")?.textContent;
+
+describe("aula em passos", () => {
+  it("começa só com a abertura e o palpite, e o resto fica trancado no índice", () => {
+    expect(text()).toContain("A abertura.");
+    expect(text()).toContain("Parte 1 de 2");
+    for (const hidden of ["Explicação do primeiro.", "Pergunta A?", "Segundo passo", "O fechamento.", "Exercício final?"]) {
+      const body = [...article().querySelectorAll("section, aside")].map((e) => e.textContent).join();
+      expect(body).not.toContain(hidden);
+    }
+    expect(aside("Primeiro passo").disabled).toBe(false);
+    expect(aside("Segundo passo").disabled).toBe(true);
+    expect(aside("Exemplo").disabled).toBe(true);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("o palpite abre a explicação sem dizer certo ou errado, e o foco vai para ela", () => {
+    click("Palpite 2");
+    expect(text()).toContain("Seu palpite");
+    expect(text()).not.toMatch(/\bCert[ao]\b|Ainda não/);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Explicação");
+    expect(document.activeElement?.textContent).toContain("Explicação do primeiro.");
+    expect(article().querySelector("#parte-um h3#parte-um-resultado-pergunta")).not.toBeNull();
+    expect(article().querySelectorAll("#parte-um h2")).toHaveLength(1);
+  });
+
+  it("dá para pular o palpite", () => {
+    click("Prefiro ler direto");
+    expect(text()).toContain("Pergunta A?");
+    expect(text()).not.toContain("Seu palpite");
+    expect(text()).not.toContain("Palpite 1");
+  });
+
+  it("acerto mostra o porquê, e Continuar abre o passo seguinte sem tirar o anterior", () => {
+    click("Palpite 1");
+    answer("A 1");
+    expect(labelledBy(document.activeElement)).toBe("Certo");
+    expect(describedBy(document.activeElement)).toBe("Porquê A");
+    expect(text()).not.toContain("Pergunta B?");
+    click("Continuar");
+    expect(document.activeElement?.id).toBe("parte-dois");
+    expect(text()).toContain("Explicação do primeiro.");
+    expect(text()).toContain("Parte 2 de 2");
+    expect(aside("Primeiro passo").textContent).toContain("concluída");
+    expect(button("Continuar")).toBeUndefined();
+  });
+
+  it("erro mostra o conserto daquela opção e o segundo caso, sem entregar a certa", () => {
+    click("Palpite 1");
+    answer("A 3");
+    expect(labelledBy(document.activeElement)).toBe("Ainda não");
+    expect(describedBy(document.activeElement)).toBe("Conserto A 3");
+    expect(text()).toContain("Pergunta B?");
+    expect(text()).not.toContain("Porquê A");
+    expect([...article().querySelectorAll("[role=radio]")].filter((option) => option.textContent?.includes("Certa"))).toHaveLength(0);
+    expect(button("Continuar")).toBeUndefined();
+    answer("B 2");
+    expect(describedBy(document.activeElement)).toBe("Porquê B");
+    expect(text()).not.toContain("Para rever");
+    expect(button("Continuar")).toBeDefined();
+  });
+
+  it("segundo erro mostra o porquê, marca para rever, oferece a conversa e deixa seguir", () => {
+    click("Prefiro ler direto");
+    answer("A 2");
+    answer("B 3");
+    expect(describedBy(document.activeElement)).toBe("Conserto B 3Porquê B");
+    expect(text()).toContain("Para rever");
+    const talk = [...article().querySelectorAll("a")].find((a) => a.textContent === "Conversar sobre isto");
+    const ask = [...host.querySelectorAll("aside a")].find((a) => a.textContent === "Perguntar sobre esta aula");
+    expect(talk?.getAttribute("href")).toBe(ask?.getAttribute("href"));
+    expect(aside("Primeiro passo").textContent).toContain("para rever");
+    click("Continuar");
+    expect(document.activeElement?.id).toBe("parte-dois");
+  });
+
+  it("depois do último passo vêm o exemplo e o exercício", () => {
+    click("Palpite 1");
+    answer("A 1");
+    click("Continuar");
+    answer("C 3");
+    click("Continuar");
+    expect(document.activeElement?.id).toBe("exemplo");
+    expect(text()).toContain("Exercício final?");
+    expect(aside("Exemplo").disabled).toBe(false);
+  });
+
+  it("ao voltar retoma de onde parou, sem puxar o foco", () => {
+    click("Palpite 2");
+    answer("A 3");
+    reopen();
+    expect(text()).toContain("Conserto A 3");
+    expect(text()).toContain("Pergunta B?");
+    expect(document.activeElement).toBe(document.body);
+    answer("B 2");
+    click("Continuar");
+    reopen();
+    expect(text()).toContain("Parte 2 de 2");
+  });
+
+  it("duas abas da mesma aula somam as respostas, sem uma apagar a outra", () => {
+    const first = { root, host };
+    open();
+    const second = { root, host };
+    const use = (tab: typeof first) => ({ root, host } = tab);
+    use(first);
+    click("Palpite 1");
+    answer("A 1");
+    click("Continuar");
+    use(second);
+    click("Palpite 2");
+    expect(text()).toContain("Parte 2 de 2");
+    expect(text()).toContain("Porquê A");
+    answer("C 3");
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "tino.lesson.steps:sd/05-leitura" })));
+    use(first);
+    expect(text()).toContain("Porquê C");
+    close();
+    use(second);
+    reopen();
+    expect(text()).toContain("Porquê A");
+    expect(text()).toContain("Porquê C");
+  });
+
+  it("quando o navegador para de guardar, o progresso da tela continua valendo", () => {
+    click("Palpite 1");
+    const stored = localStorage.getItem("tino.lesson.steps:sd/05-leitura");
+    vi.stubGlobal("localStorage", {
+      getItem: () => stored,
+      setItem: () => {
+        throw new Error("sem espaço");
+      },
+    });
+    answer("A 1");
+    click("Continuar");
+    answer("C 3");
+    expect(text()).toContain("Porquê A");
+    expect(text()).toContain("Porquê C");
+  });
+
+  it("lance já respondido em outra aba leva o foco ao resultado", () => {
+    click("Palpite 1");
+    const first = { root, host };
+    open();
+    answer("A 1");
+    close();
+    ({ root, host } = first);
+    answer("A 1");
+    expect(labelledBy(document.activeElement)).toBe("Certo");
+  });
+
+  it("opção marcada e não conferida não passa para a pergunta que mudou", async () => {
+    const completed = { ...response, completedAt: "2026-12-11T10:00:00.000Z" };
+    reopen(completed);
+    click("A 2");
+    const [first, ...others] = response.lesson.steps!;
+    const changed = { ...completed, lesson: { ...response.lesson, steps: [{ ...first!, check: question("Nova", 1) }, ...others] } };
+    await act(async () => {
+      client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], changed);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(text()).toContain("Pergunta Nova?");
+    expect(article().querySelectorAll("[role=radio][aria-checked=true]")).toHaveLength(0);
+  });
+
+  it("mostra as opções na ordem do servidor, e as setas seguem a ordem da tela", () => {
+    const labels = (selector: string) => [...article().querySelectorAll(selector)].map((b) => b.textContent);
+    expect(labels("#parte-um [role=group] button")).toEqual(["Palpite 3", "Palpite 1", "Palpite 2"]);
+    click("Palpite 1");
+    expect(labels("#parte-um [role=radio]")).toEqual(["A 2", "A 3", "A 1"]);
+    const group = article().querySelector("[role=radiogroup]")!;
+    for (let n = 0; n < 2; n++) act(() => void group.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    expect(document.activeElement?.textContent).toBe("A 3");
+    expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
+    click("Conferir");
+    expect(describedBy(document.activeElement)).toBe("Conserto A 3");
+  });
+
+  it("aula já concluída abre inteira, e ainda dá para responder", () => {
+    reopen({ ...response, completedAt: "2026-12-11T10:00:00.000Z" });
+    expect(text()).toContain("Parte 2 de 2");
+    expect(text()).toContain("Exercício final?");
+    answer("A 3");
+    expect(text()).toContain("Conserto A 3");
+    expect(button("Continuar")).toBeUndefined();
+  });
+
+  it("em inglês não sobra rótulo em português", () => {
+    reopen(response, "en");
+    expect(text()).toContain("Part 1 of 2");
+    click("I'd rather just read");
+    click("A 2");
+    click("Check answer");
+    click("B 1");
+    click("Check answer");
+    for (const label of ["Check your understanding", "The same idea in another case", "Not yet", "To revisit", "Talk about this", "Continue"]) expect(text()).toContain(label);
+    expect(text()).not.toMatch(/Conferir|Parte|Ainda|Continuar/);
+  });
+
+  it("sem violação séria de acessibilidade no palpite, no erro e no fim", async () => {
+    expect(await axeSerious("palpite", 10)).toEqual([]);
+    click("Palpite 1");
+    answer("A 2");
+    expect(await axeSerious("erro com conserto", 10)).toEqual([]);
+    answer("B 1");
+    expect(await axeSerious("passo para rever", 10)).toEqual([]);
+  });
+});

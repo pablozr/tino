@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sampleCase, sampleCourse, sampleLesson, sampleObservation, writtenFiles } from "../testing/eval.test-data.ts";
+import { sampleCase, sampleCourse, sampleLesson, sampleLessonDraft, sampleObservation, writtenFiles } from "../testing/eval.test-data.ts";
 import { runGrader } from "../testing/run-grader.test-data.ts";
 import { languageScores, matchesLanguage } from "./language.ts";
 
@@ -85,6 +85,10 @@ describe("detecção gratuita de idioma", () => {
     expect(runGrader("lessons-in-language", { language: "en" }, english, en).pass).toBe(true);
     expect(runGrader("course-in-language", { language: "pt" }, english, en).pass).toBe(false);
     expect(runGrader("lessons-in-language", { language: "pt" }, english, en).pass).toBe(false);
+
+    const { steps } = sampleLessonDraft();
+    const portugueseSteps = sampleObservation(writtenFiles(course, [{ ...lesson, steps: steps.map((step) => ({ ...step, text: "Sem o aviso, a fila não sabe que a mensagem foi tratada, então ela entrega de novo para outro consumidor e o pedido pode ser cobrado duas vezes." })) }]));
+    expect(runGrader("lessons-in-language", { language: "en" }, portugueseSteps, en).pass).toBe(false);
 
     const portuguese = sampleObservation(writtenFiles(sampleCourse(), [sampleLesson()]));
     expect(runGrader("course-in-language", { language: "pt" }, portuguese, en).pass).toBe(true);

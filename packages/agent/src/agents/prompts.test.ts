@@ -3,35 +3,36 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./tutor/context.prompt.ts";
 import { loadPrompt, localizePromptText, localizedPrompt, PROMPT_FILES, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
+const NAMES = ["tutor.system", "author-lesson-sources.user", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user"] as const;
 
-// Versões dos prompts na main anterior aos parâmetros de idioma. Com português, o texto final precisa ser o mesmo,
+// Versões dos prompts em português. Com português, o texto final precisa ser o mesmo,
 // exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português, e entrevista,
-// que ganhou a regra do ponto de interrogação único no card 387.
+// que ganhou a regra do ponto de interrogação único no card 387. Mudança de texto proposital atualiza o hash aqui.
 const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
-  "author-course.system": "ebb188bd5c98",
+  "author-course.system": "d6380d026bff",
   "author-course.user": "9768c81d471e",
+  "author-lesson-sources.user": "99babc9779e1",
   "author-lesson.system": "ac884ea57e3e",
-  "author-lesson.user": "257b1611a0bd",
+  "author-lesson.user": "1c0a56c18734",
   "author-map.system": "e514272348dc",
   "author-map.user": "b882bf3b53ee",
-  "discover-topics.system": "22150bbb3e3f",
+  "discover-topics.system": "9f2e58338880",
   "discover-topics.user": "f8d66bdd2b22",
-  "follow-up.system": "8152d3fb6c88",
+  "follow-up.system": "e61476437448",
   "follow-up.user": "7a3eba82f8db",
-  "grade-answers.system": "6f715a762f67",
+  "grade-answers.system": "4e74e118c34f",
   "grade-answers.user": "d1c933da4575",
   "interview.system": "3805db784aad",
-  "session.system": "b466564eb9f1",
+  "session.system": "8e9c2617fcba",
   "session.user": "b693312747ad",
-  "structured-repair.user": "a63b04ca370b",
-  "tutor.system": "2af8aa1eae0f",
+  "structured-repair.user": "91e122cbb160",
+  "tutor.system": "41f8884abf92",
 };
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
 const PT_COURSE_LANGUAGE_VERSIONS = {
-  "author-lesson.system": "cfb739f7a191",
-  "author-map.system": "bc0e76a6abda",
+  "author-lesson.system": "c2119e48e7ce",
+  "author-map.system": "aeaa64722264",
 } as const;
 
 describe("loadPrompt", () => {
@@ -58,6 +59,29 @@ describe("loadPrompt", () => {
     const text = loadPrompt("tutor.system").text;
     expect(text).toContain("Separe atividade registrada de domínio demonstrado");
     expect(text).toContain("A semana do plano, sozinha, não indica atraso");
+  });
+});
+
+describe("assunto de qualquer área", () => {
+  it("nenhum prompt limita o aluno ou o conteúdo a software", () => {
+    for (const name of NAMES) expect(loadPrompt(name).text, name).not.toMatch(/desenvolvedor brasileiro|cursos curtos de programação|aulas curtas de programação|estudo de engenharia de software/);
+  });
+
+  it("a autoria trata cada área do seu jeito e mantém software como especialidade", () => {
+    const text = loadPrompt("author-lesson.system").text;
+    for (const area of ["Software:", "Idioma:", "História e humanas:", "Matemática e ciências:", "Habilidade prática:", "Saúde, direito e finanças:"]) expect(text).toContain(area);
+    for (const name of ["author-course.system", "author-lesson.system", "author-map.system", "tutor.system"] as const) expect(loadPrompt(name).text, name).toContain("engenharia de software");
+  });
+
+  it("o tutor dá dicas em vez da resposta de item aberto e não promete mudar nota", () => {
+    const text = loadPrompt("tutor.system").text;
+    expect(text).toContain("não entregue a resposta");
+    expect(text).toContain("Você não altera notas");
+  });
+
+  it("o tutor confere com caso novo, conserta um passo por vez e não insiste", () => {
+    const text = loadPrompt("tutor.system").text;
+    for (const rule of ['"Entendi" não é prova', "o primeiro passo do raciocínio que quebrou", "Segundo erro no mesmo caso", "sem insistir", "não emende outra pergunta", "Diga que ele pode pular", "responda direto", "Nunca peça que ele escreva código"]) expect(text).toContain(rule);
   });
 });
 
@@ -140,9 +164,10 @@ describe("renderTemplate", () => {
   });
 
   it("exige todas as chaves dos prompts de autoria", () => {
-    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", knownMistakes: "- ref-vs-copia: confunde referência com cópia", studentMistakes: "- ttl-eterno: acha que cache nunca expira (2 vezes)", brief: "b" };
+    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", plannedMinutes: "25", studentLevel: "- Filas: firme (domínio 90)", knownMistakes: "- ref-vs-copia: confunde referência com cópia", studentMistakes: "- ttl-eterno: acha que cache nunca expira (2 vezes)", brief: "b" };
     const rendered = renderTemplate(loadPrompt("author-lesson.user").text, lesson);
     expect(rendered).toContain("Aula a escrever: 01-a");
+    expect(rendered).toContain("já demonstrou neste curso (domínio de 0 a 100):\n- Filas: firme (domínio 90)");
     expect(rendered).toContain("Conceitos desta aula no plano:\n- cache: Cache");
     expect(rendered).toContain("já declarados nas aulas deste curso:\n- ref-vs-copia: confunde referência com cópia");
     expect(rendered).toContain("nos últimos 60 dias:\n- ttl-eterno: acha que cache nunca expira (2 vezes)");

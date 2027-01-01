@@ -29,10 +29,12 @@ export type ToolContext = {
   proposed: { draft: SessionDraft | null };
   /** Idioma escolhido no app para as respostas da IA; sem ele, português. */
   language?: () => Promise<Language>;
+  /** O autor lê de 2 a 4 páginas antes de escrever a aula e as cita. Desligado sem ele. */
+  authorSources?: boolean;
 };
 
 /** O que o conversador e o gerador de sessão recebem da composição; o resto do contexto é por turno. */
-export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun" | "language"> & {
+export type AgentDeps = Pick<ToolContext, "vault" | "index" | "limits" | "models" | "env" | "cwd" | "now" | "runtime" | "serialize" | "fetchTitle" | "onRun" | "language" | "authorSources"> & {
   onApiKeySource: (source: string) => void;
   selectChatRuntime?: () => Promise<{ model: string; open: (ctx: ToolContext) => ModelRuntime } | null>;
 };
