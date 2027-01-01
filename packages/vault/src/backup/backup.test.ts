@@ -186,6 +186,15 @@ describe("rotação", { timeout: 60_000 }, () => {
     expect(existsSync(join(outside, "fica.md"))).toBe(true);
   });
 
+  it("relógio que volta não faz a rotação apagar as cópias que acabaram de ser feitas", async () => {
+    await put("perfil.md", "um");
+    clock = new Date(2027, 5, 1, 10);
+    await daily(60);
+    clock = new Date(2027, 0, 1, 10);
+    await daily(3);
+    expect(await ids()).toEqual(expect.arrayContaining(["2027-01-01", "2027-01-02", "2027-01-03"]));
+  });
+
   it("pasta que encolheu muito não descarta as cópias cheias", async () => {
     for (let n = 0; n < 6; n++) await put(`cursos/c/${n}.md`, "conteúdo de aula");
     await daily(3);
@@ -250,10 +259,10 @@ describe("restauração", { timeout: 60_000 }, () => {
     expect(left.filter((name) => name.includes(".tmp-"))).toEqual([]);
   });
 
-  /** Restaura a cópia do dia 1 depois de gravar `text`; a cópia "antes de restaurar" guarda esse texto. */
-  const restoreOver = async (text: string) => {
+  /** Restaura uma cópia, a do dia 1 se nenhuma for dita, depois de gravar `text`; a cópia "antes de restaurar" guarda esse texto. */
+  const restoreOver = async (text: string, copy = "2027-01-01") => {
     await put("perfil.md", text);
-    expect(await backups().restore("2027-01-01")).toBe(true);
+    expect(await backups().restore(copy)).toBe(true);
   };
   const savedTexts = async () => {
     const saved = (await backups().list()).filter((backup) => backup.kind === "pre_restore");
@@ -275,12 +284,28 @@ describe("restauração", { timeout: 60_000 }, () => {
       clock = new Date(2027, 0, 1, 11, n);
       await restoreOver(`antigo ${n}`);
     }
-    clock = new Date(2027, 0, 8, 10);
-    await restoreOver("sétimo dia");
+    for (let day = 2; day <= 8; day++) {
+      clock = new Date(2027, 0, day, 10);
+      await backups().ensureDaily();
+    }
+    await restoreOver("sétimo dia", "2027-01-08");
     expect(await savedTexts()).toHaveLength(8);
     clock = new Date(2027, 0, 9, 10);
-    await restoreOver("oitavo dia");
+    await backups().ensureDaily();
+    await restoreOver("oitavo dia", "2027-01-08");
     expect(await savedTexts()).toEqual(["oitavo dia", "sétimo dia", "antigo 6", "antigo 5", "antigo 4", "antigo 3", "antigo 2"]);
+  });
+
+  it("relógio um ano adiantado não apaga as cópias de hoje", async () => {
+    await arrange();
+    for (let n = 0; n < 7; n++) {
+      clock = new Date(2027, 0, 1, 11, n);
+      await restoreOver(`hoje ${n}`);
+    }
+    clock = new Date(2028, 0, 1, 12);
+    await backups().ensureDaily();
+    await restoreOver("com o relógio errado");
+    expect(await savedTexts()).toHaveLength(8);
   });
 
   it("relógio que volta não apaga a cópia recém-feita", async () => {

@@ -196,7 +196,9 @@ export function createBackups(options: { root: string; dir: string; now: () => D
 
   async function rotate(): Promise<void> {
     const all = await copies();
-    const daily = all.filter((copy) => copy.kind === "daily");
+    // Cópias com data no futuro são de quando o relógio esteve adiantado: não ocupam o lugar das de agora nem saem.
+    const today = toLocalDate(now());
+    const daily = all.filter((copy) => copy.kind === "daily" && copy.date <= today);
     const kept = daily.slice(0, KEEP_DAILY);
     const weeks = new Set(kept.map((copy) => weekOf(copy.date)));
     const limit = weeks.size + KEEP_WEEKLY;
@@ -278,9 +280,11 @@ export function createBackups(options: { root: string; dir: string; now: () => D
   }
 
   async function prunePreRestore(keep: string): Promise<void> {
-    // Com o relógio atrasado, uma cópia "do futuro" também conta como recente.
     const limit = addDays(toLocalDate(now()), -KEEP_PRE_RESTORE_DAYS);
-    const old = (await copies()).filter((copy) => copy.kind === "pre_restore" && copy.date < limit);
+    const all = await copies();
+    // Só a data não basta: um relógio adiantado envelheceria tudo de uma vez. As cópias diárias feitas depois confirmam os dias.
+    const daysAfter = (date: string) => all.filter((copy) => copy.kind === "daily" && copy.date > date).length;
+    const old = all.filter((copy) => copy.kind === "pre_restore" && copy.date < limit && daysAfter(copy.date) >= KEEP_PRE_RESTORE_DAYS);
     await remove(old.slice(KEEP_OLD_PRE_RESTORE).filter((copy) => copy.id !== keep));
   }
 
