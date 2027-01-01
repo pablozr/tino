@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Card 501: a revisão misturada e a repetição de treino dos cartões errados.
 import type { AnswerCardRequest, Assessment, ReviewItem, TodayResponse } from "@tino/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -35,6 +35,10 @@ function assessment(body: { courseId: string; lessonId: string; cardId: string }
     gradedBy: status === "pendente" ? null : { by: "core" }, gradedAt: status === "pendente" ? null : "2026-12-11T10:00:00.000Z",
   };
 }
+
+// O TanStack avisa os observadores num setTimeout depois de o pedido já contar como terminado: sob carga, o flush
+// saía antes do aviso e o teste lia a tela antiga. Em microtarefa, o aviso chega antes de o pedido sair da contagem.
+notifyManager.setScheduler(queueMicrotask);
 
 let root: Root;
 let host: HTMLElement;
