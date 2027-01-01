@@ -19,8 +19,9 @@ The words the English interface uses, in plain language. Each word means the sam
 | **Sign-in** | Login | Entering your provider account through its official program on your computer. |
 | **Courses folder** | Pasta dos estudos | The folder on your computer that holds your courses, progress and chats. Technical documents and the code call it the **vault**. |
 | **Saved** | Guardado | A link or an idea you kept to look at later. |
-| **Board** | Quadro | The screen with the columns Saved, To do, This week and Done. |
-| **Today** | Hoje | The home screen, with the day's session and your progress. |
+| **Saved** (screen) | Guardados | The screen with the columns Saved, To do, This week and Done, and your last 14 days. Technical documents and the code call it the **board**. |
+| **Now** | Agora | The home screen: what to do now, why, and one button to start. The address and the code call it **today**. |
+| **Focus** | Foco | The course your next lesson comes from. Only one course is in focus at a time. |
 
 ## For people writing screens
 

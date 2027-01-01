@@ -164,7 +164,7 @@ describe("lateral em inglês", () => {
     render([redes, antigo], "en", { todayRemaining: 2, boardPending: 1 });
     expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
     const links = [...host.querySelectorAll("nav > a")].map((item) => item.textContent);
-    expect(links).toEqual(["Chat", "Today2, 2 left", "Board1, 1 pending", "Settings"]);
+    expect(links).toEqual(["Now2, 2 left", "Chat", "Saved1, 1 pending", "Settings"]);
     expect(accessibleName(link("redes"))).toMatch(/^Redes, 0 of 1 lesson, .*(ago|yesterday|just now)$/);
     expect(host.textContent).toContain("Courses");
     expect(host.textContent).toContain("Archived · 1");

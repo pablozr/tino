@@ -23,6 +23,7 @@ export const topicKeys: Record<VaultTopic, string[][]> = {
   sessions: [queryKeys.today],
   courses: [
     queryKeys.overview,
+    queryKeys.today,
     queryKeys.lesson,
     queryKeys.board,
     queryKeys.trail,

@@ -52,8 +52,8 @@ export function parseRoute(hash: string): Route {
     const provider = selectorEngineIdSchema.safeParse(params.get("provedor"));
     return { screen: "settings", ...(provider.success ? { provider: provider.data } : {}) };
   }
-  if (screen === "hoje") return { screen: "today" };
-  return { screen: "tutor" };
+  // `#/hoje`, o endereço vazio e o que não existe abrem Agora.
+  return { screen: "today" };
 }
 
 export function routeHref(route: Route): string {

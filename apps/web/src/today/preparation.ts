@@ -1,0 +1,65 @@
+import type { QueryClient } from "@tanstack/react-query";
+import type { LessonRef, NextStepItem } from "@tino/core";
+import { ApiError, postJson } from "../api/client.ts";
+import { topicKeys } from "../api/query-keys.ts";
+
+type PrepareStep = Extract<NextStepItem, { kind: "prepare_lesson" }>;
+type Preparation = Pick<PrepareStep, "lessonRef" | "title" | "courseTitle"> & {
+  state: "writing" | "done" | "failed";
+  /** A frase do servidor, já no idioma do aluno; `null` quando a conexão caiu e ele não respondeu. */
+  error: string | null;
+};
+
+// A escrita leva minutos e fica fora da tela, como os turnos da conversa: sair de Agora não a interrompe.
+let current: Preparation | null = null;
+let controller: AbortController | null = null;
+const listeners = new Set<() => void>();
+
+function set(next: Preparation | null) {
+  current = next;
+  for (const listener of listeners) listener();
+}
+
+export function subscribePreparation(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+export function getPreparation() {
+  return current;
+}
+
+/** Uma aula por vez: com outra sendo escrita, não faz nada. */
+export async function prepareLesson({ lessonRef, title, courseTitle }: PrepareStep, queryClient: QueryClient) {
+  if (controller) return;
+  const abort = new AbortController();
+  controller = abort;
+  const preparation = { lessonRef, title, courseTitle, error: null };
+  set({ ...preparation, state: "writing" });
+  try {
+    await postJson(`/api/courses/${lessonRef.courseId}/lessons/${lessonRef.lessonId}/prepare`, {}, abort.signal);
+    if (!abort.signal.aborted) set({ ...preparation, state: "done" });
+  } catch (error) {
+    if (!abort.signal.aborted) set({ ...preparation, state: "failed", error: error instanceof ApiError && error.code ? error.message : null });
+  } finally {
+    if (controller === abort) controller = null;
+  }
+  // Também depois de falhar ou cancelar: a aula pode ter sido gravada logo antes, ou o plano ter mudado.
+  for (const queryKey of topicKeys.courses) void queryClient.invalidateQueries({ queryKey });
+}
+
+export function cancelPreparation() {
+  if (!controller) return;
+  controller.abort();
+  controller = null;
+  set(null);
+}
+
+/** Tira da tela o aviso de pronta ou de falha; a escrita em andamento só sai com `cancelPreparation`. */
+export function dismissPreparation() {
+  if (!controller) set(null);
+}
+
+export function sameLesson(a: LessonRef, b: LessonRef) {
+  return a.courseId === b.courseId && a.lessonId === b.lessonId;
+}

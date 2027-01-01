@@ -14,9 +14,17 @@ O Tino desenha a fórmula em MathML, que expõe sua estrutura ao leitor de tela.
 
 Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar uma fórmula, ele mostra o LaTeX original como código. Na conversa, a expressão aparece como texto.
 
-## Revisar quando não há aula nova
+## Ver o que fazer agora
 
-Quando a sessão tem revisões e nenhuma aula nova, a tela **Hoje** mostra **Hoje é dia de revisão**, a quantidade de cartões e o tempo estimado. Se o próximo item pendente for uma revisão, clique em **Começar a revisão** para abrir os cartões.
+O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte, e **Sessão de hoje** abre a lista completa do dia.
+
+- **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova.
+- **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
+- **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista ou escreva em **Quero aprender…** para levar o pedido à conversa.
+
+O **foco** é o estudo de onde vem a próxima aula. Para trocar, abra outro estudo e clique em **Definir como foco**.
+
+Os links guardados, o andamento do plano e os últimos 14 dias ficam em **Guardados**, no fim da barra lateral.
 
 ## Buscar e pedir aulas
 
@@ -64,13 +72,13 @@ Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **
 
 ### Lembrete diário
 
-No app de desktop instalado ou no zip portátil, em **Configurações**, na seção **Lembrete diário**, ligue o lembrete e escolha o horário. Ele vem desligado, com o horário em 19:00. A partir desse horário, se houver cartões para rever e você ainda não tiver estudado no dia, o Tino mostra uma notificação do Windows, no máximo uma vez por dia. Clicar nela abre a tela **Hoje**.
+No app de desktop instalado ou no zip portátil, em **Configurações**, na seção **Lembrete diário**, ligue o lembrete e escolha o horário. Ele vem desligado, com o horário em 19:00. A partir desse horário, se houver cartões para rever e você ainda não tiver estudado no dia, o Tino mostra uma notificação do Windows, no máximo uma vez por dia. Clicar nela abre a tela **Agora**.
 
 O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o computador estiver dormindo ou o app fechado no horário, o aviso aparece quando voltar, no mesmo dia. A consulta só lê os seus estudos e não chama a IA. A escolha fica em `%APPDATA%\Tino\reminder.json`.
 
 ## Atualizar e desinstalar
 
-**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
+**Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com **Guardados** ou **Configurações** na tela, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
 
 **Claude Code e Codex.** Ao abrir e a cada 30 minutos, o Tino compara a versão instalada de cada CLI com a publicada no npm. Se houver uma mais nova, um pop-up oferece **Atualizar agora**, que roda `claude update` ou `codex update` neste computador e relê a lista de modelos. Nada é atualizado sem o clique. `GET /api/engines/updates` lista as versões novas, e o `POST` com `engineId` atualiza.
 

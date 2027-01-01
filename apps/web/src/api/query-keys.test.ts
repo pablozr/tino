@@ -19,6 +19,10 @@ describe("keysForTopics", () => {
     expect(keysForTopics(["assessments"])).toContainEqual(queryKeys.calibration);
   });
 
+  it("opens the next step again when a course changes", () => {
+    expect(keysForTopics(["courses"])).toContainEqual(queryKeys.today);
+  });
+
   it("returns no keys for no topics", () => {
     expect(keysForTopics([])).toEqual([]);
   });

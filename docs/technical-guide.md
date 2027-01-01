@@ -37,7 +37,7 @@ Lessons render LaTeX between `$$` markers as MathML, inline or in a separate blo
 - **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
 - **Profile.** The `## Avaliações` section of `perfil.md` (firm and fragile concepts) is derived by `core` from the grades, between markers, and the tutor cannot rewrite it.
 
-When the session includes reviews and no new lesson, **Hoje** shows **Hoje é dia de revisão**, the card count and the estimated time. **Começar a revisão** opens the cards when a review is the next pending item.
+**Agora**, the home screen, shows the `nextStep` from `GET /api/today`: one thing to do, the reason and one button. **Preparar a aula** calls `POST /api/courses/:course/lessons/:lesson/prepare` and keeps the request open until the lesson is saved. Leaving the screen keeps it running; reloading or closing the window cancels it.
 
 Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](adr/0018-fsrs-cartoes-e-avaliacoes.md).
 

@@ -46,6 +46,11 @@
   container-type: inline-size;
 }
 
+.progress {
+  padding: 0 var(--page-gutter) 48px;
+  container-type: inline-size;
+}
+
 .heads {
   position: sticky;
   top: 0;

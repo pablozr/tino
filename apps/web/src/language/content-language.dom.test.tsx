@@ -140,6 +140,10 @@ function fixtures(content: Content): Fixtures {
       streakNote: null,
       trail: { courseId: "sd", ...content.trail },
     },
+    nextStep: {
+      now: { kind: "start_lesson", lessonRef: ref, title: content.course.lessons[1]!.title, courseTitle: content.course.title, minutes: 15, reason: { code: "next_lesson", done: 1, total: 3 } },
+      then: { kind: "prepare_lesson", lessonRef: { courseId: "sd", lessonId: "03-x" }, title: content.course.planned[0]!.title, courseTitle: content.course.title, minutes: null, reason: { code: "lesson_not_written", done: 1, total: 3 } },
+    },
   };
   const lessonCard = { id: "a", kind: "lesson" as const, title: content.course.lessons[1]!.title, minutes: 15, lessonRef: ref, scheduledFor: null, completedAt: null, result: null, saved: null };
   const plannedCard = { ...lessonCard, id: "p", kind: "planned" as const, title: content.course.planned[0]!.title, minutes: null, lessonRef: null };
@@ -266,7 +270,7 @@ describe("interface em inglês, conteúdo em português", () => {
     data = fixtures(ptContent);
   });
 
-  it("Hoje: justificativa, itens da sessão, progresso e trilha", async () => {
+  it("Agora: passo, foco, justificativa e itens da sessão", async () => {
     showApp("#/hoje", data, "en");
     // Barra lateral: título do curso e aulas no idioma do conteúdo; o progresso e o menu seguem em inglês.
     const courseLink = host.querySelector('a[href="#/estudo/sd"]');
@@ -287,15 +291,13 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(langOf(byText("[data-session-row='l'] [class*='subtitle'] span", "Reprocessar sem cobrar duas vezes"))).toBe("pt-BR");
     expect(byText("[data-session-row='l'] [class*='subtitle'] span", "Lesson 02 · ").hasAttribute("lang")).toBe(false);
 
-    const facts = [...host.querySelectorAll("dl > *")];
-    const courseTitle = facts[facts.findIndex((item) => item.tagName === "DT" && item.textContent === "Course") + 1];
-    expect(textOf(courseTitle)).toBe("Sistemas distribuídos");
-    expect(langOf(courseTitle)).toBe("pt-BR");
-    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Quórum"))).toBe("pt-BR");
-    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Sistemas distribuídos"))).toBe("pt-BR");
-    expect(textOf(host.querySelector("aside a[href='#/estudo/sd'] > span"))).toContain("Next on the learning path: Quórum · Sistemas distribuídos");
+    const step = host.querySelector("main h2");
+    expect(langOf(byText("main h2 span", "Filas e idempotência"))).toBe("pt-BR");
+    expect(step?.hasAttribute("lang")).toBe(false);
+    expect(langOf(byText("main dd span", "Consenso"))).toBe("pt-BR");
+    expect(langOf(byText("main dd a[href='#/estudo/sd']", "Sistemas distribuídos"))).toBe("pt-BR");
 
-    expect(await axeSerious("Hoje em inglês com conteúdo em português")).toEqual([]);
+    expect(await axeSerious("Agora em inglês com conteúdo em português")).toEqual([]);
   });
 
   it("Conversa: mensagens, tabela, citação e atividade", async () => {
@@ -336,7 +338,7 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(await axeSerious("Estudo em inglês com conteúdo em português")).toEqual([]);
   });
 
-  it("Quadro: faixa, cartões e guardados; curto ou ambíguo não recebe marca", async () => {
+  it("Guardados: faixa, cartões, guardados e andamento; curto ou ambíguo não recebe marca", async () => {
     showApp("#/quadro", data, "en");
     const section = host.querySelector("section[aria-labelledby]");
     const heading = section ? document.getElementById(section.getAttribute("aria-labelledby") ?? "") : null;
@@ -344,12 +346,23 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(textOf(heading)).toBe("Sistemas distribuídos");
     expect(langOf(heading)).toBe("pt-BR");
     expect(langOf(byText("a[href='#/aula/sd/02-filas'] span[class*='title']", "Filas e idempotência"))).toBe("pt-BR");
-    expect(langOf(host.querySelector("a[href='#/aula/sd/02-filas'] span[class*='hint']"))).toBeNull();
+    // A dica do estado é da interface: existe no cartão e fica sem marca de idioma.
+    const hint = host.querySelector("a[href='#/aula/sd/02-filas'] span[class*='tag']");
+    expect(textOf(hint)).not.toBe("");
+    expect(langOf(hint)).toBeNull();
     expect(langOf(byText("span[class*='title']", "Consenso"))).toBe("pt-BR");
     expect(langOf(byText("span[class*='title']", "Arquitetura hexagonal"))).toBe("pt-BR");
     expect(byText("span[class*='title']", "Quorum").hasAttribute("lang")).toBe(false);
 
-    expect(await axeSerious("Quadro em inglês com conteúdo em português")).toEqual([]);
+    const facts = [...host.querySelectorAll("dl > *")];
+    const courseTitle = facts[facts.findIndex((item) => item.tagName === "DT" && item.textContent === "Course") + 1];
+    expect(textOf(courseTitle)).toBe("Sistemas distribuídos");
+    expect(langOf(courseTitle)).toBe("pt-BR");
+    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Quórum"))).toBe("pt-BR");
+    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Sistemas distribuídos"))).toBe("pt-BR");
+    expect(textOf(host.querySelector("aside a[href='#/estudo/sd'] > span"))).toContain("Next on the learning path: Quórum · Sistemas distribuídos");
+
+    expect(await axeSerious("Guardados em inglês com conteúdo em português")).toEqual([]);
   });
 
   it("Configurações: só o link do curso na lateral é conteúdo", async () => {
@@ -375,7 +388,7 @@ describe("interface em inglês, conteúdo em português", () => {
     expect(textOf(byText("p", ptContent.rationale)) && langOf(byText("p", ptContent.rationale))).toBe("pt-BR");
     expect(langOf(byText("[data-session-row='r'] span span", "Replicação com líder"))).toBe("pt-BR");
     expect(byText("[data-session-row='r'] span span", "Revisão:").hasAttribute("lang")).toBe(false);
-    expect(textOf(host.querySelector("h1"))).toBe("Hoje");
+    expect(textOf(host.querySelector("h1"))).toBe("Agora");
   });
 });
 
@@ -390,7 +403,7 @@ describe("interface em português, conteúdo em inglês", () => {
     data = fixtures(enContent);
   });
 
-  it("Hoje: justificativa, itens da sessão, progresso e trilha", async () => {
+  it("Agora: passo, foco, justificativa e itens da sessão", async () => {
     showApp("#/hoje", data, "pt");
     const courseLink = host.querySelector('a[href="#/estudo/sd"]');
     const [titleId] = courseLink?.getAttribute("aria-labelledby")?.split(" ") ?? [];
@@ -408,14 +421,13 @@ describe("interface em português, conteúdo em inglês", () => {
     expect(langOf(byText("[data-session-row='l'] [class*='subtitle'] span", "Reprocess items without charging twice"))).toBe("en-US");
     expect(byText("[data-session-row='l'] [class*='subtitle'] span", "Aula 02 · ").hasAttribute("lang")).toBe(false);
 
-    const facts = [...host.querySelectorAll("dl > *")];
-    const courseTitle = facts[facts.findIndex((item) => item.tagName === "DT" && item.textContent === "Estudo") + 1];
-    expect(textOf(courseTitle)).toBe("Distributed systems");
-    expect(langOf(courseTitle)).toBe("en-US");
-    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Quorum"))).toBe("en-US");
-    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Distributed systems"))).toBe("en-US");
+    const step = host.querySelector("main h2");
+    expect(langOf(byText("main h2 span", "Leader replication"))).toBe("en-US");
+    expect(step?.hasAttribute("lang")).toBe(false);
+    expect(langOf(byText("main dd span", "Consensus"))).toBe("en-US");
+    expect(langOf(byText("main dd a[href='#/estudo/sd']", "Distributed systems"))).toBe("en-US");
 
-    expect(await axeSerious("Hoje em português com conteúdo em inglês")).toEqual([]);
+    expect(await axeSerious("Agora em português com conteúdo em inglês")).toEqual([]);
   });
 
   it("Conversa e Estudo: mensagens e atividade em inglês", async () => {
@@ -443,7 +455,7 @@ describe("interface em português, conteúdo em inglês", () => {
     expect(await axeSerious("Estudo em português com conteúdo em inglês")).toEqual([]);
   });
 
-  it("Quadro: faixa, cartões e guardados em inglês; nome próprio curto herda", async () => {
+  it("Guardados: faixa, cartões, guardados e andamento em inglês; nome próprio curto herda", async () => {
     showApp("#/quadro", data, "pt");
     const section = host.querySelector("section[aria-labelledby]");
     const heading = section ? document.getElementById(section.getAttribute("aria-labelledby") ?? "") : null;
@@ -454,7 +466,14 @@ describe("interface em português, conteúdo em inglês", () => {
     expect(langOf(byText("span[class*='title']", "Hexagonal architecture"))).toBe("en-US");
     expect(byText("span[class*='title']", "Kafka").hasAttribute("lang")).toBe(false);
 
-    expect(await axeSerious("Quadro em português com conteúdo em inglês")).toEqual([]);
+    const facts = [...host.querySelectorAll("dl > *")];
+    const courseTitle = facts[facts.findIndex((item) => item.tagName === "DT" && item.textContent === "Estudo") + 1];
+    expect(textOf(courseTitle)).toBe("Distributed systems");
+    expect(langOf(courseTitle)).toBe("en-US");
+    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Quorum"))).toBe("en-US");
+    expect(langOf(byText("aside a[href='#/estudo/sd'] span span", "Distributed systems"))).toBe("en-US");
+
+    expect(await axeSerious("Guardados em português com conteúdo em inglês")).toEqual([]);
   });
 
   it("Configurações: só o link do curso na lateral é conteúdo", async () => {

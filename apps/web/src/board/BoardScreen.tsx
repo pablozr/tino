@@ -3,6 +3,8 @@ import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
+import { ProgressAside } from "../today/ProgressAside.tsx";
+import { useToday } from "../today/useToday.ts";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { columnKeys } from "./BoardColumn.tsx";
 import { BoardLane } from "./BoardLane.tsx";
@@ -24,6 +26,7 @@ function readGrouped(): boolean {
 
 export function BoardScreen() {
   const { data, isError, refetch } = useBoard();
+  const andamento = useToday().today.data?.andamento;
   const text = boardMessages[useLanguage()];
   const [grouped, setGrouped] = useState(readGrouped);
 
@@ -106,6 +109,12 @@ export function BoardScreen() {
           <BoardLane lanes={data.lanes} titled={false} columns={columns} inbox={data.inbox} />
         )}
       </div>
+      {/* Até a tela Rumo existir, o andamento mora aqui: em Agora, só o que fazer. */}
+      {andamento ? (
+        <div className={styles.progress}>
+          <ProgressAside andamento={andamento} />
+        </div>
+      ) : null}
     </>
   );
 }

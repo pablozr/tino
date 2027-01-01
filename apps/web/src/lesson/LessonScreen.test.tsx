@@ -33,14 +33,14 @@ describe("LessonScreen sem dados", () => {
     const html = render(await clientWithError(new Error("rede")));
     expect(html).toContain("Não foi possível abrir esta aula.");
     expect(html).toContain("Tentar de novo");
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
     expect(html).not.toContain("Abrindo a aula…");
   });
 
   it("aula que não existe avisa em português e só oferece voltar ao Hoje", async () => {
     const html = render(await clientWithError(new ApiError(404, "not_found", "Aula não encontrada")));
     expect(html).toContain("Aula não encontrada. Este link não corresponde a nenhuma aula escrita deste estudo.");
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
     expect(html).not.toContain("Não foi possível abrir esta aula.");
     expect(html).not.toContain("Tentar de novo");
   });
@@ -48,7 +48,7 @@ describe("LessonScreen sem dados", () => {
   it("aula que não existe avisa em inglês e só oferece voltar ao Today", async () => {
     const html = render(await clientWithError(new ApiError(404, "not_found", "Lesson not found")), "en");
     expect(html).toContain("Lesson not found. This link does not match any written lesson in this course.");
-    expect(html).toContain("Back to Today");
+    expect(html).toContain("Back to Now");
     expect(html).not.toContain("Tentar de novo");
     expect(html).not.toContain("Try again");
   });
@@ -57,6 +57,6 @@ describe("LessonScreen sem dados", () => {
     const html = render(await clientWithError(new ApiError(500, "internal", "erro interno")));
     expect(html).toContain("Não foi possível abrir esta aula.");
     expect(html).toContain("Tentar de novo");
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
   });
 });
