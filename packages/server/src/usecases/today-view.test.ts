@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
@@ -76,5 +78,32 @@ describe("buildTodayView", () => {
     });
     const view = await buildTodayView({ vault, index: createFakeIndex(), now });
     expect(view.andamento.trail).toEqual({ courseId: "exemplo", courseTitle: "Curso de exemplo", label: "Segunda" });
+  });
+
+  describe("próximo passo", () => {
+    it("sem sessão montada, aponta a aula escrita do foco e depois a só planejada", async () => {
+      const { vault } = await vaults.make();
+      const { nextStep } = await buildTodayView({ vault, index: createFakeIndex(), now });
+      expect(nextStep?.now).toMatchObject({ kind: "start_lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" }, courseTitle: "Curso de exemplo", reason: { code: "next_lesson", done: 1, total: 3 } });
+      expect(nextStep?.then).toMatchObject({ kind: "prepare_lesson", lessonRef: { courseId: "exemplo", lessonId: "03-terceira" } });
+    });
+
+    it("com a sessão montada, os cartões vencidos vêm antes da aula", async () => {
+      const { vault } = await vaults.make();
+      await createEnsureToday({ vault, tutor: createScriptedTutor({}), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+      const { nextStep } = await buildTodayView({ vault, index: createFakeIndex(), now });
+      expect(nextStep?.now).toMatchObject({ kind: "review", lessons: [{ lessonRef: { courseId: "exemplo", lessonId: "01-primeira" } }], reason: { code: "cards_due" } });
+      expect(nextStep?.then?.kind).toBe("start_lesson");
+    });
+
+    it("sem plano ou com o foco arquivado, pede para escolher o rumo", async () => {
+      const { vault, root } = await vaults.make();
+      await vault.writeStudies({ version: 1, archived: ["exemplo"] });
+      const choose = { now: { kind: "choose_direction", minutes: null, reason: { code: "no_focus" } }, then: null };
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextStep).toEqual(choose);
+      await vault.writeStudies({ version: 1, archived: [] });
+      await rm(join(root, "plano.md"));
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextStep).toEqual(choose);
+    });
   });
 });

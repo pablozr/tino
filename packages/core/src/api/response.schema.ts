@@ -11,6 +11,7 @@ import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
+import { nextStepSchema } from "../session/next-step.schema.ts";
 import { todaySessionSchema, tutorErrorKindSchema } from "../session/session.schema.ts";
 import { modelConfigSchema, modelEffortSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
@@ -121,6 +122,8 @@ export const todayResponseSchema = z.object({
   andamento: todayAndamentoSchema,
   /** Dia local da próxima revisão e quantos cartões vencem até ele; `null` sem cartões. */
   nextReview: z.object({ date: isoDateSchema, cards: z.number().int().min(1) }).nullable().optional(),
+  /** O que fazer agora e depois, calculado sem IA; o servidor sempre manda. */
+  nextStep: nextStepSchema.optional(),
 });
 
 /** GET /api/courses/:c/trail */
