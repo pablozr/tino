@@ -54,8 +54,8 @@
   margin-left: auto;
   border: 0;
   border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--send-bg, var(--accent));
+  color: var(--send-text, var(--on-accent));
   cursor: pointer;
 }
 

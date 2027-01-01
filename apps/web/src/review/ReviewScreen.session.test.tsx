@@ -82,6 +82,6 @@ describe("ReviewScreen com a revisão do dia", () => {
   it("revisão de outra aula: avisa e volta ao Hoje", () => {
     const html = render([review], "09-outra");
     expect(html).toContain("Esta revisão não está na sessão de hoje.");
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
   });
 });

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { TodayResponse } from "@tino/core";
+import type { OverviewResponse, TodayResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
@@ -10,6 +10,15 @@ const today: TodayResponse = {
   session: null,
   needsInterview: false,
   andamento: { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null },
+  nextStep: { now: { kind: "choose_direction", minutes: null, reason: { code: "no_focus" } }, then: null },
+};
+const overview: OverviewResponse = {
+  profileExists: false,
+  courses: [],
+  todayRemaining: 0,
+  boardPending: 0,
+  issues: [],
+  tutor: { apiKeyWasSet: false, authTokenWasSet: false, lastApiKeySource: null },
 };
 
 const render = (client: QueryClient, language: "pt" | "en" = "pt") =>
@@ -33,29 +42,28 @@ describe("TodayScreen", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
     await client.prefetchQuery({ queryKey: queryKeys.today, queryFn: () => Promise.reject(new Error("rede")), retry: false });
     const html = render(client);
-    expect(html).toContain("Não foi possível abrir o Hoje.");
+    expect(html).toContain("Não foi possível abrir o que fazer agora.");
     expect(html).not.toContain("Abrindo o dia…");
   });
 
   it("com a sessão em mãos, mostra o conteúdo sem aviso de carregamento", () => {
     const client = new QueryClient();
     client.setQueryData(queryKeys.today, today);
+    client.setQueryData(queryKeys.overview, overview);
     const html = render(client);
-    expect(html).toContain("Criar meu primeiro estudo");
-    expect(html).toContain("Últimos 14 dias");
+    expect(html).toContain("O que você quer aprender?");
+    expect(html).not.toContain("14 dias");
     expect(html).not.toContain("Abrindo o dia…");
   });
 
-  it("em inglês, traduz o topo, o vazio, o andamento e o carregamento", () => {
+  it("em inglês, traduz o topo, o começo e o carregamento", () => {
     const client = new QueryClient();
     client.setQueryData(queryKeys.today, today);
+    client.setQueryData(queryKeys.overview, overview);
     const html = render(client, "en");
-    expect(html).toContain("Today");
-    expect(html).toContain("Create my first course");
-    expect(html).toContain("Last 14 days");
-    expect(html).toContain("Plan a session");
-    expect(html).toContain("No sessions recorded in the last 14 days.");
-    expect(html).not.toContain("Últimos 14 dias");
+    expect(html).toContain(">Now</h1>");
+    expect(html).toContain("What do you want to learn?");
+    expect(html).not.toContain("aprender");
     expect(render(new QueryClient(), "en")).toContain("Opening today…");
   });
 });

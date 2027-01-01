@@ -31,7 +31,7 @@ export function createRequestGuard(options: { port: number; devOrigins: boolean;
       if (site !== undefined && site !== "same-origin" && site !== "none") throw new HttpError(403, "forbidden", t.forbiddenOrigin);
     }
     if (req.method === "OPTIONS") {
-      res.setHeader("access-control-allow-methods", "GET, POST");
+      res.setHeader("access-control-allow-methods", "GET, POST, PUT");
       res.setHeader("access-control-allow-headers", "content-type");
       res.status(204).end();
       return;

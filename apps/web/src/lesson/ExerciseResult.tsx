@@ -66,24 +66,33 @@ export function ExerciseResult({ assessment, ref }: { assessment: Assessment; re
 
   const score = assessment.score ?? 0;
   const textScore = criteria.length > 0 ? Math.round((criteria.reduce((sum, c) => sum + VERDICT_WEIGHT[c.verdict], 0) / criteria.length) * 100) : null;
+  // Resposta sem texto: o resultado diz que faltou a explicação e se ela entrou na nota (só entra quando a aula pede o texto).
+  const unexplained = assessment.answer.text.trim() === "" && criteria.length === 0;
+  const optionScore = option?.correct ? 100 : 0;
+  const counted = option === null || score !== optionScore;
+  // Só a opção não prova que a pessoa sabe explicar: sem número, para o 100 não parecer domínio.
+  const optionOnly = unexplained && !counted && option?.correct === true;
   const optionLabel = option ? (option.correct ? t.result.optionCorrect : t.result.optionWrong) : null;
-  const title = [optionLabel, textScore === null ? null : t.result.textScore(textScore)].filter((part) => part !== null).join(", ");
+  const title = [optionLabel, textScore === null ? null : t.result.textScore(textScore), unexplained ? t.result.noExplanation : null].filter((part) => part !== null).join(", ");
   const meta = [
-    option ? t.result.optionMeta(option.correct, option.correct ? 100 : 0) : null,
+    option && !optionOnly ? t.result.optionMeta(option.correct, optionScore) : null,
     textScore === null ? null : t.result.textMeta(textScore),
-    option && textScore !== null ? t.result.average(score) : null,
+    unexplained && (counted || option?.correct) ? t.result.noExplanationMeta(counted) : null,
+    option && (textScore !== null || (unexplained && counted)) ? t.result.average(score) : null,
     assessment.gradedBy?.by === "grader" ? t.result.gradedByGrader : null,
     assessment.gradedBy?.by === "core" ? t.result.gradedByCore : null,
   ].filter((part) => part !== null);
 
   return (
     <section ref={ref} tabIndex={-1} aria-label={t.result.label} className={styles.result}>
-      <div className={styles.ring}>
-        <Ring score={score} />
-        <span aria-label={t.result.scoreAria(score)}>{score}</span>
-      </div>
+      {optionOnly ? null : (
+        <div className={styles.ring}>
+          <Ring score={score} />
+          <span aria-label={t.result.scoreAria(score)}>{score}</span>
+        </div>
+      )}
       <div className={styles.body}>
-        <div className={styles.title}>{title === "" ? t.result.graded : t.result.gradedWith(title)}</div>
+        <div className={styles.title}>{optionOnly ? t.result.optionOnly : title === "" ? t.result.graded : t.result.gradedWith(title)}</div>
         {criteria.length > 0 ? (
           <div className={styles.tally}>
             <span>

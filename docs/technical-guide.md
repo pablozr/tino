@@ -37,9 +37,13 @@ Lessons render LaTeX between `$$` markers as MathML, inline or in a separate blo
 - **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
 - **Profile.** The `## Avaliações` section of `perfil.md` (firm and fragile concepts) is derived by `core` from the grades, between markers, and the tutor cannot rewrite it.
 
-When the session includes reviews and no new lesson, **Hoje** shows **Hoje é dia de revisão**, the card count and the estimated time. **Começar a revisão** opens the cards when a review is the next pending item.
+**Agora**, the home screen, shows the `nextStep` from `GET /api/today`: one thing to do, the reason and one button. **Preparar a aula** calls `POST /api/courses/:course/lessons/:lesson/prepare` and keeps the request open until the lesson is saved. Leaving the screen keeps it running; reloading or closing the window cancels it.
 
 Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](adr/0018-fsrs-cartoes-e-avaliacoes.md).
+
+The weekly routine lives in `rotina.json`: study days (`weekday` from 0, Sunday, to 6; optional `cue` and reminder `time`; 10 to 90 `minutes`), the `slack` allowed per week and `closedWeek`, the Monday of the last closed week. A missing file means an empty routine. An invalid file stays where it is, shows up as an issue and blocks saving until it is fixed or deleted. `GET /api/routine` returns a `revision` that `PUT /api/routine` sends back, so a manual edit made in between is answered with 409 instead of being overwritten. Format and reasons are in [ADR 0030](adr/0030-rotina-em-arquivo-proprio.md).
+
+Opening the app builds the day from local rules and never calls the AI. `GET /api/today` returns `studyDay`, with the minutes of the day, whether it is a free day and the next study day. `GET /api/today?minutes=10` (1 to 90) also returns `shortStep`, the cards or the lesson to do in that time, without writing anything. Reasons are in [ADR 0031](adr/0031-dia-de-estudo-segue-a-rotina.md).
 
 ## Architecture
 
@@ -85,7 +89,7 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | `discover_topics` | Research a gap the student describes and propose 2 or 3 courses, each with sources that were actually read (runs its own web-only query; chat only) |
 | `save_interest` | Save a link or topic the student wants to come back to (chat only) |
 | `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |
-| `propose_session` | Propose today's session (only available when building the session) |
+| `propose_session` | Propose today's session (only available to session generation, which the app no longer calls; the evals still cover it) |
 | `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` research run; not in the interview, session or authoring runs) |
 
 Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.

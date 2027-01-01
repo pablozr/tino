@@ -20,6 +20,8 @@ type ComposerProps = {
   /** Guarda o rascunho com esta chave enquanto o app está aberto. */
   draftKey?: string;
   placeholder?: string;
+  /** Pega o foco ao montar. Falso quando a caixa não é o centro da tela. */
+  autoFocus?: boolean;
   running: boolean;
   onSend: (message: string) => void;
   onStop: () => void;
@@ -68,6 +70,7 @@ function ComposerView({
   initialDraft,
   draftKey,
   placeholder,
+  autoFocus = true,
   running,
   onSend,
   onStop,
@@ -162,7 +165,7 @@ function ComposerView({
           aria-describedby={offline || notice ? noticeId : undefined}
           placeholder={placeholder ?? t.placeholder}
           className={styles.input}
-          autoFocus
+          autoFocus={autoFocus}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {

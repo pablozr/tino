@@ -9,8 +9,12 @@ import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/less
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
+import { routineSchema } from "../routine/routine.schema.ts";
+import { studyDaySchema } from "../routine/study-day.schema.ts";
 import { courseIdSchema, isoDateSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
 import { trailSchema } from "../trail/trail.schema.ts";
+import { courseEvidenceSchema } from "../mastery/evidence.schema.ts";
+import { nextStepSchema, shortStepSchema } from "../session/next-step.schema.ts";
 import { todaySessionSchema, tutorErrorKindSchema } from "../session/session.schema.ts";
 import { modelConfigSchema, modelEffortSchema, modelNameSchema } from "../tutor/models.schema.ts";
 import { tutorEventSchema, tutorStatusSchema } from "../tutor/tutor.schema.ts";
@@ -121,7 +125,18 @@ export const todayResponseSchema = z.object({
   andamento: todayAndamentoSchema,
   /** Dia local da próxima revisão e quantos cartões vencem até ele; `null` sem cartões. */
   nextReview: z.object({ date: isoDateSchema, cards: z.number().int().min(1) }).nullable().optional(),
+  /** O que fazer agora e depois, calculado sem IA; o servidor sempre manda. */
+  nextStep: nextStepSchema.optional(),
+  /** Hoje segundo a rotina: dia livre ou de estudo, quantos minutos e quando é o próximo. */
+  studyDay: studyDaySchema.optional(),
+  /** Respostas de texto da revisão sem nota que o corretor ainda consegue corrigir. */
+  ungraded: z.number().int().min(0).optional(),
+  /** Só com `?minutes=`: o que cabe nesse tempo. */
+  shortStep: shortStepSchema.optional(),
 });
+
+/** POST /api/reviews/grade: quantas respostas da revisão continuam sem nota. */
+export const gradeReviewsResponseSchema = z.object({ remaining: z.number().int().min(0) });
 
 /** GET /api/courses/:c/trail */
 export const trailResponseSchema = trailSchema;
@@ -129,8 +144,14 @@ export const trailResponseSchema = trailSchema;
 /** GET /api/courses/:c/mistakes */
 export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMistakeSchema) });
 
+/** GET /api/courses/:c/evidence */
+export const evidenceResponseSchema = courseEvidenceSchema;
+
 /** GET /api/courses/:c/calibration */
-export const calibrationResponseSchema = calibrationSchema;
+export const calibrationResponseSchema = calibrationSchema.extend({
+  /** Respostas dadas depois de uma semana ou mais sem ver o cartão. */
+  delayedRecall: z.object({ graded: z.number().int().min(0), right: z.number().int().min(0) }),
+});
 
 /** POST /api/courses/:c/lessons/:l/exercise; `gradingError` só vem quando a correção ficou pendente por falha do corretor (card 395). */
 export const submitExerciseResponseSchema = z.object({
@@ -149,6 +170,8 @@ export const lessonResponseSchema = z.object({
   completedAt: z.string().nullable(),
   /** A avaliação do exercício e a régua, só depois da resposta. */
   exerciseResult: submitExerciseResponseSchema.nullable(),
+  /** Ordem em que as opções do exercício aparecem, pelo número original de cada uma (optionOrder). */
+  optionOrder: z.array(z.number().int().min(1)).optional(),
 });
 
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
@@ -158,10 +181,17 @@ export const followUpResponseSchema = submitExerciseResponseSchema;
 export const answerCardResponseSchema = submitExerciseResponseSchema;
 
 /** GET /api/reviews/assessments?courseId&lessonId: a última avaliação de cada cartão da revisão de hoje dessa aula. */
-export const reviewAssessmentsResponseSchema = z.object({ assessments: z.array(assessmentSchema) });
+export const reviewAssessmentsResponseSchema = z.object({
+  assessments: z.array(assessmentSchema),
+  /** Por cartão de seleção: a ordem das opções hoje, pelo número original. Cartão ausente fica na ordem da aula. */
+  optionOrders: z.record(z.string(), z.array(z.number().int().min(1))).optional(),
+});
 
 /** GET /api/board */
 export const boardResponseSchema = boardSchema;
+
+/** GET e PUT /api/routine. Com `issue`, o arquivo está inválido e `routine` vem vazia. */
+export const routineResponseSchema = z.object({ routine: routineSchema, revision: z.string().nullable(), issue: vaultIssueSchema.nullable() });
 
 /** POST /api/saved */
 export const savedResponseSchema = z.object({ item: savedItemSchema });

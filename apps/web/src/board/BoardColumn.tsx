@@ -12,7 +12,8 @@ type ColumnKey = (typeof columnKeys)[number];
  * em quadro estreito as colunas empilham e o título aparece, com a contagem só visual.
  */
 export function BoardColumn({ column, cards }: { column: ColumnKey; cards: ReactElement[] }) {
-  const labels = boardMessages[useLanguage()].columns;
+  const language = useLanguage();
+  const labels = boardMessages[language].columns;
   return (
     <div className={styles.column}>
       {cards.length > 0 ? (
@@ -29,7 +30,9 @@ export function BoardColumn({ column, cards }: { column: ColumnKey; cards: React
             ))}
           </ul>
         </>
-      ) : null}
+      ) : (
+        <p className={styles.vacant}>{boardMessages[language].vacant[column]}</p>
+      )}
     </div>
   );
 }

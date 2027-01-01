@@ -134,8 +134,8 @@ it("Hoje e aula: mostrar a resposta leva o foco até ela", async () => {
   await render(<RecallPanel question="O que é réplica?" answer="Uma cópia." onNext={() => {}} />);
   await press(button(/^Mostrar resposta/));
   expect(document.activeElement?.textContent).toBe("Uma cópia.");
-  await render(<CheckBlock check={{ question: "Quem ordena?", answer: "O líder." }} />);
-  await press(host.querySelector("button")!);
+  await render(<CheckBlock courseId="sd" lessonId="04-replicacao" check={{ question: "Quem ordena?", answer: "O líder." }} />);
+  await press(button(/^Não sei ainda/));
   expect(document.activeElement?.textContent?.trim()).toBe("O líder.");
 });
 
@@ -144,6 +144,8 @@ const lesson = { courseId: "sd", lessonId: "04-replicacao" };
 it("exercício: a falha no envio deixa o foco no botão de certeza", async () => {
   const exercise = { kind: "explicar", prompt: "Explique." } as unknown as PublicLesson["exercise"];
   await render(<Exercise {...lesson} exercise={exercise} result={null} />);
+  // Sem texto nem declaração, os botões de envio ficam desabilitados.
+  await press(host.querySelector<HTMLElement>('input[type="checkbox"]')!);
   const sure = button(/^Tenho certeza/);
   await press(sure);
   expect(sure.getAttribute("aria-disabled")).toBe("true");

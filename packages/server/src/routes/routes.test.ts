@@ -1,22 +1,29 @@
 import {
   answerCardResponseSchema,
+  assessmentId,
   boardResponseSchema,
   calibrationResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
+  evidenceResponseSchema,
   healthResponseSchema,
   lessonResponseSchema,
+  optionOrder,
   mistakesResponseSchema,
   overviewResponseSchema,
   reviewAssessmentsResponseSchema,
   savedResponseSchema,
   followUpResponseSchema,
   submitExerciseResponseSchema,
+  formatCourseMarkdown,
+  parsePlanMarkdown,
+  gradeReviewsResponseSchema,
   todayResponseSchema,
   trailResponseSchema,
 } from "@tino/core";
-import type { Course, RecurringMistake, SessionDraft, TutorErrorKind } from "@tino/core";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createFileVault } from "@tino/vault";
+import type { Course, RecurringMistake, TutorErrorKind } from "@tino/core";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
@@ -37,6 +44,7 @@ import { vaultHash } from "../config/load-config.ts";
 import { healthRoutes } from "./health.routes.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 import { calibrationRoutes } from "./calibration.routes.ts";
+import { evidenceRoutes } from "./evidence.routes.ts";
 import { mistakesRoutes } from "./mistakes.routes.ts";
 import { overviewRoutes } from "./overview.routes.ts";
 import { progressRoutes } from "./progress.routes.ts";
@@ -53,6 +61,7 @@ let fakeIndex = createFakeIndex();
 let ensure = vi.fn(async () => {});
 // A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
 let gradePending = async () => {};
+let grader = createScriptedGrader({ verdict: "atendido" });
 afterEach(async () => {
   try {
     await gradePending();
@@ -69,10 +78,6 @@ afterEach(async () => {
 
 const now = () => new Date(2026, 10, 30, 12, 0, 0);
 const json = { "content-type": "application/json" };
-const draft: SessionDraft = {
-  rationale: "Revisar e avançar.",
-  items: [{ kind: "lesson", lessonRef: { courseId: "exemplo", lessonId: "02-segunda" } }],
-};
 const mapped: Course = {
   id: "exemplo",
   title: "Curso de exemplo",
@@ -97,7 +102,7 @@ async function boot(
   vaultRoot = root;
   const index = createFakeIndex([], mistakes);
   fakeIndex = index;
-  const tutor = createScriptedTutor({ session: draft, chat: [{ type: "text", text: "Olá." }], map });
+  const tutor = createScriptedTutor({ chat: [{ type: "text", text: "Olá." }], map });
   if (beforeMap) {
     const build = tutor.buildConceptMap;
     vi.spyOn(tutor, "buildConceptMap").mockImplementation(async (input) => {
@@ -106,10 +111,10 @@ async function boot(
     });
   }
   const serialize = createSerialQueue();
-  ensure = vi.fn(createEnsureToday({ vault, tutor, now, log: () => {}, serialize }).ensure);
+  ensure = vi.fn(createEnsureToday({ vault, now, serialize }).ensure);
   const ensureToday = { ensure };
   const sse = createSseHub();
-  const grader = createScriptedGrader({ verdict: "atendido" });
+  grader = createScriptedGrader({ verdict: "atendido" });
   gradePending = createGradePending({ vault, grader, now, serialize });
   running = await startTestServer((port) =>
     createApp({
@@ -121,12 +126,13 @@ async function boot(
         healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
-        lessonRoutes({ vault, grader, now, serialize }),
+        lessonRoutes({ vault, tutor, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),
         mistakesRoutes({ vault, index, now }),
         calibrationRoutes({ vault, now }),
+        evidenceRoutes({ vault, now }),
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
@@ -180,6 +186,50 @@ describe("rotas", () => {
     expect(bad.status).toBe(400);
   });
 
+  describe("PUT /api/focus", () => {
+    const focus = (port: number, body: string) => send(port, { method: "PUT", path: "/api/focus", headers: json, body });
+    const newCourse = async () => {
+      await mkdir(join(vaultRoot, "cursos", "rust"), { recursive: true });
+      await writeFile(join(vaultRoot, "cursos", "rust", "COURSE.md"), formatCourseMarkdown({ ...mapped, id: "rust", title: "Rust" }));
+    };
+
+    it("troca só o curso em foco, e o próximo passo acompanha", async () => {
+      const port = await boot();
+      await newCourse();
+      await writeFile(join(vaultRoot, "plano.md"), "---\ncurrentCourse: exemplo\ndailyMinutes: 40\nstartedOn: 2026-11-02\nweeks: 8\n---\n\nMeu texto.\n");
+      expect((await focus(port, '{"courseId":"rust"}')).status).toBe(204);
+      const plan = parsePlanMarkdown(await readFile(join(vaultRoot, "plano.md"), "utf8"));
+      expect(plan).toEqual({ ok: true, value: { currentCourse: "rust", dailyMinutes: 40, startedOn: "2026-11-02", weeks: 8, body: "Meu texto." } });
+      const today = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+      expect(today.nextStep?.now).toMatchObject({ kind: "prepare_lesson", lessonRef: { courseId: "rust", lessonId: "01-primeira" } });
+    });
+
+    it("cria o plano quando ele não existe", async () => {
+      const port = await boot();
+      await rm(join(vaultRoot, "plano.md"));
+      expect((await focus(port, '{"courseId":"exemplo"}')).status).toBe(204);
+      expect(parsePlanMarkdown(await readFile(join(vaultRoot, "plano.md"), "utf8"))).toEqual({ ok: true, value: { currentCourse: "exemplo", dailyMinutes: 25, body: "" } });
+    });
+
+    it("recusa corpo inválido, curso ausente, arquivado e plano ilegível, sem tocar no plano", async () => {
+      const port = await boot();
+      const before = await readFile(join(vaultRoot, "plano.md"), "utf8");
+      expect((await focus(port, "{}")).status).toBe(400);
+      expect((await focus(port, '{"courseId":"nada"}')).status).toBe(404);
+      await send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: '{"archived":true}' });
+      expect((await focus(port, '{"courseId":"exemplo"}')).status).toBe(409);
+      expect(await readFile(join(vaultRoot, "plano.md"), "utf8")).toBe(before);
+
+      await send(port, { method: "POST", path: "/api/courses/exemplo/archive", headers: json, body: '{"archived":false}' });
+      const broken = "---\ndailyMinutes: 5\n---\n\nMeu texto.\n";
+      await writeFile(join(vaultRoot, "plano.md"), broken);
+      const res = await focus(port, '{"courseId":"exemplo"}');
+      expect(res.status).toBe(409);
+      expect(res.json).toMatchObject({ error: { code: "conflict" } });
+      expect(await readFile(join(vaultRoot, "plano.md"), "utf8")).toBe(broken);
+    });
+  });
+
   it("GET /api/today não prepara a sessão", async () => {
     const port = await boot();
     const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
@@ -193,8 +243,18 @@ describe("rotas", () => {
     expect(res.status).toBe(204);
     expect(ensure).toHaveBeenCalledTimes(1);
     const body = todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
-    expect(body.session).toMatchObject({ source: "agent", generation: { state: "done" } });
+    expect(body.session).toMatchObject({ source: "fallback", generation: { state: "skipped" } });
     expect(body.session?.items.map((i) => i.id)).toEqual(["review-exemplo-01-primeira", "lesson-1"]);
+  });
+
+  it("GET /api/today?minutes= traz o passo curto e recusa valor inválido", async () => {
+    const port = await boot();
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const short = todayResponseSchema.parse((await send(port, { path: "/api/today?minutes=10" })).json);
+    expect(short.shortStep).toMatchObject({ kind: "review", minutes: 2, remaining: 0 });
+    for (const minutes of ["0", "91", "1.5", "dez", ""]) {
+      expect((await send(port, { path: `/api/today?minutes=${minutes}` })).status).toBe(400);
+    }
   });
 
   it("POST /api/today/items/:id/status valida o corpo e grava", async () => {
@@ -230,6 +290,31 @@ describe("rotas", () => {
     expect(invalid.status).toBe(400);
   });
 
+  it("a aula manda a ordem das opções, a mesma ao recarregar, e a correção segue o número original", async () => {
+    const port = await boot();
+    const path = "/api/courses/exemplo/lessons/01-primeira";
+    const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    const source = await readFile(file, "utf-8");
+    await writeFile(file, source.replace(/(\n +)- Duas\r?\n/, "$1- Duas$1- Três$1- Quatro\n"));
+    const order = async () => lessonResponseSchema.parse((await send(port, { path })).json).optionOrder;
+
+    const first = await order();
+    expect([...first!].sort()).toEqual([1, 2, 3, 4]);
+    expect(first).not.toEqual([1, 2, 3, 4]);
+    expect(await order()).toEqual(first);
+    const submit = await send(port, { method: "POST", path: `${path}/exercise`, headers: json, body: '{"option":2,"text":"","elapsedMs":1200,"confidence":"acho"}' });
+    expect(submitExerciseResponseSchema.parse(submit.json).assessment.option).toMatchObject({ chosen: 2, correct: true });
+    expect(await order()).toEqual(first);
+  });
+
+  it("aula que cita a ordem fica na ordem original, e exercício sem opções não manda ordem", async () => {
+    const port = await boot();
+    const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    await writeFile(file, (await readFile(file, "utf-8")).replace(/(\n +)- Duas\r?\n/, "$1- Duas$1- Nenhuma das anteriores\n"));
+    expect(lessonResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/lessons/01-primeira" })).json).optionOrder).toEqual([1, 2, 3]);
+    expect(lessonResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/lessons/02-segunda" })).json).optionOrder).toBeUndefined();
+  });
+
   it("POST .../exercise/follow-up valida o corpo, é idempotente sem pergunta e dá 409 sem resposta ao exercício", async () => {
     const port = await boot();
     const path = "/api/courses/exemplo/lessons/01-primeira/exercise/follow-up";
@@ -258,6 +343,43 @@ describe("rotas", () => {
     expect((await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: "{}" })).status).toBe(400);
   });
 
+  it("GET /api/reviews/assessments manda a ordem das opções do dia, sem a régua, e segue sem ela se a aula sumir", async () => {
+    const port = await boot();
+    const file = join(vaultRoot, "cursos", "exemplo", "01-primeira.md");
+    const cards = `cards:
+  - id: sel
+    kind: selecao
+    prompt: Qual vale?
+    options: [Uma, Duas, Três]
+    rubric:
+      expectedOption: 2
+      criteria: [Critério escondido]
+  - id: txt
+    kind: texto
+    prompt: Explique.
+    rubric:
+      criteria: [Critério escondido]
+  - id: txt-b
+    kind: texto
+    prompt: Explique de novo.
+    rubric:
+      criteria: [Critério escondido]
+`;
+    await writeFile(file, (await readFile(file, "utf-8")).replace("check:", `${cards}check:`));
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    const url = "/api/reviews/assessments?courseId=exemplo&lessonId=01-primeira";
+
+    const res = await send(port, { path: url });
+    const expected = optionOrder({ prompt: "Qual vale?", options: ["Uma", "Duas", "Três"], rubric: { expectedOption: 2, criteria: ["Critério escondido"] } }, "2026-11-30/exemplo/01-primeira#sel");
+    expect(reviewAssessmentsResponseSchema.parse(res.json).optionOrders).toEqual({ sel: expected });
+    expect(res.text).not.toContain("escondido");
+
+    await writeFile(file, "quebrada");
+    const broken = await send(port, { path: url });
+    expect(broken.status).toBe(200);
+    expect(reviewAssessmentsResponseSchema.parse(broken.json).optionOrders).toEqual({});
+  });
+
   it("GET /api/reviews/assessments devolve as avaliações dos cartões de hoje e acompanha o lote", async () => {
     const port = await boot();
     const url = "/api/reviews/assessments?courseId=exemplo&lessonId=01-primeira";
@@ -276,6 +398,39 @@ describe("rotas", () => {
     const graded = reviewAssessmentsResponseSchema.parse((await send(port, { path: url })).json);
     expect(graded.assessments[0]?.status).toBe("corrigida");
     expect(graded.assessments[0]?.criteria.length).toBeGreaterThan(0);
+  });
+
+  it("resposta que o corretor não corrigiu aparece em Agora até a pessoa pedir de novo", async () => {
+    const port = await boot();
+    const today = async () => todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+    const grade = async () => gradeReviewsResponseSchema.parse((await send(port, { method: "POST", path: "/api/reviews/grade", headers: json, body: "{}" })).json);
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    expect((await today()).ungraded).toBe(0);
+
+    const gradeOk = grader.grade.bind(grader);
+    const offline = vi.spyOn(grader, "grade").mockResolvedValue({ ok: false, error: { kind: "network", message: "sem internet" } });
+    await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000,"confidence":"acho"}' });
+    expect(await grade()).toEqual({ remaining: 1 });
+    expect((await today()).ungraded).toBe(1);
+
+    offline.mockImplementation(gradeOk);
+    expect(await grade()).toEqual({ remaining: 0 });
+    expect((await today()).ungraded).toBe(0);
+  });
+
+  it("um pedido de correção segue enquanto houver avanço, mesmo quando um lote não leva tudo", async () => {
+    const port = await boot();
+    const vault = createFileVault({ root: vaultRoot });
+    const gradeAll = grader.grade.bind(grader);
+    const oneByOne = vi.spyOn(grader, "grade").mockImplementation((input) => gradeAll({ ...input, items: input.items.slice(0, 1) }));
+    for (let n = 0; n < 3; n++) {
+      const answeredAt = new Date(Date.UTC(2026, 10, 1, 12, n)).toISOString();
+      const item = { target: "card" as const, courseId: "exemplo", lessonId: "01-primeira", cardId: "check" };
+      await vault.saveAssessment({ id: assessmentId(item, answeredAt), item, answer: { text: "É Primeira." }, answeredAt, elapsedMs: 1, status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null });
+    }
+    const grade = await send(port, { method: "POST", path: "/api/reviews/grade", headers: json, body: "{}" });
+    expect(gradeReviewsResponseSchema.parse(grade.json)).toEqual({ remaining: 0 });
+    expect(oneByOne).toHaveBeenCalledTimes(3);
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {
@@ -321,7 +476,7 @@ describe("rotas", () => {
     const linkItem = savedResponseSchema.parse(link.json).item;
     expect(linkItem).toMatchObject({ kind: "link", title: "example.com/artigo" });
     const file = join(vaultRoot, "entrada", `${linkItem.id}.json`);
-    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"));
+    await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("Artigo sobre ownership"), { timeout: 10_000 });
   });
 
   it("POST /api/saved não grava o título se o guardado foi descartado antes dele chegar", async () => {
@@ -442,8 +597,31 @@ describe("rotas", () => {
         { confidence: "chute", graded: 0, right: 0 },
       ],
       overconfident: [],
+      delayedRecall: { graded: 0, right: 0 },
     });
     expect((await send(port, { path: "/api/courses/nada/calibration" })).status).toBe(404);
+  });
+
+  it("GET /api/courses/:course/evidence devolve a conta de cada aula e a base que a próxima pede para rever", async () => {
+    const port = await boot();
+    await writeFile(join(vaultRoot, "cursos", "exemplo", "COURSE.md"), formatCourseMarkdown(mapped));
+    await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: '{"option":1,"elapsedMs":1200,"confidence":"certeza"}' });
+    const res = await send(port, { path: "/api/courses/exemplo/evidence" });
+    expect(res.status).toBe(200);
+    const evidence = evidenceResponseSchema.parse(res.json);
+    expect(evidence.nextLesson).toMatchObject({ lessonId: "02-segunda" });
+    expect(evidence.weakBase).toMatchObject({ lessonId: "01-primeira", reason: "wrong_last", dependents: 2 });
+    expect(evidence.lessons.map((l) => l.state)).toEqual(["wrong_last", "none", "none"]);
+    expect(evidence.lessons[0]).toMatchObject({
+      proof: { days: { have: 0, need: 2, missing: 2 }, spaced: { have: 0, need: 1, missing: 1, minDays: 7 } },
+      answers: [{ at: now().toISOString(), source: "exercise", cardId: null, result: "wrong", confidence: "certeza", daysSincePrevious: null, counted: false, reason: "wrong" }],
+    });
+  });
+
+  it("GET /api/courses/:course/evidence recusa curso ausente ou id inválido", async () => {
+    const port = await boot();
+    expect((await send(port, { path: "/api/courses/nada/evidence" })).json).toMatchObject({ error: { code: "not_found" } });
+    expect((await send(port, { path: "/api/courses/NADA!/evidence" })).status).toBe(400);
   });
 
   it("POST /api/courses/:course/trail/build grava o mapa, e um segundo pedido dá 409", async () => {

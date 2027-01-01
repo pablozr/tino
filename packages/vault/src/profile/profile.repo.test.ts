@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect } from "vitest";
 import { createIssueBook } from "../fs/issue-book.ts";
@@ -31,6 +31,18 @@ describe("profile.repo", () => {
     expect(await readFile(join(root, "plano.md"), "utf8")).toBe("---\ndailyMinutes: 5\n---\n");
 
     await repo.writePlan({ dailyMinutes: 25, body: "" });
+    expect(book.list()).toEqual([]);
+  });
+
+  vaultTest("a issue some quando o arquivo inválido é apagado", async (roots) => {
+    const root = await roots.make();
+    const book = createIssueBook();
+    const repo = createProfileRepo(root, book);
+    await writeFile(join(root, "plano.md"), "---\ndailyMinutes: 5\n---\n");
+    await repo.readPlan();
+    expect(book.list()).toHaveLength(1);
+    await rm(join(root, "plano.md"));
+    expect(await repo.readPlan()).toBeNull();
     expect(book.list()).toEqual([]);
   });
 });

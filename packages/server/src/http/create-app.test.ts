@@ -76,11 +76,12 @@ describe("createApp", () => {
     const port = await boot();
     const res = await send(port, { method: "OPTIONS", path: "/api/echo", headers: { origin: "app://tino" } });
     expect(res.status).toBe(204);
-    expect(res.headers["access-control-allow-methods"]).toBe("GET, POST");
+    expect(res.headers["access-control-allow-methods"]).toBe("GET, POST, PUT");
   });
 
-  it("exige application/json no POST", async () => {
+  it("exige application/json no POST e no PUT", async () => {
     const port = await boot();
+    expect((await send(port, { method: "PUT", path: "/api/echo", headers: { "content-type": "text/plain" }, body: "{}" })).status).toBe(415);
     const res = await send(port, { method: "POST", path: "/api/echo", headers: { "content-type": "text/plain" }, body: "{}" });
     expect(res.status).toBe(415);
     const none = await send(port, { method: "POST", path: "/api/echo" });

@@ -71,6 +71,28 @@ describe("fetchPageTitle", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["https://x.com/a/status/1", "https://X.COM/a", "https://x.com./a", "https://mobile.x.com/a", "https://twitter.com/a", "https://www.Twitter.com/a", "http://t.co/abc", "https://x.com:8443/a", "https://u:p@x.com/a", "https://%78.com/a"])(
+    "não resolve nem pede %s",
+    async (url) => {
+      const { deps, fetch } = setup(() => page("<title>x</title>"));
+      const lookup = vi.fn(deps.lookup);
+      expect(await fetchPageTitle(url, { ...deps, lookup })).toBeNull();
+      expect(lookup).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["https://x.com/a", "//t.co/abc", "https://api.twitter.com./a"])("não segue redirect para %s", async (location) => {
+    const { deps, fetch } = setup((url) => (url === "https://a.test/" ? page("", { location: "/b" }, 302) : url === "https://a.test/b" ? page("", { location }, 301) : page("<title>x</title>")));
+    expect(await fetchPageTitle("https://a.test/", deps)).toBeNull();
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual(["https://a.test/", "https://a.test/b"]);
+  });
+
+  it.each(["https://notx.com/", "https://x.com.br/", "https://x.community/", "https://nott.co/", "https://example.com/?u=https://x.com"])("busca o título de %s, que só parece o X", async (url) => {
+    const { deps } = setup(() => page("<title>Ok</title>"));
+    expect(await fetchPageTitle(url, deps)).toBe("Ok");
+  });
+
   it("aceita 3 redirects e recusa o quarto", async () => {
     const hops = (count: number) =>
       setup((url) => {

@@ -51,21 +51,27 @@ export async function getJson<S extends z.ZodType>(path: string, schema: S): Pro
   return schema.parse(await response.json());
 }
 
-async function post(path: string, body: unknown): Promise<Response> {
+async function send(method: "POST" | "PUT", path: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   const response = await fetch(`${apiBase()}${path}`, {
-    method: "POST",
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   });
   await checkOk(response);
   return response;
 }
 
-/** Para POSTs que respondem 204, sem corpo. */
-export async function postJson(path: string, body: unknown): Promise<void> {
-  await post(path, body);
+/** Para POSTs que respondem 204, sem corpo. `signal` interrompe o pedido, e o servidor para o que estava fazendo. */
+export async function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<void> {
+  await send("POST", path, body, signal);
+}
+
+/** Para PUTs que respondem 204, sem corpo. */
+export async function putJson(path: string, body: unknown): Promise<void> {
+  await send("PUT", path, body);
 }
 
 export async function postForJson<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.output<S>> {
-  return schema.parse(await (await post(path, body)).json());
+  return schema.parse(await (await send("POST", path, body)).json());
 }

@@ -8,6 +8,7 @@ import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Plan, Profile } from "../profile/profile.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
+import type { Routine } from "../routine/routine.types.ts";
 import type { SavedDraft, SavedItem } from "../saved/saved.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import type { TodaySession } from "../session/session.types.ts";
@@ -34,6 +35,11 @@ export type VaultManifestEntry = {
 /** O que o índice já guarda de um arquivo; `hashedAtMs` é quando o sha256 foi calculado. */
 export type KnownManifestEntry = Pick<VaultManifestEntry, "sha256" | "mtimeMs" | "size"> & { hashedAtMs: number };
 
+/** `revision` identifica o conteúdo lido; null quando não há arquivo válido. */
+export type RoutineFile = { routine: Routine; revision: string | null; issue: VaultIssue | null };
+
+export type RoutineWrite = { ok: true; revision: string } | { ok: false; reason: "invalid" | "changed" };
+
 export interface VaultPort {
   /** Arquivo inválido: renomeia para hoje.invalid-<ts>.json e registra uma issue. */
   readToday(): Promise<TodaySession | null>;
@@ -52,6 +58,10 @@ export interface VaultPort {
   /** Estudos arquivados, em estudos.json; vazio quando o arquivo não existe. */
   readStudies(): Promise<Studies>;
   writeStudies(studies: Studies): Promise<void>;
+  /** Rotina de rotina.json; vazia quando o arquivo não existe. Arquivo inválido fica no lugar e vira issue. */
+  readRoutine(): Promise<RoutineFile>;
+  /** Só grava se o arquivo ainda é o da `revision` lida; nunca por cima de um arquivo inválido. */
+  writeRoutine(routine: Routine, revision: string | null): Promise<RoutineWrite>;
   readProfile(): Promise<Profile | null>;
   writeProfile(p: Profile): Promise<void>;
   /** Estado FSRS dos cartões; vazio quando revisao.json não existe. */

@@ -17,7 +17,7 @@ describe("ErrorState", () => {
     expect(html).toContain("Não foi possível abrir esta aula.");
     expect(html).toContain("Tentar de novo");
     expect(html).toContain('href="#/hoje"');
-    expect(html).toContain("Voltar ao Hoje");
+    expect(html).toContain("Voltar a Agora");
   });
 
   it("em inglês, traduz as duas ações", () => {
@@ -27,13 +27,13 @@ describe("ErrorState", () => {
       </LanguageContext>,
     );
     expect(html).toContain(">Try again</button>");
-    expect(html).toContain(">Back to Today</a>");
+    expect(html).toContain(">Back to Now</a>");
   });
 
   it("sem todayHref, não oferece a volta ao Hoje", () => {
     const html = renderToStaticMarkup(<ErrorState message="Falhou." onRetry={() => {}} />);
     expect(html).toContain("Tentar de novo");
-    expect(html).not.toContain("Voltar ao Hoje");
+    expect(html).not.toContain("Voltar a Agora");
   });
 
   it("o botão chama onRetry", () => {

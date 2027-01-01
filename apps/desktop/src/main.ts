@@ -6,8 +6,12 @@ import { z } from "zod";
 import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
+import { createReminderPreference } from "./config/reminder-preference";
 import { resolveLanguage } from "./language/language";
-import { createServerSupervisor } from "./server/server-supervisor";
+import { createReminder } from "./reminder/reminder";
+import { reminderHandlers } from "./reminder/reminder-handlers";
+import { readRoutineDays, readStudyState } from "./reminder/study-state";
+import { createServerSupervisor, type SERVER_STATES } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { canInstallFrom, createUpdateService } from "./update/update-service";
@@ -71,6 +75,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
     const logFile = join(logDir, "server.log");
+    let serverState: (typeof SERVER_STATES)[number] = "starting";
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
@@ -80,6 +85,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       logFile,
       captureDevOutput: !app.isPackaged,
       onState: (state) => {
+        serverState = state;
         tray.setServerState(state);
         followServerState(state);
         if (!settings.smokeDir || state === "starting" || state === "stopped") return;
@@ -172,6 +178,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
         nativeTheme.themeSource = theme.data === "auto" ? "system" : theme.data;
         return true;
       });
+      startReminder();
       ipcMain.handle("update:get-info", (event) => {
         if (!isAppSender(win, event)) throw new Error("Origem inválida.");
         return { version: app.getVersion(), portable: !installed };
@@ -203,6 +210,37 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       requests.onCompleted(filter, ({ id }) => finishRequest(id));
       requests.onErrorOccurred(filter, ({ id }) => finishRequest(id));
       if (updateSmoke) win.webContents.on("did-finish-load", finishUpdateSmoke);
+    }
+
+    function startReminder(): void {
+      const preference = createReminderPreference(join(app.getPath("userData"), "reminder.json"));
+      const handlers = reminderHandlers(win, preference);
+      ipcMain.handle("reminder:get", handlers.get);
+      ipcMain.handle("reminder:set", handlers.set);
+      // Fora destes estados, quem está na porta pode ser outro Tino, com outros estudos.
+      const canRead = () => serverState === "ready" || serverState === "reused";
+      const reminder = createReminder({
+        preference,
+        routine: async () => {
+          if (!canRead()) throw new Error("servidor indisponível");
+          return readRoutineDays(fetch, settings.port);
+        },
+        study: async () => canRead() ? readStudyState(fetch, settings.port, new Date()) : null,
+        language: currentLanguage,
+        notify: tray.notify,
+        open: openToday,
+        now: () => new Date(),
+      });
+      app.once("before-quit", reminder.start());
+    }
+
+    function openToday(): void {
+      showWindow();
+      const current = win.webContents.getURL();
+      if (!isInsideApp(current, pageUrl)) return;
+      const url = new URL(current);
+      url.hash = "#/hoje";
+      void win.loadURL(url.toString()).catch(() => {});
     }
 
     function canRestartForUpdate(): boolean {

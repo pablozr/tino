@@ -6,9 +6,9 @@ describe("keysForTopics", () => {
     const keys = keysForTopics(["progress", "today"]);
     expect(keys).toHaveLength(new Set(keys.map((key) => JSON.stringify(key))).size);
     expect(keys).toEqual(
-      expect.arrayContaining([queryKeys.overview, queryKeys.today, queryKeys.lesson, queryKeys.board, queryKeys.trail]),
+      expect.arrayContaining([queryKeys.overview, queryKeys.today, queryKeys.lesson, queryKeys.board, queryKeys.trail, queryKeys.evidence]),
     );
-    expect(keys).toHaveLength(5);
+    expect(keys).toHaveLength(6);
   });
 
   it("invalidates the mistakes when assessments change", () => {
@@ -17,6 +17,16 @@ describe("keysForTopics", () => {
 
   it("invalidates the calibration when assessments change", () => {
     expect(keysForTopics(["assessments"])).toContainEqual(queryKeys.calibration);
+  });
+
+  it("opens the next step again when a course changes", () => {
+    expect(keysForTopics(["courses"])).toContainEqual(queryKeys.today);
+  });
+
+  it("atualiza a prova das aulas quando algo de que ela depende muda", () => {
+    for (const topic of ["assessments", "reviews", "progress", "courses"] as const) {
+      expect(keysForTopics([topic])).toContainEqual(queryKeys.evidence);
+    }
   });
 
   it("returns no keys for no topics", () => {

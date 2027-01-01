@@ -3,8 +3,8 @@ import { parseRoute, routeHref } from "./routes.ts";
 
 describe("parseRoute", () => {
   it("cai na Conversa quando o hash está vazio ou é desconhecido", () => {
-    expect(parseRoute("")).toEqual({ screen: "tutor" });
-    expect(parseRoute("#/nada")).toEqual({ screen: "tutor" });
+    expect(parseRoute("")).toEqual({ screen: "today" });
+    expect(parseRoute("#/nada")).toEqual({ screen: "today" });
     expect(parseRoute("#/hoje")).toEqual({ screen: "today" });
   });
 
@@ -16,6 +16,11 @@ describe("parseRoute", () => {
       from: "today",
     });
     expect(parseRoute("#/aula/sd/02-filas")).toEqual({ screen: "lesson", courseId: "sd", lessonId: "02-filas" });
+  });
+
+  it("#/revisao sem aula é a revisão misturada", () => {
+    expect(parseRoute("#/revisao")).toEqual({ screen: "review" });
+    expect(routeHref({ screen: "review" })).toBe("#/revisao");
   });
 
   it("lê a revisão e volta ao mesmo hash", () => {
@@ -49,15 +54,14 @@ describe("parseRoute", () => {
     expect(parseRoute("#/estudo/sd")).toEqual({ screen: "study", courseId: "sd" });
     expect(parseRoute("#/estudo/sd?lesson=02-filas")).toEqual({ screen: "study", courseId: "sd", lesson: "02-filas" });
     expect(parseRoute("#/estudo/sd?lesson=../x")).toEqual({ screen: "study", courseId: "sd" });
-    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "tutor" });
+    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "today" });
     expect(routeHref({ screen: "study", courseId: "sd" })).toBe("#/estudo/sd");
     expect(routeHref({ screen: "study", courseId: "sd", lesson: "02-filas" })).toBe("#/estudo/sd?lesson=02-filas");
   });
 
-  it("lê a trilha e ignora curso inválido", () => {
-    expect(parseRoute("#/trilha/sd")).toEqual({ screen: "trail", courseId: "sd" });
-    expect(parseRoute("#/trilha/..%2Fx")).toEqual({ screen: "tutor" });
-    expect(routeHref({ screen: "trail", courseId: "sd" })).toBe("#/trilha/sd");
+  it("o link antigo da trilha leva ao estudo", () => {
+    expect(parseRoute("#/trilha/sd")).toEqual({ screen: "study", courseId: "sd" });
+    expect(parseRoute("#/trilha/..%2Fx")).toEqual({ screen: "today" });
   });
 
   it("lê as configurações", () => {

@@ -1,0 +1,64 @@
+import { z } from "zod";
+import { confidenceSchema } from "../calibration/calibration.schema.ts";
+import { lessonIdSchema } from "../lesson/lesson.schema.ts";
+import { courseIdSchema, isoDateTimeSchema } from "../shared/id.schema.ts";
+
+const count = z.number().int().min(0);
+
+/** Sem prova, prova incompleta, provado, hora de rever e errou na última. */
+export const evidenceStateSchema = z.enum(["none", "incomplete", "proven", "review_due", "wrong_last"]);
+
+/**
+ * Por que a resposta não entrou na conta. `same_day`: o dia já tinha um acerto; `clock`: a data não é confiável (no futuro ou
+ * fora de ordem); `card_removed`: a pergunta não está mais na aula.
+ */
+export const evidenceReasonSchema = z.enum(["wrong", "partial", "guess", "pending", "before_last_error", "same_day", "clock", "card_removed"]);
+
+export const evidenceAnswerSchema = z.object({
+  at: isoDateTimeSchema,
+  source: z.enum(["exercise", "card"]),
+  cardId: z.string().min(1).nullable(),
+  result: z.enum(["right", "partial", "wrong", "pending"]),
+  /** `null` nas respostas anteriores à calibração ou sem a avaliação guardada. */
+  confidence: confidenceSchema.nullable(),
+  /** Dias locais desde o contato anterior com o mesmo cartão; `null` sem contato anterior ou com data não confiável. */
+  daysSincePrevious: count.nullable(),
+  counted: z.boolean(),
+  /** `null` quando contou. */
+  reason: evidenceReasonSchema.nullable(),
+});
+
+const tally = { have: count, need: count, missing: count };
+
+/** A conta depois do último erro: dias diferentes com acerto e acertos dados `minDays` ou mais depois do contato anterior. */
+export const evidenceProofSchema = z.object({
+  days: z.object(tally),
+  spaced: z.object({ ...tally, minDays: count }),
+});
+
+export const lessonEvidenceSchema = z.object({
+  state: evidenceStateSchema,
+  proof: evidenceProofSchema,
+  /** `due`: dá para revisar agora; `waiting`: respondidos e à espera da correção; `nextReviewAt` pode já ter passado. */
+  cards: z.object({ total: count, due: count, waiting: count, nextReviewAt: isoDateTimeSchema.nullable() }),
+  /** Da mais antiga para a mais recente. */
+  answers: z.array(evidenceAnswerSchema),
+});
+
+export const courseEvidenceSchema = z.object({
+  courseId: courseIdSchema,
+  /** A aula que o próximo passo sugere neste curso; `null` com todas concluídas. */
+  nextLesson: z.object({ lessonId: lessonIdSchema, title: z.string(), written: z.boolean() }).nullable(),
+  /** A aula mais importante para rever entre as de que a próxima depende; `dependents` conta as aulas que dependem dela, direta ou indiretamente. */
+  weakBase: z.object({ lessonId: lessonIdSchema, title: z.string(), reason: evidenceStateSchema.extract(["wrong_last", "review_due"]), dependents: count }).nullable(),
+  /** As aulas do plano, na ordem dele; `requires` traz só as dependências diretas. */
+  lessons: z.array(
+    lessonEvidenceSchema.extend({
+      lessonId: lessonIdSchema,
+      title: z.string(),
+      written: z.boolean(),
+      requires: z.array(lessonIdSchema),
+      dependents: count,
+    }),
+  ),
+});
