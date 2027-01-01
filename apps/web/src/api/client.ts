@@ -45,8 +45,12 @@ async function checkOk(response: Response): Promise<void> {
   throw new ApiError(response.status, parsed.data.error.code, parsed.data.error.message || fallback);
 }
 
+/** Acima da leitura mais lenta do servidor (a procura de versão nova das CLIs, até 20 s). */
+const READ_LIMIT_MS = 30_000;
+
+/** Leitura sem resposta vira `TimeoutError`, e a tela troca o "Abrindo…" pelo erro com "Tentar de novo". */
 export async function getJson<S extends z.ZodType>(path: string, schema: S): Promise<z.output<S>> {
-  const response = await fetch(`${apiBase()}${path}`);
+  const response = await fetch(`${apiBase()}${path}`, { signal: AbortSignal.timeout(READ_LIMIT_MS) });
   await checkOk(response);
   return schema.parse(await response.json());
 }
