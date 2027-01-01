@@ -181,6 +181,11 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     return writeFileAtomic(folder, join(folder, MARKER), JSON.stringify(marker));
   };
 
+  /** Último passo da restauração: se o marcador não sair, ela não terminou, embora os arquivos já tenham voltado. */
+  const clearMarker = () => retryBusy(() => rm(join(dir, MARKER), { force: true })).catch((error: unknown) => {
+    throw new RestoreError(MARKER, true, error);
+  });
+
   /** Nunca apaga cópia que uma restauração pendente cita. */
   async function remove(list: Copy[]): Promise<void> {
     const marker = await readMarker();
@@ -302,17 +307,20 @@ export function createBackups(options: { root: string; dir: string; now: () => D
       await writeMarker(marker);
       try {
         await writeBack(join(dir, id), files, marker.token);
+        await clearMarker();
       } catch (error) {
         const partial = error instanceof RestoreError && error.partial;
         if (partial) interrupted = true;
         // Sem troca nenhuma, os estudos estão como antes: volta a valer o que já estava pendente, se algo estava.
-        if (partial) await writeMarker({ ...marker, failed: true });
+        // Não pode esconder o erro de verdade, que diz à pessoa que os estudos mudaram.
+        if (partial) await writeMarker({ ...marker, failed: true }).catch((reason: unknown) => log(`marcador da restauração: ${String(reason)}`));
         else if (previous) await writeMarker({ ...previous, failed: true });
         else await rm(join(dir, MARKER), { force: true });
         throw error;
       }
+    } else {
+      await clearMarker();
     }
-    await retryBusy(() => rm(join(dir, MARKER), { force: true }));
     interrupted = false;
     await prunePreRestore(id).catch((error: unknown) => log(`limpeza das cópias falhou: ${error instanceof Error ? error.message : String(error)}`));
     return true;
@@ -337,6 +345,7 @@ export function createBackups(options: { root: string; dir: string; now: () => D
         if (current !== null && current !== "unreadable" && !current.failed) await writeMarker({ ...current, failed: true });
       }
     } catch (error) {
+      interrupted = true;
       log(`marcador da restauração: ${error instanceof Error ? error.message : String(error)}`);
     }
   }

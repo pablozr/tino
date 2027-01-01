@@ -13,7 +13,7 @@ import { createBackups } from "./backup.ts";
 // Só para simular disco cheio e arquivo travado; o resto é o disco de verdade, em pasta temporária.
 vi.mock("node:fs/promises", async (importOriginal) => {
   const real = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...real, copyFile: vi.fn(real.copyFile), rename: vi.fn(real.rename), open: vi.fn(real.open) };
+  return { ...real, copyFile: vi.fn(real.copyFile), rename: vi.fn(real.rename), open: vi.fn(real.open), rm: vi.fn(real.rm) };
 });
 
 let base = "";
@@ -476,6 +476,28 @@ describe("restauração que não terminou", { timeout: 60_000 }, () => {
     expect(await service.restore((await preIds())[0]!)).toBe(true);
     expect(service.interrupted()).toBe(false);
     expect(await read("cursos/x/a.md")).toBe("a de hoje");
+  });
+
+  it("marcador que não sai no fim não passa por \"nada mudou\" nem se conclui sozinho depois", async () => {
+    await arrange();
+    const real = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")).rm;
+    vi.mocked(fs.rm).mockImplementation((path, options) => (String(path) === marker() ? Promise.reject(fail("EIO")) : real(path, options)));
+    const service = backups();
+    const error = await service.restore("2027-01-01").catch((reason: unknown) => reason);
+    vi.mocked(fs.rm).mockImplementation(real);
+    expect(error).toMatchObject({ partial: true });
+    expect(service.interrupted()).toBe(true);
+
+    await put("cursos/x/a.md", "estudei depois do aviso");
+    await backups().finishInterrupted();
+    expect(await read("cursos/x/a.md")).toBe("estudei depois do aviso");
+  });
+
+  it("marcador que nem abre também vira aviso", async () => {
+    await mkdir(marker(), { recursive: true });
+    const service = backups();
+    await service.finishInterrupted();
+    expect(service.interrupted()).toBe(true);
   });
 
   it("a rotação não apaga as cópias citadas por uma restauração pendente", async () => {
