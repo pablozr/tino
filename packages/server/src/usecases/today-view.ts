@@ -47,12 +47,13 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const waiting = ungradedCards(assessments);
   const scheduled = Object.entries(reviewState.cards).map(([key, card]) => ({ key, card, ...parseReviewCardKey(key) }));
   const cards = await readLessonCards(vault, [...waiting, ...scheduled, ...(storedSession ? openReviewLessons(storedSession) : [])]);
-  // O cartão de aula apagada ou retirado dela continua no revisao.json, mas não volta a aparecer: fica fora da contagem.
+  // O cartão de aula apagada ou retirado dela continua no revisao.json, mas não volta a aparecer: fica fora das contas.
   const existing = scheduled.filter(({ courseId, lessonId, cardId }) => cards.get(lessonRefKey({ courseId, lessonId }))?.has(cardId));
+  const shown = { ...reviewState, cards: Object.fromEntries(existing.map(({ key, card }) => [key, card])) };
   // O passo e as telas de revisão partem da mesma sessão: o que um propõe, a outra consegue abrir.
   const usable = storedSession && answerable(storedSession, cards);
   const localized = usable && localizeSession(usable, language);
-  const stepInput = { now: deps.now(), session: usable, reviewState, focus, progress, assessments };
+  const stepInput = { now: deps.now(), session: usable, reviewState: shown, focus, progress, assessments };
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
@@ -66,7 +67,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       streakNote: day.source === "routine" ? null : streakNote(last14, language),
       trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
-    nextReview: nextReviewDay({ ...reviewState, cards: Object.fromEntries(existing.map(({ key, card }) => [key, card])) }, today, session?.date === today),
+    nextReview: nextReviewDay(shown, today, session?.date === today),
     nextStep: nextStep(stepInput),
     studyDay: day,
     weekClosing: closing && revision !== null ? { ...closing, revision } : null,

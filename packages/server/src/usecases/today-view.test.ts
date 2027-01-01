@@ -77,6 +77,19 @@ describe("buildTodayView", () => {
     expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextReview).toBeNull();
   });
 
+  it("sem sessão gravada, o próximo passo não propõe rever cartão de aula apagada", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+    const state = await vault.readReviewState();
+    const card = Object.values(state.cards)[0]!;
+    const due = { ...card, fsrs: { ...card.fsrs, due: now().toISOString() } };
+    await vault.writeReviewState({ ...state, cards: { "exemplo/09-apagada#c1": due } });
+    await vault.archiveToday();
+
+    const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect([view.nextStep?.now.kind, view.nextStep?.then?.kind]).not.toContain("review");
+  });
+
   it("não mostra próximo passo da trilha quando o curso não tem conceitos", async () => {
     const { vault } = await vaults.make();
     const view = await buildTodayView({ vault, index: createFakeIndex(), now });
