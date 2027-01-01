@@ -54,6 +54,12 @@ A escolha fica em `language.json`, na mesma pasta de `engine-preference.json`. O
 
 Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **Dia** ou **Igual ao Windows**.
 
+### Lembrete diário
+
+No app de desktop instalado ou no zip portátil, em **Configurações**, na seção **Lembrete diário**, ligue o lembrete e escolha o horário. Ele vem desligado, com o horário em 19:00. A partir desse horário, se houver cartões para rever e você ainda não tiver estudado no dia, o Tino mostra uma notificação do Windows, no máximo uma vez por dia. Clicar nela abre a tela **Hoje**.
+
+O Tino precisa estar aberto, mesmo que só no ícone perto do relógio. Se o computador estiver dormindo ou o app fechado no horário, o aviso aparece quando voltar, no mesmo dia. A consulta só lê os seus estudos e não chama a IA. A escolha fica em `%APPDATA%\Tino\reminder.json`.
+
 ## Atualizar e desinstalar
 
 **Instalador.** O Tino instalado confere se há versão nova ao abrir e a cada 4 horas. A atualização baixa em segundo plano e é instalada quando você escolhe **Sair** no ícone do Tino perto do relógio, com o **Quadro** ou as **Configurações** abertas, depois que o servidor para. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Fechar a janela no **X** só oculta o app: para sair de verdade, use **Sair**. Ao usar **Sair** com uma atividade de estudo ou gravação aberta, a instalação espera a próxima saída. Em **Configurações > Sobre**, **Procurar atualização** tenta de novo na hora; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."**
