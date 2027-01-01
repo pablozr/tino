@@ -2,6 +2,7 @@ import { plural } from "../layout/studies.ts";
 
 const pt = {
   title: "Rumo",
+  today: { researching: "Pesquisando seu rumo…", ready: "Suas direções estão prontas.", choose: "Escolher", routine: "Combinar os dias de estudo" },
   loading: "Abrindo seu rumo…",
   loadError: "Não foi possível abrir seu rumo.",
   brokenFile: (path: string) => `O arquivo ${path} tem um erro e ficou como está. O resto continua funcionando.`,
@@ -50,6 +51,8 @@ const pt = {
     previousChosen: (title: string) => `A direção escolhida: ${title}`,
     previousSources: "Os endereços das fontes:",
     start: "Pesquisar",
+    interrupted: "A pesquisa foi interrompida.",
+    again: "Pesquisar de novo",
   },
   research: {
     running: "Pesquisando. O Tino abre as páginas antes de usá-las como fonte.",
@@ -149,6 +152,7 @@ const pt = {
 
 const en: typeof pt = {
   title: "Direction",
+  today: { researching: "Researching your direction…", ready: "Your directions are ready.", choose: "Choose", routine: "Set your study days" },
   loading: "Opening your direction…",
   loadError: "Couldn't open your direction.",
   brokenFile: (path) => `The file ${path} has an error and was left as it is. Everything else still works.`,
@@ -197,6 +201,8 @@ const en: typeof pt = {
     previousChosen: (title) => `The direction you chose: ${title}`,
     previousSources: "The source addresses:",
     start: "Research",
+    interrupted: "The research was interrupted.",
+    again: "Research again",
   },
   research: {
     running: "Researching. Tino opens each page before using it as a source.",

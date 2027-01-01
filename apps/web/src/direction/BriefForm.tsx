@@ -29,7 +29,8 @@ function problems(draft: BriefDraft): Partial<Record<Field, "empty" | "minutes" 
   return found;
 }
 
-function BriefField({ name, draft, error, focused = false }: { name: Field; draft: BriefDraft; error: string | undefined; focused?: boolean }) {
+/** `compact`: na conferência, sem repetir a explicação que a pergunta já deu. */
+function BriefField({ name, draft, error, focused = false, compact = false }: { name: Field; draft: BriefDraft; error: string | undefined; focused?: boolean; compact?: boolean }) {
   const text = directionMessages[useLanguage()].fields[name];
   const id = useId();
   const field = {
@@ -38,7 +39,7 @@ function BriefField({ name, draft, error, focused = false }: { name: Field; draf
     value: draft[name],
     maxLength: maxLength[name],
     "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `${id}-error ${id}-hint` : `${id}-hint`,
+    "aria-describedby": [error ? `${id}-error` : "", compact ? "" : `${id}-hint`].join(" ").trim() || undefined,
     onChange: (event: { target: { value: string } }) => updateForm({ [name]: event.target.value }),
     ref: focused ? takeFocus : undefined,
   };
@@ -48,9 +49,9 @@ function BriefField({ name, draft, error, focused = false }: { name: Field; draf
       {name === "weeklyMinutes" || name === "region" ? (
         <input {...field} autoComplete="off" inputMode={name === "weeklyMinutes" ? "numeric" : undefined} className={name === "weeklyMinutes" ? styles.short : undefined} />
       ) : (
-        <textarea {...field} rows={name === "clue" ? 4 : 3} />
+        <textarea {...field} rows={compact ? 2 : name === "clue" ? 4 : 3} />
       )}
-      <p id={`${id}-hint`} className={styles.hint}>{text.hint}</p>
+      {compact ? null : <p id={`${id}-hint`} className={styles.hint}>{text.hint}</p>}
       {error ? <p id={`${id}-error`} role="alert" className={styles.failure}>{error}</p> : null}
     </div>
   );
@@ -118,7 +119,7 @@ function PreviousSummary({ previous }: { previous: DirectionView }) {
 }
 
 /** O texto exato que sai do computador, editável; nada sai antes do clique em Pesquisar. */
-export function BriefConsent({ draft, previous, onConfirm }: { draft: BriefDraft; previous: DirectionView | null; onConfirm: (brief: DirectionBrief) => void }) {
+export function BriefConsent({ draft, previous, interrupted, onConfirm }: { draft: BriefDraft; previous: DirectionView | null; interrupted: boolean; onConfirm: (brief: DirectionBrief) => void }) {
   const text = directionMessages[useLanguage()];
   const [checked, setChecked] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -137,16 +138,17 @@ export function BriefConsent({ draft, previous, onConfirm }: { draft: BriefDraft
         form.current?.querySelector<HTMLElement>(`[name="${fields.find((name) => found[name])}"]`)?.focus();
       }}
     >
+      {interrupted ? <p role="alert" className={styles.failure}>{text.consent.interrupted}</p> : null}
       <h3 ref={takeFocus} tabIndex={-1} className={styles.subtitle}>{text.consent.title}</h3>
       <p className={styles.body}>{text.consent.body}</p>
       {fields.map((name) => {
         const problem = found[name];
-        return <BriefField key={name} name={name} draft={draft} error={checked && problem ? text.errors[problem] : undefined} />;
+        return <BriefField key={name} name={name} draft={draft} error={checked && problem ? text.errors[problem] : undefined} compact={questions.includes(name)} />;
       })}
       {previous ? <PreviousSummary previous={previous} /> : null}
       <p className={styles.body}>{text.consent.cost}</p>
       <div className={styles.actions}>
-        <Button type="submit" variant="primary">{text.consent.start}</Button>
+        <Button type="submit" variant="primary">{interrupted ? text.consent.again : text.consent.start}</Button>
         <Button onClick={closeForm}>{text.questions.cancel}</Button>
       </div>
     </form>

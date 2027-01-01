@@ -7,21 +7,21 @@ import { useFocusCourse } from "../today/useFocusCourse.ts";
 import { usePreparation } from "../today/NowStep.tsx";
 import { Button } from "../ui/Button.tsx";
 import { BriefConsent, BriefQuestion } from "./BriefForm.tsx";
-import { cancelDirectionRun, openForm, startChoice, startResearch } from "./direction-run.ts";
+import { cancelDirectionRun, consentStep, openForm, startChoice, startResearch } from "./direction-run.ts";
 import { changesPlan, DirectionChanges, DirectionList, DirectionOptionView } from "./DirectionResult.tsx";
 import styles from "./DirectionScreen.module.css";
 import { fullDate } from "./format.ts";
 import { directionMessages } from "./messages.ts";
 import { useDirectionRun } from "./useDirections.ts";
 
-const consentStep = 4;
-
 /** A direção em teste: o que falta para começar, com um botão por pendência, e o próprio teste. */
-function ChosenDirection({ view, today, routineReady, onChoose }: {
+function ChosenDirection({ view, today, routineReady, week, onChoose }: {
   view: DirectionView;
   today: string;
   /** A semana já está combinada (ou a pessoa deixou para depois): o próximo passo é Agora. */
   routineReady: boolean;
+  /** A semana, logo abaixo da direção enquanto não há dias combinados. */
+  week: ReactNode;
   onChoose: (view: DirectionView, option: DirectionOption) => void;
 }) {
   const language = useLanguage();
@@ -57,7 +57,8 @@ function ChosenDirection({ view, today, routineReady, onChoose }: {
           ) : null}
         </div>
       </div>
-      <DirectionOptionView option={option} strength={view.strengths[option.id]} />
+      <DirectionOptionView option={option} strength={view.strengths[option.id]} folded={week !== null} />
+      {week}
       <details className={styles.details}>
         <summary>{text.chosen.others}</summary>
         <DirectionList view={view} except={option.id} switching onChoose={(other) => onChoose(view, other)} />
@@ -67,10 +68,10 @@ function ChosenDirection({ view, today, routineReady, onChoose }: {
 }
 
 /** Da dúvida à direção em teste. Aparece uma coisa por vez: pergunta, conferência, espera ou resultado. */
-export function DirectionSection({ data, today, routineReady }: { data: DirectionsResponse; today: string; routineReady: boolean }) {
+export function DirectionSection({ data, today, routineReady, week }: { data: DirectionsResponse; today: string; routineReady: boolean; week: ReactNode }) {
   const language = useLanguage();
   const text = directionMessages[language];
-  const { form, run, queryClient } = useDirectionRun();
+  const { form, run, interrupted, queryClient } = useDirectionRun();
   const { latest, current } = data;
   // O que vai junto na revisão: o rumo escolhido ou, sem escolha, o mais novo.
   const reviewed = current ?? latest;
@@ -109,9 +110,12 @@ export function DirectionSection({ data, today, routineReady }: { data: Directio
     );
   } else if (form) {
     content = form.step < consentStep ? (
-      <BriefQuestion key={form.step} step={form.step} draft={form.draft} profile={data.profile} />
+      <>
+        {latest ? null : <p className={styles.body}>{text.direction.intro}</p>}
+        <BriefQuestion key={form.step} step={form.step} draft={form.draft} profile={data.profile} />
+      </>
     ) : (
-      <BriefConsent draft={form.draft} previous={form.review ? reviewed : null} onConfirm={(brief) => void startResearch(brief, form.review && reviewed ? { name: reviewed.name, revision: reviewed.revision } : null, queryClient)} />
+      <BriefConsent interrupted={interrupted} draft={form.draft} previous={form.review ? reviewed : null} onConfirm={(brief) => void startResearch(brief, form.review && reviewed ? { name: reviewed.name, revision: reviewed.revision } : null, queryClient)} />
     );
   } else if (!latest || !reviewed) {
     content = (
@@ -134,7 +138,7 @@ export function DirectionSection({ data, today, routineReady }: { data: Directio
           </details>
         ) : null}
         {current ? (
-          <ChosenDirection view={current} today={today} routineReady={routineReady} onChoose={choose} />
+          <ChosenDirection view={current} today={today} routineReady={routineReady} week={week} onChoose={choose} />
         ) : (
           <>
             {latest.previous ? <DirectionChanges view={latest} /> : null}

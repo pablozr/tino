@@ -63,13 +63,18 @@ it("com todos arquivados mantém acesso à lista", () => {
   checkLink("Criar estudo", "#/orientador");
 });
 
+// Sem nada criado, Rumo mostra só a Direção: um curso traz os demais blocos.
+const withCourse = () => client.setQueryData(queryKeys.overview, { courses: [{ id: "sd", title: "Filas", archived: false, lastActivityAt: null, lessons: [], planned: [], total: 0, done: 0 }] });
+
 it("explica o histórico sem sessões, no fim de Rumo", () => {
+  withCourse();
   render(<DirectionScreen />);
   expect(document.body.textContent).toContain("Nenhuma sessão registrada");
   checkLink("Planejar uma sessão", "#/orientador");
 });
 
 it("sem nada guardado oferece guardar", () => {
+  withCourse();
   render(<DirectionScreen />);
   expect(document.body.textContent).toContain("Nada guardado");
   expect(document.querySelector('[aria-keyshortcuts="G"]')).not.toBeNull();

@@ -71,6 +71,8 @@ beforeEach(() => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path === "/api/today") return Response.json(today);
     if (path === "/api/overview") return Response.json(overview);
+    // A linha do Rumo tem teste próprio; aqui ela não tem o que dizer.
+    if (path === "/api/directions" || path === "/api/routine") return new Response(null, { status: 404 });
     calls.push({ method: init?.method ?? "GET", path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
     return answer(path);
   });
@@ -137,6 +139,20 @@ describe("foco ao corrigir", () => {
     await settle();
     expect(button("Corrigir agora")).toBeUndefined();
     expect(document.activeElement?.tagName).toBe("H1");
+  });
+});
+
+describe("preparo interrompido ao recarregar", () => {
+  it("avisa na aula que estava sendo escrita e não pede de novo sozinho", async () => {
+    sessionStorage.setItem("tino.aula-em-escrita", "sd/03-consenso");
+    await open(steps.prepare);
+    expect(host.textContent).toContain("A escrita da aula foi interrompida.");
+    expect(calls).toEqual([]);
+    answer = () => new Promise<Response>(() => {});
+    await act(async () => primary()[0]!.click());
+    expect(host.textContent).not.toContain("interrompida");
+    expect(calls).toHaveLength(1);
+    sessionStorage.clear();
   });
 });
 
