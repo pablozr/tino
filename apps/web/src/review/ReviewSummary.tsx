@@ -1,7 +1,8 @@
-import type { Assessment, ReviewItem } from "@tino/core";
+import type { Assessment, LearningChanges, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
+import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -54,10 +55,12 @@ export function scoreBreakdown(
 export function ReviewSummary({
   cards,
   assessments,
+  changes = {},
   takeFocus = false,
 }: {
   cards: ReviewItem["cards"];
   assessments: (Assessment | undefined)[];
+  changes?: LearningChanges;
   takeFocus?: boolean;
 }) {
   const t = useMessages(reviewMessages);
@@ -77,8 +80,23 @@ export function ReviewSummary({
   const breakdown = scoreBreakdown(cards, tones, t);
   const minutes = Math.max(1, Math.round(assessments.reduce((sum, a) => sum + (a?.elapsedMs ?? 0), 0) / 60000));
 
+  const proofs = [
+    [t.summary.firmed, changes.firmed],
+    [t.summary.failing, changes.failing],
+  ] as const;
+
   return (
     <>
+      <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
+        {t.summary.title}
+      </h2>
+      {proofs.map(([label, change]) =>
+        change ? (
+          <p key={label} className={styles.proof}>
+            <b>{label}</b> <span lang={contentLang(change.prompt)}>{change.prompt}</span>
+          </p>
+        ) : null,
+      )}
       <div className={styles.top}>
         <div className={styles.ring}>
           <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
@@ -122,9 +140,6 @@ export function ReviewSummary({
           </div>
         </div>
         <div className={styles.headline}>
-          <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
-            {t.summary.title}
-          </h2>
           <div className={styles.stats}>
             <span>{t.summary.cards}</span>
             <span>{t.summary.time}</span>

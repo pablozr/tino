@@ -34,6 +34,8 @@ const pt = {
   },
   summary: {
     title: "Revisão concluída",
+    firmed: "Você errava isto e hoje acertou:",
+    failing: "O que ainda falha:",
     cards: "Cartões",
     time: "Tempo",
     correctOne: "certo",
@@ -99,6 +101,8 @@ const en: typeof pt = {
   },
   summary: {
     title: "Review complete",
+    firmed: "You used to miss this and got it today:",
+    failing: "Still failing:",
     cards: "Cards",
     time: "Time",
     correctOne: "correct",

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Card 501: a revisão misturada e a repetição de treino dos cartões errados.
-import type { AnswerCardRequest, Assessment, ReviewItem, TodayResponse } from "@tino/core";
+import type { AnswerCardRequest, Assessment, LearningChanges, ReviewItem, TodayResponse } from "@tino/core";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -361,7 +361,7 @@ it("abrir e sair sem resposta de texto não pede correção", async () => {
 const done = (entry: ReviewItem, id: string): ReviewItem => ({ ...entry, cards: entry.cards.map((card) => (card.id === id ? { ...card, status: "answered" } : card)) });
 const rubric = { expectedOption: 1, criteria: ["Critério esperado"], explanation: "Porque sim." };
 /** O servidor depois do F5: a consulta traz a avaliação e a régua do que já foi respondido. */
-function reloaded(answer: () => { assessments: Assessment[]; rubrics?: Record<string, typeof rubric> }) {
+function reloaded(answer: () => { assessments: Assessment[]; rubrics?: Record<string, typeof rubric>; changes?: LearningChanges }) {
   const fetchNow = globalThis.fetch;
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     if (init?.method === "POST") return fetchNow(url, init);
@@ -392,4 +392,22 @@ it("depois de recarregar, o errado de antes volta na repetição, sem nota nova 
   root = createRoot(host);
   await open([done(done(filas, "c1"), "c2"), done(cache, "c1")]);
   expect(text()).toContain("Nenhum cartão para rever agora.");
+});
+
+it("o resumo diz, antes do placar, o que virou e o que ainda falha depois das respostas", async () => {
+  localStorage.clear();
+  const proof = (cardId: string, asked: string) => ({ lessonRef: filas.lessonRef, cardId, prompt: asked });
+  reloaded(() => ({ assessments: [], ...(posts.length === 2 && { changes: { firmed: proof("c1", "Pergunta F1"), failing: proof("c2", "Pergunta F2") } }) }));
+  await open([filas], filas);
+  await choose(1);
+  await next();
+  await choose(2);
+  await next();
+  await click(button(/^Mostrar resposta/));
+  await next();
+  expect(text()).toContain("Você errava isto e hoje acertou: Pergunta F1");
+  expect(text()).toContain("O que ainda falha: Pergunta F2");
+  const title = text().indexOf("Revisão concluída");
+  expect(text().indexOf("ainda falha")).toBeGreaterThan(title);
+  expect(text().indexOf("ainda falha")).toBeLessThan(text().indexOf("min", title));
 });

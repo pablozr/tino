@@ -1,5 +1,5 @@
-import type { AnswerCardResponse, ReviewCardRef, ReviewItem } from "@tino/core";
-import { useState } from "react";
+import type { AnswerCardResponse, LearningChanges, ReviewCardRef, ReviewItem } from "@tino/core";
+import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage, useMessages } from "../language/language.ts";
@@ -107,7 +107,12 @@ function ReviewSession({ items, date, mixed }: { items: ReviewItem[]; date: stri
   const [retries, setRetries] = useState<typeof queue>();
   const remote = useReviewAssessments(lessons.map((item) => item.lessonRef));
   useHotkey(["Escape"], goToToday, true);
-  const onSent = useGradeOnLeave(index >= queue.length);
+  const finished = index >= queue.length;
+  const onSent = useGradeOnLeave(finished);
+  // O que mudou depende das respostas desta sessão: ao acabar a fila, consulta de novo.
+  useEffect(() => {
+    if (finished) for (const query of remote) void query.refetch();
+  }, [finished]);
 
   function assessmentOf({ key, item, card }: (typeof queue)[number]) {
     const fromServer = remote[lessons.indexOf(item)]?.data?.assessments.find((a) => a.item.target === "card" && a.item.cardId === card.id);
@@ -128,6 +133,10 @@ function ReviewSession({ items, date, mixed }: { items: ReviewItem[]; date: stri
   if (mixed && cards.length === 0) return <ReviewStatus state="empty" />;
 
   const assessments = cards.map(assessmentOf);
+  // Calculado no servidor, aula por aula: na misturada vale o primeiro caso na ordem das aulas.
+  const firmed = remote.find((query) => query.data?.changes?.firmed)?.data?.changes?.firmed;
+  const failing = remote.find((query) => query.data?.changes?.failing)?.data?.changes?.failing;
+  const changes: LearningChanges = { ...(firmed && { firmed }), ...(failing && { failing }) };
   const current = queue[index];
   const retry = retries?.[index - queue.length];
   const orderOf = (entry: (typeof queue)[number]) => remoteOf(entry)?.data?.optionOrders?.[entry.card.id];
@@ -190,7 +199,7 @@ function ReviewSession({ items, date, mixed }: { items: ReviewItem[]; date: stri
               }}
             />
           ) : (
-            <ReviewSummary cards={cards.map((entry) => entry.card)} assessments={assessments} takeFocus={queue.length > 0} />
+            <ReviewSummary cards={cards.map((entry) => entry.card)} assessments={assessments} changes={changes} takeFocus={queue.length > 0} />
           )}
         </div>
       </div>
