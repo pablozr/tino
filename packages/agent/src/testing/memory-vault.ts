@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { discoveryFileName, savedFileName, emptyProgress, emptyReviewState, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
+import { discoveryFileName, savedFileName, emptyProgress, emptyReviewState, emptyRoutine, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
 import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
@@ -11,6 +11,8 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let today: TodaySession | null = seed.today ?? null;
   let progress: Progress = emptyProgress();
   let studies: Studies = { version: 1, archived: [] };
+  let routine = emptyRoutine();
+  let routineRevision = 0;
   let review: ReviewState = emptyReviewState();
   const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
@@ -48,6 +50,13 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     writeProgress: async (p) => void (progress = p),
     readStudies: async () => studies,
     writeStudies: async (s) => void (studies = s),
+    readRoutine: async () => ({ routine, revision: routineRevision === 0 ? null : String(routineRevision), issue: null }),
+    async writeRoutine(next, revision) {
+      if (revision !== (routineRevision === 0 ? null : String(routineRevision))) return { ok: false, reason: "changed" };
+      routine = next;
+      routineRevision++;
+      return { ok: true, revision: String(routineRevision) };
+    },
     readReviewState: async () => review,
     writeReviewState: async (s) => void (review = s),
     listAssessments: async (range = {}) =>

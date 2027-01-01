@@ -103,6 +103,21 @@ describe("watcher", () => {
     expect(calls).toEqual([]);
   });
 
+  vaultTest("avisa [routine] quando a rotina é gravada ou editada à mão", async (roots) => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    const calls = collect(roots.onCleanup, vault.watch);
+    await vault.writeRoutine({ version: 1, days: [], slack: 0, closedWeek: null }, null);
+    await waitFor(() => calls.length > 0);
+    await sleep(400);
+    expect(calls).toEqual([["routine"]]);
+
+    calls.length = 0;
+    await writeFile(join(root, "rotina.json"), "{");
+    await waitFor(() => calls.length > 0);
+    expect(calls[0]).toEqual(["routine"]);
+  });
+
   vaultTest("avisa [saved] quando um guardado é gravado em entrada/", async (roots) => {
     const vault = createFileVault({ root: await roots.make() });
     const calls = collect(roots.onCleanup, vault.watch);
