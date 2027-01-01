@@ -26,7 +26,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "session.system": "8e9c2617fcba",
   "session.user": "b693312747ad",
   "structured-repair.user": "a63b04ca370b",
-  "tutor.system": "9f6d7b335cd7",
+  "tutor.system": "5902c8a1f1d8",
 };
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
@@ -77,6 +77,11 @@ describe("assunto de qualquer área", () => {
     const text = loadPrompt("tutor.system").text;
     expect(text).toContain("não entregue a resposta");
     expect(text).toContain("Você não altera notas");
+  });
+
+  it("o tutor confere com caso novo, conserta um passo por vez e não insiste", () => {
+    const text = loadPrompt("tutor.system").text;
+    for (const rule of ['"Entendi" não é prova', "o primeiro passo do raciocínio que quebrou", "Segundo erro no mesmo caso", "sem insistir", "não emende outra pergunta", "Diga que ele pode pular", "responda direto", "Nunca peça que ele escreva código"]) expect(text).toContain(rule);
   });
 });
 
