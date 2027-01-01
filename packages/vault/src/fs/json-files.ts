@@ -36,5 +36,5 @@ export async function quarantine(root: string, book: IssueBook, file: string, re
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
     throw error;
   }
-  book.set(relativeToRoot(root, file), `${reason} ${keptNotice(basename(file), [basename(target)])}`);
+  book.set(relativeToRoot(root, file), `${reason} ${keptNotice(basename(file), [basename(target)])}`, target);
 }
