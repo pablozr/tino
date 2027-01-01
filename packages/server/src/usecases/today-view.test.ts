@@ -96,6 +96,15 @@ describe("buildTodayView", () => {
       expect(nextStep?.then?.kind).toBe("start_lesson");
     });
 
+    it("aula apagada depois de montada a sessão não prende o próximo passo na revisão dela", async () => {
+      const { vault, root } = await vaults.make();
+      await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+      await rm(join(root, "cursos", "exemplo", "01-primeira.md"));
+      const view = await buildTodayView({ vault, index: createFakeIndex(), now }, 10);
+      expect(view.nextStep?.now.kind).toBe("start_lesson");
+      expect(view.shortStep?.kind).toBe("start_lesson");
+    });
+
     it("sem plano ou com o foco arquivado, pede para escolher o rumo", async () => {
       const { vault, root } = await vaults.make();
       await vault.writeStudies({ version: 1, archived: ["exemplo"] });

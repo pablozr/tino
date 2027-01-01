@@ -128,6 +128,16 @@ describe("nextStep", () => {
     expect(run({ ...input, session: session(reviewItem(ref("01-a"), ["answered", "answered"], "done")) }).now.kind).toBe("start_lesson");
   });
 
+  it("2. cartão da sessão que vence ainda hoje, mais tarde, já conta", () => {
+    const { now: step } = run({
+      focus: focus(["01-a", "02-b"]),
+      progress: done("alfa/01-a"),
+      reviewState: reviewState(dueIn(1 / 24, [ref("01-a"), "c1", "texto"])),
+      session: session(reviewItem(ref("01-a"), ["pending"])),
+    });
+    expect(step).toMatchObject({ kind: "review", reason: { due: 1, early: 0 } });
+  });
+
   it("2. diz quantos cartões são base da próxima aula", () => {
     const node = (id: string, requires: string[] = []) => ({ id, label: id, state: "liberado" as const, requires, lessonOnly: false });
     const unit = (lessonId: string, ...nodes: ReturnType<typeof node>[]) => ({ lessonId, title: lessonId, written: true, nodes });

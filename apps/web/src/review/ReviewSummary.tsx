@@ -10,6 +10,7 @@ import { useHotkey } from "../ui/useHotkey.ts";
 import { reviewMessages } from "./messages.ts";
 import styles from "./ReviewSummary.module.css";
 import { cardTone } from "./tone.ts";
+import { UngradedAnswers } from "./UngradedAnswers.tsx";
 
 const RADIUS = 38;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -184,12 +185,7 @@ export function ReviewSummary({
         })}
       </div>
 
-      {pendingCount > 0 ? (
-        <div className={styles.banner}>
-          <Icon name="clock" />
-          {pendingCount === 1 ? t.summary.pendingOne(pendingCount) : t.summary.pendingMany(pendingCount)}
-        </div>
-      ) : null}
+      {pendingCount > 0 ? <UngradedAnswers count={pendingCount} /> : null}
 
       <div className={styles.row}>
         <Button variant="primary" aria-keyshortcuts="Enter" onClick={goToToday}>

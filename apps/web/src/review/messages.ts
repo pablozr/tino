@@ -52,8 +52,14 @@ const pt = {
       pending: "Correção pendente",
       grade: (score: number | null | undefined) => `Nota ${score}`,
     },
-    pendingOne: (count: number) => `${count} resposta de texto está com o avaliador. A nota aparece aqui; você pode sair e ver depois em Agora.`,
-    pendingMany: (count: number) => `${count} respostas de texto estão com o avaliador. A nota aparece aqui; você pode sair e ver depois em Agora.`,
+  },
+  ungraded: {
+    waiting: (count: number) => (count === 1 ? "1 resposta de texto ainda está sem nota." : `${count} respostas de texto ainda estão sem nota.`),
+    grading: "Corrigindo. Você pode sair desta tela.",
+    failed: (count: number) =>
+      `Não deu para corrigir tudo. ${count === 1 ? "1 resposta continua" : `${count} respostas continuam`} sem nota; confira a internet e a conexão com a IA.`,
+    action: "Corrigir agora",
+    retry: "Tentar corrigir de novo",
   },
 };
 
@@ -111,8 +117,13 @@ const en: typeof pt = {
       pending: "Grading pending",
       grade: (score) => `Grade ${score}`,
     },
-    pendingOne: (count) => `${count} written answer is with the grader. The grade appears here; you can leave and check Now later.`,
-    pendingMany: (count) => `${count} written answers are with the grader. The grade appears here; you can leave and check Now later.`,
+  },
+  ungraded: {
+    waiting: (count) => (count === 1 ? "1 written answer has no grade yet." : `${count} written answers have no grade yet.`),
+    grading: "Grading. You can leave this screen.",
+    failed: (count) => `Couldn't grade everything. ${count === 1 ? "1 answer still has" : `${count} answers still have`} no grade; check your internet and the AI connection.`,
+    action: "Grade now",
+    retry: "Try grading again",
   },
 };
 

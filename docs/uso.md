@@ -18,6 +18,8 @@ Valores como `R$ 5` continuam como texto. Se o Tino não conseguir interpretar u
 
 O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte, e **Sessão de hoje** abre a lista completa do dia.
 
+Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Agora** e o resumo da revisão mostram quantas respostas estão sem nota. Escolha **Corrigir agora** para tentar de novo. O cartão só volta à revisão depois de ter nota.
+
 - **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova.
 - **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
 - **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista ou escreva em **Quero aprender…** para levar o pedido à conversa.

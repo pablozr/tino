@@ -129,9 +129,14 @@ export const todayResponseSchema = z.object({
   nextStep: nextStepSchema.optional(),
   /** Hoje segundo a rotina: dia livre ou de estudo, quantos minutos e quando é o próximo. */
   studyDay: studyDaySchema.optional(),
+  /** Respostas de texto da revisão sem nota que o corretor ainda consegue corrigir. */
+  ungraded: z.number().int().min(0).optional(),
   /** Só com `?minutes=`: o que cabe nesse tempo. */
   shortStep: shortStepSchema.optional(),
 });
+
+/** POST /api/reviews/grade: quantas respostas da revisão continuam sem nota. */
+export const gradeReviewsResponseSchema = z.object({ remaining: z.number().int().min(0) });
 
 /** GET /api/courses/:c/trail */
 export const trailResponseSchema = trailSchema;

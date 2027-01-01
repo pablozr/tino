@@ -1,7 +1,18 @@
-import { addDays, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate } from "@tino/core";
-import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
+import { addDays, lessonRefKey, courseProgress, localizeSession, nextReviewDay, nextStep, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate } from "@tino/core";
+import type { IndexPort, LanguagePreference, TodayResponse, TodaySession, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
+import { gradable, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
 import { buildTrailView } from "./trail-view.ts";
+
+/** Tira os cartões sem resposta que não existem mais: a aula apagada ou ilegível depois de montada a sessão prenderia o próximo passo. */
+function answerable(session: TodaySession, cards: Map<string, Set<string>>): TodaySession {
+  return {
+    ...session,
+    items: session.items.map((item) =>
+      item.kind === "review" ? { ...item, cards: item.cards.filter((card) => card.status === "answered" || cards.get(lessonRefKey(item.lessonRef))?.has(card.id)) } : item,
+    ),
+  };
+}
 
 /** `minutes` pede também o passo que cabe nesse tempo; nada é gravado. */
 export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }, minutes?: number): Promise<TodayResponse> {
@@ -34,7 +45,10 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const localized = storedSession ? localizeSession(storedSession, language) : null;
   const focus = current && !studies.archived.includes(current.id) ? { course: current, trail } : null;
   const day = studyDay(routine, plan?.dailyMinutes, today);
-  const stepInput = { now: deps.now(), session: storedSession, reviewState, focus, progress, assessments };
+  const waiting = ungradedCards(assessments);
+  const openReviews = storedSession?.items.flatMap((item) => (item.kind === "review" && item.status === "pending" ? [item.lessonRef] : [])) ?? [];
+  const cards = await readLessonCards(vault, [...waiting, ...openReviews]);
+  const stepInput = { now: deps.now(), session: storedSession && answerable(storedSession, cards), reviewState, focus, progress, assessments };
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
@@ -51,6 +65,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     nextReview: nextReviewDay(reviewState, today, session?.date === today),
     nextStep: nextStep(stepInput),
     studyDay: day,
+    ungraded: gradable(waiting, cards),
     ...(minutes === undefined ? {} : { shortStep: shortStep(stepInput, minutes) }),
   };
 }

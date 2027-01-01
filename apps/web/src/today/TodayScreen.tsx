@@ -4,6 +4,7 @@ import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useOverview } from "../layout/useOverview.ts";
+import { UngradedAnswers } from "../review/UngradedAnswers.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { ChooseDirection } from "./ChooseDirection.tsx";
 import { formatLongDate, nextReviewText } from "./format.ts";
@@ -69,6 +70,7 @@ export function TodayScreen() {
         {data && !loading ? (
           <>
             {ownPreparation ? null : <PreparationLine />}
+            {data.ungraded ? <UngradedAnswers count={data.ungraded} /> : null}
             {then || focus ? (
               <dl className={styles.facts}>
                 {then ? (

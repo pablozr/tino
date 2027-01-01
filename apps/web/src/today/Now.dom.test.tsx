@@ -107,6 +107,26 @@ const title = () => host.querySelector("h2")?.textContent;
 const enter = (target: EventTarget = document.body, init: KeyboardEventInit = {}) =>
   act(async () => void target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init })));
 
+describe("respostas sem nota", () => {
+  it("sem nada à espera não mostra aviso", async () => {
+    await open(steps.start);
+    expect(button("Corrigir agora")).toBeUndefined();
+  });
+
+  it("só corrige quando a pessoa pede, e diz quando não deu", async () => {
+    today = { ...todayWith(steps.start), ungraded: 2 };
+    await show();
+    expect(host.textContent).toContain("2 respostas de texto ainda estão sem nota.");
+    expect(calls).toEqual([]);
+    answer = () => Response.json({ remaining: 2 });
+    await act(async () => button("Corrigir agora")!.click());
+    await settle();
+    expect(calls.map(({ method, path }) => [method, path])).toEqual([["POST", "/api/reviews/grade"]]);
+    expect(host.textContent).toContain("2 respostas continuam sem nota");
+    expect(button("Tentar corrigir de novo")).toBeDefined();
+  });
+});
+
 describe("o passo de agora", () => {
   it.each([
     ["review", steps.review, "Revisar 6 cartões de Filas", "6 cartões vencem hoje; a próxima aula depende deles.", "Cerca de 6 min.", "Começar a revisão", "#/revisao/sd/02-filas"],

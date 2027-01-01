@@ -16,6 +16,7 @@ import {
   submitExerciseResponseSchema,
   formatCourseMarkdown,
   parsePlanMarkdown,
+  gradeReviewsResponseSchema,
   todayResponseSchema,
   trailResponseSchema,
 } from "@tino/core";
@@ -58,6 +59,7 @@ let fakeIndex = createFakeIndex();
 let ensure = vi.fn(async () => {});
 // A última resposta de revisão dispara o lote em segundo plano; ele precisa acabar antes de o vault temporário ser apagado.
 let gradePending = async () => {};
+let grader = createScriptedGrader({ verdict: "atendido" });
 afterEach(async () => {
   try {
     await gradePending();
@@ -110,7 +112,7 @@ async function boot(
   ensure = vi.fn(createEnsureToday({ vault, now, serialize }).ensure);
   const ensureToday = { ensure };
   const sse = createSseHub();
-  const grader = createScriptedGrader({ verdict: "atendido" });
+  grader = createScriptedGrader({ verdict: "atendido" });
   gradePending = createGradePending({ vault, grader, now, serialize });
   running = await startTestServer((port) =>
     createApp({
@@ -394,6 +396,24 @@ describe("rotas", () => {
     const graded = reviewAssessmentsResponseSchema.parse((await send(port, { path: url })).json);
     expect(graded.assessments[0]?.status).toBe("corrigida");
     expect(graded.assessments[0]?.criteria.length).toBeGreaterThan(0);
+  });
+
+  it("resposta que o corretor não corrigiu aparece em Agora até a pessoa pedir de novo", async () => {
+    const port = await boot();
+    const today = async () => todayResponseSchema.parse((await send(port, { path: "/api/today" })).json);
+    const grade = async () => gradeReviewsResponseSchema.parse((await send(port, { method: "POST", path: "/api/reviews/grade", headers: json, body: "{}" })).json);
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    expect((await today()).ungraded).toBe(0);
+
+    const gradeOk = grader.grade.bind(grader);
+    const offline = vi.spyOn(grader, "grade").mockResolvedValue({ ok: false, error: { kind: "network", message: "sem internet" } });
+    await send(port, { method: "POST", path: "/api/reviews/answer", headers: json, body: '{"courseId":"exemplo","lessonId":"01-primeira","cardId":"check","text":"É Primeira.","elapsedMs":3000,"confidence":"acho"}' });
+    expect(await grade()).toEqual({ remaining: 1 });
+    expect((await today()).ungraded).toBe(1);
+
+    offline.mockImplementation(gradeOk);
+    expect(await grade()).toEqual({ remaining: 0 });
+    expect((await today()).ungraded).toBe(0);
   });
 
   it("aula inexistente dá 404 e id inválido dá 400", async () => {

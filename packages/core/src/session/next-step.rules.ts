@@ -7,6 +7,7 @@ import { courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import { CARD_MINUTES, MAX_REVIEW_CARDS, dueCards, parseReviewCardKey, reviewCardKey } from "../review/review.rules.ts";
 import type { ReviewCard } from "../review/review.types.ts";
+import { toLocalDate } from "../shared/date.rules.ts";
 import type { Trail } from "../trail/trail.types.ts";
 import type { NextStep, NextStepInput, NextStepItem, ShortStep } from "./next-step.types.ts";
 
@@ -20,13 +21,15 @@ function openCards({ now, session, reviewState }: NextStepInput): OpenCard[] {
       return { ref: { courseId, lessonId }, cardId, kind: reviewState.cards[key]!.kind, due: true };
     });
   }
+  // Vence por dia local, como em `dueCards`: o cartão respondido à noite não some da manhã.
+  const today = toLocalDate(now);
   return session.items.flatMap((item) => {
     if (item.kind !== "review" || item.status !== "pending") return [];
     return item.cards
       .filter((card) => card.status === "pending")
       .map((card) => {
         const state = reviewState.cards[reviewCardKey(item.lessonRef, card.id)];
-        return { ref: item.lessonRef, cardId: card.id, kind: card.kind, due: state !== undefined && new Date(state.fsrs.due) <= now };
+        return { ref: item.lessonRef, cardId: card.id, kind: card.kind, due: state !== undefined && toLocalDate(new Date(state.fsrs.due)) <= today };
       });
   });
 }

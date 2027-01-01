@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Assessment, ReviewItem } from "@tino/core";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../language/language.ts";
@@ -28,9 +30,11 @@ const cards: ReviewItem["cards"] = [
   { id: "d", kind: "texto", prompt: "Pergunta D", status: "answered" },
 ];
 
+const render = (node: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
+
 describe("ReviewSummary", () => {
-  it("mostra seleção conferida, texto pendente e texto corrigido, com o aviso do avaliador", () => {
-    const html = renderToStaticMarkup(
+  it("mostra seleção conferida, texto pendente e texto corrigido, com o aviso do que falta corrigir", () => {
+    const html = render(
       <ReviewSummary
         cards={cards}
         assessments={[
@@ -50,7 +54,7 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Nota 50");
     expect(html).toContain("Escolha: 1 certo de 2 · Texto: 1 corrigido, 1 em correção");
     expect(html).not.toContain("na seleção");
-    expect(html).toContain("1 resposta de texto está com o avaliador");
+    expect(html).toContain("1 resposta de texto ainda está sem nota");
     expect(html).toContain("Voltar a Agora");
     expect(html).not.toContain("Próxima");
   });
@@ -58,17 +62,17 @@ describe("ReviewSummary", () => {
   it("com cartões de escolha e de texto em correção, o placar não mostra fração ambígua (card 205)", () => {
     const mixed: ReviewItem["cards"] = [cards[0]!, cards[2]!, cards[3]!];
     const pending = { status: "pendente" as const, score: null, gradedBy: null, gradedAt: null };
-    const html = renderToStaticMarkup(
+    const html = render(
       <ReviewSummary cards={mixed} assessments={[assessment("a", { score: 100 }), assessment("c", pending), assessment("d", pending)]} />,
     );
     expect(html).toContain("<b>1</b><small>certo</small>");
     expect(html).not.toMatch(/\d+\/\d+/);
     expect(html).toContain("Escolha: 1 certo de 1 · Texto: 2 em correção");
-    expect(html).toContain("2 respostas de texto estão com o avaliador");
+    expect(html).toContain("2 respostas de texto ainda estão sem nota");
   });
 
   it("com tudo corrigido, a fração conta todos os cartões e o placar por tipo continua", () => {
-    const html = renderToStaticMarkup(
+    const html = render(
       <ReviewSummary
         cards={cards}
         assessments={[assessment("a", { score: 100 }), assessment("b", { score: 0 }), assessment("c", { score: 100 }), assessment("d", { score: 100 })]}
@@ -79,7 +83,7 @@ describe("ReviewSummary", () => {
   });
 
   it("só com cartões de escolha não há placar por tipo", () => {
-    const html = renderToStaticMarkup(
+    const html = render(
       <ReviewSummary cards={cards.slice(0, 2)} assessments={[assessment("a", { score: 100 }), assessment("b", { score: 100 })]} />,
     );
     expect(html).toContain("<b>2/2</b><small>certos</small>");
@@ -87,12 +91,12 @@ describe("ReviewSummary", () => {
   });
 
   it("o título é um h2 que pode receber o foco ao chegar do último cartão", () => {
-    const html = renderToStaticMarkup(<ReviewSummary cards={cards} assessments={cards.map(() => undefined)} takeFocus />);
+    const html = render(<ReviewSummary cards={cards} assessments={cards.map(() => undefined)} takeFocus />);
     expect(html).toMatch(/<h2 tabindex="-1"[^>]*>Revisão concluída<\/h2>/);
   });
 
   it("em inglês mostra o resumo, o placar e o aviso do avaliador em inglês", () => {
-    const html = renderToStaticMarkup(
+    const html = render(
       <LanguageContext value="en">
         <ReviewSummary
           cards={cards}
@@ -114,7 +118,7 @@ describe("ReviewSummary", () => {
     expect(html).toContain("Grading pending");
     expect(html).toContain("Grade 50");
     expect(html).toContain("Multiple choice: 1 of 2 correct · Written: 1 graded, 1 being graded");
-    expect(html).toContain("1 written answer is with the grader");
+    expect(html).toContain("1 written answer has no grade yet");
     expect(html).toContain("Back to Now");
     expect(html).not.toContain("Revisão concluída");
   });
