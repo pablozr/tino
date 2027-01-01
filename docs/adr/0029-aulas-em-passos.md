@@ -15,6 +15,7 @@ As aulas saíam corretas e rasas. O prompt do autor pedia texto curto, a aula ju
 - **Opcional ao ler, exigido ao escrever.** `steps`, `sources` e a `variant` do cartão são opcionais no `core`. O esquema do rascunho do autor exige `steps` e `variant`. Nenhuma aula antiga precisa de migração.
 - **Uma ideia por aula, no máximo 2 conceitos.** Profundidade é mecanismo, caso completo, limite e alternativa com a troca. Não é tamanho. O que não couber vira outra aula, e o autor avisa o orientador.
 - **Opções justas.** O rascunho é devolvido para reparo quando a certa passa de 1,4 vez a maior errada e tem mais de 15 caracteres a mais, e isso acontece em mais de um quarto das perguntas. Um caso isolado não justifica reescrever a aula inteira. A posição não é cobrada: a tela embaralha as opções dos passos e dos cartões.
+- **Reparo por campo.** Quando o rascunho é recusado por campos identificados, uma chamada curta à parte pede só esses campos, e a aula montada passa pela mesma validação. Se não servir, vale o reenvio da aula inteira.
 - **Fontes atrás de uma opção.** Com `authorSources` ligado em `createClaudeTutor`, o autor lê de 2 a 4 páginas primárias e as cita com data ou versão. Link que não foi aberto é recusado. Desligado por padrão, até comparar a mesma aula nas duas versões.
 - **A régua cobra conteúdo.** A rubrica didática exige mecanismo, caso completo, limite, alternativa e checagem em caso novo. Tamanho não pontua, por isso o critério de caber nos minutos saiu. A calibração usa pares raso e forte de tamanho parecido.
 

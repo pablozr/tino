@@ -16,8 +16,6 @@ import { lessonSummaries } from "./lesson-summaries.ts";
 import { openMistakeLines } from "./open-mistake-lines.ts";
 import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
-const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
-
 /**
  * Pede o rascunho ao modelo de autoria, valida no domínio e, se falhar, devolve os problemas na mesma sessão
  * (até `repairAttempts` vezes). Falha de infraestrutura não é repetida. Com `sources`, o pedido ganha esse trecho no fim
@@ -25,7 +23,7 @@ const issueLines = (issues: Issue[]) => issues.map((i) => (i.path ? `- ${i.path}
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; effort?: RuntimeEffort; language: Language },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; patch?: boolean; effort?: RuntimeEffort; language: Language },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = localizedPrompt(opts.system, opts.language);
   const user = loadPrompt(opts.user);
@@ -46,10 +44,8 @@ async function draftWithRepair<D, R>(
     limits: sources ? ctx.limits.sourcedAuthor : ctx.limits.author,
     web: sources !== undefined,
     effort: opts.effort,
-    validate: (draft, seen) => {
-      const checked = opts.validate(draft, seen);
-      return checked.ok ? checked : { ok: false, error: issueLines(checked.error) };
-    },
+    validate: opts.validate,
+    patch: opts.patch ?? false,
     kind: "author",
     signal: ctx.signal,
     now: ctx.now,
@@ -117,6 +113,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     },
     profile: profile?.body ?? NO_PROFILE,
     language,
+    patch: true,
     ...(sourcesPrompt ? { sources: { text: renderTemplate(sourcesPrompt.text, { today: toLocalDate(ctx.now()) }), version: sourcesPrompt.version } } : {}),
     validate: (draft, { fetchedUrls }) => {
       const built = buildLesson(lessonId, target.value.writtenIds, draft);
