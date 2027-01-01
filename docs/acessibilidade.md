@@ -14,6 +14,7 @@ Todo o caminho do dia funciona sem mouse: Hoje, aula, exercício, revisão, tril
 - No **exercício**, as opções são uma parada só de Tab: 1, 2 e 3 marcam a opção **na ordem em que ela aparece na tela** e levam o foco. Para enviar, escreva o porquê ou marque **Não sei explicar**; enquanto falta isso, os botões de certeza ficam desligados e o campo lê o motivo. Alt+1, Alt+2 e Alt+3 marcam a certeza e **enviam a resposta na hora**, sem pedir outro Enter. Em exercícios com pergunta sobre o raciocínio, a seção Nota fica escondida enquanto a pergunta está aberta: aparece **"Antes da correção, uma pergunta sobre o seu raciocínio"**, com a pergunta, uma caixa de resposta e os botões **Enviar** e **Pular e ver a correção**. Ao enviar a resposta do exercício, o foco vai para a caixa de resposta da pergunta; depois de responder ou pular, o foco vai para a seção **Nota**. A primeira resposta define a nota, e a segunda resposta à pergunta não altera a nota.
 - Na **revisão**, 1 a 3 marcam a opção na ordem da tela, e Alt+1 a Alt+3 marcam a certeza e enviam o cartão de seleção na hora. Depois da conferência, aparece o que uma boa resposta traz, com a explicação quando houver; o foco vai para **Próximo cartão**, que lê esses critérios, e Enter avança. Esc sai para o Hoje.
 - No **cartão de texto** da revisão, Alt+1 a Alt+3 enviam a resposta, e Ctrl+. responde **Não sei**. Os critérios aparecem, o foco vai para **Próximo cartão**, e Enter avança.
+- No caminho das aulas do **Estudo**, cada aula é um botão que abre e fecha com Enter. Dentro dela, Enter em **respostas** mostra a lista. O link da aula a rever antes da próxima é lido com o motivo.
 - No fim da revisão, o foco vai para **Revisão concluída**.
 - Os atalhos têm nome acessível nos pontos medidos, então o leitor de tela anuncia a tecla.
 
@@ -41,7 +42,7 @@ A conferência foi feita no app empacotado: as fórmulas aparecem iguais às do 
 
 - O Tino segue as cores do sistema no alto contraste: texto, fundo, borda e contorno de foco vêm do tema do Windows.
 - Nas telas conferidas (Hoje, Quadro, Conversa, Estudo, Trilha, Aula e Revisão), o contorno de foco aparece nos dois temas.
-- Na revisão, a opção escolhida troca o ícone, não só a cor. No mapa da trilha, cada nó tem ícone e texto.
+- Na revisão, a opção escolhida troca o ícone, não só a cor. No caminho das aulas, o estado de cada aula tem ícone e palavra.
 - Blocos de código e tabelas da aula têm borda e continuam legíveis.
 - Diagramas do Mermaid seguem a paleta do Windows e continuam como imagem. As ilustrações em SVG livre conservam as cores próprias.
 - Limite: a auditoria usou a emulação do Chrome nos temas escuro e claro, não os temas reais do Windows (Aquático, Deserto, Crepúsculo, Céu noturno) nem o app desktop. Falta a conferência manual. [Auditoria de alto contraste](superpowers/specs/2026-12-11-auditoria-alto-contraste.md)

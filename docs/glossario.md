@@ -6,12 +6,13 @@ Os termos que aparecem na interface, em linguagem simples. A mesma palavra quer 
 | --- | --- | --- |
 | **Estudo** | O assunto que você escolhe aprender, com nome e tempo por dia. É o que nasce na conversa com o orientador. | Na lateral, em **Estudos**; no topo das telas de estudo. |
 | **Curso** | O nome do mesmo estudo nos arquivos e no código, na pasta `cursos/`. A interface diz **estudo**. | Em documentos técnicos e no caminho dos arquivos, não nas telas. |
-| **Aula** | Uma unidade de conteúdo do estudo, com explicação, exemplo, exercício e checagem. | Na lista de aulas, na tela de aula e na Trilha. |
+| **Aula** | Uma unidade de conteúdo do estudo, com explicação, exemplo, exercício e checagem. | No caminho das aulas, dentro do **Estudo**, e na tela de aula. |
 | **Sessão** | O conjunto de atividades de um dia: as revisões que vencem e a próxima aula. | Na tela **Hoje**, como "Sessão de 25 minutos". |
 | **Revisão** | A volta a cartões já estudados, em intervalos que aumentam quando você acerta. | Na tela Hoje e na tela de revisão. |
 | **Cartão** | Uma pergunta de revisão. Pode ser de escolha ou de texto; o texto passa pelo avaliador. | Na revisão, como "Cartão 2 de 8". |
-| **Trilha** | O caminho das aulas e dos conceitos do estudo, mostrado como um mapa. | No link **Trilha**, ao lado das aulas, e na tela da trilha. |
-| **Mapa** | O desenho dos conceitos da trilha, com o que está firme, frágil, liberado ou trancado. | Dentro da tela da trilha. |
+| **Trilha** | O caminho das aulas do estudo, na ordem do plano. | No centro da tela do **Estudo**. |
+| **Mapa** | Os conceitos de cada aula e do que cada um precisa. | No **Estudo**, ao abrir uma aula do caminho. |
+| **Prova** | O que as suas respostas mostram que você sabe de uma aula: sem prova, prova incompleta, provado, hora de rever ou errou na última. Concluir a aula não é prova. | No **Estudo**, embaixo do nome de cada aula. |
 | **Plano** | O roteiro do estudo por semanas, escrito pelo orientador. | No resumo **Andamento**, na tela Hoje. |
 | **Orientador** | O agente que conversa com você, faz a entrevista inicial, monta o plano, escreve aulas e monta o mapa. | Na tela **Conversa** e nos avisos das outras telas. |
 | **Provedor** | O serviço de IA que responde no Tino: Claude ou, no piloto da conversa, Codex. Por padrão, a conversa usa o Claude configurado. Conectar é entrar na sua conta; o Tino não pede nem guarda senha. | Em **Configurações**, na seção **Provedores**, e no seletor da conversa. |
