@@ -195,6 +195,78 @@ describe("rotação", { timeout: 60_000 }, () => {
     expect(await ids()).toEqual(expect.arrayContaining(["2027-01-01", "2027-01-02", "2027-01-03"]));
   });
 
+  it("cópia feita com o relógio adiantado não toma o lugar da cópia do dia quando ele chega", async () => {
+    for (const text of ["adiantada", "adiantada de novo"]) {
+      clock = new Date(2027, 0, 3, 10);
+      await put("perfil.md", text);
+      await backups().ensureDaily();
+      clock = new Date(2027, 0, 1, 10);
+      await backups().ensureDaily();
+    }
+    clock = new Date(2027, 0, 3, 10);
+    await put("perfil.md", "o dia de verdade");
+    await backups().ensureDaily();
+
+    expect(await ids()).toEqual(["2027-01-03-adiantada-2", "2027-01-03-adiantada-1", "2027-01-03", "2027-01-01"]);
+    expect(await readFile(join(dir, "2027-01-03", "perfil.md"), "utf8")).toBe("o dia de verdade");
+    expect(await backups().restore("2027-01-03-adiantada-1")).toBe(true);
+    expect(await read("perfil.md")).toBe("adiantada");
+  });
+
+  it("relógio que volta anos e depois é acertado não faz perder as semanais", async () => {
+    await put("perfil.md", "um");
+    await daily(40);
+    const back = clock;
+    const weekly = (await ids()).slice(7);
+    clock = new Date(2020, 0, 1, 10);
+    await backups().ensureDaily();
+    clock = back;
+    await daily(8);
+    expect((await ids()).map((id) => id.slice(0, 10))).toEqual(expect.arrayContaining(weekly.slice(0, 3)));
+  });
+
+  it.each([
+    ["não deixa renomear", "rename"],
+    ["deixa apagar só uma parte", "rm"],
+  ] as const)("cópia velha em uso que %s: não sobra pela metade na lista nem vira falha da cópia de hoje", async (_what, step) => {
+    await put("a.md", "a");
+    await put("b.md", "b");
+    await daily(14);
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    if (step === "rename") {
+      vi.mocked(fs.rename).mockImplementation((from, to) => (/\d{4}-\d{2}-\d{2}$/.test(String(from)) ? Promise.reject(fail("EPERM")) : actual.rename(from, to)));
+    } else {
+      vi.mocked(fs.rm).mockImplementation(async (path, options) => {
+        if (!existsSync(join(String(path), "a.md"))) return actual.rm(path, options);
+        await actual.rm(join(String(path), "a.md"));
+        throw fail("EBUSY");
+      });
+    }
+    const service = backups();
+    const today = clock.getDate();
+    await service.ensureDaily();
+    vi.mocked(fs.rename).mockImplementation(actual.rename);
+    vi.mocked(fs.rm).mockImplementation(actual.rm);
+
+    expect(service.error()).toBeNull();
+    expect(logs.join()).toMatch(/EPERM|EBUSY/);
+    const list = await service.list();
+    expect(list[0]!.id).toBe(`2027-01-${today}`);
+    expect(list.map((backup) => backup.files)).toEqual(list.map(() => 2));
+  });
+
+  it("sobra antiga que não sai não impede a cópia de hoje", async () => {
+    await put("a.md", "a");
+    const left = join(dir, ".tmp-ba9876543210");
+    await mkdir(left, { recursive: true });
+    await utimes(left, new Date(0), new Date(0));
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    vi.mocked(fs.rm).mockImplementation((path, options) => (String(path) === left ? Promise.reject(fail("EBUSY")) : actual.rm(path, options)));
+    await backups().ensureDaily();
+    vi.mocked(fs.rm).mockImplementation(actual.rm);
+    expect(await ids()).toEqual(["2027-01-01"]);
+  });
+
   it("pasta que encolheu muito não descarta as cópias cheias", async () => {
     for (let n = 0; n < 6; n++) await put(`cursos/c/${n}.md`, "conteúdo de aula");
     await daily(3);

@@ -74,7 +74,7 @@ Em **Configurações**, na seção **Aparência**, escolha o tema: **Noite**, **
 
 ## Cópias de segurança
 
-Ao abrir o app, e quando o dia vira com ele aberto, o Tino copia a pasta dos estudos para `%LOCALAPPDATA%\Tino\backups`, uma vez por dia. Ficam as 7 cópias diárias mais recentes e mais 4 semanais. Se a pasta dos estudos encolher para menos da metade, as cópias maiores não são descartadas.
+Ao abrir o app, e quando o dia vira com ele aberto, o Tino copia a pasta dos estudos para `%LOCALAPPDATA%\Tino\backups`, uma vez por dia. Ficam as 7 cópias diárias mais recentes e mais 4 semanais. Se a pasta dos estudos encolher para menos da metade, as cópias maiores não são descartadas. Uma cópia feita com o relógio adiantado continua na lista e não impede a cópia do dia certo.
 
 Em **Configurações > Cópias de segurança**, **Restaurar** pede confirmação, guarda o estado atual numa cópia marcada **Antes de restaurar** (ficam pelo menos todas as dos últimos 7 dias e as 5 mais recentes das anteriores) e repõe os arquivos. O que foi criado depois da cópia continua na pasta: um arquivo que você apagou de propósito volta, e nenhum arquivo novo é removido.
 

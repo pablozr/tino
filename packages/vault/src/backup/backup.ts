@@ -16,6 +16,7 @@ const KEEP_WEEKLY = 4;
 const KEEP_PRE_RESTORE_DAYS = 7;
 const KEEP_OLD_PRE_RESTORE = 5;
 const PRE_RESTORE = "antes-de-restaurar-";
+const AHEAD = "-adiantada-";
 const STAGING = /^\.tmp-[0-9a-f]{12}$/;
 /** Um temporário mais novo que isto pode ser de outra instância que ainda está copiando. */
 const STALE_STAGING_MS = 86_400_000;
@@ -37,6 +38,7 @@ type Marker = z.infer<typeof markerSchema>;
 type Copy = Backup & { bytes: number };
 type RestoreFailure = "disk_full" | "link" | "blocked" | "unknown";
 
+const stagingName = () => `.tmp-${randomBytes(6).toString("hex")}`;
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -147,9 +149,9 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     for (const name of await readdir(dir)) {
       if (!STAGING.test(name)) continue;
       const info = await lstat(join(dir, name)).catch(() => null);
-      if (info && Date.now() - info.mtimeMs > STALE_STAGING_MS) await rm(join(dir, name), { recursive: true, force: true });
+      if (info && Date.now() - info.mtimeMs > STALE_STAGING_MS) await attempt("sobra de cópia", rm(join(dir, name), { recursive: true, force: true }));
     }
-    const staging = join(dir, `.tmp-${randomBytes(6).toString("hex")}`);
+    const staging = join(dir, stagingName());
     try {
       const expected = new Map<string, number>();
       for (const file of files) {
@@ -215,8 +217,8 @@ export function createBackups(options: { root: string; dir: string; now: () => D
   const removeMarker = () => retryBusy(() => rm(join(dir, MARKER), { force: true }));
 
   /** `true` se `action` deu certo; a falha vai só para o log. */
-  const attempt = (action: Promise<unknown>) => action.then(() => true, (error: unknown) => {
-    log(`marcador da restauração: ${errorText(error)}`);
+  const attempt = (what: string, action: Promise<unknown>) => action.then(() => true, (error: unknown) => {
+    log(`${what}: ${errorText(error)}`);
     return false;
   });
 
@@ -225,23 +227,30 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     throw new RestoreError(MARKER, true, error);
   });
 
-  /** Nunca apaga cópia que uma restauração pendente cita. */
+  /** Nunca apaga cópia que uma restauração pendente cita. Tira da lista antes de apagar: em uso, ela fica inteira ou some. */
   async function remove(list: Copy[]): Promise<void> {
     const marker = await readMarker();
     if (marker === "unreadable") return;
     const cited = [marker?.copy, marker?.before, pending?.before];
-    for (const copy of list.filter((item) => !cited.includes(item.id))) await rm(join(dir, copy.id), { recursive: true, force: true });
+    for (const copy of list.filter((item) => !cited.includes(item.id))) {
+      const trash = join(dir, stagingName());
+      await attempt(`limpeza da cópia ${copy.id}`, retryBusy(() => rename(join(dir, copy.id), trash)).then(() => rm(trash, { recursive: true, force: true })));
+    }
   }
 
   async function rotate(): Promise<void> {
     const all = await copies();
     // Cópias com data no futuro são de quando o relógio esteve adiantado: não ocupam o lugar das de agora nem saem.
     const today = toLocalDate(now());
-    const daily = all.filter((copy) => copy.kind === "daily" && copy.date <= today);
+    const past = all.filter((copy) => copy.kind === "daily" && copy.date <= today);
+    const daily = past.filter((copy) => !copy.id.includes(AHEAD));
     const kept = daily.slice(0, KEEP_DAILY);
     const weeks = new Set(kept.map((copy) => weekOf(copy.date)));
     const limit = weeks.size + KEEP_WEEKLY;
-    for (const copy of daily.slice(KEEP_DAILY)) {
+    const oldest = kept[KEEP_DAILY - 1];
+    if (!oldest) return;
+    const older = past.filter((copy) => copy.date < oldest.date);
+    for (const copy of older) {
       if (weeks.size === limit || weeks.has(weekOf(copy.date))) continue;
       weeks.add(weekOf(copy.date));
       kept.push(copy);
@@ -251,7 +260,7 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     const bytes = Math.max(...all.map((copy) => copy.bytes));
     const shrunk = (copy: Copy) => copy.files * 2 < files || copy.bytes * 2 < bytes;
     const newestShrunk = daily[0] !== undefined && shrunk(daily[0]);
-    await remove(daily.filter((copy) => !kept.includes(copy) && (!newestShrunk || shrunk(copy))));
+    await remove(older.filter((copy) => !kept.includes(copy) && (!newestShrunk || shrunk(copy))));
   }
 
   /** O que a cópia mudaria nos estudos. Lança antes de qualquer troca se um destino não aceita gravação. */
@@ -308,11 +317,24 @@ export function createBackups(options: { root: string; dir: string; now: () => D
     }
   }
 
+  /** A cópia com data no futuro cede o nome: senão, quando o dia chegasse, ele ficaria sem cópia. */
+  async function renameAhead(all: Copy[], today: string): Promise<void> {
+    const taken = new Set(all.map((copy) => copy.id));
+    for (const { id, date, kind } of all) {
+      if (kind !== "daily" || date <= today || id.includes(AHEAD)) continue;
+      let n = 1;
+      while (taken.has(`${id}${AHEAD}${n}`)) n++;
+      await attempt(`cópia adiantada ${id}`, retryBusy(() => rename(join(dir, id), join(dir, `${id}${AHEAD}${n}`))));
+    }
+  }
+
   /** Cria a cópia de hoje se ainda não há. Nunca lança: a falha vai para o log e para `error()`. */
   async function ensureDaily(): Promise<void> {
     try {
       const today = toLocalDate(now());
-      if (!(await copies()).some((copy) => copy.id === today) && (await create(today))) await rotate();
+      const all = await copies();
+      await renameAhead(all, today);
+      if (!all.some((copy) => copy.id === today) && (await create(today))) await attempt("limpeza das cópias", rotate());
       lastError = null;
     } catch (error) {
       const reason = failureReason(error);
@@ -366,9 +388,9 @@ export function createBackups(options: { root: string; dir: string; now: () => D
         await clearMarker();
       } catch (error) {
         const unchanged = !(error instanceof RestoreError && error.partial) && unfinished === null;
-        const marked = await attempt(markFailed(marker, handle));
+        const marked = await attempt("marcador da restauração", markFailed(marker, handle));
         // Sem conseguir anotar a falha, o marcador sai: melhor perder o aviso na próxima abertura que cobrir estudo novo.
-        const removed = (unchanged || !marked) && (await attempt(removeMarker()));
+        const removed = (unchanged || !marked) && (await attempt("marcador da restauração", removeMarker()));
         if (!(unchanged && removed)) pending = { before };
         throw error;
       } finally {
@@ -378,7 +400,7 @@ export function createBackups(options: { root: string; dir: string; now: () => D
       await clearMarker();
     }
     pending = null;
-    await prunePreRestore(id).catch((error: unknown) => log(`limpeza das cópias falhou: ${errorText(error)}`));
+    await attempt("limpeza das cópias", prunePreRestore(id));
     return true;
   }
 
@@ -392,8 +414,8 @@ export function createBackups(options: { root: string; dir: string; now: () => D
       if (marker === null) return;
       pending = { before: marker === "unreadable" ? null : marker.before };
       if (marker === "unreadable" || marker.failed) return;
-      if (!(await attempt(retryBusy(() => markFailed(marker))))) {
-        await attempt(removeMarker());
+      if (!(await attempt("marcador da restauração", retryBusy(() => markFailed(marker))))) {
+        await attempt("marcador da restauração", removeMarker());
         return;
       }
       try {

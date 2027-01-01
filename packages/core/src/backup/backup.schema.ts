@@ -1,7 +1,10 @@
 import { z } from "zod";
 
-/** Nome da pasta de uma cópia: a diária é o dia local; a feita antes de restaurar leva também a hora. */
-export const backupIdSchema = z.string().regex(/^(\d{4}-\d{2}-\d{2}|antes-de-restaurar-\d{4}-\d{2}-\d{2}-\d{6}-\d{3})$/);
+/**
+ * Nome da pasta de uma cópia: a diária é o dia local; a feita antes de restaurar leva também a hora. `-adiantada-N` é a
+ * diária achada com data no futuro, de quando o relógio estava errado.
+ */
+export const backupIdSchema = z.string().regex(/^(\d{4}-\d{2}-\d{2}(-adiantada-\d+)?|antes-de-restaurar-\d{4}-\d{2}-\d{2}-\d{6}-\d{3})$/);
 
 export const backupSchema = z.strictObject({
   id: backupIdSchema,
