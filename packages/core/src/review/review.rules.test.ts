@@ -124,6 +124,12 @@ describe("dueCards", () => {
     expect(dueCards(state, now, NO_BASE)).toEqual(["c/01-a#y", "c/01-a#x", "c/01-a#w"]);
   });
 
+  it("vence por dia local: o que vence hoje à noite entra de manhã, o de amanhã cedo não", () => {
+    const morning = new Date(2026, 11, 10, 8);
+    const state = stateWithDues({ "c/01-a#x": new Date(2026, 11, 10, 20).toISOString(), "c/01-a#y": new Date(2026, 11, 11, 0).toISOString() });
+    expect(dueCards(state, morning, NO_BASE)).toEqual(["c/01-a#x"]);
+  });
+
   it("deixa de fora o cartão com correção pendente", () => {
     const state = stateWithDues({ "c/01-a#x": "2026-11-29T09:00:00.000Z", "c/01-a#y": "2026-11-28T09:00:00.000Z" }, ["c/01-a#y"]);
     expect(dueCards(state, now, NO_BASE)).toEqual(["c/01-a#x"]);
@@ -138,7 +144,8 @@ describe("dueCards", () => {
   });
 
   describe("aulas-base do próximo passo", () => {
-    const at = new Date("2026-12-10T12:00:00.000Z");
+    const at = new Date(2026, 11, 10, 12);
+    const local = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
     const base = new Set(["c/01-base"]);
 
     it("vencidos da base vêm primeiro, cada grupo do mais atrasado ao menos", () => {
@@ -151,22 +158,22 @@ describe("dueCards", () => {
       expect(dueCards(state, at, base)).toEqual(["c/01-base#b", "c/01-base#d", "c/02-outro#a", "c/02-outro#c"]);
     });
 
-    it("antecipa cartões da base que vencem em até 2 dias, borda incluída, e ignora os de fora", () => {
+    it("antecipa cartões da base que vencem em até 2 dias locais, borda incluída, e ignora os de fora", () => {
       const state = stateWithDues({
-        "c/01-base#e": "2026-12-11T00:00:00.000Z",
-        "c/01-base#f": "2026-12-12T12:00:00.000Z",
-        "c/01-base#g": "2026-12-12T12:00:01.000Z",
-        "c/02-outro#h": "2026-12-11T00:00:00.000Z",
+        "c/01-base#e": local(11, 0),
+        "c/01-base#f": local(12, 23),
+        "c/01-base#g": local(13, 0),
+        "c/02-outro#h": local(11, 0),
       });
       expect(dueCards(state, at, base)).toEqual(["c/01-base#e", "c/01-base#f"]);
     });
 
     it("antecipa no máximo 3 cartões", () => {
       const state = stateWithDues({
-        "c/01-base#a": "2026-12-11T01:00:00.000Z",
-        "c/01-base#b": "2026-12-11T02:00:00.000Z",
-        "c/01-base#c": "2026-12-11T03:00:00.000Z",
-        "c/01-base#d": "2026-12-11T04:00:00.000Z",
+        "c/01-base#a": local(11, 1),
+        "c/01-base#b": local(11, 2),
+        "c/01-base#c": local(11, 3),
+        "c/01-base#d": local(11, 4),
       });
       expect(dueCards(state, at, base)).toEqual(["c/01-base#a", "c/01-base#b", "c/01-base#c"]);
     });
@@ -174,21 +181,21 @@ describe("dueCards", () => {
     it("a antecipação cabe no teto de 10", () => {
       const dues: Record<string, string> = {};
       for (let i = 0; i < 9; i++) dues[`c/02-outro#o${i}`] = `2026-12-0${i + 1}T09:00:00.000Z`;
-      for (const id of ["a", "b", "c"]) dues[`c/01-base#${id}`] = "2026-12-11T09:00:00.000Z";
+      for (const id of ["a", "b", "c"]) dues[`c/01-base#${id}`] = local(11, 9);
       const result = dueCards(stateWithDues(dues), at, base);
       expect(result).toHaveLength(10);
       expect(result.filter((key) => key.startsWith("c/01-base"))).toEqual(["c/01-base#a"]);
     });
 
     it("com 10 vencidos não antecipa nada", () => {
-      const dues: Record<string, string> = { "c/01-base#a": "2026-12-11T09:00:00.000Z" };
+      const dues: Record<string, string> = { "c/01-base#a": local(11, 9) };
       for (let i = 0; i < 10; i++) dues[`c/02-outro#o${i}`] = `2026-12-0${(i % 9) + 1}T09:00:00.000Z`;
       expect(dueCards(stateWithDues(dues), at, base)).not.toContain("c/01-base#a");
     });
 
     it("deixa de fora o cartão pendente, vencido ou antecipado", () => {
       const state = stateWithDues(
-        { "c/01-base#a": "2026-12-09T09:00:00.000Z", "c/01-base#b": "2026-12-11T09:00:00.000Z" },
+        { "c/01-base#a": "2026-12-09T09:00:00.000Z", "c/01-base#b": local(11, 9) },
         ["c/01-base#a", "c/01-base#b"],
       );
       expect(dueCards(state, at, base)).toEqual([]);
