@@ -16,6 +16,7 @@ import {
   followUpResponseSchema,
   submitExerciseResponseSchema,
   formatCourseMarkdown,
+  formatLessonMarkdown,
   parsePlanMarkdown,
   gradeReviewsResponseSchema,
   todayResponseSchema,
@@ -26,6 +27,7 @@ import type { Course, RecurringMistake, TutorErrorKind } from "@tino/core";
 import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sampleLesson, sampleSteps } from "../../../core/src/lesson/lesson.test-data.ts";
 import { createApp } from "../http/create-app.ts";
 import { createSseHub } from "../http/sse.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
@@ -309,6 +311,16 @@ describe("rotas", () => {
     expect(reopened.exerciseResult?.rubric.expectedOption).toBe(2);
     const invalid = await send(port, { method: "POST", path: "/api/courses/exemplo/lessons/01-primeira/exercise", headers: json, body: "{}" });
     expect(invalid.status).toBe(400);
+  });
+
+  it("GET da aula em passos traz a ordem das opções, igual a cada leitura; aula sem passos não traz", async () => {
+    const port = await boot();
+    await writeFile(join(vaultRoot, "cursos/exemplo/03-passos.md"), formatLessonMarkdown(sampleLesson({ id: "03-passos", steps: sampleSteps() })));
+    const orders = async (id: string) => lessonResponseSchema.parse((await send(port, { path: `/api/courses/exemplo/lessons/${id}` })).json).stepOrders;
+    const first = await orders("03-passos");
+    expect(Object.keys(first ?? {})).toEqual(sampleSteps().map((step) => step.id));
+    expect(await orders("03-passos")).toEqual(first);
+    expect(await orders("01-primeira")).toBeUndefined();
   });
 
   it("a aula manda a ordem das opções, a mesma ao recarregar, e a correção segue o número original", async () => {

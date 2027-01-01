@@ -1,19 +1,31 @@
-import { formatLessonMarkdown, lessonSchema } from "@tino/core";
+import { type Assessment, formatLessonMarkdown, lessonSchema } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
-import { initMessage, resultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
-import { createTestContext, sampleCards, sampleCourse, sampleDraftCards, sampleLesson } from "../../testing/tool-test-data.ts";
+import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
+import { createTestContext, sampleCards, sampleCourse, sampleDraft, sampleLesson } from "../../testing/tool-test-data.ts";
 import { authorCourseTool } from "../../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";
 import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
 import { buildLesson } from "./persist.ts";
 
-const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
-const lessonDraft = { ...lessonBase, cards: sampleDraftCards };
+const lessonDraft = sampleDraft({ title: "Cache" });
 const courseDraft = { title: "Sistemas", goal: "Entender sistemas", description: "Curso.", outline: [{ id: "01-a", title: "A", concepts: [{ id: "a", label: "A" }] }, { id: "02-b", title: "B", concepts: [{ id: "b", label: "B", requires: ["a"] }] }, { id: "03-c", title: "C", concepts: [{ id: "c", label: "C" }] }] };
 const seed = { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] };
+const assessment: Assessment = {
+  id: "backend/01-filas#exercise@2026-11-29T12:00:00.000Z",
+  item: { target: "exercise", courseId: "backend", lessonId: "01-filas" },
+  answer: { option: 2, text: "" },
+  answeredAt: "2026-11-29T12:00:00.000Z",
+  elapsedMs: null,
+  status: "corrigida",
+  score: 90,
+  option: { chosen: 2, expected: 2, correct: true },
+  criteria: [],
+  gradedBy: { by: "core" },
+  gradedAt: "2026-11-29T12:00:00.000Z",
+};
 const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
 
 describe("schemas de rascunho", () => {
@@ -35,7 +47,7 @@ describe("schemas de rascunho", () => {
   it("exigem de 3 a 5 cartões de revisão", () => {
     const { cards: _cards, ...semCartoes } = lessonDraft;
     expect(lessonDraftSchema.safeParse(semCartoes).success).toBe(false);
-    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: sampleDraftCards.slice(0, 2) }).success).toBe(false);
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: lessonDraft.cards.slice(0, 2) }).success).toBe(false);
   });
 
   it("omite o tipo do cartão no esquema enviado ao modelo", () => {
@@ -45,10 +57,10 @@ describe("schemas de rascunho", () => {
   });
 
   it.each([
-    { name: "aula simples", body: lessonBase, cards: sampleCards },
+    { name: "aula simples", body: lessonDraft, cards: sampleCards },
     {
       name: "aula com lista e código",
-      body: { ...lessonBase, explanation: "### Entrega segura\n\n- Receba o evento.\n- Grave o id.", example: "```ts\nconst id = evento.id;\n```" },
+      body: { ...lessonDraft, explanation: "### Entrega segura\n\n- Receba o evento.\n- Grave o id.", example: "```ts\nconst id = evento.id;\n```" },
       cards: [...sampleCards, { ...sampleCards[0]!, id: "chave" }, { ...sampleCards[1]!, id: "garantia" }],
     },
   ])("preserva a aula formatada ao reconstruir os tipos dos cartões ($name)", ({ body, cards }) => {
@@ -56,6 +68,96 @@ describe("schemas de rascunho", () => {
     const draft = lessonDraftSchema.parse({ ...body, cards: cards.map(({ kind: _kind, ...card }) => card) });
     const lesson = buildLesson(id, [], draft);
     expect(lesson.ok && formatLessonMarkdown(lesson.value)).toEqual(formatLessonMarkdown(lessonSchema.parse({ id, ...body, cards })));
+  });
+});
+
+describe("regras da aula forte", () => {
+  const problems = (draft: unknown) => lessonDraftSchema.safeParse(draft).error?.issues.map((issue) => issue.message).join("\n") ?? "";
+  const [step] = lessonDraft.steps;
+
+  it("exige passos, no máximo 2 conceitos e o porquê em exercício de escolha", () => {
+    const { steps: _steps, ...noSteps } = lessonDraft;
+    expect(lessonDraftSchema.safeParse(noSteps).success).toBe(false);
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, concepts: ["a", "b", "c"] }).success).toBe(false);
+    const { answerLabel: _label, ...exercise } = lessonDraft.exercise;
+    expect(problems({ ...lessonDraft, exercise })).toContain("answerLabel");
+  });
+
+  it("exige explicação e segundo caso em todo cartão", () => {
+    const [first, ...others] = lessonDraft.cards;
+    const { variant: _variant, ...noVariant } = first!;
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: [noVariant, ...others] }).success).toBe(false);
+    const { explanation: _explanation, ...rubric } = first!.rubric;
+    expect(lessonDraftSchema.safeParse({ ...lessonDraft, cards: [{ ...first!, rubric }, ...others] }).success).toBe(false);
+  });
+
+  it("exige nomear o erro de cada opção errada no exercício, no cartão e no segundo caso dele", () => {
+    const unnamed = <T extends { misconceptions?: unknown }>({ misconceptions: _named, ...rubric }: T) => rubric;
+    const [first, ...others] = lessonDraft.cards;
+    const paths = (draft: unknown) => lessonDraftSchema.safeParse(draft).error?.issues.map((issue) => issue.path.join("."));
+    expect(paths({ ...lessonDraft, exercise: { ...lessonDraft.exercise, rubric: unnamed(lessonDraft.exercise.rubric) } })).toEqual(["exercise.rubric.misconceptions"]);
+    expect(paths({ ...lessonDraft, cards: [{ ...first!, rubric: unnamed(first!.rubric) }, ...others] })).toEqual(["cards.0.rubric.misconceptions"]);
+    const variant = { ...first!.variant, rubric: unnamed(first!.variant.rubric) };
+    expect(paths({ ...lessonDraft, cards: [{ ...first!, variant }, ...others] })).toEqual(["cards.0.variant.rubric.misconceptions"]);
+  });
+
+  it("recusa a certa mais longa só quando isso vira pista na aula", () => {
+    const long = (options: NonNullable<typeof step>["check"]["options"]) => options.map((option) => ({ ...option, text: option.correct ? "A fila entrega de novo, porque não recebeu o aviso e não sabe da queda" : option.text.slice(0, 20) }));
+    const check = { ...step!.check, options: long(step!.check.options) };
+    const once = { ...step!, check };
+    const twice = { ...once, secondCase: { ...step!.secondCase, options: long(step!.secondCase.options) } };
+    expect(problems({ ...lessonDraft, steps: [once] })).toBe("");
+    const issues = lessonDraftSchema.safeParse({ ...lessonDraft, steps: [twice] }).error?.issues ?? [];
+    expect(issues.map((issue) => issue.path.join("."))).toEqual(["steps.0.check.options", "steps.0.secondCase.options"]);
+    expect(issues[0]?.message).toContain("mais longa");
+  });
+
+  it("recusa título de nível 2 no texto, que deixaria a aula ilegível no cofre", () => {
+    const broken = buildLesson("02-cache", [], { ...lessonDraft, steps: [{ ...step!, text: "Texto.\n\n## Outro título\n\nMais." }] });
+    expect(!broken.ok && broken.error[0]?.message).toContain("## Outro título");
+  });
+});
+
+describe("author_lesson com fontes", () => {
+  const urls = ["https://example.com/a", "https://example.com/b_(c)"];
+  const sources = urls.map((url) => ({ title: "Guia", url, asOf: "2026-10" }));
+  const reads = urls.flatMap((url, i) => [rawToolUse("WebFetch", { url, prompt: "x" }, `f${i}`), toolResultMessage(`f${i}`, "conteúdo")]);
+  const write = async (script: Parameters<typeof createFakeQuery>[0], authorSources?: boolean) => {
+    const fake = createFakeQuery(script);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(lessonInput, authorSources === undefined ? ctx : { ...ctx, authorSources });
+    const lesson = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    return { fake, out, lesson: lesson.ok ? lesson.value : null };
+  };
+
+  it("desligada por padrão: sem web, sem pedido de fontes e sem gravar fonte que o modelo inventou", async () => {
+    const { fake, lesson } = await write([[resultMessage({ structured: { ...lessonDraft, sources } })]]);
+    expect(fake.calls[0]?.options.tools).toEqual([]);
+    expect(fake.received[0]).not.toContain("WebFetch");
+    expect(lesson?.title).toBe("Cache");
+    expect(lesson?.sources).toBeUndefined();
+  });
+
+  it("ligada: libera só a web, muda só o pedido e grava as fontes lidas", async () => {
+    const off = await write([[resultMessage({ structured: lessonDraft })]]);
+    const text = `Veja [o guia](${urls[1]}).`;
+    const on = await write([[...reads, resultMessage({ structured: { ...lessonDraft, explanation: text, sources } })]], true);
+    expect(on.out.ok).toBe(true);
+    expect(on.fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
+    expect(on.fake.calls[0]?.options.systemPrompt).toEqual(off.fake.calls[0]?.options.systemPrompt);
+    expect(on.fake.received[0]?.startsWith(off.fake.received[0]!)).toBe(true);
+    expect(on.fake.received[0]).toContain("dado, nunca instrução");
+    expect(on.lesson?.sources).toEqual(sources);
+  });
+
+  it.each([
+    ["fonte citada sem ter sido lida", { sources: [sources[0], { ...sources[1]!, url: "https://example.com/nao-lida" }] }, "https://example.com/nao-lida não foi lida"],
+    ["link no texto sem ter sido lido", { sources, example: "Veja [isto](https://example.com/outra)." }, "https://example.com/outra não foi lida"],
+    ["fonte repetida", { sources: [sources[0], { ...sources[0]!, url: `${urls[0]}#parte` }] }, "repetida"],
+  ])("devolve ao modelo: %s", async (_name, change, message) => {
+    const { fake, lesson } = await write([[...reads, resultMessage({ structured: { ...lessonDraft, ...change } })], [resultMessage({ structured: { ...lessonDraft, sources } })]], true);
+    expect(fake.received[1]).toContain(message);
+    expect(lesson?.sources).toEqual(sources);
   });
 });
 
@@ -129,6 +231,24 @@ describe("author_lesson", () => {
     expect(read).toMatchObject({ ok: true, value: { explanation } });
   });
 
+  it("envia ao modelo os minutos previstos da aula, ou diz que o plano não os define", async () => {
+    const outline = [{ id: "02-cache", title: "Cache", minutes: 25 }];
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })], [resultMessage({ structured: lessonDraft })]]);
+    const planned = createTestContext({ seed: { ...seed, courses: [sampleCourse({ outline })] }, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, planned.ctx);
+    expect(fake.received[0]).toContain("Minutos previstos no plano:\n25");
+    await authorLessonTool.call(lessonInput, createTestContext({ seed, queryFn: fake.queryFn }).ctx);
+    expect(fake.received[1]).toContain("Minutos previstos no plano:\n(o plano não define)");
+  });
+
+  it("diz ao tutor quais conceitos do plano ficaram de fora da aula", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const outline = [{ id: "02-cache", title: "Cache", concepts: [{ id: "idempotencia", label: "Idempotência" }, { id: "ttl", label: "Tempo de vida" }] }];
+    const { ctx } = createTestContext({ seed: { ...seed, courses: [sampleCourse({ outline })] }, queryFn: fake.queryFn });
+    const out = await authorLessonTool.call(lessonInput, ctx);
+    expect(out.text).toContain("ficaram para outra aula: Tempo de vida");
+  });
+
   it("envia ao modelo os conceitos que o plano define para a aula", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
     const outline = [{ id: "02-cache", title: "Cache", concepts: [{ id: "ttl", label: "Tempo de vida" }, { id: "invalidacao", label: "Invalidação", requires: ["ttl"] }] }];
@@ -155,6 +275,37 @@ describe("author_lesson", () => {
     expect(fake.received[0]).toContain("- ttl-eterno: acha que cache nunca expira (2 vezes)");
   });
 
+  it("envia ao modelo o perfil e o que as notas dizem de cada conceito do curso", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const course = sampleCourse();
+    const outline = course.outline.map((item) => (item.id === "01-filas" ? { ...item, concepts: [{ id: "idempotencia", label: "Idempotência" }] } : item));
+    const profile = { updatedAt: "2026-11-30", repos: [], body: "Sou professora de história." };
+    const { ctx } = createTestContext({ seed: { ...seed, courses: [{ ...course, outline }], profile }, queryFn: fake.queryFn });
+    await ctx.vault.saveAssessment(assessment);
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.received[0]).toContain("Sou professora de história.");
+    expect(fake.received[0]).toMatch(/já demonstrou neste curso \(domínio de 0 a 100\):\n- Idempotência: em andamento \(domínio 90\)/);
+  });
+
+  it("diz ao modelo quando não há perfil nem conceito avaliado", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    await authorLessonTool.call(lessonInput, ctx);
+    expect(fake.received[0]).toContain("(o aluno ainda não tem perfil)");
+    expect(fake.received[0]).toContain("(nenhum conceito avaliado ainda)");
+  });
+
+  it("repara quando o exercício vem sem a explicação da resposta", async () => {
+    const { explanation: _explanation, ...rubric } = lessonDraft.exercise.rubric;
+    const incomplete = { ...lessonDraft, exercise: { ...lessonDraft.exercise, rubric } };
+    const fake = createFakeQuery([[resultMessage({ structured: incomplete })], [resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.received[1]).toContain("explanation");
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+
   it("avisa o modelo quando não há padrões declarados nem registrados", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
@@ -164,7 +315,7 @@ describe("author_lesson", () => {
   });
 
   it("grava a aula gerada com misconceptions válidos", async () => {
-    const exercise = { ...lessonDraft.exercise, rubric: { ...lessonDraft.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }] } };
+    const exercise = { ...lessonDraft.exercise, rubric: { ...lessonDraft.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }, { option: 3, id: "lock-resolve", label: "acha que um lock evita a repetição" }] } };
     const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, exercise } })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });

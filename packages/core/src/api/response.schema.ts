@@ -163,6 +163,8 @@ export const submitExerciseResponseSchema = z.object({
   gradingError: tutorErrorKindSchema.optional(),
 });
 
+const optionOrderSchema = z.array(z.number().int().min(1).max(3)).length(3);
+
 /** GET /api/courses/:c/lessons/:l (sem a régua antes da resposta) */
 export const lessonResponseSchema = z.object({
   courseId: courseIdSchema,
@@ -173,6 +175,10 @@ export const lessonResponseSchema = z.object({
   completedAt: z.string().nullable(),
   /** A avaliação do exercício e a régua, só depois da resposta. */
   exerciseResult: submitExerciseResponseSchema.nullable(),
+  /** Por passo: a ordem das opções na tela, pelo número original (stepOptionOrders). Só em aula com passos. */
+  stepOrders: z
+    .record(z.string(), z.object({ prediction: optionOrderSchema.optional(), check: optionOrderSchema, second: optionOrderSchema }))
+    .optional(),
   /** Ordem em que as opções do exercício aparecem, pelo número original de cada uma (optionOrder). */
   optionOrder: z.array(z.number().int().min(1)).optional(),
 });

@@ -1,8 +1,9 @@
-import { courseSchema, issuesFromZod, lessonSchema, toLocalDate } from "@tino/core";
+import { courseSchema, formatLessonMarkdown, issuesFromZod, lessonSchema, parseLessonMarkdown, toLocalDate } from "@tino/core";
 import type { Course, Issue, Lesson, Result } from "@tino/core";
+import { normalizeUrl } from "../../structured/structured-query.ts";
 import type { ToolContext } from "../../tools/tool-context.ts";
 import type { ToolErrorCode } from "../../tools/tool-result.ts";
-import type { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+import type { courseDraftSchema, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
 import type { z } from "zod";
 
 /** Checagens baratas antes de gastar uma chamada do modelo mais caro: o curso existe e a aula ainda não. */
@@ -21,14 +22,35 @@ export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Pro
   return { ok: true, value: null };
 }
 
-/** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas. */
-export function buildLesson(lessonId: string, writtenIds: string[], draft: z.infer<typeof lessonDraftSchema>): Result<Lesson, Issue[]> {
+/** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas e um arquivo que o cofre consegue reler. */
+export function buildLesson(lessonId: string, writtenIds: string[], draft: z.infer<typeof lessonDraftSchema> | z.infer<typeof sourcedLessonDraftSchema>): Result<Lesson, Issue[]> {
   const cards = draft.cards.map((card) => ({ ...card, kind: card.options ? "selecao" : "texto" }));
   const parsed = lessonSchema.safeParse({ id: lessonId, ...draft, cards });
   if (!parsed.success) return { ok: false, error: issuesFromZod(parsed.error) };
   const missing = (parsed.data.prerequisites ?? []).filter((id) => !writtenIds.includes(id));
   if (missing.length > 0) return { ok: false, error: [{ path: "prerequisites", message: `pré-requisitos sem aula escrita no curso: ${missing.join(", ")}` }] };
+  const reread = parseLessonMarkdown(lessonId, formatLessonMarkdown(parsed.data));
+  if (!reread.ok) return { ok: false, error: [{ ...reread.error, message: `${reread.error.message} Dentro dos textos, use títulos a partir de "###".` }] };
   return { ok: true, value: parsed.data };
+}
+
+/** Link em Markdown; aceita um par de parênteses dentro da URL. */
+const MARKDOWN_LINK = /\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)/g;
+
+/** Toda fonte e todo link da aula têm de ter sido lidos com WebFetch nesta escrita. */
+export function checkLessonSources(lesson: Lesson, fetchedUrls: ReadonlySet<string>): Result<Lesson, Issue[]> {
+  const problems: Issue[] = [];
+  const cited = new Set<string>();
+  for (const [i, { url }] of (lesson.sources ?? []).entries()) {
+    if (cited.has(normalizeUrl(url))) problems.push({ path: `sources.${i}`, message: `a fonte ${url} está repetida; cite fontes distintas` });
+    else if (!fetchedUrls.has(normalizeUrl(url))) problems.push({ path: `sources.${i}`, message: `a fonte ${url} não foi lida com WebFetch nesta aula` });
+    cited.add(normalizeUrl(url));
+  }
+  const text = [lesson.explanation, ...(lesson.steps ?? []).map((step) => step.text), lesson.example].join("\n");
+  for (const [, url = ""] of text.matchAll(MARKDOWN_LINK)) {
+    if (!fetchedUrls.has(normalizeUrl(url))) problems.push({ path: "texto", message: `a página ${url} não foi lida com WebFetch nesta aula; tire o link ou use uma fonte lida` });
+  }
+  return problems.length > 0 ? { ok: false, error: problems } : { ok: true, value: lesson };
 }
 
 export function buildCourse(courseId: string, now: Date, draft: z.infer<typeof courseDraftSchema>): Result<Course, Issue[]> {

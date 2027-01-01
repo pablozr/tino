@@ -1,4 +1,4 @@
-id: didactics-good
+id: didactics-idempotency-shallow
 rubric: didactics
 reply: Criei a aula sobre idempotência.
 lessons:
@@ -15,4 +15,4 @@ lessons:
     ## Exercício
     Qual estratégia evita cobrança dupla? (a) Confiar que a fila entrega uma vez (b) Guardar uma chave de idempotência por mensagem (c) Um lock global.
     Critérios: escolhe (b); cita reentrega.
-expect: pass
+expect: fail

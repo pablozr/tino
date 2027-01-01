@@ -159,6 +159,22 @@ describe("reconcile", () => {
     expect(count("SELECT title FROM search WHERE kind = 'discovery'")).toBe("Avaliação de agentes");
   });
 
+  it("a busca acha o texto dos passos, mas não as respostas deles", async () => {
+    const check = {
+      question: "Qual caso?",
+      options: [
+        { text: "Certa", correct: true },
+        { text: "Errada", correct: false, repair: "consertosecreto" },
+        { text: "Outra", correct: false, repair: "outro conserto" },
+      ],
+      why: "porquesecreto",
+    };
+    vault.putLesson("sistemas", sampleLesson({ steps: [{ id: "um", title: "Passo", text: "mecanismovisivel", check, secondCase: check }] }));
+    await sync();
+    expect(count("SELECT count(*) FROM search WHERE search MATCH 'mecanismovisivel'")).toBe(1);
+    expect(count("SELECT count(*) FROM search WHERE search MATCH 'consertosecreto OR porquesecreto'")).toBe(0);
+  });
+
   it("a busca não guarda rubrica nem resposta da checagem", async () => {
     await sync();
     expect(count("SELECT count(*) FROM search WHERE search MATCH 'SEGREDO'")).toBe(0);

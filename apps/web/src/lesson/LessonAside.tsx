@@ -29,6 +29,16 @@ function useActiveIndex(anchors: string[]): number {
   return active;
 }
 
+type Entry = ReturnType<typeof lessonOutline>[number];
+
+const stateIcons = { done: "check", fragile: "partial", open: "circleProgress", locked: "circle" } as const;
+
+// O passo mostra o que o aluno já fez; as outras seções, até onde a leitura chegou.
+function entryIcon(entry: Entry, index: number, active: number) {
+  if (entry.state) return stateIcons[entry.state];
+  return index < active ? "check" : index === active ? "circleProgress" : "circle";
+}
+
 export function LessonAside({
   outline,
   fileName,
@@ -43,7 +53,7 @@ export function LessonAside({
   lessonId: string;
 }) {
   const t = useMessages(lessonMessages);
-  const active = useActiveIndex(outline.map((entry) => entry.anchor));
+  const active = useActiveIndex(outline.filter((entry) => entry.state !== "locked").map((entry) => entry.anchor));
   return (
     <aside aria-label={t.aside.title} className={styles.aside}>
       <span className={styles.heading}>{t.aside.title}</span>
@@ -52,11 +62,13 @@ export function LessonAside({
           key={entry.anchor}
           type="button"
           className={styles.item}
+          disabled={entry.state === "locked"}
           aria-current={index === active ? "location" : undefined}
           onClick={() => scrollToAnchor(entry.anchor)}
         >
-          <Icon name={index < active ? "check" : index === active ? "circleProgress" : "circle"} />
+          <Icon name={entryIcon(entry, index, active)} />
           <span className={styles.label}>{entry.label}</span>
+          <StateNote state={entry.state} />
         </button>
       ))}
       <div className={styles.spacer} />
@@ -70,6 +82,12 @@ export function LessonAside({
       </a>
     </aside>
   );
+}
+
+// O ícone não diz nada ao leitor de tela; o estado do passo vai por escrito.
+function StateNote({ state }: { state: Entry["state"] }) {
+  const t = useMessages(lessonMessages);
+  return state === "done" || state === "fragile" ? <span className="sr-only">, {t.steps.state[state]}</span> : null;
 }
 
 // Na janela estreita o "Nesta aula" lateral some e o sumário vira esta linha acima do título.
@@ -91,9 +109,11 @@ export function LessonOutlineLine({
           key={entry.anchor}
           type="button"
           className={styles.lineItem}
+          disabled={entry.state === "locked"}
           onClick={() => scrollToAnchor(entry.anchor)}
         >
           {entry.label}
+          <StateNote state={entry.state} />
         </button>
       ))}
       <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} className={styles.lineItem}>

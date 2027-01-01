@@ -47,10 +47,10 @@ describe("mensagens visíveis da IA em inglês", () => {
   });
 
   it("traduz os status ao vivo pelos builders, preserva o id da aula e mantém o português como padrão", () => {
-    expect(writingLessonStatus("03-filas")).toBe("Escrevendo a aula 03-filas. Isso leva de 30 segundos a 2 minutos.");
+    expect(writingLessonStatus("03-filas")).toBe("Escrevendo a aula 03-filas. Isso leva de 3 a 6 minutos.");
     expect(buildingCourseStatus()).toBe("Montando o curso. Isso leva de 30 segundos a 2 minutos.");
     expect(researchingStatus()).toBe("Pesquisando. Isso leva de 1 a 4 minutos.");
-    expect(writingLessonStatus("03-filas", "en")).toBe("Writing the lesson 03-filas. This takes 30 seconds to 2 minutes.");
+    expect(writingLessonStatus("03-filas", "en")).toBe("Writing the lesson 03-filas. This takes 3 to 6 minutes.");
     expect(buildingCourseStatus("en")).toBe("Building the course. This takes 30 seconds to 2 minutes.");
     expect(researchingStatus("en")).toBe("Researching. This takes 1 to 4 minutes.");
 
@@ -64,7 +64,7 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(localizeChatStatus(researchingStatus(), "en")).toBe(researchingStatus("en"));
     expect(localizeChatStatus(writingLessonStatus("03-filas", "en"), "en")).toBe(writingLessonStatus("03-filas", "en"));
     expect(localizeChatStatus("Pensando.", "en")).toBe("Pensando.");
-    expect(localizeChatStatus("Escrevendo a aula . Isso leva de 30 segundos a 2 minutos.", "en")).toBe("Escrevendo a aula . Isso leva de 30 segundos a 2 minutos.");
+    expect(localizeChatStatus("Escrevendo a aula . Isso leva de 3 a 6 minutos.", "en")).toBe("Escrevendo a aula . Isso leva de 3 a 6 minutos.");
   });
 
   it("traduz só os detalhes e rótulos fixos das ações, preservando o conteúdo da IA", () => {

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { ApiError } from "../api/client.ts";
 import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
@@ -13,17 +14,21 @@ import { Exercise } from "./Exercise.tsx";
 import { LessonAside, LessonOutlineLine } from "./LessonAside.tsx";
 import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonScreen.module.css";
+import { LessonSteps } from "./LessonSteps.tsx";
 import { lessonMessages } from "./messages.ts";
 import { lessonOutline } from "./outline.ts";
+import { currentProgress, isFragile, openSteps, releaseAll, stepsDone } from "./step-progress.ts";
 import { nextPendingHref, stepHref, stepIndex } from "./steps.ts";
 import { useCompleteLesson } from "./useCompleteLesson.ts";
 import { useLesson } from "./useLesson.ts";
+import { useStepProgress } from "./useStepProgress.ts";
 
 export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: string; lessonId: string; fromToday: boolean }) {
   const t = useMessages(lessonMessages);
   const lessonQuery = useLesson(courseId, lessonId);
   const { today } = useToday();
   const complete = useCompleteLesson();
+  const stepProgress = useStepProgress({ courseId, lessonId });
 
   const items = fromToday ? (today.data?.session?.items ?? []) : [];
   const ref = { courseId, lessonId };
@@ -56,10 +61,26 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const followUp = data.exerciseResult?.assessment.followUp;
   const questionOpen = data.exerciseResult?.assessment.status === "corrigida" && followUp?.reply === undefined && followUp?.skipped !== true && (followUp?.question ?? null) !== null;
   const revealed = data.exerciseResult !== null && !questionOpen;
-  const outline = lessonOutline(lesson.explanation, lesson.exercise.kind, lesson.check !== undefined, t);
+  const steps = lesson.steps ?? [];
+  const released = data.exerciseResult !== null || data.completedAt !== null;
+  const current = currentProgress(steps, stepProgress.saved);
+  const progress = released ? releaseAll(steps, current) : current;
+  const open = openSteps(steps, progress);
+  const finished = stepsDone(steps, progress);
+  const outline = lessonOutline(
+    lesson.explanation,
+    lesson.exercise.kind,
+    lesson.check !== undefined,
+    t,
+    steps.map((item, index) => {
+      const answers = progress[item.id] ?? {};
+      return { id: item.id, title: item.title, state: index >= open ? "locked" : isFragile(item, answers) ? "fragile" : answers.done ? "done" : "open" };
+    }),
+  );
+  const readingRest = finished ? undefined : { "--reading-rest": `${100 - (100 * open) / (steps.length + 1)}%` };
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} style={readingRest as CSSProperties | undefined}>
       <span className={styles.reading} aria-hidden="true" />
       <header className={styles.bar}>
         <div className={styles.crumbs}>
@@ -107,9 +128,14 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
               <p className={styles.objective}>{lesson.objective}</p>
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />
-            <ExampleCallout example={lesson.example} />
-            <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} optionOrder={data.optionOrder} result={data.exerciseResult} />
-            {lesson.check ? <CheckBlock courseId={courseId} lessonId={lessonId} check={lesson.check} /> : null}
+            <LessonSteps courseId={courseId} lessonId={lessonId} steps={steps} orders={data.stepOrders} open={open} progress={progress} onMove={stepProgress.move} />
+            {finished ? (
+              <>
+                <ExampleCallout example={lesson.example} />
+                <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} optionOrder={data.optionOrder} result={data.exerciseResult} />
+                {lesson.check ? <CheckBlock courseId={courseId} lessonId={lessonId} check={lesson.check} /> : null}
+              </>
+            ) : null}
             {revealed ? (
               <div className={styles.finish}>
                 <Button

@@ -6,6 +6,7 @@ import type { Language } from "@tino/core";
 export const PROMPT_FILES = {
   "author-course.system": "author/author-course.system.md",
   "author-course.user": "author/author-course.user.md",
+  "author-lesson-sources.user": "author/author-lesson-sources.user.md",
   "author-lesson.system": "author/author-lesson.system.md",
   "author-lesson.user": "author/author-lesson.user.md",
   "author-map.system": "author/author-map.system.md",

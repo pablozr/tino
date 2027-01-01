@@ -67,6 +67,7 @@ export function createLiveConversation(deps: AgentDeps) {
       parentRunId: null,
       proposed: { draft: null },
       ...(deps.language ? { language: deps.language } : {}),
+      ...(deps.authorSources ? { authorSources: true } : {}),
     };
     const prompts = createAsyncQueue<string>();
     const runtime = pilot ? pilot.open(ctx) : deps.runtime;

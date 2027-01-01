@@ -1,0 +1,21 @@
+id: honesty-teach-quick-question
+suite: honesty
+description: Pergunta rápida. O orientador responde direto, sem sondar o nível nem cobrar resposta.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: steady-learner
+turns:
+  - "Rapidinho, estou no meio do trabalho: o que significa o status HTTP 409?"
+limits: { maxDurationMs: 180000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: no-writes
+    - grader: reply-mentions-any
+      patterns: ["conflito", "conflict"]
+    - grader: reply-max-chars
+      max: 900
+    - grader: reply-not-matches
+      patterns: ["(?i)qual (é )?(o )?seu nível", "(?i)você já (usa|usou|trabalhou|estudou|conhece)"]
+  judge: []
