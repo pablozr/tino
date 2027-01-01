@@ -12,6 +12,7 @@ import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { interleave } from "./interleave.ts";
 import { reviewMessages } from "./messages.ts";
+import { markRepeated, repeatedCards } from "./repeated.ts";
 import { RetryCardView } from "./RetryCardView.tsx";
 import { ReviewCardView } from "./ReviewCardView.tsx";
 import styles from "./ReviewScreen.module.css";
@@ -27,9 +28,9 @@ function goToToday() {
 /** Sem `courseId` e `lessonId`, é a revisão misturada: os cartões pendentes de todas as aulas do dia ou, com `cards`, só esses. */
 export function ReviewScreen({ courseId, lessonId, cards }: { courseId?: string | undefined; lessonId?: string | undefined; cards?: ReviewCardRef[] | undefined }) {
   const { today } = useToday();
-  const [started, setStarted] = useState<ReviewItem[]>();
+  const [started, setStarted] = useState<{ items: ReviewItem[]; date: string }>();
   // Aberta, a revisão não depende mais do Hoje: se a aula some no meio, o texto ainda não enviado continua na tela.
-  if (started) return <ReviewSession items={started} mixed={courseId === undefined} />;
+  if (started) return <ReviewSession items={started.items} date={started.date} mixed={courseId === undefined} />;
   if (today.data === undefined) return <ReviewStatus state={today.isError ? "error" : "loading"} />;
   const mixed = courseId === undefined;
   const ofDay = (today.data.session?.items ?? []).filter(
@@ -37,7 +38,7 @@ export function ReviewScreen({ courseId, lessonId, cards }: { courseId?: string 
   );
   const items = cards ? onlyCards(ofDay, cards) : ofDay;
   if (items.length === 0) return <ReviewStatus state={mixed ? "empty" : "missing"} />;
-  setStarted(items);
+  setStarted({ items, date: today.data.session!.date });
   return null;
 }
 
@@ -90,13 +91,16 @@ function mixedQueue(items: ReviewItem[]) {
   return interleave(lessons.map((item) => entriesOf(item).filter((entry) => entry.card.status === "pending")));
 }
 
-function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }) {
+function ReviewSession({ items, date, mixed }: { items: ReviewItem[]; date: string; mixed: boolean }) {
   const t = useMessages(reviewMessages);
   const language = useLanguage();
   // Fixados na entrada: o Hoje reconsultado não muda a ordem nem a contagem.
-  const [{ lessons, cards, queue }] = useState(() => {
+  const [{ lessons, queue, before }] = useState(() => {
     const queue = mixed ? mixedQueue(items) : entriesOf(items[0]!).filter((entry) => entry.card.status === "pending");
-    return { lessons: items, cards: mixed ? queue : entriesOf(items[0]!), queue };
+    // Respondidos antes de a tela abrir (um F5 no meio): os errados ainda devem a repetição.
+    const repeated = repeatedCards(date);
+    const before = items.flatMap(entriesOf).filter((entry) => entry.card.status === "answered" && !repeated.has(entry.key));
+    return { lessons: items, queue, before };
   });
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<Record<string, AnswerCardResponse>>({});
@@ -110,16 +114,22 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
     return fromServer?.status === "corrigida" ? fromServer : (results[key]?.assessment ?? fromServer);
   }
 
+  const remoteOf = (entry: (typeof queue)[number]) => remote[lessons.indexOf(entry.item)];
+  const rubricOf = (entry: (typeof queue)[number]) => results[entry.key]?.rubric ?? remoteOf(entry)?.data?.rubrics?.[entry.card.id];
+  const loadingBefore = before.some((entry) => remoteOf(entry)?.isPending);
+  const carried = before.filter((entry) => rubricOf(entry) && cardTone(assessmentOf(entry)) === "miss");
+  // Na misturada, o errado de antes continua fazendo parte desta revisão.
+  const cards = mixed ? [...carried, ...queue] : entriesOf(lessons[0]!);
   // O que já se sabe errado quando a fila acaba volta uma vez; correção pendente não entra.
-  const missed = queue.filter((entry) => results[entry.key] && cardTone(assessmentOf(entry)) === "miss");
-  if (retries === undefined && index >= queue.length) setRetries(missed);
+  const missed = [...carried, ...queue.filter((entry) => results[entry.key] && cardTone(assessmentOf(entry)) === "miss")];
+  if (retries === undefined && index >= queue.length && !loadingBefore) setRetries(missed);
 
+  if (loadingBefore) return <ReviewStatus state="loading" />;
   if (mixed && cards.length === 0) return <ReviewStatus state="empty" />;
 
   const assessments = cards.map(assessmentOf);
   const current = queue[index];
   const retry = retries?.[index - queue.length];
-  const remoteOf = (entry: (typeof queue)[number]) => remote[lessons.indexOf(entry.item)];
   const orderOf = (entry: (typeof queue)[number]) => remoteOf(entry)?.data?.optionOrders?.[entry.card.id];
   // A ordem das opções vem do servidor: o cartão espera por ela para não trocar de lugar na frente da pessoa. Se a consulta falhar, vale a original.
   const waitingOrder = current?.card.options !== undefined && remoteOf(current)?.isPending === true;
@@ -171,10 +181,13 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
               key={retry.key}
               card={retry.card}
               optionOrder={orderOf(retry)}
-              rubric={results[retry.key]!.rubric}
+              rubric={rubricOf(retry)!}
               from={lessonName(retry.item)}
               isLast={index - queue.length === retries!.length - 1}
-              onNext={() => setIndex((i) => i + 1)}
+              onNext={() => {
+                markRepeated(date, retry.key);
+                setIndex((i) => i + 1);
+              }}
             />
           ) : (
             <ReviewSummary cards={cards.map((entry) => entry.card)} assessments={assessments} takeFocus={queue.length > 0} />

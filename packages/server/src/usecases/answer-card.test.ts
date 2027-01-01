@@ -196,6 +196,15 @@ describe("answerCard", () => {
     expect(await vault.listAssessments()).toHaveLength(1);
   });
 
+  it("a consulta traz a régua só do que já foi respondido", async () => {
+    const { vault, deps } = await setup();
+    const body = { ...ref, cardId: "sel", option: 1, text: "", elapsedMs: 1000, confidence: "acho" as const };
+    expect(await reviewAssessments({ vault }, ref)).toMatchObject({ rubrics: {} });
+    await answerCard(deps, body);
+    const view = await reviewAssessments({ vault }, ref);
+    expect(Object.keys(view!.rubrics!)).toEqual(["sel"]);
+  });
+
   describe("sessão do dia seguinte montada entre a falha e o reenvio", () => {
     const lateNight = () => new Date(2026, 10, 30, 23, 58);
     const nextDay = () => new Date(2026, 11, 1, 0, 5);

@@ -357,3 +357,39 @@ it("abrir e sair sem resposta de texto não pede correção", async () => {
   await leave();
   expect(grades).toBe(0);
 });
+
+const done = (entry: ReviewItem, id: string): ReviewItem => ({ ...entry, cards: entry.cards.map((card) => (card.id === id ? { ...card, status: "answered" } : card)) });
+const rubric = { expectedOption: 1, criteria: ["Critério esperado"], explanation: "Porque sim." };
+/** O servidor depois do F5: a consulta traz a avaliação e a régua do que já foi respondido. */
+function reloaded(answer: () => { assessments: Assessment[]; rubrics?: Record<string, typeof rubric> }) {
+  const fetchNow = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") return fetchNow(url, init);
+    const lesson = new URL(url, "http://x").searchParams.get("lessonId");
+    return Promise.resolve(Response.json(lesson === "02-filas" ? answer() : { assessments: [] }));
+  });
+}
+const wrong = assessment({ ...filas.lessonRef, cardId: "c1" }, "corrigida", 0);
+
+it("depois de recarregar, o errado de antes volta na repetição, sem nota nova e uma vez só", async () => {
+  localStorage.clear();
+  reloaded(() => ({ assessments: [wrong], rubrics: { c1: rubric } }));
+  await open([done(filas, "c1"), cache]);
+  expect(prompt()).toBe("Pergunta F2");
+  expect(text()).toContain("Cartão 2 de 3");
+  await choose(1);
+  await next();
+  await choose(1);
+  await next();
+  expect(text()).toContain("De novo, sem valer nota");
+  expect(prompt()).toBe("Pergunta F1");
+  await click(button(/^Mostrar resposta/));
+  await next();
+  expect(text()).toContain("Revisão concluída");
+  expect(posts).toHaveLength(2);
+
+  act(() => root.unmount());
+  root = createRoot(host);
+  await open([done(done(filas, "c1"), "c2"), done(cache, "c1")]);
+  expect(text()).toContain("Nenhum cartão para rever agora.");
+});

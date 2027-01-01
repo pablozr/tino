@@ -24,6 +24,8 @@ Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Ago
 - **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
 - **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista ou escreva em **Quero aprender…** para levar o pedido à conversa.
 
+Ao fim de uma revisão, o que você errou volta uma vez, sem valer nota, mesmo que você tenha recarregado a tela no meio.
+
 **Só tenho 10 minutos**, ao lado do botão, troca o passo por um que cabe nesse tempo: alguns cartões ou, sem cartões, uma parte da aula. A revisão abre só com os cartões mostrados e termina neles; os outros continuam para depois. **Ver o passo completo** desfaz a troca. A opção não aparece quando o passo já leva 10 minutos ou menos.
 
 Com uma rotina semanal, a tela muda em dois momentos:

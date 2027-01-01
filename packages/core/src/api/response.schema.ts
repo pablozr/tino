@@ -188,6 +188,8 @@ export const reviewAssessmentsResponseSchema = z.object({
   assessments: z.array(assessmentSchema),
   /** Por cartão de seleção: a ordem das opções hoje, pelo número original. Cartão ausente fica na ordem da aula. */
   optionOrders: z.record(z.string(), z.array(z.number().int().min(1))).optional(),
+  /** Réguas dos cartões já respondidos, por cartão: a repetição de treino sobrevive a recarregar. */
+  rubrics: z.record(z.string(), rubricSchema).optional(),
 });
 
 /** GET /api/board */

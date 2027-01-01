@@ -4,7 +4,10 @@ import type { LessonRef, ReviewAssessmentsResponse, ReviewItem, VaultPort } from
 import { HttpError } from "../http/http-error.ts";
 import { serverMessagesFor } from "../messages.ts";
 
-/** A última avaliação de cada cartão de uma revisão da sessão de hoje, sem os não respondidos, e a ordem das opções no dia. */
+/**
+ * A última avaliação de cada cartão de uma revisão da sessão de hoje, sem os não respondidos, e a ordem das opções no dia.
+ * Vai junto a régua dos já respondidos.
+ */
 export async function reviewAssessments(deps: { vault: VaultPort; language?: LanguagePreference }, ref: LessonRef): Promise<ReviewAssessmentsResponse> {
   const t = await serverMessagesFor(deps.language);
   const session = await deps.vault.readToday();
@@ -25,5 +28,10 @@ export async function reviewAssessments(deps: { vault: VaultPort; language?: Lan
     // A data entra na semente: a ordem vale o dia todo e muda na revisão seguinte.
     if (options && rubric) optionOrders[id] = optionOrder({ prompt, options, rubric }, `${session.date}/${lessonRefKey(ref)}#${id}`);
   }
-  return { assessments, optionOrders };
+  // Só dos respondidos: antes da resposta a régua não sai do servidor.
+  const answered = item.cards.flatMap((card) => {
+    const rubric = card.status === "answered" ? rubrics.get(card.id) : undefined;
+    return rubric ? [[card.id, rubric] as const] : [];
+  });
+  return { assessments, optionOrders, rubrics: Object.fromEntries(answered) };
 }
