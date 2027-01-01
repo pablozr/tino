@@ -129,14 +129,16 @@ const EARLY_WINDOW_DAYS = 2;
 /**
  * Chaves dos cartões sem correção pendente: primeiro os vencidos, os das aulas-base do próximo passo na frente e depois
  * os mais atrasados; sobrando espaço, até 3 cartões dessas aulas que vencem em até 2 dias entram antecipados.
+ * O cartão já avaliado hoje não volta hoje, nem se a sessão do dia for montada de novo.
  */
 export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = 10): string[] {
-  const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null);
+  const today = toLocalDate(now);
+  const ratedToday = (card: ReviewCard) => card.fsrs.lastReview !== null && toLocalDate(new Date(card.fsrs.lastReview)) === today;
+  const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null && !ratedToday(card));
   const byDue = ([, a]: [string, ReviewCard], [, b]: [string, ReviewCard]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0);
   const isBase = ([key]: [string, ReviewCard]) => baseLessonKeys.has(lessonRefKey(parseReviewCardKey(key)));
   // Por dia local, como em `nextReviewDay`: a sessão da manhã já leva o que vence à noite.
   const dueDay = ([, card]: [string, ReviewCard]) => toLocalDate(new Date(card.fsrs.due));
-  const today = toLocalDate(now);
   const lastEarlyDay = addDays(today, EARLY_WINDOW_DAYS);
 
   const due = open

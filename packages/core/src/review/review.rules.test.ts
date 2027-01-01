@@ -187,6 +187,14 @@ describe("dueCards", () => {
       expect(result.filter((key) => key.startsWith("c/01-base"))).toEqual(["c/01-base#a"]);
     });
 
+    it("não antecipa o cartão já respondido hoje, só o de outro dia", () => {
+      const answered = (day: number, hour: number) => applyRating(newReviewCard("texto", at), 1, new Date(2026, 11, day, hour), "a1");
+      const state: ReviewState = { version: 1, cards: { "c/01-base#hoje": answered(10, 0), "c/01-base#ontem": answered(9, 23) } };
+      expect(dueCards(state, at, base)).toEqual(["c/01-base#ontem"]);
+      const tomorrow = new Date(2026, 11, 11, 8);
+      expect(dueCards(state, tomorrow, base)).toEqual(expect.arrayContaining(["c/01-base#hoje", "c/01-base#ontem"]));
+    });
+
     it("com 10 vencidos não antecipa nada", () => {
       const dues: Record<string, string> = { "c/01-base#a": local(11, 9) };
       for (let i = 0; i < 10; i++) dues[`c/02-outro#o${i}`] = `2026-12-0${(i % 9) + 1}T09:00:00.000Z`;

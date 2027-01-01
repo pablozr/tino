@@ -1,6 +1,6 @@
 import type { LanguagePreference } from "@tino/core";
-import { applyAssessment, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, reviewCardKey, setItemStatus } from "@tino/core";
-import type { AnswerCardRequest, AnswerCardResponse, ReviewItem, TodaySession, VaultPort } from "@tino/core";
+import { addDays, applyAssessment, assessmentId, assessmentMistake, checkOption, combineScore, isBlankAnswer, lastCardAssessment, lessonCards, reviewCardKey, setItemStatus, toLocalDate } from "@tino/core";
+import type { AnswerCardRequest, AnswerCardResponse, Assessment, ReviewItem, TodaySession, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
@@ -29,11 +29,11 @@ export async function answerCard(
     throw new HttpError(409, "conflict", t.cardNotInTodayReview);
   }
 
-  // Desde o dia da sessão: a resposta dada depois da meia-noite fica no arquivo do dia seguinte.
-  const existing = lastCardAssessment(await vault.listAssessments({ from: session.date }), ref, card.id);
+  // Desde a véspera: a sessão do dia pode ter sido montada entre um envio que falhou e o reenvio.
+  const latest = lastCardAssessment(await vault.listAssessments({ from: addDays(session.date, -1) }), ref, card.id);
   if (sessionCard.status === "answered") {
-    if (existing === undefined) throw new HttpError(409, "conflict", t.cardAnsweredNoAssessment);
-    return { assessment: existing, rubric: card.rubric };
+    if (latest === undefined) throw new HttpError(409, "conflict", t.cardAnsweredNoAssessment);
+    return { assessment: latest, rubric: card.rubric };
   }
 
   const state = await vault.readReviewState();
@@ -41,13 +41,21 @@ export async function answerCard(
   const reviewCard = state.cards[key];
   if (reviewCard === undefined) throw new HttpError(409, "conflict", t.cardNotInReviewState);
 
+  const answer = { ...(card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() }), confidence: body.confidence };
+
   // Avaliação gravada com o cartão ainda por responder: um envio anterior parou no meio. Vale ela, e só se completa o resto.
-  let assessment = existing;
+  // A da véspera só é reenvio se a resposta é a mesma e a nota dela não contou antes desta sessão.
+  const inSession = (at: string) => toLocalDate(new Date(at)) >= session.date;
+  const isResend = (a: Assessment) => {
+    if (inSession(a.answeredAt)) return true;
+    const counted = reviewCard.log.find((entry) => entry.assessmentId === a.id);
+    return a.answer.option === answer.option && a.answer.text === answer.text && (counted === undefined || inSession(counted.at));
+  };
+  let assessment = latest !== undefined && isResend(latest) ? latest : undefined;
   if (assessment === undefined) {
     if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
       throw new HttpError(400, "invalid_input", t.cardOptionOutOfRange);
     }
-    const answer = { ...(card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() }), confidence: body.confidence };
     const answeredAt = now().toISOString();
     const target = { target: "card" as const, ...ref, cardId: card.id };
     const optionCheck = answer.option !== undefined && card.rubric.expectedOption !== undefined ? checkOption(answer.option, card.rubric.expectedOption) : null;

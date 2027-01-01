@@ -1,6 +1,6 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { dueCards } from "@tino/core";
+import { applyAssessment, dueCards } from "@tino/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createMemoryVault } from "../../../agent/src/testing/memory-vault.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
@@ -184,6 +184,60 @@ describe("answerCard", () => {
     const first = await answerCard(late, body);
     await expect(answerCard(late, body)).resolves.toEqual(first);
     expect(await vault.listAssessments()).toHaveLength(1);
+  });
+
+  describe("sessão do dia seguinte montada entre a falha e o reenvio", () => {
+    const lateNight = () => new Date(2026, 10, 30, 23, 58);
+    const nextDay = () => new Date(2026, 11, 1, 0, 5);
+    const bodyOf = (cardId: string, option: number | undefined, text = "x") => ({ ...ref, cardId, option, text, elapsedMs: 1000, confidence: "acho" as const });
+
+    async function failThenRollOver(body: ReturnType<typeof bodyOf>) {
+      const { vault, deps } = await setup();
+      const broken = { ...vault, writeReviewState: async () => { throw new Error("disco cheio"); } };
+      await expect(answerCard({ ...deps, vault: broken, now: lateNight }, body)).rejects.toThrow("disco cheio");
+      await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now: nextDay, log: () => {}, serialize: createSerialQueue() }).ensure();
+      expect((await vault.readToday())?.date).toBe("2026-12-01");
+      return { vault, deps: { ...deps, now: nextDay } };
+    }
+
+    it.each([["sel", 2], ["txt-a", undefined]] as const)("a mesma resposta (%s) vale uma vez", async (cardId, option) => {
+      const { vault, deps } = await failThenRollOver(bodyOf(cardId, option));
+      const first = await answerCard(deps, bodyOf(cardId, option));
+      const again = await answerCard(deps, bodyOf(cardId, option));
+      expect(again).toEqual(first);
+      expect(await vault.listAssessments()).toEqual([first.assessment]);
+    });
+
+    it("a mesma resposta já corrigida pelo lote neste dia não conta de novo", async () => {
+      const { vault, deps } = await failThenRollOver(bodyOf("txt-a", undefined));
+      const [pending] = await vault.listAssessments();
+      const graded = { ...pending!, status: "corrigida" as const, score: 100, gradedBy: { by: "grader" as const, model: "m", runId: "r" }, gradedAt: nextDay().toISOString() };
+      await vault.saveAssessment(graded);
+      const state = await vault.readReviewState();
+      const key = "exemplo/01-primeira#txt-a";
+      await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: applyAssessment(state.cards[key]!, graded, nextDay()) } });
+      await expect(answerCard(deps, bodyOf("txt-a", undefined))).resolves.toMatchObject({ assessment: { id: graded.id } });
+      expect((await vault.readReviewState()).cards[key]?.log).toHaveLength(1);
+      expect(await vault.listAssessments()).toHaveLength(1);
+    });
+
+    it("uma resposta diferente é nova", async () => {
+      const { vault, deps } = await failThenRollOver(bodyOf("sel", 1));
+      const { assessment } = await answerCard(deps, bodyOf("sel", 2));
+      expect(assessment).toMatchObject({ score: 100, answer: { option: 2 } });
+      expect(await vault.listAssessments()).toHaveLength(2);
+    });
+  });
+
+  it("a mesma resposta dada na revisão de ontem, já contada, não vale pela de hoje", async () => {
+    const { vault, deps } = await setup();
+    const body = { ...ref, cardId: "sel", option: 1, text: "", elapsedMs: 1000, confidence: "acho" as const };
+    const first = await answerCard(deps, body);
+    const nextMorning = () => new Date(2026, 11, 1, 12, 30);
+    await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now: nextMorning, log: () => {}, serialize: createSerialQueue() }).ensure();
+    const second = await answerCard({ ...deps, now: nextMorning }, body);
+    expect(second.assessment.id).not.toBe(first.assessment.id);
+    expect((await vault.readReviewState()).cards["exemplo/01-primeira#sel"]?.log).toHaveLength(2);
   });
 
   it("cartão fora da revisão de hoje dá 409, aula inexistente 404 e opção fora do intervalo 400", async () => {
