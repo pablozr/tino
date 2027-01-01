@@ -43,6 +43,8 @@ export function Exercise({
   const answerFollowUp = useAnswerFollowUp({ courseId, lessonId });
   const claude = useProviderLogin("claude", true);
   const rubric = result?.rubric;
+  // Os critérios já corrigidos aparecem em GradedAnswer: sem opção esperada, a resposta recolhida ficaria vazia.
+  const hasExpected = rubric?.expectedOption !== undefined || (result?.assessment.criteria.length ?? 0) === 0;
   const locked = result !== null;
   const graded = result?.assessment;
   const followUp = graded?.followUp;
@@ -206,7 +208,13 @@ export function Exercise({
         </label>
       ) : null}
       {reveal && hasCriteria ? <GradedAnswer text={graded.answer.text} criteria={graded.criteria} /> : null}
-      {reveal && rubric ? (
+      {reveal && graded.status === "corrigida" && rubric?.explanation ? (
+        <section className={styles.why}>
+          <h3 className={styles.whyTitle}>{t.exercise.why}</h3>
+          <Markdown highlight>{rubric.explanation}</Markdown>
+        </section>
+      ) : null}
+      {reveal && rubric && hasExpected ? (
         <details open={rubricOpen} onToggle={(e) => setRubricOpen(e.currentTarget.open)} className={styles.rubric}>
           <summary className={styles.rubricSummary} aria-keyshortcuts="R">
             <Icon name="lesson" />
@@ -222,7 +230,6 @@ export function Exercise({
                 ))}
               </ul>
             )}
-            {rubric.explanation ? <Markdown highlight>{rubric.explanation}</Markdown> : null}
           </div>
         </details>
       ) : null}
