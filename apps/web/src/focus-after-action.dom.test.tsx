@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Card 393 (WCAG 2.4.3): usar um controle que some ou desliga não pode deixar o foco no corpo da página.
 import type { BoardCard as Card, PublicLesson, ReviewItem } from "@tino/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -18,6 +18,9 @@ import { MessageList } from "./tutor/MessageList.tsx";
 import { ErrorState } from "./ui/ErrorState.tsx";
 
 vi.mock("./flags.ts", () => ({ flags: { enginePicker: false } }));
+
+// Sob carga, o aviso do TanStack (setTimeout) chegava depois da leitura da tela: em microtarefa, sai junto com o fim do pedido.
+notifyManager.setScheduler(queueMicrotask);
 
 let root: Root;
 let host: HTMLElement;
@@ -45,9 +48,12 @@ afterEach(() => {
 
 const render = (node: ReactNode) => act(async () => root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
 const button = (name: RegExp) => [...host.querySelectorAll("button")].find((b) => name.test(b.getAttribute("aria-label") ?? b.textContent ?? ""))!;
-/** O React Query avisa a tela num setTimeout: espera esse aviso. */
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
-const settle = async () => { failPost(); await flush(); };
+const settle = async () => {
+  failPost();
+  await act(() => vi.waitFor(() => expect(client.isMutating()).toBe(0)));
+  await flush();
+};
 
 /** Enter num botão: ele tem o foco e recebe o clique. */
 async function press(target: HTMLElement) {
