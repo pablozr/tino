@@ -12,7 +12,7 @@ A rotina semanal também não mudava nada: o dia era sempre montado com os minut
 ## Decisão
 
 - **Abrir o app não chama a IA.** O servidor monta a sessão com as regras do `core`: as revisões vencidas e, depois, as aulas pendentes do curso atual, em ordem, enquanto couberem nos minutos do dia. A primeira aula entra mesmo sem caber. A sessão já gravada no dia continua valendo.
-- **Pendentes esperam uma ação do aluno.** As respostas de texto pendentes de cartão são corrigidas junto com as da próxima revisão terminada ou quando o aluno escolhe **Corrigir agora**, no resumo da revisão e em Agora (`POST /api/reviews/grade`). As de exercício, quando o aluno reenvia.
+- **Pendentes esperam uma ação do aluno.** As respostas de texto pendentes de cartão são corrigidas quando a revisão termina ou o aluno sai dela depois de responder, ou quando o aluno escolhe **Corrigir agora**, no resumo da revisão e em Agora (`POST /api/reviews/grade`). As de exercício, quando o aluno reenvia.
 - **Minutos do dia.** Se a rotina tem dias, valem os minutos do dia de hoje. Sem rotina, ou com `rotina.json` inválido, vale `dailyMinutes` do plano.
 - **Dia livre.** É o dia que não está numa rotina com dias. `GET /api/today` informa `studyDay.free` e o próximo dia de estudo. O próximo passo continua disponível, e nada é marcado como atrasado.
 - **Pouco tempo.** `GET /api/today?minutes=10` acrescenta `shortStep`: os cartões que cabem nesse tempo ou, sem cartões, a aula. A consulta não grava nada.
