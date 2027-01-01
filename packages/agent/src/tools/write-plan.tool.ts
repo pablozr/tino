@@ -10,9 +10,10 @@ export const writePlanTool = defineTool({
   readOnly: false,
   run: (input, ctx) => ctx.serialize(async () => {
     const existing = await ctx.vault.readPlan();
-    const parsed = planSchema.safeParse({ ...input, startedOn: existing?.startedOn ?? toLocalDate(ctx.now()) });
+    // Sem curso informado, o estudo em foco continua: só o texto e a rotina mudam.
+    const parsed = planSchema.safeParse({ ...input, currentCourse: input.currentCourse ?? existing?.currentCourse, startedOn: existing?.startedOn ?? toLocalDate(ctx.now()) });
     if (!parsed.success) return toolError("invalid_input", "Corrija os campos e chame de novo.", issuesFromZod(parsed.error));
-    const { currentCourse } = parsed.data;
+    const { currentCourse } = input;
     if (currentCourse !== undefined) {
       const course = await ctx.vault.readCourse(currentCourse);
       if (!course.ok) return toolError("not_found", "Crie o curso com author_course antes de torná-lo o curso atual.", [{ path: "currentCourse", message: course.error.message }]);
