@@ -11,6 +11,7 @@ import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { useToday } from "../today/useToday.ts";
 import { CalibrationBlock } from "./CalibrationBlock.tsx";
+import { RecallBlock } from "./RecallBlock.tsx";
 import { MistakesBlock } from "./MistakesBlock.tsx";
 import { trailMessages } from "./messages.ts";
 import { TrailPath, unitState } from "./TrailPath.tsx";
@@ -147,6 +148,7 @@ export function TrailScreen({ courseId }: { courseId: string }) {
             </div>
             <div className={styles.insights}>
               <MistakesBlock courseId={courseId} mistakes={mistakes.data?.mistakes ?? []} units={data.units} />
+              {calibration.data ? <RecallBlock recall={calibration.data.delayedRecall} /> : null}
               {calibration.data ? <CalibrationBlock calibration={calibration.data} units={data.units} /> : null}
             </div>
           </div>

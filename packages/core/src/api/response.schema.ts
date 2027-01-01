@@ -130,7 +130,10 @@ export const trailResponseSchema = trailSchema;
 export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMistakeSchema) });
 
 /** GET /api/courses/:c/calibration */
-export const calibrationResponseSchema = calibrationSchema;
+export const calibrationResponseSchema = calibrationSchema.extend({
+  /** Respostas dadas depois de uma semana ou mais sem ver o cartão. */
+  delayedRecall: z.object({ graded: z.number().int().min(0), right: z.number().int().min(0) }),
+});
 
 /** POST /api/courses/:c/lessons/:l/exercise; `gradingError` só vem quando a correção ficou pendente por falha do corretor (card 395). */
 export const submitExerciseResponseSchema = z.object({

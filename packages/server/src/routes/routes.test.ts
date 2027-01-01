@@ -442,6 +442,7 @@ describe("rotas", () => {
         { confidence: "chute", graded: 0, right: 0 },
       ],
       overconfident: [],
+      delayedRecall: { graded: 0, right: 0 },
     });
     expect((await send(port, { path: "/api/courses/nada/calibration" })).status).toBe(404);
   });
