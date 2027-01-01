@@ -14,6 +14,7 @@ import { Exercise } from "./Exercise.tsx";
 import { LessonAside, LessonOutlineLine } from "./LessonAside.tsx";
 import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonScreen.module.css";
+import { LessonSources } from "./LessonSources.tsx";
 import { LessonSteps } from "./LessonSteps.tsx";
 import { lessonMessages } from "./messages.ts";
 import { lessonOutline } from "./outline.ts";
@@ -134,6 +135,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                 <ExampleCallout example={lesson.example} />
                 <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} optionOrder={data.optionOrder} result={data.exerciseResult} />
                 {lesson.check ? <CheckBlock courseId={courseId} lessonId={lessonId} check={lesson.check} /> : null}
+                <LessonSources sources={lesson.sources} />
               </>
             ) : null}
             {revealed ? (

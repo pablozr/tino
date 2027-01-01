@@ -138,3 +138,25 @@ describe("o porquê", () => {
     expect(posts).toMatchObject([{ text: "" }]);
   });
 });
+
+describe("escolha sem opção marcada", () => {
+  it("não envia, nem por atalho, e diz o motivo a quem ouve e a quem vê", async () => {
+    render();
+    write("porque sim");
+    const group = host.querySelector('[role="radiogroup"]')!;
+    const hint = () => document.getElementById(group.getAttribute("aria-describedby") ?? "")?.textContent;
+    expect(sure().disabled).toBe(true);
+    expect(group.getAttribute("aria-required")).toBe("true");
+    expect(hint()).toBe("Para enviar, escolha uma opção.");
+    await act(async () => unknown().click());
+    await press({ altKey: true, code: "Digit3" });
+    await send();
+    expect(posts).toEqual([]);
+
+    await press({ key: "2" });
+    expect(sure().disabled).toBe(false);
+    expect(group.hasAttribute("aria-describedby")).toBe(false);
+    await send();
+    expect(posts).toMatchObject([{ option: 2 }]);
+  });
+});

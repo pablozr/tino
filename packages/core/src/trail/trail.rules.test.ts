@@ -6,7 +6,7 @@ import type { Lesson } from "../lesson/lesson.types.ts";
 import { applyRating, emptyReviewState, newReviewCard } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import { trailSchema } from "./trail.schema.ts";
-import { buildTrail, resolveTrailUnits, writtenLessonConcepts } from "./trail.rules.ts";
+import { buildTrail, resolveTrailUnits, unlinkedRequires, writtenLessonConcepts } from "./trail.rules.ts";
 import type { BuildTrailInput } from "./trail.types.ts";
 
 function assessment(courseId: string, lessonId: string, score: number): Assessment {
@@ -233,5 +233,17 @@ describe("resolveTrailUnits", () => {
   it("item sem conceitos vira nó lessonOnly", () => {
     const none: Course = { ...course, outline: [{ id: "01-base", title: "Base" }] };
     expect(resolveTrailUnits(none, new Map())[0]!.nodes).toEqual([{ id: "01-base", label: "Base", requires: [], lessonOnly: true }]);
+  });
+});
+
+describe("unlinkedRequires", () => {
+  it("plano e aulas de acordo não deixam nada sem ligação", () => {
+    expect(unlinkedRequires(course, new Map()).size).toBe(0);
+  });
+
+  it("aponta a aula do plano quando o conceito exigido sumiu", () => {
+    const lost = unlinkedRequires(course, new Map([["01-base", { concepts: ["a"] }]]));
+    expect(lost.get("02-meio")).toEqual([{ concept: "B", lessonId: "01-base", title: "Base" }]);
+    expect(lost.has("01-base")).toBe(false);
   });
 });
