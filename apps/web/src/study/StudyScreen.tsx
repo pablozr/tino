@@ -8,7 +8,7 @@ import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { useFocusCourse } from "../today/useFocusCourse.ts";
 import { useToday } from "../today/useToday.ts";
-import { chatDraftKey, readDraft } from "../tutor/draftStore.ts";
+import { chatDraftKey, draftWith } from "../tutor/draftStore.ts";
 import { useChat } from "../tutor/useChat.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -52,8 +52,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   }
 
   function request(message: string) {
-    const draft = readDraft(draftKey);
-    write(!draft || draft.includes(message) ? draft || message : `${draft}\n\n${message}`);
+    write(draftWith(draftKey, message));
   }
 
   return (

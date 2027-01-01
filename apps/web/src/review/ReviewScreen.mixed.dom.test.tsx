@@ -162,6 +162,22 @@ it("se a aula some do Hoje no meio da revisão, o texto ainda não enviado conti
   expect(host.querySelector("textarea")?.value).toBe("rascunho que não pode sumir");
 });
 
+it("o texto do cartão volta depois de sair e some quando a resposta é aceita", async () => {
+  const essay = item("sd", "04-texto", "Texto", [written("c1", "Explique a fila")]);
+  const reopen = async () => {
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await open([essay], essay);
+  };
+  await open([essay], essay);
+  await write("meio caminho");
+  await reopen();
+  expect(host.querySelector("textarea")?.value).toBe("meio caminho");
+  await click(button(/^Tenho certeza/));
+  await reopen();
+  expect(host.querySelector("textarea")?.value).toBe("");
+});
+
 it("repete o errado uma vez no fim, sem chamar a API nem mudar o progresso", async () => {
   await open([filas, cache]);
   await choose(2);

@@ -159,7 +159,7 @@ it("exercício: a falha no envio deixa o foco no botão de certeza", async () =>
 
 it("pergunta do raciocínio: enviando, os botões guardam o foco e não enviam de novo", async () => {
   const onSkip = vi.fn();
-  await render(<FollowUpQuestion question="Por quê?" pending onSend={() => {}} onSkip={onSkip} />);
+  await render(<FollowUpQuestion question="Por quê?" draftKey="x" pending onSend={() => {}} onSkip={onSkip} />);
   const skip = [...host.querySelectorAll("button")].at(-1)!;
   await press(skip);
   expect(onSkip).not.toHaveBeenCalled();

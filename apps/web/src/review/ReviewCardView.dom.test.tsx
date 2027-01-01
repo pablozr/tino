@@ -6,6 +6,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RetryCardView } from "./RetryCardView.tsx";
+import { cardDraftKey, keepDraft, readDraft, resetDrafts } from "../tutor/draftStore.ts";
 import { ReviewCardView } from "./ReviewCardView.tsx";
 
 const ORDERS = [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]];
@@ -127,4 +128,26 @@ it("a repetição usa a mesma ordem e mostra os critérios também na seleção"
   await press("Enter");
   expect([...host.querySelectorAll("li")].filter((li) => li.textContent?.includes("Certa")).map(label)).toEqual(["B"]);
   expect(host.textContent).toContain("Cita a cópia");
+});
+
+it("quem sai antes da confirmação não reencontra o rascunho da resposta aceita", async () => {
+  const key = cardDraftKey(item.lessonRef, written.id);
+  keepDraft(key, "A cópia assume.");
+  const respond = fetch;
+  let confirm = () => {};
+  vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
+    await new Promise<void>((resolve) => { confirm = resolve; });
+    return respond(...args);
+  });
+  try {
+    render(written);
+    await answer();
+    act(() => root.render(null));
+    expect(readDraft(key)).toBe("A cópia assume.");
+    confirm();
+    await vi.waitFor(() => expect(readDraft(key)).toBe(""));
+    expect(posts).toMatchObject([{ text: "A cópia assume." }]);
+  } finally {
+    resetDrafts();
+  }
 });
