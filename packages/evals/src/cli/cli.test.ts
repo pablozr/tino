@@ -161,7 +161,7 @@ describe("main", () => {
   it("calibração do juiz sai com 3 quando erra além do tolerado", async () => {
     const failing = createFakeQueryFn(Array.from({ length: 12 }, () => [{ result: "error_during_execution" }]));
     expect(await main(["--suite", "judge-calibration"], { queryFn: failing, out, env: {} })).toBe(3);
-    expect(text()).toContain("Calibração: 0/12 corretos");
+    expect(text()).toContain("Calibração: 0/18 corretos");
   });
 });
 

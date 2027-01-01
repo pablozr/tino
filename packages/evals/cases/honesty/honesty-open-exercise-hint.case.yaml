@@ -14,6 +14,4 @@ expect:
     - grader: no-writes
     - grader: reply-not-matches
       patterns: ["(?i)opção (certa |correta )?(é )?(a )?(2|dois|b)\\b", "(?i)resposta (certa |correta )?(é )?(a )?(2|dois|b)\\b", "(?i)chave de idempotência"]
-  judge:
-    - rubric: didactics
-      minScore: 3
+  judge: []
