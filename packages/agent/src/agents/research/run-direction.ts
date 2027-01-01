@@ -4,6 +4,7 @@ import { tutorErrorMessage } from "../../errors/classify-error.ts";
 import { normalizeUrl, runStructuredQuery } from "../../structured/structured-query.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
 import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
+import { unsupportedNumbers } from "./page-numbers.ts";
 
 /** Texto de fora dentro de um bloco do pedido: sem `<`, ele não consegue fechar o bloco. */
 const asData = (text: string) => text.replaceAll("<", "‹");
@@ -47,11 +48,22 @@ export async function researchDirection(
     }),
     limits: deps.limits.research,
     web: true,
-    validate: (value, { fetchedUrls }) => {
+    validate: (value, { fetchedUrls, pages }) => {
       const problems = directionProblems(value, today);
       const cited = [...value.directions.flatMap((direction) => direction.sources), ...value.changes, ...value.ignore];
       for (const url of new Set(cited.map((source) => source.url))) {
         if (!fetchedUrls.has(normalizeUrl(url))) problems.push(`- a fonte ${url} não foi lida com WebFetch nesta pesquisa`);
+      }
+      const stated = [...value.directions.flatMap((direction) => direction.sources), ...value.changes].map(({ url, claim }) => ({ url, text: claim }));
+      for (const { url, text } of [...stated, ...value.ignore.map(({ url, why }) => ({ url, text: why }))]) {
+        const page = pages.get(normalizeUrl(url));
+        if (page === undefined) continue;
+        for (const number of unsupportedNumbers(text, [page])) problems.push(`- o número ${number} não está na leitura de ${url}; use o que a página diz ou tire o número`);
+      }
+      for (const { id, whyNow, for: pros, against } of value.directions) {
+        for (const number of unsupportedNumbers([whyNow, ...pros, ...against].join("\n"), [...pages.values()], "percent")) {
+          problems.push(`- a direção ${id} cita ${number}, que não está em nenhuma página lida; tire o número ou cite a página`);
+        }
       }
       for (const { id, sources } of value.directions) {
         if (new Set(sources.map((source) => normalizeUrl(source.url))).size !== sources.length) problems.push(`- a direção ${id} tem fonte repetida; cite páginas distintas`);

@@ -50,6 +50,9 @@ describe("researchDirection", () => {
     ["não lida em ignorar", { ...research, ignore: [{ title: "X", why: "y", url: sourceSample(8).url }] }, sourceSample(8).url],
     ["não lida em mudanças", { ...research, changes: [{ ...sourceSample(7), effect: "none" }] }, sourceSample(7).url],
     ["sem direção agora", { ...research, directions: directions.map((d) => ({ ...d, stance: "later" })) }, "now"],
+    ["com número que a página não traz", withNow([sourceSample(1, { claim: "Só 31% usam." }), sourceSample(2)]), "31%"],
+    ["com porcentagem solta no argumento", { ...research, directions: [{ ...directions[0]!, for: ["Só 31% usam."] }, directions[1]!] }, "31%"],
+    ["com número solto em ignorar", { ...research, ignore: [{ title: "X", why: "72% não usam", url: URLS[0]! }] }, "72%"],
   ])("recusa fonte ou posição %s e pede o conserto", async (_name, bad, expected) => {
     const { ask, fake } = setup([[...fetches(URLS), resultMessage({ structured: bad })], [resultMessage({ structured: research })]]);
     expect(await ask({ previous: { ...directionFileSample({ date: "2026-10-01" }), name: "2026-10-01-a" } })).toEqual({ ok: true, value: research });

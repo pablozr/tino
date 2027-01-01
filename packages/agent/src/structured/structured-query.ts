@@ -25,16 +25,18 @@ export function normalizeUrl(raw: string): string {
 const fetchInputSchema = z.object({ url: z.string() });
 const textBlocksSchema = z.array(z.object({ text: z.string() }));
 
-/** Redirecionamento para outro site: o WebFetch responde sem erro, mas só com este aviso. A página não foi lida. */
-function isRedirectNotice(content: unknown): boolean {
-  const text = typeof content === "string" ? content : textBlocksSchema.safeParse(content).data?.[0]?.text;
-  return text?.trimStart().startsWith("REDIRECT DETECTED:") ?? false;
+function resultText(content: unknown): string {
+  if (typeof content === "string") return content;
+  return (textBlocksSchema.safeParse(content).data ?? []).map(({ text }) => text).join("\n");
 }
+
+/** Redirecionamento para outro site: o WebFetch responde sem erro, mas só com este aviso. A página não foi lida. */
+const isRedirectNotice = (text: string) => text.trimStart().startsWith("REDIRECT DETECTED:");
 
 /**
  * Uma conversa curta com o modelo que devolve dados no schema dado. Sem ferramentas, ou só WebSearch e WebFetch com `web`.
  * Se a saída falha no schema ou em `validate`, os problemas voltam ao modelo na mesma sessão (até `repairAttempts` vezes),
- * sem refazer o contexto. `validate` recebe as URLs que o WebFetch leu com sucesso, já normalizadas.
+ * sem refazer o contexto. `validate` recebe as URLs que o WebFetch leu com sucesso, já normalizadas, e o texto que cada uma devolveu.
  * Em falha, `message` descreve o problema.
  */
 type StructuredQueryInput<T, R> = {
@@ -48,7 +50,7 @@ type StructuredQueryInput<T, R> = {
   limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
   effort?: RuntimeEffort;
-  validate: (value: T, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, string[]>;
+  validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, string[]>;
   kind: RunRecord["kind"];
   signal: AbortSignalLike;
   now: () => Date;
@@ -79,6 +81,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
   const iter = query[Symbol.asyncIterator]();
   const cumulative = newCumulative();
   const fetchedUrls = new Set<string>();
+  const pages = new Map<string, string>();
   const pendingFetches = new Map<string, string>();
 
   try {
@@ -104,7 +107,11 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
             if (message.kind === "tool-results") {
               for (const block of message.results) {
                 const url = pendingFetches.get(block.id);
-                if (url !== undefined && block.ok && !isRedirectNotice(block.content)) fetchedUrls.add(normalizeUrl(url));
+                const text = resultText(block.content);
+                if (url === undefined || !block.ok || isRedirectNotice(text)) continue;
+                const read = normalizeUrl(url);
+                fetchedUrls.add(read);
+                pages.set(read, `${pages.get(read) ?? ""}\n${text}`);
               }
             }
           },
@@ -124,7 +131,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
       const parsed = input.schema.safeParse(result.structured);
       let problems: string[];
       if (parsed.success) {
-        const checked = input.validate(parsed.data, { fetchedUrls });
+        const checked = input.validate(parsed.data, { fetchedUrls, pages });
         if (checked.ok) {
           input.onRun(recorder.finish({ outcome: "ok", errorKind: null }));
           return { ok: true, value: checked.value };
