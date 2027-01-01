@@ -46,7 +46,7 @@ export function titleSize(title: string, layout: keyof typeof layouts): number {
   const { width, height } = layouts[layout];
   const words = title.split(/\s+/);
   for (let size = 14; size > 5; size -= 0.5) {
-    const fits = Math.floor(width / (size * 0.56));
+    const fits = Math.floor(width / (size * 0.64));
     let lines = 1;
     let used = 0;
     for (const word of words) {

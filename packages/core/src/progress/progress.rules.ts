@@ -44,8 +44,8 @@ export function longestGap(days: boolean[]): number {
 }
 
 export function streakNote(days: boolean[], language: Language = "pt"): string | null {
-  if (!days.includes(true)) return null;
   const before = days.slice(0, -1);
+  if (!before.includes(true)) return null;
   let trailing = 0;
   while (trailing < before.length && before[before.length - 1 - trailing] === false) trailing++;
   const t = coreText(language);

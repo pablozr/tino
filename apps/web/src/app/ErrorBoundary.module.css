@@ -155,16 +155,6 @@
     stroke: CanvasText;
   }
 
-  .secondary {
-    border-color: ButtonText;
-    color: ButtonText;
-  }
-
-  .secondary:hover {
-    background: ButtonFace;
-    color: ButtonText;
-  }
-
   .paper,
   .shade {
     fill: Canvas;
