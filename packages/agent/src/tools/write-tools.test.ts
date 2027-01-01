@@ -73,6 +73,27 @@ describe("write_plan", () => {
     expect(writes).toEqual(["plano.md"]);
   });
 
+  it("sem curso informado, mantém o estudo em foco", async () => {
+    const { ctx } = createTestContext({ seed });
+    await writePlanTool.call({ currentCourse: "backend", body: "Foco em filas." }, ctx);
+    expect(await writePlanTool.call({ dailyMinutes: 40, body: "Mais tempo." }, ctx)).toMatchObject({ ok: true });
+    expect(await ctx.vault.readPlan()).toMatchObject({ currentCourse: "backend", dailyMinutes: 40 });
+  });
+
+  it("só com o texto, mantém minutos e duração", async () => {
+    const { ctx } = createTestContext({ seed });
+    await writePlanTool.call({ dailyMinutes: 40, weeks: 8, body: "Foco em filas." }, ctx);
+    expect(await writePlanTool.call({ body: "Outro texto." }, ctx)).toMatchObject({ ok: true });
+    expect(await ctx.vault.readPlan()).toMatchObject({ dailyMinutes: 40, weeks: 8, body: "Outro texto." });
+  });
+
+  it("não grava por cima de um plano ilegível", async () => {
+    const { ctx, writes } = createTestContext({ seed });
+    const broken = { ...ctx, vault: { ...ctx.vault, readPlan: async () => null, issues: () => [{ path: "plano.md", message: "frontmatter inválido" }] } };
+    expect(await writePlanTool.call({ body: "Plano novo." }, broken)).toMatchObject({ ok: false, code: "precondition_failed" });
+    expect(writes).toEqual([]);
+  });
+
   it("recusa curso inexistente e minutos fora da faixa", async () => {
     const { ctx } = createTestContext({ seed });
     expect(await writePlanTool.call({ currentCourse: "nada", body: "x" }, ctx)).toMatchObject({ ok: false, code: "not_found" });

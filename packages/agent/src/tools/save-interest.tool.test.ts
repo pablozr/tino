@@ -11,6 +11,11 @@ describe("save_interest", () => {
     expect(events).toEqual([{ type: "action", action: { verb: "saved", target: "saved", label: "monads em typescript", detail: "sem assunto" } }]);
   });
 
+  it("fala de Rumo, a tela que existe, e não do antigo quadro", () => {
+    expect(saveInterestTool.description).toContain("Rumo");
+    expect(saveInterestTool.description).not.toMatch(/quadro/i);
+  });
+
   it("usa o título da página num link", async () => {
     const { ctx } = createTestContext();
     ctx.fetchTitle = async () => "Ownership em Rust";

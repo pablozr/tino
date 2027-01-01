@@ -113,7 +113,7 @@ export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, 
 }
 
 /**
- * Dia local da próxima revisão e quantos cartões vencem até esse dia, contando só os cartões sem correção pendente. Só lê, não reagenda.
+ * Dia local da próxima revisão e quantos cartões vencem até esse dia, no máximo os de uma sessão, contando só os cartões sem correção pendente. Só lê, não reagenda.
  * Com a sessão de hoje já montada, o que vence hoje só entra amanhã.
  */
 export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boolean): { date: string; cards: number } | null {
@@ -124,7 +124,7 @@ export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boo
   const soonest = todayBuilt ? addDays(today, 1) : today;
   const earliest = days.reduce((min, day) => (day < min ? day : min));
   const date = earliest < soonest ? soonest : earliest;
-  return { date, cards: days.filter((day) => day <= date).length };
+  return { date, cards: Math.min(days.filter((day) => day <= date).length, MAX_REVIEW_CARDS) };
 }
 
 const EARLY_MAX_CARDS = 3;

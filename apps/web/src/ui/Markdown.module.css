@@ -121,6 +121,14 @@
   color: var(--text);
 }
 
+/* Fica no meio da frase: mais baixo que o botão de tela, sem afastar as linhas. */
+.copyAddress {
+  height: auto;
+  padding: 0 8px;
+  font-size: 0.85em;
+  vertical-align: baseline;
+}
+
 .imageFallback {
   color: var(--text-secondary);
   font-style: italic;
