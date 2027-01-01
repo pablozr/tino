@@ -1,10 +1,8 @@
-import type { TrailNodeState } from "@tino/core";
+import type { LessonEvidence } from "@tino/core";
+
+type Proof = LessonEvidence["proof"];
 
 const pt = {
-  title: "Trilha",
-  backToStudy: "Voltar ao estudo",
-  notFoundAction: "Voltar ao Hoje",
-  notFoundText: "A trilha mostra os conceitos de um estudo. Este estudo não foi encontrado.",
   loadError: "Não foi possível abrir a trilha.",
   loading: "Abrindo a trilha…",
   mapLabel: "Mapa do estudo",
@@ -15,23 +13,55 @@ const pt = {
   buildMap: "Montar o mapa",
   partialLabel: "Mapa incompleto",
   partialText: "Algumas aulas ainda estão fora do mapa.",
-  lockedHint: (label: string, missing: string) => `${label} precisa de: ${missing}`,
   balloon: "Começar",
   request: "Pedir aula",
-  reviewSuffix: "revisar",
-  trailLabel: (title: string) => `Trilha de ${title}`,
-  unitLabel: (index: number, title: string, firm: number, total: number) =>
-    `Unidade ${index}: ${title}, ${firm} de ${total} firmes`,
-  unitEyebrow: "UNIDADE",
-  firmOf: (firm: number, total: number) => `${firm} de ${total} ${total === 1 ? "firme" : "firmes"}`,
-  locked: (label: string) => `${label}, trancado`,
-  spoken: (label: string, state: TrailNodeState, next: boolean) => {
-    if (next) return state === "fragil" ? `${label}, revisar, próximo passo` : `${label}, próximo passo`;
-    if (state === "firme") return `${label}, firme`;
-    if (state === "fragil") return `${label}, revisar`;
-    if (state === "andamento") return `${label}, em andamento`;
-    return label;
+  unit: (index: number) => `Aula ${index}`,
+  nextStep: "Próximo passo",
+  review: "Revisar",
+  openLesson: "Abrir a aula",
+  notWritten: "O orientador ainda não escreveu esta aula.",
+  needs: (missing: string) => `Precisa de: ${missing}`,
+  concepts: "Conceitos",
+  states: { none: "Sem prova", incomplete: "Prova incompleta", proven: "Provado", review_due: "Hora de rever", wrong_last: "Errou na última" },
+  proof: {
+    noAnswers: "Ainda não há respostas nesta aula.",
+    onlyRead: "Você concluiu a aula, mas ainda não respondeu nada sobre ela. Ler não prova.",
+    incomplete: ({ days, spaced }: Proof) =>
+      days.have === 0
+        ? `Nenhum acerto contou ainda; falta acertar em ${days.need} dias, um deles depois de ${spaced.minDays} dias.`
+        : `Acertou em ${days.missing > 0 ? `${days.have} de ${days.need}` : days.have} dias; falta acertar ${spaced.missing > 0 ? `de novo depois de ${spaced.minDays} dias` : "em mais um dia"}.`,
+    proven: ({ days, spaced }: Proof) => `Acertou em ${days.have} dias, com um acerto depois de ${spaced.minDays} dias ou mais.`,
+    reviewDue: "Já foi provado, mas um cartão venceu. Acertar na revisão devolve a prova.",
+    wrongLast: ({ days, spaced }: Proof) => `Errou na última resposta e a conta recomeçou; falta acertar em ${days.need} dias, um deles depois de ${spaced.minDays} dias.`,
+    nextCard: (days: number) => `O próximo cartão volta ${days <= 0 ? "hoje" : days === 1 ? "amanhã" : `em ${days} dias`}.`,
   },
+  answers: (count: number) => `${count} ${count === 1 ? "resposta" : "respostas"}`,
+  source: { exercise: "Exercício", card: "Cartão" },
+  result: { right: "certo", partial: "em parte", wrong: "errado", pending: "esperando correção" },
+  counted: "conta",
+  countedAfter: (days: number) => `conta: ${days === 0 ? "no mesmo dia da anterior" : `${days} ${days === 1 ? "dia" : "dias"} depois da anterior`}`,
+  reason: {
+    wrong: "a conta recomeça aqui",
+    partial: "não conta: acertou só em parte",
+    guess: "não conta: foi chute",
+    pending: "ainda não conta",
+    before_last_error: "não conta: veio antes do último erro",
+    same_day: "não conta: mesmo dia de outro acerto",
+    clock: "não conta: data fora de ordem",
+    card_removed: "não conta: o cartão saiu da aula",
+  },
+  weak: {
+    before: "Antes de",
+    review: "reveja",
+    why: { wrong_last: "você errou na última vez e", review_due: "um cartão dela venceu e" },
+    dependents: (count: number) => (count === 1 ? "1 aula depende dela" : `${count} aulas dependem dela`),
+  },
+  planned: "planejada",
+  completed: "aula concluída",
+  trailLabel: (title: string) => `Trilha de ${title}`,
+  recallTitle: "Lembrança depois de 7 dias",
+  recallText: "Cartões que você ficou uma semana ou mais sem ver. Mostra o que ficou, não só o que acabou de ler.",
+  recallRate: (percent: number, right: number, graded: number) => `lembrou ${percent}% (${right} de ${graded})`,
   calibrationLabel: "Certeza x acerto",
   calibrationTitle: "Certeza x acerto",
   calibrationWindow: (days: number) => `últimos ${days} dias`,
@@ -45,10 +75,6 @@ const pt = {
 };
 
 const en: typeof pt = {
-  title: "Learning path",
-  backToStudy: "Back to course",
-  notFoundAction: "Back to Today",
-  notFoundText: "The learning path shows the concepts of a course. This course was not found.",
   loadError: "Couldn't open the learning path.",
   loading: "Opening the learning path…",
   mapLabel: "Course map",
@@ -59,22 +85,55 @@ const en: typeof pt = {
   buildMap: "Build the map",
   partialLabel: "Incomplete map",
   partialText: "Some lessons are still missing from the map.",
-  lockedHint: (label, missing) => `${label} needs: ${missing}`,
   balloon: "Start",
-  request: "Request",
-  reviewSuffix: "review",
-  trailLabel: (title) => `Learning path for ${title}`,
-  unitLabel: (index, title, firm, total) => `Unit ${index}: ${title}, ${firm} of ${total} solid`,
-  unitEyebrow: "UNIT",
-  firmOf: (firm, total) => `${firm} of ${total} solid`,
-  locked: (label) => `${label}, locked`,
-  spoken: (label, state, next) => {
-    if (next) return state === "fragil" ? `${label}, review, next step` : `${label}, next step`;
-    if (state === "firme") return `${label}, solid`;
-    if (state === "fragil") return `${label}, review`;
-    if (state === "andamento") return `${label}, in progress`;
-    return label;
+  request: "Request lesson",
+  unit: (index) => `Lesson ${index}`,
+  nextStep: "Next step",
+  review: "Review",
+  openLesson: "Open lesson",
+  notWritten: "The tutor hasn't written this lesson yet.",
+  needs: (missing) => `Needs: ${missing}`,
+  concepts: "Concepts",
+  states: { none: "No evidence", incomplete: "Incomplete evidence", proven: "Proven", review_due: "Time to review", wrong_last: "Wrong last time" },
+  proof: {
+    noAnswers: "There are no answers for this lesson yet.",
+    onlyRead: "You completed the lesson but haven't answered anything about it yet. Reading isn't evidence.",
+    incomplete: ({ days, spaced }) =>
+      days.have === 0
+        ? `No right answer has counted yet; you still need to get it right on ${days.need} days, one of them after ${spaced.minDays} days.`
+        : `Right on ${days.missing > 0 ? `${days.have} of ${days.need}` : days.have} days; you still need to get it right ${spaced.missing > 0 ? `again after ${spaced.minDays} days` : "on one more day"}.`,
+    proven: ({ days, spaced }) => `Right on ${days.have} days, with a right answer after ${spaced.minDays} days or more.`,
+    reviewDue: "Already proven, but a card is due. Getting the review right restores it.",
+    wrongLast: ({ days, spaced }) => `Your last answer was wrong and the count restarted; you still need to get it right on ${days.need} days, one of them after ${spaced.minDays} days.`,
+    nextCard: (days) => `The next card comes back ${days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}.`,
   },
+  answers: (count) => `${count} ${count === 1 ? "answer" : "answers"}`,
+  source: { exercise: "Exercise", card: "Card" },
+  result: { right: "right", partial: "partly right", wrong: "wrong", pending: "awaiting grading" },
+  counted: "counts",
+  countedAfter: (days) => `counts: ${days === 0 ? "same day as the previous one" : `${days} ${days === 1 ? "day" : "days"} after the previous one`}`,
+  reason: {
+    wrong: "the count restarts here",
+    partial: "doesn't count: only partly right",
+    guess: "doesn't count: it was a guess",
+    pending: "doesn't count yet",
+    before_last_error: "doesn't count: it came before the last mistake",
+    same_day: "doesn't count: same day as another right answer",
+    clock: "doesn't count: date out of order",
+    card_removed: "doesn't count: the card left the lesson",
+  },
+  weak: {
+    before: "Before",
+    review: "review",
+    why: { wrong_last: "you got it wrong last time and", review_due: "one of its cards is due and" },
+    dependents: (count) => (count === 1 ? "1 lesson depends on it" : `${count} lessons depend on it`),
+  },
+  planned: "planned",
+  completed: "lesson completed",
+  trailLabel: (title) => `Learning path for ${title}`,
+  recallTitle: "Recall after 7 days",
+  recallText: "Cards you hadn't seen for a week or more. It shows what stuck, not just what you read recently.",
+  recallRate: (percent, right, graded) => `recalled ${percent}% (${right} of ${graded})`,
   calibrationLabel: "Confidence x accuracy",
   calibrationTitle: "Confidence x accuracy",
   calibrationWindow: (days) => `last ${days} days`,

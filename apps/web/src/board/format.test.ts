@@ -5,13 +5,13 @@ const card = { id: "a", kind: "lesson" as const, title: "T", minutes: 12, lesson
 
 describe("cardHint", () => {
   it("descreve cada coluna", () => {
-    expect(cardHint(card, "todo", "pt")).toBe("12 min");
+    expect(cardHint(card, "todo", "pt")).toBe("pronta · 12 min");
     expect(cardHint(card, "week", "pt")).toBe("hoje · 12 min");
     expect(cardHint({ ...card, completedAt: "2026-11-30T12:00:00.000Z" }, "done", "pt")).toBe("concluída 30 nov");
     expect(cardHint({ ...card, completedAt: "2026-11-30T12:00:00.000Z", result: { right: 4, total: 5, backToReview: false } }, "done", "pt")).toBe("acertou 4 de 5");
     expect(cardHint({ ...card, result: { right: 2, total: 5, backToReview: true } }, "done", "pt")).toBe("acertou 2 de 5 · voltou para revisão");
     expect(cardHint({ ...card, kind: "planned", minutes: null }, "todo", "pt")).toBe("planejada");
-    expect(cardHint({ ...card, minutes: null }, "todo", "pt")).toBeNull();
+    expect(cardHint({ ...card, minutes: null }, "todo", "pt")).toBe("pronta");
   });
 });
 
@@ -48,6 +48,7 @@ describe("em inglês", () => {
   const now = new Date(2026, 10, 30, 12);
 
   it("descreve cada coluna", () => {
+    expect(cardHint(card, "todo", "en")).toBe("ready · 12 min");
     expect(cardHint(card, "week", "en")).toBe("today · 12 min");
     expect(cardHint({ ...card, completedAt: "2026-11-30T12:00:00.000Z" }, "done", "en")).toBe("completed Nov 30");
     expect(cardHint(card, "done", "en")).toBe("completed");

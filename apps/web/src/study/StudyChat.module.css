@@ -1,0 +1,45 @@
+.head {
+  flex: none;
+  padding: 12px 20px 0;
+}
+
+.scroll {
+  /* Posicionado: os textos .sr-only (absolute) rolam aqui dentro, sem criar uma segunda rolagem no painel. */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.thread {
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+/* Conversa vazia: a abertura fica no meio da altura livre. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.composer {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px 16px;
+}
+
+.composer > * {
+  max-width: 720px;
+}
+
+.message {
+  margin: 0;
+  padding: 24px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}

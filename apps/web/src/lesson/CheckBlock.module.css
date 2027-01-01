@@ -26,3 +26,62 @@
   font-size: 16px;
   line-height: 1.6;
 }
+
+.attempt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.textarea:read-only {
+  color: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions button:disabled {
+  cursor: default;
+  color: var(--text-secondary);
+}
+
+.actions button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.hint:empty {
+  margin-top: -14px;
+}
+
+@media (forced-colors: active) {
+  .actions button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .actions button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}

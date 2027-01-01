@@ -18,10 +18,10 @@ import { ReviewScreen } from "../review/ReviewScreen.tsx";
 import { SettingsScreen } from "../settings/SettingsScreen.tsx";
 import { LessonScreen } from "../lesson/LessonScreen.tsx";
 import { StudyScreen } from "../study/StudyScreen.tsx";
-import { TrailScreen } from "../trail/TrailScreen.tsx";
 import { TutorScreen } from "../tutor/TutorScreen.tsx";
 import { TodayScreen } from "../today/TodayScreen.tsx";
 import styles from "./App.module.css";
+import { routeHref } from "./routes.ts";
 import { useRoute } from "./useRoute.ts";
 
 export function App() {
@@ -77,7 +77,7 @@ export function App() {
                 />
               ) : null}
               {route.screen === "review" ? (
-                <ReviewScreen key={`${route.courseId}/${route.lessonId}`} courseId={route.courseId} lessonId={route.lessonId} />
+                <ReviewScreen key={routeHref(route)} courseId={route.courseId} lessonId={route.lessonId} cards={route.cards} />
               ) : null}
               {route.screen === "tutor" ? <TutorScreen
                   key={route.saved ?? ""}
@@ -85,7 +85,6 @@ export function App() {
                   draft={route.draft}
                   saved={route.saved}
                 /> : null}
-              {route.screen === "trail" ? <TrailScreen key={route.courseId} courseId={route.courseId} /> : null}
               {route.screen === "board" ? <BoardScreen /> : null}
               {route.screen === "settings" ? <SettingsScreen provider={route.provider} /> : null}
             </div>

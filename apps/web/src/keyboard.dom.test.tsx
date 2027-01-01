@@ -13,16 +13,17 @@ beforeEach(() => { vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 // O happy-dom não navega com Tab. Verificamos a ordem nativa e o foco após cada mudança de seleção.
-it.each(["Hoje", "Configurações"])("%s mantém todos os botões na ordem visual", async (screen) => {
+it.each(["Agora", "Configurações"])("%s mantém todos os botões na ordem visual", async (screen) => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  const today = screen === "Hoje";
+  const today = screen === "Agora";
   const items = ["a", "b", "c"].map((id) => ({
     id, title: id, minutes: 10, kind: "lesson", status: id === "a" ? "done" : "pending",
   }));
   client.setQueryData(queryKeys.today, {
-    session: { items, generation: { state: "idle" } }, andamento: { last14: [], sessions14: 1 },
+    session: { items, generation: { state: "idle" } }, nextStep: { now: { kind: "start_lesson", lessonRef: { courseId: "sd", lessonId: "b" }, title: "b", courseTitle: "sd", minutes: 10, reason: { code: "next_lesson", done: 1, total: 3 } }, then: null },
+    andamento: { last14: [], sessions14: 1 },
   });
   client.setQueryData(queryKeys.engines, {
     engines: ["claude", "codex"].map((id) => ({ id, status: "available", loginStatus: "not_logged_in", loginCommand: "codex login", models: [] })),
@@ -32,9 +33,11 @@ it.each(["Hoje", "Configurações"])("%s mantém todos os botões na ordem visua
     await act(async () => root.render(
       <QueryClientProvider client={client}>{today ? <TodayScreen /> : <SettingsScreen />}</QueryClientProvider>,
     ));
+    // A sessão abre recolhida; aberta, as linhas entram na ordem.
+    act(() => host.querySelector("summary")?.click());
     const controls = [...host.querySelectorAll<HTMLElement>("button, a[href]")];
     expect(controls.map((control) => control.dataset.sessionRow ?? control.closest("li")?.querySelector("h3")?.textContent ?? control.textContent?.trim()))
-      .toEqual(today ? [expect.stringContaining("Continuar"), "Por que essa ordem?", "a", "b", "c"] : ["Claude", "Claude", "Codex", "Codex", "Procurar atualização"]);
+      .toEqual(today ? [expect.stringContaining("Começar"), "a", "b", "c", "Por que essa ordem?"] : ["Claude", "Claude", "Codex", "Codex", "Procurar atualização"]);
     for (const control of controls) {
       expect(control.tabIndex).toBe(0);
       act(() => control.focus());

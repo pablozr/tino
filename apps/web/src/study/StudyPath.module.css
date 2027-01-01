@@ -1,0 +1,127 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  color: var(--text-secondary);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.lessons,
+.saved {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lessons li,
+.lessons a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.lessons li + li {
+  border-top: 1px solid var(--border);
+}
+
+.lessons a {
+  flex: 1;
+}
+
+.lessons a:hover {
+  color: var(--accent-text);
+}
+
+.lessons svg {
+  flex: none;
+  color: var(--icon-tertiary);
+}
+
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Recolhidos embaixo do caminho, separados só por uma linha. */
+.fold {
+  border-top: 1px solid var(--border);
+}
+
+.fold + .fold {
+  margin-top: -24px;
+}
+
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--text-secondary);
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold summary:hover {
+  color: var(--text);
+}
+
+.fold summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.fold h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.fold svg {
+  transition: transform 0.15s;
+}
+
+.fold[open] > summary > svg {
+  transform: rotate(90deg);
+}
+
+.foldBody {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 8px 0 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold svg {
+    transition: none;
+  }
+}

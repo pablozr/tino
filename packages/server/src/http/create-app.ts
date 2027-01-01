@@ -15,7 +15,7 @@ export function createApp(options: { port: number; devOrigins: boolean; routers:
   if (options.mcpRouter) app.use(options.mcpRouter);
   app.use(createRequestGuard({ port: options.port, devOrigins: options.devOrigins, ...(options.language ? { language: options.language } : {}) }));
   app.use("/api", async (req, _res, next) => {
-    if (req.method === "POST" && !req.is("application/json")) {
+    if ((req.method === "POST" || req.method === "PUT") && !req.is("application/json")) {
       const t = await serverMessagesFor(options.language);
       throw new HttpError(415, "unsupported_media_type", t.sendJson);
     }

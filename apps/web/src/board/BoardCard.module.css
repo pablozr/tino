@@ -1,8 +1,8 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -17,10 +17,31 @@
   border-color: var(--card-hover-border);
 }
 
-.muted {
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-secondary);
+/* O estado do cartão mora só aqui: ícone, palavra e cor. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text-body);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.tag svg {
+  flex: none;
+}
+
+.tag[data-state="week"] {
+  color: var(--accent-text);
+}
+
+.tag[data-state="done"] svg {
+  color: var(--ok);
+}
+
+.tag[data-state="review"] {
+  color: var(--partial);
 }
 
 .title {
@@ -30,10 +51,6 @@
 .hint {
   color: var(--text-secondary);
   font-size: 13px;
-}
-
-.today {
-  color: var(--accent-text);
 }
 
 .savedCard {

@@ -1,0 +1,57 @@
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.subtitle {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.concepts {
+  margin: 0;
+  padding: 0;
+  color: var(--text-body);
+  line-height: 1.7;
+  list-style: none;
+}
+
+.needs {
+  margin-left: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-btn-lg);
+  padding: 0 14px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.action:hover {
+  filter: brightness(1.06);
+}
+
+.secondary {
+  color: var(--text-secondary);
+}
+
+.secondary:hover {
+  color: var(--text);
+}

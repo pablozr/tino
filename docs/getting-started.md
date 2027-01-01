@@ -26,17 +26,17 @@ In the message box, write the subject and the time you have each day. For exampl
 
 ## 3. Your first course starts in the chat
 
-Send the message. The tutor sets up your first course, chooses where to begin and gets your first session ready. Answer the questions it asks. The course appears in the sidebar, and the next steps are on the Today screen.
+Send the message. The tutor sets up your first course, chooses where to begin and gets your first session ready. Answer the questions it asks. The course appears in the sidebar, and the next steps are on the Now screen.
 
 ![The chat with the tutor's answer and the first course created](design/prints/getting-started/03-first-course.png)
 
-## 4. See your day on the Today screen
+## 4. See your day on the Now screen
 
-Open **Today**. The day's session shows how long it will take and the order: first the review, then the next lesson. Choose **Start**.
+Open **Now**. It shows one thing to do, how long it takes and why: first the review, then the next lesson. Choose the button to start. **Today's session** opens the full list.
 
-![The Today screen with the session of the day, the review and the next lesson](design/prints/getting-started/04-today.png)
+![The home screen with the session of the day, the review and the next lesson](design/prints/getting-started/04-today.png)
 
-If you don't have a course yet, Today explains that your first course starts in the chat, and the **Create my first course** button takes you there.
+If you don't have a course yet, write what you want to study in **I want to learn…** and choose **Take it to the chat**.
 
 ## 5. Do your daily review
 
@@ -44,6 +44,6 @@ The review brings back cards from what you have already learned. Choose an answe
 
 ![The daily review with a multiple-choice card and the options for how sure you are](design/prints/getting-started/05-daily-review.png)
 
-That's it. The next day, Today shows your next session.
+That's it. The next day, Now shows your next step.
 
 To use Tino with only the keyboard, with Windows Narrator or with high contrast, see [Accessibility (in Portuguese)](acessibilidade.md).

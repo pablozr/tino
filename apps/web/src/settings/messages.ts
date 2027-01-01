@@ -76,6 +76,13 @@ const pt = {
       unknown: "A cópia de hoje não foi feita. Os detalhes estão no registro do app.",
     },
   },
+  reminder: {
+    title: "Lembrete diário",
+    lead: "No horário escolhido, o Tino avisa se há cartões para rever e você ainda não estudou no dia.",
+    enable: "Lembrar de revisar",
+    time: "Horário",
+    saveError: "Não deu para salvar o lembrete. Tente de novo.",
+  },
   about: {
     title: "Sobre",
     portable: "Zip portátil",
@@ -168,6 +175,13 @@ const en: typeof pt = {
       blocked: "Today's copy wasn't made: a file is in use or can't be accessed.",
       unknown: "Today's copy wasn't made. The details are in the app log.",
     },
+  },
+  reminder: {
+    title: "Daily reminder",
+    lead: "At the time you choose, Tino lets you know if there are cards to review and you haven't studied that day.",
+    enable: "Remind me to review",
+    time: "Time",
+    saveError: "Couldn't save the reminder. Try again.",
   },
   about: {
     title: "About",

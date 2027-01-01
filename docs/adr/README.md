@@ -28,5 +28,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso 
 | [0023](0023-esforco-baixo-no-mapa-de-conceitos.md) | Esforço baixo na autoria do mapa de conceitos | Aceito |
 | [0027](0027-provedores-de-modelo.md) | Provedores de modelo no agente e piloto Codex CLI | Aceito |
 | [0028](0028-backup-diario-local.md) | Cópia diária local da pasta dos estudos | Proposto |
+| [0030](0030-rotina-em-arquivo-proprio.md) | Rotina semanal em arquivo próprio | Proposto |
+| [0031](0031-dia-de-estudo-segue-a-rotina.md) | Dia de estudo pela rotina e sem IA ao abrir | Proposto |
 
 Contexto completo do produto: [documento de design](../superpowers/specs/2026-11-29-orientador-de-estudos-design.md). Evidências dos protótipos: [spike/APRENDIZADOS.md](../../spike/APRENDIZADOS.md).
