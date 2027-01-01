@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
+import { dirname, join } from "node:path";
 import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTutor, createCodexRuntime } from "@tino/agent";
 import { createSqliteIndex } from "@tino/index";
-import { createFileVault } from "@tino/vault";
+import { createBackups, createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
 import type { ServerConfig } from "@tino/core";
 import { cliModelReaders } from "./config/cli-models.ts";
@@ -19,6 +20,7 @@ import { createFakeTutor } from "./dev/fake-tutor.ts";
 import { createRunLogSink } from "./logging/run-log.ts";
 import { createMcpHttp } from "./mcp/read-only-http.ts";
 import { codexCli } from "./mcp/run-codex-cli.ts";
+import { backupRoutes } from "./routes/backup.routes.ts";
 import { boardRoutes } from "./routes/board.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
@@ -102,6 +104,13 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const ensureToday = createEnsureToday({ vault, tutor, now, log, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
+  // Junto das preferências do computador, fora dos estudos; o índice é descartável e não serve de lugar.
+  const backups = createBackups({ root: config.dataDir, dir: join(dirname(config.languageFile), "backups", vaultHash(config.dataDir)), now, log });
+  let pendingBackup = Promise.resolve();
+  // Na fila das gravações, para a cópia sair coerente; ninguém espera por ela, só o desligamento.
+  const backupToday = () => {
+    pendingBackup = serialize(() => backups.ensureDaily());
+  };
   // Com o orientador real, abrir o dia também tenta corrigir o que ficou pendente (texto sem agente, falhas antigas).
   const openDay = () => ensureToday.ensure().then(() => (config.tutor === "fake" ? undefined : gradePending()));
   const sse = createSseHub();
@@ -114,6 +123,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     language,
     routers: config.mcpDesktop ? [] : [
+      backupRoutes({ backups, serialize, log: logError, language }),
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
       engineRoutes(catalog, engineStorage, undefined, resolvePilotHome, language, config.tutor === "claude" ? createCliUpdates(log) : undefined),
       languageRoutes(language),
@@ -145,7 +155,11 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       if (!config.mcpDesktop) await language.chooseInitial().catch(logError);
       if (config.rebuildIndex) await index.rebuild();
       else index.sync().catch(logError);
-      if (!config.mcpDesktop) openDay().catch(logError);
+      // A cópia entra na fila antes da sessão do dia, então pega os estudos como estavam.
+      if (!config.mcpDesktop) {
+        backupToday();
+        openDay().catch(logError);
+      }
 
       unwatch = vault.watch((topics) => {
         // A conversa não é indexada: um turno do chat não deve forçar um sync.
@@ -153,7 +167,11 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
         sse.broadcast({ type: "change", topics });
         if (!config.mcpDesktop && topics.includes("profile")) ensureToday.ensure().catch(logError);
       });
-      if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: openDay, log });
+      const newDay = () => {
+        backupToday();
+        return openDay();
+      };
+      if (!config.mcpDesktop) dayWatch = startDayWatch({ now, ensure: newDay, log });
 
       await new Promise<void>((resolve, reject) => {
         server.once("error", reject);
@@ -186,6 +204,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       dayWatch.stop();
       unwatch();
       await tutor.close();
+      await pendingBackup;
       sse.closeAll();
       server.closeAllConnections();
       await new Promise<void>((resolve) => (server.listening ? server.close(() => resolve()) : resolve()));
