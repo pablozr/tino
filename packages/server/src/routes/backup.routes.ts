@@ -18,7 +18,7 @@ interface BackupDeps {
 export function backupRoutes({ backups, serialize, log, language }: BackupDeps): Router {
   const router = Router();
   router.get("/api/backups", async (_req, res) => {
-    res.set("Cache-Control", "no-store").json({ backups: await backups.list(), error: backups.error() });
+    res.set("Cache-Control", "no-store").json({ backups: await backups.list(), error: backups.error(), pendingBefore: backups.pendingBefore() });
   });
   router.post("/api/backups/:id/restore", async (req, res) => {
     const t = await serverMessagesFor(language);
@@ -27,8 +27,9 @@ export function backupRoutes({ backups, serialize, log, language }: BackupDeps):
     const found = await serialize(() => backups.restore(id)).catch((error: unknown) => {
       log(error);
       if (!(error instanceof RestoreError)) throw new HttpError(500, "internal", t.restoreNotStarted);
-      if (error.partial) throw new HttpError(500, "internal", t.restoreStopped(error.file));
-      throw new HttpError(409, "conflict", t.restoreBlocked(error.file));
+      if (error.partial) throw new HttpError(500, "internal", t.restoreStopped(error.file, backups.pendingBefore() !== null));
+      if (error.reason === "disk_full" || error.reason === "unknown") throw new HttpError(500, "internal", t.restoreNotStarted);
+      throw new HttpError(409, "conflict", error.reason === "link" ? t.restoreLink(error.file) : t.restoreBlocked(error.file));
     });
     if (!found) throw new HttpError(404, "not_found", t.backupNotFound);
     res.status(204).end();

@@ -12,6 +12,7 @@ let unmount = () => {};
 let posts: string[] = [];
 let fail = false;
 let error: string | null = null;
+let twin = false;
 
 const button = (name: string) => [...host.querySelectorAll("button")].find((item) => item.textContent === name);
 const click = (name: string) => act(async () => button(name)?.click());
@@ -20,6 +21,7 @@ beforeEach(() => {
   posts = [];
   fail = false;
   error = null;
+  twin = false;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
@@ -30,10 +32,13 @@ beforeEach(() => {
     }
     return Response.json({
       backups: [
+        // Mesma hora na tela, feita segundos depois: já é a mistura.
+        ...(twin ? [{ id: "antes-de-restaurar-2027-01-02-093030-000", kind: "pre_restore", date: "2027-01-02", time: "09:30", files: 3 }] : []),
         { id: "antes-de-restaurar-2027-01-02-093000-000", kind: "pre_restore", date: "2027-01-02", time: "09:30", files: 3 },
         { id: "2027-01-01", kind: "daily", date: "2027-01-01", time: null, files: 1 },
       ],
       error,
+      pendingBefore: twin ? "antes-de-restaurar-2027-01-02-093000-000" : null,
     });
   }));
 });
@@ -49,7 +54,7 @@ async function render() {
     client.clear();
   };
   await act(async () => root.render(<QueryClientProvider client={client}><BackupsSection /></QueryClientProvider>));
-  await vi.waitFor(() => expect(host.querySelectorAll("li")).toHaveLength(2));
+  await vi.waitFor(() => expect(host.querySelectorAll("li")).toHaveLength(twin ? 3 : 2));
 }
 
 afterEach(() => {
@@ -78,6 +83,21 @@ it("lista as cópias, avisa o limite e só restaura depois de confirmar", async 
   expect(posts).toHaveLength(1);
   expect(posts[0]).toContain("/api/backups/antes-de-restaurar-2027-01-02-093000-000/restore");
   expect(client.getQueryState(queryKeys.today)?.isInvalidated).toBe(true);
+});
+
+it("com duas cópias da mesma hora, marca só a que tem o estado de antes", async () => {
+  twin = true;
+  await render();
+  expect([...host.querySelectorAll("li")].map((item) => item.querySelector("p")?.textContent)).toEqual([
+    "02/01/2027, 09:30Antes de restaurar",
+    "02/01/2027, 09:30Antes da restauração que parou",
+    "01/01/2027",
+  ]);
+  expect([...host.querySelectorAll("li button")].map((item) => item.getAttribute("aria-label"))).toEqual([
+    "Restaurar a cópia de 02/01/2027, 09:30",
+    "Restaurar a cópia de 02/01/2027, 09:30 (Antes da restauração que parou)",
+    "Restaurar a cópia de 01/01/2027",
+  ]);
 });
 
 it("mostra a falha da cópia diária e a da restauração em uma frase", async () => {

@@ -23,7 +23,9 @@ const pt = {
   backupNotFound: "Cópia não encontrada.",
   restoreNotStarted: "Nada mudou nos seus estudos: não deu para começar a restauração. Confira o espaço em disco e tente de novo.",
   restoreBlocked: (file: string) => `Nada mudou nos seus estudos: o arquivo "${file}" está bloqueado ou é somente leitura. Libere o arquivo e tente de novo.`,
-  restoreStopped: (file: string) => `A restauração parou no meio, no arquivo "${file}". O que você tinha está inteiro na cópia "antes de restaurar" mais recente. Libere o arquivo e restaure de novo.`,
+  restoreLink: (file: string) => `Nada mudou nos seus estudos: no caminho de "${file}" há um link, ou uma pasta no lugar de um arquivo (ou o contrário), e o Tino não grava ali. Tire-o do lugar e tente de novo.`,
+  restoreStopped: (file: string, marked: boolean) =>
+    `A restauração parou no meio, no arquivo "${file}". ${marked ? 'O que você tinha está inteiro na cópia marcada "Antes da restauração que parou". ' : ""}Libere o arquivo e restaure de novo.`,
   savedAlreadyResolved: "O guardado já foi resolvido.",
   todaysSessionMissing: "Ainda não há sessão de hoje.",
   cardNotInTodayReview: "Este cartão não está na revisão de hoje.",
@@ -68,7 +70,9 @@ const en: typeof pt = {
   backupNotFound: "Backup not found.",
   restoreNotStarted: "Nothing changed in your courses: the restore couldn't start. Check your disk space and try again.",
   restoreBlocked: (file) => `Nothing changed in your courses: the file "${file}" is locked or read-only. Free the file and try again.`,
-  restoreStopped: (file) => `The restore stopped midway, at the file "${file}". Everything you had is in the most recent "before restore" copy. Free the file and restore again.`,
+  restoreLink: (file) => `Nothing changed in your courses: there is a link, or a folder in place of a file (or the reverse), in the path of "${file}", and Tino doesn't write there. Move it away and try again.`,
+  restoreStopped: (file, marked) =>
+    `The restore stopped midway, at the file "${file}". ${marked ? 'Everything you had is in the copy marked "Before the restore that stopped". ' : ""}Free the file and restore again.`,
   savedAlreadyResolved: "The saved item has already been resolved.",
   todaysSessionMissing: "There is no session for today yet.",
   cardNotInTodayReview: "This card is not in today's review.",

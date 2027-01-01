@@ -14,8 +14,15 @@ export const backupSchema = z.strictObject({
 
 export const backupErrorSchema = z.enum(["disk_full", "blocked", "unknown"]);
 
-/** Resposta de GET /api/backups; `error` é a última cópia diária que falhou. */
-export const backupsResponseSchema = z.strictObject({ backups: z.array(backupSchema), error: backupErrorSchema.nullable() });
+/**
+ * Resposta de GET /api/backups; `error` é a última cópia diária que falhou e `pendingBefore`, a cópia com os estudos como
+ * estavam antes de uma restauração que não terminou.
+ */
+export const backupsResponseSchema = z.strictObject({
+  backups: z.array(backupSchema),
+  error: backupErrorSchema.nullable(),
+  pendingBefore: backupIdSchema.nullable(),
+});
 
 export type Backup = z.infer<typeof backupSchema>;
 export type BackupError = z.infer<typeof backupErrorSchema>;

@@ -28,6 +28,8 @@ export function BackupsSection() {
     const date = new Date(`${backup.date}T12:00:00`).toLocaleDateString(locale);
     return backup.time ? `${date}, ${backup.time}` : date;
   };
+  /** Duas cópias podem mostrar a mesma hora; esta é a dos estudos inteiros, de antes da restauração que parou. */
+  const isMarked = (backup: Backup) => backup.id === query.data?.pendingBefore;
   const close = () => {
     setChosen(null);
     opener.current?.focus();
@@ -50,11 +52,13 @@ export function BackupsSection() {
             <div className={styles.cardHead}>
               <p className={styles.cardName}>
                 {when(backup)}
-                {backup.kind === "pre_restore" && <span className={styles.badge}>{text.beforeRestore}</span>}
+                {backup.kind === "pre_restore" && (
+                  <span className={styles.badge} data-tone={isMarked(backup) ? "ok" : undefined}>{isMarked(backup) ? text.beforeStopped : text.beforeRestore}</span>
+                )}
               </p>
               <Button
                 variant="outline"
-                aria-label={text.restoreOf(when(backup))}
+                aria-label={text.restoreOf(isMarked(backup) ? `${when(backup)} (${text.beforeStopped})` : when(backup))}
                 aria-disabled={restore.isPending}
                 onClick={(event) => {
                   if (restore.isPending) return;

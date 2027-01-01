@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { backupsResponseSchema } from "@tino/core";
 import { RestoreError, createBackups } from "@tino/vault";
@@ -47,6 +47,7 @@ describe("rotas de cópias", () => {
     expect(backupsResponseSchema.parse((await app.list()).json)).toEqual({
       backups: [{ id: "2027-01-01", kind: "daily", date: "2027-01-01", time: null, files: 1 }],
       error: null,
+      pendingBefore: null,
     });
 
     expect((await app.restore("2027-01-01")).status).toBe(204);
@@ -72,8 +73,31 @@ describe("rotas de cópias", () => {
     expect(await readFile(join(app.root, "perfil.md"), "utf8")).toBe("estragado");
   });
 
+  it("arquivo com link físico: o motivo dito é o link, não um bloqueio", async () => {
+    const app = await setup();
+    const outside = await temp.makePreferenceDir();
+    await mkdir(outside, { recursive: true });
+    await link(join(app.root, "perfil.md"), join(outside, "outro-nome.md"));
+    const response = await app.restore("2027-01-01");
+    expect(response.status).toBe(409);
+    const { message } = (response.json as { error: { message: string } }).error;
+    expect(message).toMatch(/^Nada mudou .*"perfil\.md".*link/);
+    expect(message).not.toMatch(/bloqueado|somente leitura/);
+  });
+
+  it("depois de parar no meio, a lista diz qual cópia tem o que havia antes", async () => {
+    const before = "antes-de-restaurar-2027-01-01-100000-000";
+    const app = await setup({
+      restore: () => Promise.reject(new RestoreError("perfil.md", true, new Error("EPERM"))),
+      pendingBefore: () => before,
+    });
+    expect((await app.restore("2027-01-01")).json).toMatchObject({ error: { message: expect.stringContaining('marcada "Antes da restauração que parou"') } });
+    expect(backupsResponseSchema.parse((await app.list()).json).pendingBefore).toBe(before);
+  });
+
   it.each([
-    ["no meio", new RestoreError("cursos/a/01.md", true, new Error("EPERM")), /parou no meio.*"cursos\/a\/01\.md".*antes de restaurar/i],
+    ["no meio", new RestoreError("cursos/a/01.md", true, new Error("EPERM")), /parou no meio.*"cursos\/a\/01\.md".*restaure de novo/i],
+    ["por falta de espaço", new RestoreError("perfil.md", false, Object.assign(new Error("ENOSPC"), { code: "ENOSPC" })), /^Nada mudou .*espaço em disco/],
     ["antes de começar", new Error("ENOSPC"), /^Nada mudou/],
   ])("falha %s responde com o que de fato aconteceu", async (_when, error, message) => {
     const app = await setup({ restore: () => Promise.reject(error) });
