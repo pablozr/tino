@@ -13,23 +13,42 @@ export function useServerEvents() {
   const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
-    const source = new EventSource(`${apiBase()}/api/events`);
+    let source: EventSource;
     let connectedBefore = false;
-    source.onopen = () => setConnected(true);
-    source.onerror = () => setConnected(false);
-    source.onmessage = (message) => {
-      const parsed = serverEventSchema.safeParse(JSON.parse(message.data));
-      if (!parsed.success) return;
-      const event = parsed.data;
-      if (event.type === "hello") {
-        // Todo hello depois do primeiro é uma reconexão: eventos podem ter se perdido no intervalo.
-        if (connectedBefore) void queryClient.invalidateQueries();
-        connectedBefore = true;
-        return;
-      }
-      for (const queryKey of keysForTopics(event.topics)) void queryClient.invalidateQueries({ queryKey });
+    const open = () => {
+      source = new EventSource(`${apiBase()}/api/events`);
+      source.onopen = () => setConnected(true);
+      source.onerror = () => setConnected(false);
+      source.onmessage = (message) => {
+        const parsed = serverEventSchema.safeParse(JSON.parse(message.data));
+        if (!parsed.success) return;
+        const event = parsed.data;
+        if (event.type === "hello") {
+          // Todo hello depois do primeiro é uma reconexão: eventos podem ter se perdido no intervalo.
+          if (connectedBefore) void queryClient.invalidateQueries();
+          connectedBefore = true;
+          return;
+        }
+        for (const queryKey of keysForTopics(event.topics)) void queryClient.invalidateQueries({ queryKey });
+      };
     };
-    return () => source.close();
+    // A página guardada para o voltar do navegador mantém a conexão aberta e gasta uma das 6 que ele permite por servidor:
+    // sem fechar aqui, depois de algumas navegações nenhum pedido sai e a tela fica em "Abrindo…".
+    const hide = () => {
+      source.close();
+      setConnected(false);
+    };
+    const show = (event: PageTransitionEvent) => {
+      if (event.persisted) open();
+    };
+    open();
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
+      source.close();
+    };
   }, [queryClient]);
 
   useEffect(() => {
