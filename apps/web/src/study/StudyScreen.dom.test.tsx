@@ -347,6 +347,51 @@ describe("conversa do estudo ao lado", () => {
   });
 });
 
+describe("foco do estudo", () => {
+  const focused = (id: string): TodayResponse => ({ ...today, andamento: { ...today.andamento, course: { id, title: "x", done: 0, total: 3 } } });
+  function open(id: string, changes: Partial<OverviewCourse> = {}) {
+    const options = { course: changes };
+    const client = newClient(options);
+    client.setQueryData(queryKeys.today, focused(id));
+    render(options, client);
+  }
+
+  it("fora do foco, oferece definir; definido, diz que está em foco e não perde o foco do teclado", async () => {
+    const calls: unknown[] = [];
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        calls.push([url.replace(/^https?:\/\/[^/]+/, ""), JSON.parse(String(init.body))]);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return url.endsWith("/api/today") ? Promise.resolve(Response.json(focused("sd"))) : new Promise(() => {});
+    });
+    open("outro");
+    expect(host.textContent).not.toContain("Em foco");
+    button("Definir como foco").focus();
+    click(button("Definir como foco"));
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Em foco"));
+    expect(calls).toEqual([["/api/focus", { courseId: "sd" }]]);
+    expect(button("Definir como foco")).toBeUndefined();
+  });
+
+  it("se não der, diz o motivo e mantém o botão", async () => {
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) =>
+      init?.method === "PUT" ? Promise.resolve(Response.json({ error: { code: "conflict", message: "O plano tem um erro." } }, { status: 409 })) : new Promise(() => {}),
+    );
+    open("outro");
+    click(button("Definir como foco"));
+    await vi.waitFor(() => expect(host.querySelector('[role="alert"]')?.textContent).toBe("O plano tem um erro."));
+    expect(button("Definir como foco")).toBeDefined();
+  });
+
+  it("arquivado ou terminado não oferece o foco", () => {
+    open("outro", { archived: true });
+    expect(button("Definir como foco")).toBeUndefined();
+    open("outro", { done: 2, total: 2 });
+    expect(button("Definir como foco")).toBeUndefined();
+  });
+});
+
 describe("como estou indo e guardados", () => {
   it("ficam recolhidos no próprio estudo", () => {
     render({ insights: true, withSaved: true });
@@ -372,7 +417,7 @@ describe("estudo sem dados", () => {
   it("curso que não está na visão geral: estudo não encontrado", () => {
     render({ courseId: "outro" });
     expect(host.textContent).toContain("Estudo não encontrado.");
-    expect(host.querySelector('a[href="#/hoje"]')?.textContent).toBe("Voltar ao Hoje");
+    expect(host.querySelector('a[href="#/hoje"]')?.textContent).toBe("Voltar a Agora");
   });
 
   it("sem aulas no plano, não fala em mapa", () => {
