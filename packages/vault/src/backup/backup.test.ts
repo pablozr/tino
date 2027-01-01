@@ -1,0 +1,201 @@
+import { existsSync } from "node:fs";
+import * as fs from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createBackups } from "./backup.ts";
+
+// Só para simular disco cheio e arquivo travado; o resto é o disco de verdade, em pasta temporária.
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const real = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...real, copyFile: vi.fn(real.copyFile), rename: vi.fn(real.rename) };
+});
+
+let base = "";
+let root = "";
+let dir = "";
+let clock = new Date(2027, 0, 1, 10, 0, 0);
+const logs: string[] = [];
+
+beforeEach(async () => {
+  base = await mkdtemp(join(tmpdir(), "tino-backup-"));
+  root = join(base, "estudos");
+  dir = join(base, "backups");
+  clock = new Date(2027, 0, 1, 10, 0, 0);
+  logs.length = 0;
+  await mkdir(root);
+});
+afterEach(async () => {
+  vi.mocked(fs.copyFile).mockClear();
+  vi.mocked(fs.rename).mockClear();
+  await rm(base, { recursive: true, force: true });
+});
+
+const backups = () => createBackups({ root, dir, now: () => clock, log: (message) => logs.push(message) });
+const put = async (path: string, text: string) => {
+  await mkdir(dirname(join(root, path)), { recursive: true });
+  await writeFile(join(root, path), text);
+};
+const read = (path: string) => readFile(join(root, path), "utf8");
+const ids = async () => (await backups().list()).map((backup) => backup.id);
+const nextDay = () => { clock = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1, 10); };
+const fail = (code: string) => Object.assign(new Error(code), { code });
+
+describe("cópia diária", () => {
+  it("copia a pasta uma vez por dia, sem temporários", async () => {
+    await put("perfil.md", "um");
+    await put("cursos/a/COURSE.md", "curso");
+    await put("hoje.json.tmp-abc", "lixo");
+    await backups().ensureDaily();
+    await put("perfil.md", "dois");
+    await backups().ensureDaily();
+
+    expect(await backups().list()).toEqual([{ id: "2027-01-01", kind: "daily", date: "2027-01-01", time: null, files: 2 }]);
+    expect(await readFile(join(dir, "2027-01-01", "perfil.md"), "utf8")).toBe("um");
+    expect(await readdir(dir)).toEqual(["2027-01-01"]);
+  });
+
+  it("não copia pasta vazia nem ausente", async () => {
+    await backups().ensureDaily();
+    await rm(root, { recursive: true });
+    await backups().ensureDaily();
+    expect(await ids()).toEqual([]);
+    expect(backups().error()).toBeNull();
+  });
+
+  it("cópia que falha no meio não aparece, vira erro e a sobra é limpa", async () => {
+    await put("a.md", "a");
+    await put("b.md", "b");
+    const service = backups();
+    vi.mocked(fs.copyFile).mockRejectedValueOnce(fail("ENOSPC"));
+    await service.ensureDaily();
+    expect(service.error()).toBe("disk_full");
+    expect(await ids()).toEqual([]);
+    expect(logs.join()).toContain("ENOSPC");
+
+    await mkdir(join(dir, ".tmp-0123456789ab"), { recursive: true });
+    await service.ensureDaily();
+    expect(service.error()).toBeNull();
+    expect(await readdir(dir)).toEqual(["2027-01-01"]);
+  });
+
+  it("não segue junction dentro dos estudos", async () => {
+    const outside = join(base, "fora");
+    await mkdir(outside);
+    await writeFile(join(outside, "segredo.md"), "x");
+    await put("perfil.md", "um");
+    await symlink(outside, join(root, "atalho"), "junction");
+    await backups().ensureDaily();
+    expect(existsSync(join(dir, "2027-01-01", "atalho"))).toBe(false);
+  });
+
+  it("recusa pasta de backups dentro dos estudos", async () => {
+    await put("perfil.md", "um");
+    dir = join(root, "backups");
+    const service = backups();
+    await service.ensureDaily();
+    expect(service.error()).toBe("unknown");
+    expect(existsSync(dir)).toBe(false);
+  });
+});
+
+describe("rotação", { timeout: 60_000 }, () => {
+  const daily = async (days: number) => {
+    for (let day = 0; day < days; day++) {
+      await backups().ensureDaily();
+      nextDay();
+    }
+  };
+
+  it("mantém 7 diárias e 4 semanais e não toca em nomes que não criou", async () => {
+    await put("perfil.md", "um");
+    await mkdir(join(dir, "2020-01-01 minha"), { recursive: true });
+    const outside = join(base, "fora");
+    await mkdir(outside);
+    await writeFile(join(outside, "fica.md"), "x");
+    await symlink(outside, join(dir, "2020-01-02"), "junction");
+    await daily(60);
+
+    // 60 dias a partir de 2027-01-01: as 7 últimas e o domingo de cada uma das 4 semanas anteriores.
+    expect(await ids()).toEqual([
+      "2027-03-01", "2027-02-28", "2027-02-27", "2027-02-26", "2027-02-25", "2027-02-24", "2027-02-23",
+      "2027-02-21", "2027-02-14", "2027-02-07", "2027-01-31",
+    ]);
+    expect(await readdir(dir)).toEqual(expect.arrayContaining(["2020-01-01 minha", "2020-01-02"]));
+    expect(existsSync(join(outside, "fica.md"))).toBe(true);
+  });
+
+  it("pasta que encolheu muito não descarta as cópias cheias", async () => {
+    for (let n = 0; n < 6; n++) await put(`cursos/c/${n}.md`, "conteúdo de aula");
+    await daily(3);
+    await rm(join(root, "cursos"), { recursive: true });
+    await put("perfil.md", "sobrou");
+    await daily(60);
+
+    const list = await backups().list();
+    expect(list.filter((backup) => backup.files === 6).map((backup) => backup.id)).toEqual(["2027-01-03", "2027-01-02", "2027-01-01"]);
+    // As cópias pequenas continuam em rotação: a pasta não cresce para sempre.
+    expect(list.filter((backup) => backup.files === 1).length).toBe(11);
+  });
+});
+
+describe("restauração", () => {
+  const arrange = async () => {
+    await put("perfil.md", "bom");
+    await put("cursos/a/01.md", "aula");
+    await backups().ensureDaily();
+    await put("perfil.md", "estragado");
+    await rm(join(root, "cursos"), { recursive: true });
+    await put("novo.md", "criado depois");
+  };
+
+  it("volta o conteúdo, guarda o estado de antes e não apaga arquivo novo", async () => {
+    await arrange();
+    expect(await backups().restore("2027-01-01")).toBe(true);
+
+    expect([await read("perfil.md"), await read("cursos/a/01.md"), await read("novo.md")]).toEqual(["bom", "aula", "criado depois"]);
+    const before = (await backups().list()).find((backup) => backup.kind === "pre_restore");
+    expect(before).toMatchObject({ id: "antes-de-restaurar-2027-01-01-100000-000", time: "10:00", files: 2 });
+    expect(await backups().restore(before!.id)).toBe(true);
+    expect(await read("perfil.md")).toBe("estragado");
+  });
+
+  it("devolve false para cópia que não existe", async () => {
+    expect(await backups().restore("2026-05-05")).toBe(false);
+  });
+
+  it("sem conseguir guardar o estado atual, não muda nada", async () => {
+    await arrange();
+    vi.mocked(fs.copyFile).mockRejectedValueOnce(fail("ENOSPC"));
+    await expect(backups().restore("2027-01-01")).rejects.toThrow("ENOSPC");
+    expect(await read("perfil.md")).toBe("estragado");
+    expect(await ids()).toEqual(["2027-01-01"]);
+  });
+
+  it("falha no meio deixa os dois estados em cópias e nenhum temporário nos estudos", async () => {
+    await arrange();
+    const real = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")).rename;
+    let intoStudies = 0;
+    vi.mocked(fs.rename).mockImplementation(async (from, to) => {
+      if (String(to).startsWith(root) && ++intoStudies === 2) throw fail("EACCES");
+      return real(from, to);
+    });
+    await expect(backups().restore("2027-01-01")).rejects.toThrow("EACCES");
+    vi.mocked(fs.rename).mockImplementation(real);
+
+    expect(await ids()).toEqual(["antes-de-restaurar-2027-01-01-100000-000", "2027-01-01"]);
+    expect(await readFile(join(dir, "antes-de-restaurar-2027-01-01-100000-000", "perfil.md"), "utf8")).toBe("estragado");
+    const left = await readdir(root, { recursive: true });
+    expect(left.filter((name) => name.includes(".tmp-"))).toEqual([]);
+  });
+
+  it("guarda só as 5 cópias mais recentes de antes de restaurar", async () => {
+    await arrange();
+    for (let n = 0; n < 7; n++) {
+      clock = new Date(2027, 0, 1, 11, n);
+      await backups().restore("2027-01-01");
+    }
+    expect((await backups().list()).filter((backup) => backup.kind === "pre_restore")).toHaveLength(5);
+  });
+});

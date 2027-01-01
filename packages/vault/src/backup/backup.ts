@@ -1,0 +1,192 @@
+import { randomBytes } from "node:crypto";
+import { copyFile, lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
+import { addDays, backupIdSchema, toLocalDate } from "@tino/core";
+import type { Backup, BackupError } from "@tino/core";
+import { renameWithRetry, retryBusy } from "../fs/atomic-write.ts";
+import { TEMP_MARK } from "../fs/paths.ts";
+import { resolveVaultRoot, vaultPathInfo } from "../fs/vault-path.ts";
+
+const KEEP_DAILY = 7;
+const KEEP_WEEKLY = 4;
+const KEEP_PRE_RESTORE = 5;
+const PRE_RESTORE = "antes-de-restaurar-";
+const STAGING = /^\.tmp-[0-9a-f]{12}$/;
+
+type Copy = Backup & { bytes: number };
+
+const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
+
+/** Arquivos comuns de uma pasta, relativos a ela. Links, junções, `.git` e temporários de gravação ficam de fora. */
+async function filesIn(folder: string, local = ""): Promise<string[]> {
+  let entries;
+  try {
+    entries = await readdir(join(folder, local), { withFileTypes: true });
+  } catch (error) {
+    if (errorCode(error) === "ENOENT") return [];
+    throw error;
+  }
+  const files: string[] = [];
+  for (const entry of entries) {
+    if (entry.name === ".git" || entry.name.includes(TEMP_MARK)) continue;
+    const path = join(local, entry.name);
+    if (entry.isDirectory()) files.push(...(await filesIn(folder, path)));
+    else if (entry.isFile()) files.push(path);
+  }
+  return files;
+}
+
+function weekOf(date: string): string {
+  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
+  return addDays(date, -((new Date(year, month - 1, day).getDay() + 6) % 7));
+}
+
+/** Cópias da pasta de estudos em `dir`, fora dela. Quem chama põe `ensureDaily` e `restore` na fila de gravações. */
+export function createBackups(options: { root: string; dir: string; now: () => Date; log: (message: string) => void }) {
+  const { now, log } = options;
+  const root = resolveVaultRoot(options.root);
+  const dir = resolve(options.dir);
+  let lastError: BackupError | null = null;
+
+  /** Cópias completas, da mais nova para a mais antiga. Só pastas de verdade com o nome que o backup cria. */
+  async function copies(): Promise<Copy[]> {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") return [];
+      throw error;
+    }
+    const found: Copy[] = [];
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !backupIdSchema.safeParse(entry.name).success) continue;
+      const pre = entry.name.startsWith(PRE_RESTORE);
+      const stamp = pre ? entry.name.slice(PRE_RESTORE.length) : entry.name;
+      const files = await filesIn(join(dir, entry.name));
+      let bytes = 0;
+      for (const file of files) bytes += (await lstat(join(dir, entry.name, file))).size;
+      found.push({
+        id: entry.name,
+        kind: pre ? "pre_restore" : "daily",
+        date: stamp.slice(0, 10),
+        time: pre ? `${stamp.slice(11, 13)}:${stamp.slice(13, 15)}` : null,
+        files: files.length,
+        bytes,
+      });
+    }
+    const order = (copy: Copy) => copy.id.replace(PRE_RESTORE, "");
+    return found.sort((a, b) => (order(a) < order(b) ? 1 : -1));
+  }
+
+  /** Monta numa pasta temporária e renomeia no fim. Pasta vazia não vira cópia. */
+  async function create(id: string): Promise<boolean> {
+    // Caminho real: um atalho que leve para dentro dos estudos também é recusado.
+    if (`${resolveVaultRoot(dir)}${sep}`.toLowerCase().startsWith(`${root}${sep}`.toLowerCase())) {
+      throw new Error("A pasta de backups precisa ficar fora dos estudos.");
+    }
+    const files = await filesIn(root);
+    if (files.length === 0) return false;
+    await mkdir(dir, { recursive: true });
+    for (const name of await readdir(dir)) {
+      if (STAGING.test(name)) await rm(join(dir, name), { recursive: true, force: true });
+    }
+    const staging = join(dir, `.tmp-${randomBytes(6).toString("hex")}`);
+    try {
+      for (const file of files) {
+        await mkdir(dirname(join(staging, file)), { recursive: true });
+        await copyFile(join(root, file), join(staging, file));
+      }
+      await retryBusy(() => rename(staging, join(dir, id)));
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+    return true;
+  }
+
+  async function remove(list: Copy[]): Promise<void> {
+    for (const copy of list) await rm(join(dir, copy.id), { recursive: true, force: true });
+  }
+
+  async function rotate(): Promise<void> {
+    const all = await copies();
+    const daily = all.filter((copy) => copy.kind === "daily");
+    const kept = daily.slice(0, KEEP_DAILY);
+    const weeks = new Set(kept.map((copy) => weekOf(copy.date)));
+    const limit = weeks.size + KEEP_WEEKLY;
+    for (const copy of daily.slice(KEEP_DAILY)) {
+      if (weeks.size === limit || weeks.has(weekOf(copy.date))) continue;
+      weeks.add(weekOf(copy.date));
+      kept.push(copy);
+    }
+    // Estudos que encolheram para menos da metade podem ser um estrago: aí só as cópias também pequenas saem.
+    const files = Math.max(...all.map((copy) => copy.files));
+    const bytes = Math.max(...all.map((copy) => copy.bytes));
+    const shrunk = (copy: Copy) => copy.files * 2 < files || copy.bytes * 2 < bytes;
+    const newestShrunk = daily[0] !== undefined && shrunk(daily[0]);
+    await remove(daily.filter((copy) => !kept.includes(copy) && (!newestShrunk || shrunk(copy))));
+  }
+
+  /** Grava tudo em temporários antes de trocar o primeiro arquivo. Arquivo que não está na cópia fica onde está. */
+  async function writeBack(source: string): Promise<void> {
+    const staged: [temp: string, target: string][] = [];
+    try {
+      for (const file of await filesIn(source)) {
+        const target = join(root, file);
+        const content = await readFile(join(source, file));
+        if (vaultPathInfo(root, target, "file") && content.equals(await readFile(target))) continue;
+        await mkdir(dirname(target), { recursive: true });
+        const temp = `${target}${TEMP_MARK}${randomBytes(6).toString("hex")}`;
+        staged.push([temp, target]);
+        // Gravação nova, não `copyFile`: o mtime antigo da cópia enganaria o índice.
+        const handle = await open(temp, "wx");
+        try {
+          await handle.writeFile(content);
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+      }
+      for (const [temp, target] of staged) await renameWithRetry(root, temp, target);
+    } finally {
+      for (const [temp] of staged) await rm(temp, { force: true });
+    }
+  }
+
+  return {
+    async list(): Promise<Backup[]> {
+      return (await copies()).map(({ bytes: _bytes, ...backup }) => backup);
+    },
+
+    error: () => lastError,
+
+    /** Cria a cópia de hoje se ainda não há. Nunca lança: a falha vai para o log e para `error()`. */
+    async ensureDaily(): Promise<void> {
+      try {
+        const today = toLocalDate(now());
+        if (!(await copies()).some((copy) => copy.id === today) && (await create(today))) await rotate();
+        lastError = null;
+      } catch (error) {
+        const code = errorCode(error);
+        lastError = code === "ENOSPC" ? "disk_full" : code === "EPERM" || code === "EACCES" || code === "EBUSY" ? "blocked" : "unknown";
+        log(`cópia diária falhou: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    },
+
+    /** Guarda o estado atual e só então repõe os arquivos da cópia; `false` quando ela não existe. */
+    async restore(id: string): Promise<boolean> {
+      const taken = new Set((await copies()).map((copy) => copy.id));
+      if (!taken.has(id)) return false;
+      const moment = new Date(now());
+      const preId = () => {
+        const time = [moment.getHours(), moment.getMinutes(), moment.getSeconds()].map((part) => String(part).padStart(2, "0")).join("");
+        return `${PRE_RESTORE}${toLocalDate(moment)}-${time}-${String(moment.getMilliseconds()).padStart(3, "0")}`;
+      };
+      while (taken.has(preId())) moment.setMilliseconds(moment.getMilliseconds() + 1);
+      await create(preId());
+      await writeBack(join(dir, id));
+      const older = (await copies()).filter((copy) => copy.kind === "pre_restore").slice(KEEP_PRE_RESTORE);
+      await remove(older.filter((copy) => copy.id !== id));
+      return true;
+    },
+  };
+}
