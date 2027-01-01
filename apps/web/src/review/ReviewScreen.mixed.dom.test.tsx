@@ -143,6 +143,15 @@ it("fixa a ordem na entrada, mesmo que o Hoje volte diferente", async () => {
   expect(prompt()).toBe("Pergunta C1");
 });
 
+it("se a aula some do Hoje no meio da revisão, o texto ainda não enviado continua na tela", async () => {
+  const essay = item("sd", "04-texto", "Texto", [written("c1", "Explique a fila")]);
+  await open([essay], essay);
+  await write("rascunho que não pode sumir");
+  await act(async () => { client.setQueryData(queryKeys.today, today([])); });
+  await flush();
+  expect(host.querySelector("textarea")?.value).toBe("rascunho que não pode sumir");
+});
+
 it("repete o errado uma vez no fim, sem chamar a API nem mudar o progresso", async () => {
   await open([filas, cache]);
   await choose(2);
