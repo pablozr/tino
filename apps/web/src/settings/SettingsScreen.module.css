@@ -44,6 +44,16 @@
   cursor: pointer;
 }
 
+.language input[type="time"] {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: text;
+}
+
 .cards {
   display: flex;
   flex-direction: column;

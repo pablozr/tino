@@ -13,6 +13,8 @@ export function createTray(deps: {
 }) {
   const tray = new Tray(deps.icon);
   tray.on("click", deps.onOpen);
+  let onNoticeClick: (() => void) | undefined;
+  tray.on("balloon-click", () => onNoticeClick?.());
   let serverState: (typeof SERVER_STATES)[number] = "starting";
 
   function setServerState(state: (typeof SERVER_STATES)[number]): void {
@@ -28,7 +30,8 @@ export function createTray(deps: {
   setServerState("starting");
 
   /** Balão da bandeja (Windows). */
-  function notify(notice: { title: string; content: string }): void {
+  function notify(notice: { title: string; content: string }, onClick?: () => void): void {
+    onNoticeClick = onClick;
     tray.displayBalloon({ title: notice.title, content: notice.content, iconType: "info" });
   }
 
