@@ -5,6 +5,7 @@ import { calibrationSchema } from "../calibration/calibration.schema.ts";
 import { conversationEntrySchema } from "../conversation/conversation.schema.ts";
 import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
+import { learningChangesSchema } from "../mastery/learning-change.schema.ts";
 import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
@@ -188,6 +189,10 @@ export const reviewAssessmentsResponseSchema = z.object({
   assessments: z.array(assessmentSchema),
   /** Por cartão de seleção: a ordem das opções hoje, pelo número original. Cartão ausente fica na ordem da aula. */
   optionOrders: z.record(z.string(), z.array(z.number().int().min(1))).optional(),
+  /** Entre os cartões desta aula respondidos hoje: um que virou e um que ainda falha. */
+  changes: learningChangesSchema.optional(),
+  /** Réguas dos cartões já respondidos, por cartão: a repetição de treino sobrevive a recarregar. */
+  rubrics: z.record(z.string(), rubricSchema).optional(),
 });
 
 /** GET /api/board */

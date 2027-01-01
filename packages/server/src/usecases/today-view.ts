@@ -1,4 +1,4 @@
-import { addDays, courseProgress, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
+import { addDays, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart, reviewCardKey } from "@tino/core";
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
@@ -54,6 +54,9 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const usable = storedSession && answerable(storedSession, cards);
   const localized = usable && localizeSession(usable, language);
   const stepInput = { now: deps.now(), session: usable, reviewState: shown, focus, progress, assessments };
+  // Cartão de estudo arquivado não é o que "ainda falha": a pessoa o deixou de lado.
+  const prompts = new Map(existing.flatMap(({ courseId, lessonId, cardId }) =>
+    studies.archived.includes(courseId) ? [] : [[reviewCardKey({ courseId, lessonId }, cardId), cards.get(lessonRefKey({ courseId, lessonId }))!.get(cardId)!] as const]));
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
@@ -70,7 +73,9 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     nextReview: nextReviewDay(shown, today, session?.date === today),
     nextStep: nextStep(stepInput),
     studyDay: day,
-    weekClosing: closing && revision !== null ? { ...closing, revision } : null,
+    weekClosing: closing && revision !== null
+      ? { ...closing, revision, ...learningChanges({ assessments, prompts, from: closing.week, to: addDays(closing.week, 6) }) }
+      : null,
     ungraded: gradable(waiting, cards),
     ...(minutes === undefined ? {} : { shortStep: shortStep(stepInput, minutes) }),
   };

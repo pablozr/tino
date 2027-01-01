@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isoDateSchema } from "../shared/id.schema.ts";
 import { routineDaySchema } from "./routine.schema.ts";
+import { learningChangesSchema } from "../mastery/learning-change.schema.ts";
 
 const weekday = routineDaySchema.shape.weekday;
 const count = z.number().int().min(0).max(7);
@@ -22,6 +23,8 @@ export const weekClosingSchema = z.object({
   fulfilled: z.boolean(),
   /** Dia combinado sem estudo nas duas últimas semanas, que se propõe tirar. */
   drop: weekday.nullable(),
+  /** Um cartão que firmou e um que ainda falha na semana. */
+  ...learningChangesSchema.shape,
 });
 
 export const weekChangeSchema = z.discriminatedUnion("action", [
