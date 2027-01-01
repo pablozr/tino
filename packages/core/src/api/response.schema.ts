@@ -149,6 +149,8 @@ export const lessonResponseSchema = z.object({
   completedAt: z.string().nullable(),
   /** A avaliação do exercício e a régua, só depois da resposta. */
   exerciseResult: submitExerciseResponseSchema.nullable(),
+  /** Ordem em que as opções do exercício aparecem, pelo número original de cada uma (optionOrder). */
+  optionOrder: z.array(z.number().int().min(1)).optional(),
 });
 
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
@@ -158,7 +160,11 @@ export const followUpResponseSchema = submitExerciseResponseSchema;
 export const answerCardResponseSchema = submitExerciseResponseSchema;
 
 /** GET /api/reviews/assessments?courseId&lessonId: a última avaliação de cada cartão da revisão de hoje dessa aula. */
-export const reviewAssessmentsResponseSchema = z.object({ assessments: z.array(assessmentSchema) });
+export const reviewAssessmentsResponseSchema = z.object({
+  assessments: z.array(assessmentSchema),
+  /** Por cartão de seleção: a ordem das opções hoje, pelo número original. Cartão ausente fica na ordem da aula. */
+  optionOrders: z.record(z.string(), z.array(z.number().int().min(1))).optional(),
+});
 
 /** GET /api/board */
 export const boardResponseSchema = boardSchema;

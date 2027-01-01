@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, revealRubric, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, revealRubric, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonResponse, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
@@ -18,6 +18,7 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
     const [lesson, course, progress, assessments] = await Promise.all([vault.readLesson(ref), vault.readCourse(ref.courseId), vault.readProgress(), vault.listAssessments()]);
     if (!lesson.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
     const answered = exerciseAssessment(assessments, ref);
+    const { exercise } = lesson.value;
     const body: LessonResponse = {
       courseId: ref.courseId,
       courseTitle: course.ok ? course.value.title : ref.courseId,
@@ -26,6 +27,8 @@ export function lessonRoutes(deps: { vault: VaultPort; grader: GraderPort; now: 
       filePath: vault.lessonFilePath(ref),
       completedAt: progress.lessons[lessonRefKey(ref)]?.completedAt ?? null,
       exerciseResult: answered === undefined ? null : { assessment: answered, rubric: revealRubric(lesson.value) },
+      // Calculada aqui porque a régua pode citar a ordem, e a tela não pode vê-la antes da resposta.
+      ...(exercise.options && { optionOrder: optionOrder({ ...exercise, options: exercise.options }, `${lessonRefKey(ref)}#exercise`) }),
     };
     res.json(body);
   });
