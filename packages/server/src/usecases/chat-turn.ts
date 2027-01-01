@@ -66,6 +66,8 @@ export async function runChatTurn(deps: {
       ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
       ...(deps.reportModel ? { onModel: (id) => { model = id; } } : {}),
     })) {
+      // O que o orientador já fez fica registrado, mesmo que a conexão tenha fechado.
+      if (ev.type === "action") actions.push(ev.action);
       if (signal.aborted) break;
       if (ev.type === "text") {
         texts.push(ev.text);
@@ -79,8 +81,7 @@ export async function runChatTurn(deps: {
         lastActivity = now();
         const step = steps.get(ev.id);
         if (step) steps.set(ev.id, { ...step, ok: ev.ok, ms: ev.ms });
-      } else if (ev.type === "action") actions.push(ev.action);
-      else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
+      } else if (ev.type === "error") error ??= { kind: ev.kind, message: ev.message };
       if (ev.type === "step_start") send({ ...ev, label: localizeToolStepLabel(ev.label, language) });
       else if (ev.type === "status") send({ ...ev, text: localizeChatStatus(ev.text, language) });
       else if (ev.type === "error") send({ ...ev, message: localizeErrorMessage({ kind: ev.kind, message: ev.message }, language).message });

@@ -202,6 +202,16 @@ describe("runChatTurn", () => {
     ]);
   });
 
+  it("grava a ação que já aconteceu quando ela chega logo depois da conexão fechar", async () => {
+    const { vault } = await vaults.make();
+    const abort = new AbortController();
+    const tutor = createScriptedTutor({ chat: [{ type: "text_delta", text: "Criando" }, { type: "action", action }] });
+    const sent: ChatStreamEvent[] = [];
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: abort.signal, now, send: (ev) => { sent.push(ev); abort.abort(); } });
+    expect(sent.map((ev) => ev.type)).toEqual(["text_delta"]);
+    expect((await vault.readConversation("2026-11-30"))[1]).toMatchObject({ text: "Criando", actions: [action] });
+  });
+
   it("converte exceção do orientador em erro e ainda fecha o turno", async () => {
     const { vault } = await vaults.make();
     const tutor: TutorPort = {
