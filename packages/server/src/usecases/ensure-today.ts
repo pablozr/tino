@@ -1,5 +1,5 @@
-import { addDays, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
-import type { ReviewItem, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
+import { addDays, applyAssessment, buildFallbackSession, canReplaceSession, dueCards, lessonCards, lessonRefKey, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, toLocalDate } from "@tino/core";
+import type { ReviewItem, ReviewState, TodaySession, TutorErrorKind, TutorPort, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
 
@@ -63,11 +63,30 @@ export function createEnsureToday(deps: {
     return keys;
   }
 
+  /**
+   * Uma falha no meio de uma correção em lote, ou um arquivo de avaliações em quarentena, deixa o cartão esperando para sempre.
+   * Aplica a nota já gravada ou libera o cartão sem avaliação. Quem chama já está na fila de escrita.
+   */
+  async function releaseStuckCards(state: ReviewState): Promise<ReviewState> {
+    const stuck = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId !== null);
+    if (stuck.length === 0) return state;
+    const assessments = new Map((await vault.listAssessments()).map((a) => [a.id, a]));
+    const released = stuck.flatMap(([key, card]) => {
+      const a = assessments.get(card.pendingAssessmentId ?? "");
+      if (a === undefined) return [[key, { ...card, pendingAssessmentId: null }] as const];
+      if (a.status === "pendente") return [];
+      return [[key, applyAssessment(card, a, new Date(a.gradedAt ?? now()))] as const];
+    });
+    return released.length === 0 ? state : { ...state, cards: { ...state.cards, ...Object.fromEntries(released) } };
+  }
+
   /** Um item por aula com cartões vencidos; aulas concluídas antes dos cartões entram pelo cartão derivado do check. */
   async function buildReviews(): Promise<ReviewItem[]> {
     const at = now();
     const progress = await vault.readProgress();
-    let state = await vault.readReviewState();
+    const stored = await vault.readReviewState();
+    let state = await releaseStuckCards(stored);
+    const repaired = state !== stored;
     const seededBefore = Object.keys(state.cards).length;
     const seededLessons = new Set(Object.keys(state.cards).map((cardKey) => lessonRefKey(parseReviewCardKey(cardKey))));
     for (const key of Object.keys(progress.lessons)) {
@@ -76,10 +95,24 @@ export function createEnsureToday(deps: {
       const lesson = await vault.readLesson({ courseId, lessonId });
       if (lesson.ok) state = seedCards(state, lesson.value, courseId, null, at);
     }
-    if (Object.keys(state.cards).length !== seededBefore) await vault.writeReviewState(state);
+    if (repaired || Object.keys(state.cards).length !== seededBefore) await vault.writeReviewState(state);
+
+    // Órfãos (aula ilegível ou cartão que saiu da aula) ficam no arquivo, mas não podem ocupar as vagas do corte.
+    const refs = new Map(Object.keys(state.cards).map((key) => {
+      const { courseId, lessonId } = parseReviewCardKey(key);
+      return [lessonRefKey({ courseId, lessonId }), { courseId, lessonId }] as const;
+    }));
+    const lessons = new Map(await Promise.all([...refs].map(async ([key, ref]) => {
+      const found = await vault.readLesson(ref);
+      return [key, found.ok ? { title: found.value.title, cards: lessonCards(found.value) } : null] as const;
+    })));
+    const usable = Object.entries(state.cards).filter(([key]) => {
+      const { courseId, lessonId, cardId } = parseReviewCardKey(key);
+      return lessons.get(lessonRefKey({ courseId, lessonId }))?.cards.some((card) => card.id === cardId) === true;
+    });
 
     const byLesson = new Map<string, { courseId: string; lessonId: string; cardIds: string[] }>();
-    for (const key of dueCards(state, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS)) {
+    for (const key of dueCards({ ...state, cards: Object.fromEntries(usable) }, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS)) {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
       const lessonKey = lessonRefKey({ courseId, lessonId });
       const group = byLesson.get(lessonKey) ?? { courseId, lessonId, cardIds: [] };
@@ -87,15 +120,14 @@ export function createEnsureToday(deps: {
     }
 
     const reviews: ReviewItem[] = [];
-    for (const { courseId, lessonId, cardIds } of byLesson.values()) {
-      const lesson = await vault.readLesson({ courseId, lessonId });
-      if (!lesson.ok) continue;
-      const cards = lessonCards(lesson.value).filter((card) => cardIds.includes(card.id));
-      if (cards.length === 0) continue;
+    for (const [lessonKey, { courseId, lessonId, cardIds }] of byLesson) {
+      const lesson = lessons.get(lessonKey);
+      if (lesson == null) continue;
+      const cards = lesson.cards.filter((card) => cardIds.includes(card.id));
       reviews.push({
         id: `review-${courseId}-${lessonId}`,
         kind: "review",
-        title: `Revisão: ${lesson.value.title}`,
+        title: `Revisão: ${lesson.title}`,
         minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0),
         status: "pending",
         lessonRef: { courseId, lessonId },

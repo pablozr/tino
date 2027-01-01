@@ -191,6 +191,40 @@ describe("runChatTurn", () => {
     expect(await vault.readConversation("2026-11-30")).toMatchObject([{ role: "user", text: "oi" }]);
   });
 
+  it("grava o que o orientador fez quando a conexão fecha antes do texto", async () => {
+    const { vault } = await vaults.make();
+    const abort = new AbortController();
+    const tutor = createScriptedTutor({ chat: [{ type: "action", action }] });
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: abort.signal, now, send: () => abort.abort() });
+    expect(await vault.readConversation("2026-11-30")).toMatchObject([
+      { role: "user", text: "oi" },
+      { role: "assistant", text: "", actions: [action], error: { kind: "unknown", message: "Resposta interrompida." } },
+    ]);
+  });
+
+  it("grava a ação que já aconteceu quando ela chega logo depois da conexão fechar", async () => {
+    const { vault } = await vaults.make();
+    const abort = new AbortController();
+    const tutor = createScriptedTutor({ chat: [{ type: "text_delta", text: "Criando" }, { type: "action", action }] });
+    const sent: ChatStreamEvent[] = [];
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: abort.signal, now, send: (ev) => { sent.push(ev); abort.abort(); } });
+    expect(sent.map((ev) => ev.type)).toEqual(["text_delta"]);
+    expect((await vault.readConversation("2026-11-30"))[1]).toMatchObject({ text: "Criando", actions: [action] });
+  });
+
+  it("grava todas as ações do turno, mesmo com outros eventos entre a conexão fechar e elas", async () => {
+    const { vault } = await vaults.make();
+    const abort = new AbortController();
+    const tutor = createScriptedTutor({ chat: [
+      { type: "text_delta", text: "Criando" }, { type: "text_delta", text: " mais" },
+      { type: "action", action }, { type: "action", action },
+    ] });
+    const sent: ChatStreamEvent[] = [];
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: abort.signal, now, send: (ev) => { sent.push(ev); abort.abort(); } });
+    expect(sent).toHaveLength(1);
+    expect((await vault.readConversation("2026-11-30"))[1]).toMatchObject({ text: "Criando", actions: [action, action] });
+  });
+
   it("converte exceção do orientador em erro e ainda fecha o turno", async () => {
     const { vault } = await vaults.make();
     const tutor: TutorPort = {
