@@ -123,7 +123,7 @@ async function boot(
         healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
-        lessonRoutes({ vault, grader, now, serialize }),
+        lessonRoutes({ vault, tutor, grader, now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),

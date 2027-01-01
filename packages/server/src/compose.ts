@@ -89,7 +89,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const runtime = createClaudeRuntime();
   const tutor =
     config.tutor === "fake"
-      ? createFakeTutor({ vault, delayMs: 120 })
+      ? createFakeTutor({ vault, serialize, delayMs: 120 })
       : createClaudeTutor({
         vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle,
         ...(mcp ? { selectChatRuntime } : {}),
@@ -120,7 +120,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       languageRoutes(language),
       overviewRoutes({ vault, tutor, now, language }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),
-      lessonRoutes({ vault, grader, now, serialize, language }),
+      lessonRoutes({ vault, tutor, grader, now, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),
       trailRoutes({ vault, tutor, serialize, now, language }),
