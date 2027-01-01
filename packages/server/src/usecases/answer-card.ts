@@ -44,14 +44,16 @@ export async function answerCard(
   const answer = { ...(card.kind === "selecao" ? { ...(body.option === undefined ? {} : { option: body.option }), text: "" } : { text: body.text.trim() }), confidence: body.confidence };
 
   // Avaliação gravada com o cartão ainda por responder: um envio anterior parou no meio. Vale ela, e só se completa o resto.
-  // A da véspera só é reenvio se a resposta é a mesma e a nota dela não contou antes desta sessão.
-  const inSession = (at: string) => toLocalDate(new Date(at)) >= session.date;
-  const isResend = (a: Assessment) => {
-    if (inSession(a.answeredAt)) return true;
-    const counted = reviewCard.log.find((entry) => entry.assessmentId === a.id);
-    return a.answer.option === answer.option && a.answer.text === answer.text && (counted === undefined || inSession(counted.at));
+  // A da véspera só é reenvio se a resposta é a mesma e o cartão ficou por responder na sessão de ontem.
+  const isResend = async (a: Assessment) => {
+    if (toLocalDate(new Date(a.answeredAt)) >= session.date) return true;
+    if (a.answer.option !== answer.option || a.answer.text !== answer.text) return false;
+    const earlier = (await vault.listSessions(addDays(session.date, -1))).filter((s) => s.date < session.date);
+    return earlier.some((s) => s.items.some((i) =>
+      i.kind === "review" && i.lessonRef.courseId === ref.courseId && i.lessonRef.lessonId === ref.lessonId
+      && i.cards.some((c) => c.id === card.id && c.status === "pending")));
   };
-  let assessment = latest !== undefined && isResend(latest) ? latest : undefined;
+  let assessment = latest !== undefined && (await isResend(latest)) ? latest : undefined;
   if (assessment === undefined) {
     if (body.option !== undefined && (card.options === undefined || body.option > card.options.length)) {
       throw new HttpError(400, "invalid_input", t.cardOptionOutOfRange);

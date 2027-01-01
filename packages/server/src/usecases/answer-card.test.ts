@@ -191,9 +191,9 @@ describe("answerCard", () => {
     const nextDay = () => new Date(2026, 11, 1, 0, 5);
     const bodyOf = (cardId: string, option: number | undefined, text = "x") => ({ ...ref, cardId, option, text, elapsedMs: 1000, confidence: "acho" as const });
 
-    async function failThenRollOver(body: ReturnType<typeof bodyOf>) {
+    async function failThenRollOver(body: ReturnType<typeof bodyOf>, step: "writeReviewState" | "writeToday" = "writeReviewState") {
       const { vault, deps } = await setup();
-      const broken = { ...vault, writeReviewState: async () => { throw new Error("disco cheio"); } };
+      const broken = { ...vault, [step]: async () => { throw new Error("disco cheio"); } };
       await expect(answerCard({ ...deps, vault: broken, now: lateNight }, body)).rejects.toThrow("disco cheio");
       await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now: nextDay, log: () => {}, serialize: createSerialQueue() }).ensure();
       expect((await vault.readToday())?.date).toBe("2026-12-01");
@@ -221,12 +221,30 @@ describe("answerCard", () => {
       expect(await vault.listAssessments()).toHaveLength(1);
     });
 
+    it("a resposta errada que já contou na véspera não conta de novo", async () => {
+      const { vault, deps } = await failThenRollOver(bodyOf("sel", 1), "writeToday");
+      const [saved] = await vault.listAssessments();
+      await expect(answerCard(deps, bodyOf("sel", 1))).resolves.toMatchObject({ assessment: { id: saved!.id } });
+      expect((await vault.readReviewState()).cards["exemplo/01-primeira#sel"]?.log).toHaveLength(1);
+      expect(await vault.listAssessments()).toHaveLength(1);
+      expect((await vault.readToday())?.items.flatMap((i) => (i.kind === "review" ? i.cards : [])).find((c) => c.id === "sel")?.status).toBe("answered");
+    });
+
     it("uma resposta diferente é nova", async () => {
       const { vault, deps } = await failThenRollOver(bodyOf("sel", 1));
       const { assessment } = await answerCard(deps, bodyOf("sel", 2));
       expect(assessment).toMatchObject({ score: 100, answer: { option: 2 } });
       expect(await vault.listAssessments()).toHaveLength(2);
     });
+  });
+
+  it("no mesmo dia, trocar a resposta depois de uma falha ao gravar mantém a primeira", async () => {
+    const { vault, deps } = await setup();
+    const body = { ...ref, cardId: "sel", option: 1, text: "", elapsedMs: 1000, confidence: "acho" as const };
+    const broken = { ...vault, writeToday: async () => { throw new Error("disco cheio"); } };
+    await expect(answerCard({ ...deps, vault: broken }, body)).rejects.toThrow("disco cheio");
+    await expect(answerCard(deps, { ...body, option: 2 })).resolves.toMatchObject({ assessment: { answer: { option: 1 } } });
+    expect(await vault.listAssessments()).toHaveLength(1);
   });
 
   it("a mesma resposta dada na revisão de ontem, já contada, não vale pela de hoje", async () => {
