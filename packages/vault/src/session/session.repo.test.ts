@@ -36,6 +36,18 @@ describe("session.repo", () => {
     await expect(repo.archiveToday()).resolves.toBeUndefined();
   });
 
+  vaultTest("relógio que volta não substitui uma sessão já arquivada", async (roots) => {
+    const { root, repo } = await setup(roots.make);
+    for (const rationale of ["primeira", "segunda", "terceira"]) {
+      await repo.writeToday(sampleSession("2026-11-29", { rationale }));
+      await repo.archiveToday();
+    }
+    const dir = join(root, "sessoes");
+    expect((await readdir(dir)).sort()).toEqual(["2026-11-29-2.json", "2026-11-29-3.json", "2026-11-29.json"]);
+    expect(await readFile(join(dir, "2026-11-29-2.json"), "utf8")).toContain("segunda");
+    expect((await repo.listSessions("2026-11-01")).map((s) => s.rationale)).toEqual(["primeira"]);
+  });
+
   vaultTest("hoje.json inválido é renomeado, vira issue e não é sobrescrito", async (roots) => {
     const { root, book, repo } = await setup(roots.make);
     await writeFile(join(root, "hoje.json"), "{ quebrado");

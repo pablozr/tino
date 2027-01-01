@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { todaySessionSchema } from "@tino/core";
 import type { TodaySession } from "@tino/core";
 import { renameWithRetry, writeFileAtomic } from "../fs/atomic-write.ts";
@@ -35,8 +35,10 @@ export function createSessionRepo(root: string, book: IssueBook, log: (message: 
   async function archiveToday(): Promise<void> {
     const session = await readToday();
     if (session === null) return;
-    const target = sessionFile(root, session.date);
-    vaultPathInfo(root, target, "file");
+    // O relógio pode voltar e repetir uma data já arquivada. O arquivo antigo fica; os nomes com sufixo guardam os demais,
+    // e os leitores só olham <data>.json.
+    let target = sessionFile(root, session.date);
+    for (let n = 2; vaultPathInfo(root, target, "file"); n++) target = join(sessionsDir(root), `${session.date}-${n}.json`);
     await mkdir(dirname(target), { recursive: true });
     await renameWithRetry(root, today, target);
   }
