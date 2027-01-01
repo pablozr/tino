@@ -177,6 +177,18 @@ describe("author_lesson", () => {
     expect(events).toEqual([]);
   });
 
+  it("não chama o modelo quando o arquivo da aula é recusado pelo cofre", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    ctx.vault.lessonFilePath = () => {
+      throw new Error("Tipo de caminho recusado no cofre.");
+    };
+
+    await expect(authorLessonTool.call(lessonInput, ctx)).resolves.toMatchObject({ ok: false });
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+
   it("grava a aula, emite status e ação com link, e registra a run com o pai", async () => {
     const fake = createFakeQuery([[initMessage(), resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes, events, runs } = createTestContext({ seed, queryFn: fake.queryFn });
@@ -433,6 +445,16 @@ describe("author_course", () => {
     expect(fake.received[0]?.split("\n\n").sort()).toEqual(previous.split("\n\n").sort());
     expect(fake.received[1]).toContain("Perfil do aluno:\nTenho 15 minutos por dia.");
     expect(fake.received[1]).not.toContain(profile.body);
+  });
+
+  it("não chama o modelo quando já existe um COURSE.md que não pôde ser lido", async () => {
+    const fake = createFakeQuery([]);
+    const { ctx, writes } = createTestContext({ queryFn: fake.queryFn });
+    ctx.vault.listCourses = async (courseId) => ({ courses: [], issues: [{ path: `cursos/${courseId}/COURSE.md`, message: "Tipo de caminho recusado no cofre." }] });
+
+    await expect(authorCourseTool.call({ courseId: "redes", brief: "Estudar DNS" }, ctx)).resolves.toMatchObject({ ok: false });
+    expect(fake.calls).toEqual([]);
+    expect(writes).toEqual([]);
   });
 
   it("grava o curso com data de hoje e lista o outline", async () => {

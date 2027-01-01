@@ -66,7 +66,7 @@ describe("índice reconstruível", () => {
       expect(dump(file).completions).toEqual([]);
       expect(warnings).toContain('Tipo de caminho recusado no cofre: "cursos/exemplo/02-segunda.md".');
       expect(warnings).toContain('Link simbólico ou junção recusado no cofre: "cursos/atalho".');
-      await expect(vault.readLesson(ref)).rejects.toThrow("caminho recusado");
+      expect(await vault.readLesson(ref)).toMatchObject({ ok: false, error: { message: expect.stringContaining("caminho recusado") } });
     } finally {
       index.close();
     }

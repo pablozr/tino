@@ -38,6 +38,16 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     return result;
   }
 
+  /** O arquivo que o cofre recusa (ex.: hard link) conta como ilegível: entra nos avisos e não derruba quem só queria o resto. */
+  async function parseOrRefuse<T extends Course | Lesson>(file: string, rel: string, parse: (text: string) => Result<T>): Promise<Result<T> | null> {
+    let refused: string | undefined;
+    const parsed = await skipBlockedPath(() => parseFile(file, parse), (message) => {
+      refused = message;
+      log(message);
+    });
+    return refused === undefined ? parsed : { ok: false, error: { path: rel, message: refused } };
+  }
+
   async function readCourse(id: string): Promise<Result<Course>> {
     if (!courseIdSchema.safeParse(id).success) {
       return { ok: false, error: { path: `cursos/${id}`, message: `id de curso inválido: "${id}".` } };
@@ -45,7 +55,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     const ticket = writeEpoch;
     const file = courseFile(root, id);
     const rel = relativeToRoot(root, file);
-    const parsed = await parseFile(file, (text) => parseCourseMarkdown(id, text));
+    const parsed = await parseOrRefuse(file, rel, (text) => parseCourseMarkdown(id, text));
     if (parsed === null) return { ok: false, error: { path: rel, message: `Curso "${id}" não encontrado.` } };
     if (!parsed.ok) {
       if (ticket === writeEpoch) book.set(rel, parsed.error.message);
@@ -65,7 +75,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     const ticket = writeEpoch;
     const file = lessonFile(root, ref.courseId, ref.lessonId);
     const rel = relativeToRoot(root, file);
-    const parsed = await parseFile(file, (text) => parseLessonMarkdown(ref.lessonId, text));
+    const parsed = await parseOrRefuse(file, rel, (text) => parseLessonMarkdown(ref.lessonId, text));
     if (parsed === null) return { ok: false, error: { path: rel, message: `Aula "${ref.courseId}/${ref.lessonId}" não encontrada.` } };
     if (!parsed.ok) {
       if (ticket === writeEpoch) book.set(rel, parsed.error.message);
@@ -79,10 +89,9 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     const names = (await listEntries(root, courseDir(root, courseId), log))
       .filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".md") && e.name !== COURSE_FILE_NAME && !isSetAside(e.name))
       .map((e) => e.name);
-    const results = await Promise.all(names.map((name) => skipBlockedPath(() => readLesson({ courseId, lessonId: name.slice(0, -".md".length) }), log)));
+    const results = await Promise.all(names.map((name) => readLesson({ courseId, lessonId: name.slice(0, -".md".length) })));
     const lessons: Lesson[] = [];
     results.forEach((result, index) => {
-      if (result === null) return;
       if (result.ok) {
         lessons.push(result.value);
         return;
@@ -103,8 +112,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     );
     const summaries = await Promise.all(
       dirs.map(async (dir): Promise<CourseSummary | null> => {
-        const course = await skipBlockedPath(() => readCourse(dir.name), log);
-        if (course === null) return null;
+        const course = await readCourse(dir.name);
         if (!course.ok) {
           const path = course.error.path ?? `cursos/${dir.name}`;
           issues.push({ path, message: course.error.message });

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Card 501: a revisão misturada e a repetição de treino dos cartões errados.
 import type { AnswerCardRequest, Assessment, ReviewItem, TodayResponse } from "@tino/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -36,20 +36,30 @@ function assessment(body: { courseId: string; lessonId: string; cardId: string }
   };
 }
 
+// O TanStack avisa os observadores num setTimeout depois de o pedido já contar como terminado: sob carga, o flush
+// saía antes do aviso e o teste lia a tela antiga. Em microtarefa, o aviso chega antes de o pedido sair da contagem.
+notifyManager.setScheduler(queueMicrotask);
+
 let root: Root;
 let host: HTMLElement;
 let client: QueryClient;
 let posts: AnswerCardRequest[];
 let asked: string[];
 let graded: Record<string, Assessment[]>;
+let grades: number;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   posts = [];
   asked = [];
   graded = {};
+  grades = 0;
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     const json = (data: unknown) => Promise.resolve(new Response(JSON.stringify(data), { status: 200 }));
+    if (url === "/api/reviews/grade") {
+      grades++;
+      return json({ remaining: 0 });
+    }
     if (init?.method === "POST") {
       const body = JSON.parse(String(init.body)) as AnswerCardRequest;
       posts.push(body);
@@ -288,4 +298,62 @@ it("com a lista de cartões, abre só esses e termina; respondidos, não puxa ou
   await open([answered(filas, "c2"), answered(cache, "c1")], undefined, only);
   expect(prompt()).toBeUndefined();
   expect(text()).not.toContain("Pergunta F1");
+});
+
+const answerWritten = async (value: string) => {
+  await write(value);
+  await click(button(/^Tenho certeza/));
+};
+const leave = async () => {
+  act(() => root.unmount());
+  root = createRoot(host);
+  await flush();
+};
+const essays = item("sd", "04-texto", "Texto", [written("t1", "Explique A"), written("t2", "Explique B")]);
+
+it("a revisão curta pede a correção uma vez ao acabar, mesmo com cartões sobrando no dia", async () => {
+  await open([essays], undefined, [{ lessonRef: essays.lessonRef, cardId: "t1" }]);
+  expect(grades).toBe(0);
+  await answerWritten("fila");
+  expect(grades).toBe(0);
+  await next();
+  expect(grades).toBe(1);
+  await leave();
+  expect(grades).toBe(1);
+});
+
+it("quem sai no meio manda para a correção o que já respondeu", async () => {
+  await open([essays]);
+  await answerWritten("fila");
+  await leave();
+  expect(grades).toBe(1);
+});
+
+it("quem sai com o envio a caminho também tem a resposta corrigida, depois de gravada", async () => {
+  const fetchNow = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url === "/api/reviews/answer") await held;
+    return fetchNow(url, init);
+  });
+  await open([essays]);
+  await write("fila");
+  await act(async () => button(/^Tenho certeza/).click());
+  act(() => root.unmount());
+  root = createRoot(host);
+  expect(grades).toBe(0);
+  release();
+  await flush();
+  expect(grades).toBe(1);
+});
+
+it("abrir e sair sem resposta de texto não pede correção", async () => {
+  await open([essays, cache]);
+  await leave();
+  await open([cache]);
+  await choose(1);
+  await next();
+  await leave();
+  expect(grades).toBe(0);
 });

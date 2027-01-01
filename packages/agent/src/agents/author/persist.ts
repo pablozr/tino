@@ -10,6 +10,8 @@ import type { z } from "zod";
 export async function loadLessonTarget(ctx: ToolContext, courseId: string, lessonId: string): Promise<Result<{ writtenIds: string[] }, { code: ToolErrorCode; issues: Issue[] }>> {
   const course = await ctx.vault.readCourse(courseId);
   if (!course.ok) return { ok: false, error: { code: "not_found", issues: [{ path: "courseId", message: course.error.message }] } };
+  // Arquivo recusado pelo cofre também não aceita escrita: lança aqui, antes de pagar o rascunho.
+  ctx.vault.lessonFilePath({ courseId, lessonId });
   const existing = await ctx.vault.readLesson({ courseId, lessonId });
   if (existing.ok) return { ok: false, error: { code: "conflict", issues: [{ path: "lessonId", message: `A aula ${lessonId} já existe em cursos/${courseId}. Escolha outro id.` }] } };
   const listed = await ctx.vault.listCourses();
@@ -19,6 +21,9 @@ export async function loadLessonTarget(ctx: ToolContext, courseId: string, lesso
 export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Promise<Result<null, { code: ToolErrorCode; issues: Issue[] }>> {
   const existing = await ctx.vault.readCourse(courseId);
   if (existing.ok) return { ok: false, error: { code: "conflict", issues: [{ path: "courseId", message: `O curso ${courseId} já existe. Escolha outro id.` }] } };
+  // Um COURSE.md que existe e não dá para ler também ocupa o id: avisa aqui, antes de pagar o rascunho.
+  const unreadable = (await ctx.vault.listCourses(courseId)).issues.some((issue) => issue.path === `cursos/${courseId}/COURSE.md`);
+  if (unreadable) return { ok: false, error: { code: "conflict", issues: [{ path: "courseId", message: `O curso ${courseId} existe, mas o arquivo dele não pôde ser lido. Escolha outro id.` }] } };
   return { ok: true, value: null };
 }
 

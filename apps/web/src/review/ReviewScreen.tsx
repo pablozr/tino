@@ -17,6 +17,7 @@ import { ReviewCardView } from "./ReviewCardView.tsx";
 import styles from "./ReviewScreen.module.css";
 import { ReviewSummary } from "./ReviewSummary.tsx";
 import { cardTone } from "./tone.ts";
+import { useGradeOnLeave } from "./useGradeOnLeave.ts";
 import { useReviewAssessments } from "./useReviewAssessments.ts";
 
 function goToToday() {
@@ -102,6 +103,7 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
   const [retries, setRetries] = useState<typeof queue>();
   const remote = useReviewAssessments(lessons.map((item) => item.lessonRef));
   useHotkey(["Escape"], goToToday, true);
+  const onSent = useGradeOnLeave(index >= queue.length);
 
   function assessmentOf({ key, item, card }: (typeof queue)[number]) {
     const fromServer = remote[lessons.indexOf(item)]?.data?.assessments.find((a) => a.item.target === "card" && a.item.cardId === card.id);
@@ -160,6 +162,7 @@ function ReviewSession({ items, mixed }: { items: ReviewItem[]; mixed: boolean }
               result={results[current.key]}
               isLast={index === queue.length - 1 && missed.length === 0}
               focusPrompt={index > 0}
+              onSent={onSent}
               onAnswered={(result) => setResults((all) => ({ ...all, [current.key]: result }))}
               onNext={() => setIndex((i) => i + 1)}
             />
