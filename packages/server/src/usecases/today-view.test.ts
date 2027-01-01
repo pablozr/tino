@@ -220,6 +220,24 @@ describe("buildTodayView", () => {
       expect((await buildTodayView({ vault, index, now })).weekClosing).toBeNull();
     });
 
+    it("cita o cartão que ainda falha na semana fechada, com o enunciado", async () => {
+      const { vault } = await vaults.make();
+      await vault.writeRoutine(routine, null);
+      const miss = (id: string, d: number) => ({
+        id, status: "corrigida", score: 0, confidence: "acho", answeredAt: new Date(2026, 10, d, 12).toISOString(),
+        item: { target: "card", courseId: "exemplo", lessonId: "01-primeira", cardId: "check" },
+      }) as unknown as Assessment;
+      // Só o cartão que está na agenda de revisão (e ainda existe na aula) pode ser citado.
+      await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+      const state = await vault.readReviewState();
+      const card = Object.values(state.cards)[0]!;
+      await vault.writeReviewState({ ...state, cards: { "exemplo/01-primeira#check": card } });
+      vi.spyOn(vault, "listAssessments").mockResolvedValue([miss("antes", 20), miss("na-semana", 24)]);
+      const { weekClosing } = await buildTodayView({ vault, index: createFakeIndex(), now });
+      expect(weekClosing).not.toHaveProperty("firmed");
+      expect(weekClosing?.failing).toMatchObject({ lessonRef: { courseId: "exemplo", lessonId: "01-primeira" }, cardId: "check", prompt: expect.any(String) });
+    });
+
     it("conta a última sessão mesmo antes de ela ser arquivada", async () => {
       const { vault } = await vaults.make();
       const thursday = () => new Date(2026, 10, 26, 12);

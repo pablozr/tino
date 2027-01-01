@@ -29,7 +29,7 @@ Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Ago
 Com uma rotina semanal, a tela muda em dois momentos:
 
 - **Dia livre:** a tela diz que hoje não é dia de estudo e oferece uma revisão curta, se você quiser. Sem cartões, oferece o próximo passo do estudo.
-- **Semana passada:** na primeira vez que você abre o Tino em uma semana nova (de segunda a domingo), um bloco conta em quantos dias você estudou e quantas aulas concluiu. Se um dia combinado não teve estudo nas duas últimas semanas, ele propõe tirar esse dia. **Manter** deixa a rotina como está, **Tirar** remove o dia e **Editar** abre a lista de dias. O bloco fica ali até você responder e depois só volta na semana seguinte. Semanas mais antigas não se acumulam.
+- **Semana passada:** na primeira vez que você abre o Tino em uma semana nova (de segunda a domingo), um bloco conta em quantos dias você estudou e quantas aulas concluiu. Quando há o caso, ele cita também uma pergunta que você errava e passou a acertar naquela semana e uma que ainda falha, com **Rever a aula**. Se um dia combinado não teve estudo nas duas últimas semanas, ele propõe tirar esse dia. **Manter** deixa a rotina como está, **Tirar** remove o dia e **Editar** abre a lista de dias. O bloco fica ali até você responder e depois só volta na semana seguinte. Semanas mais antigas não se acumulam.
 
 Sem rotina, nada disso aparece.
 
