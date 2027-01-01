@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect } from "vitest";
 import type { ConversationEntry } from "@tino/core";
@@ -11,6 +11,16 @@ function entry(text: string, role: ConversationEntry["role"] = "user"): Conversa
 }
 
 describe("conversation.repo", () => {
+  vaultTest("uma linha cortada não leva a seguinte junto", async (roots) => {
+    const root = await roots.make();
+    const repo = createConversationRepo(root, createIssueBook());
+    await repo.appendConversation("2026-11-30", entry("um"));
+    await appendFile(join(root, "conversas", "2026-11-30.jsonl"), '{"at":"2026-11-30T10:00');
+    await repo.appendConversation("2026-11-30", entry("dois"));
+    await repo.appendConversation("2026-11-30", entry("tres"));
+    expect((await repo.readConversation("2026-11-30")).map((e) => e.text)).toEqual(["um", "dois", "tres"]);
+  });
+
   vaultTest("devolve lista vazia sem arquivo", async (roots) => {
     const repo = createConversationRepo(await roots.make(), createIssueBook());
     expect(await repo.readConversation("2026-11-30")).toEqual([]);
