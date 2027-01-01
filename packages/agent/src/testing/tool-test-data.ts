@@ -1,4 +1,6 @@
 import type { Card, Course, Lesson, RunRecord, TutorEvent } from "@tino/core";
+import type { z } from "zod";
+import type { lessonDraftSchema } from "../agents/author/author-schemas.ts";
 import { DEFAULT_LIMITS } from "../config/limits.ts";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
 import { createClaudeRuntime } from "../runtime/claude/claude-runtime.ts";
@@ -28,12 +30,52 @@ export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
 }
 
 export const sampleCards: Card[] = [
-  { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
-  { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
-  { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
+  {
+    id: "idempotencia",
+    kind: "selecao",
+    prompt: "Qual chave torna um consumidor idempotente?",
+    options: ["Timestamp", "Id da mensagem"],
+    rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"], explanation: "O timestamp muda a cada entrega; o id não." },
+    variant: { prompt: "E num envio de e-mail?", options: ["Id do pedido", "Hora do envio"], rubric: { expectedOption: 1, criteria: ["Cita o pedido"], explanation: "A hora muda na reentrega." } },
+  },
+  {
+    id: "entrega",
+    kind: "texto",
+    prompt: "O que a fila garante sobre a entrega?",
+    rubric: { criteria: ["Cita pelo menos uma entrega"], explanation: "Sem aviso, ela entrega de novo." },
+    variant: { prompt: "E se o aviso se perder?", rubric: { criteria: ["Cita nova entrega"], explanation: "A fila não viu o aviso." } },
+  },
+  {
+    id: "efeito",
+    kind: "texto",
+    prompt: "Por que reprocessar não pode cobrar duas vezes?",
+    rubric: { criteria: ["Cita efeito colateral repetido"], explanation: "A cobrança já aconteceu na primeira entrega." },
+    variant: { prompt: "E numa baixa de estoque?", rubric: { criteria: ["Cita baixa repetida"], explanation: "O estoque cairia duas vezes." } },
+  },
 ];
 
-export const sampleDraftCards = sampleCards.map(({ kind: _kind, ...card }) => card);
+const stepCheck = (correct: number) => ({
+  question: "O consumidor cai antes do aviso. O que acontece?",
+  options: ["Nova entrega", "Mensagem perdida", "Fila parada"].map((text, i) => (i === correct ? { text, correct: true } : { text, correct: false, repair: "Sem aviso, a fila guarda a mensagem." })),
+  why: "A fila só apaga a mensagem depois do aviso.",
+});
+
+/** Rascunho que passa em todas as regras do autor. */
+export function sampleDraft(overrides: Partial<Lesson> = {}): z.infer<typeof lessonDraftSchema> {
+  const { id: _id, exercise, ...lesson } = sampleLesson({ concepts: ["idempotencia"], ...overrides });
+  const draftCards = sampleCards.map(({ kind: _kind, rubric, variant, ...card }) => ({
+    ...card,
+    rubric: { ...rubric, explanation: rubric.explanation! },
+    variant: { ...variant!, rubric: { ...variant!.rubric, explanation: variant!.rubric.explanation! } },
+  }));
+  return {
+    ...lesson,
+    concepts: lesson.concepts!,
+    exercise: { ...exercise, answerLabel: "Por quê?", rubric: { ...exercise.rubric, explanation: exercise.rubric.explanation! } },
+    steps: [{ id: "aviso", title: "O aviso", text: "Sem aviso, a fila entrega de novo.", check: stepCheck(0), secondCase: stepCheck(2) }],
+    cards: draftCards,
+  };
+}
 
 export function sampleCourse(overrides: Partial<Course> = {}): Course {
   return {

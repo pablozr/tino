@@ -6,7 +6,7 @@ import { subagentRecordingSchema } from "@tino/core";
 import type { SubagentRecording } from "@tino/core";
 import { loadCases } from "../cases/load-cases.ts";
 import { runCase } from "../run/run-case.ts";
-import { sampleLesson } from "../testing/eval.test-data.ts";
+import { sampleLessonDraft } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { withSubagentRecording } from "./subagent-recording.ts";
 
@@ -94,14 +94,6 @@ describe("withSubagentRecording", () => {
 });
 
 describe("gravar e reproduzir o autor de ponta a ponta", () => {
-  const { id: _id, ...base } = sampleLesson({ id: "03-filas" });
-  const exercise = { ...base.exercise, rubric: { ...base.exercise.rubric, explanation: "A fila entrega pelo menos uma vez, então o consumidor precisa reconhecer a repetição." } };
-  const cards = [
-    { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
-    { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
-    { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
-  ];
-  const lessonDraft = { ...base, exercise, cards };
   const orientador = [{ tool: "author_lesson", input: { courseId: "sistemas-distribuidos", lessonId: "03-filas", brief: "filas e idempotência" } }, { text: "Escrevi a aula 03." }];
 
   it("a primeira rodada grava a aula e a segunda a reproduz sem chamar o autor", async () => {
@@ -118,7 +110,7 @@ describe("gravar e reproduzir o autor de ponta a ponta", () => {
       return { wrapped, result: runCase({ kase, trials: 1, fixturesDir, models: DEFAULT_MODELS, queryFnFor: () => wrapped.queryFn, env: {} }) };
     };
 
-    const live = counting([orientador, [{ result: "success", structured: lessonDraft }]]);
+    const live = counting([orientador, [{ result: "success", structured: sampleLessonDraft() }]]);
     const first = run(live.queryFn, null);
     expect((await first.result).trials[0]?.status).toBe("passed");
     expect(live.seen).toHaveLength(2);

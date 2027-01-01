@@ -6,10 +6,9 @@ import type { ModelRuntime } from "./runtime/model-runtime.ts";
 import { createMemoryIndex } from "./testing/memory-index.ts";
 import { createMemoryVault } from "./testing/memory-vault.ts";
 import { assistantText, initMessage, resultMessage } from "./runtime/claude/sdk-messages.test-data.ts";
-import { sampleDraftCards, sampleCourse, sampleLesson } from "./testing/tool-test-data.ts";
+import { sampleCourse, sampleDraft, sampleLesson } from "./testing/tool-test-data.ts";
 
-const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
-const lessonDraft = { ...lessonBase, cards: sampleDraftCards };
+const lessonDraft = sampleDraft({ title: "Cache" });
 
 function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string, string> = {}) {
   const fake = createFakeQuery(turns);

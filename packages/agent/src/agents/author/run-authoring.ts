@@ -91,6 +91,8 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const profile = await ctx.vault.readProfile();
   const student = await ctx.index.recurringMistakes({ since: addDays(toLocalDate(ctx.now()), -RECURRING_MISTAKES.windowDays), limit: 20, minCount: 1 });
 
+  const planned = course.value.outline.find((o) => o.id === lessonId);
+
   ctx.emit({ type: "status", text: writingLessonStatus(lessonId) });
   const drafted = await draftWithRepair(ctx, {
     schema: lessonDraftSchema,
@@ -102,7 +104,8 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       lessonId,
       outline: course.value.outline.map((o) => `- ${o.id}: ${o.title}`).join("\n") || "(vazio)",
       written: lessonSummaries({ course: course.value, lessonId, brief, written, readable: listingIncomplete ? [] : readable }),
-      planConcepts: planConcepts(course.value.outline.find((o) => o.id === lessonId)?.concepts),
+      planConcepts: planConcepts(planned?.concepts),
+      plannedMinutes: planned?.minutes?.toString() ?? "(o plano não define)",
       studentLevel: await studentLevel(ctx, course.value, readable),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
       studentMistakes: student.map((m) => `- ${m.id}: ${m.label} (${m.count} ${m.count === 1 ? "vez" : "vezes"})`).join("\n") || "(nenhum registrado)",
@@ -130,7 +133,9 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   if (blocked) return blocked;
   ctx.index.markDirty();
   ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
-  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}`);
+  const leftOut = (planned?.concepts ?? []).filter((c) => !drafted.value.concepts?.includes(c.id)).map((c) => c.label);
+  const leftOutNote = leftOut.length > 0 ? `\nConceitos do plano que ficaram para outra aula: ${leftOut.join(", ")}. Diga isso ao aluno e ofereça uma aula nova para eles.` : "";
+  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}${leftOutNote}`);
 }
 
 export async function authorCourse(ctx: ToolContext, input: { courseId: string; brief: string }): Promise<ToolOutcome> {

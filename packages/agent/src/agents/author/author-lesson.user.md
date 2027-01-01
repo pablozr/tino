@@ -11,6 +11,9 @@ Aulas já escritas (possíveis pré-requisitos):
 Conceitos desta aula no plano:
 {{planConcepts}}
 
+Minutos previstos no plano:
+{{plannedMinutes}}
+
 O que o aluno já demonstrou neste curso (domínio de 0 a 100):
 {{studentLevel}}
 

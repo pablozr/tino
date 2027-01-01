@@ -8,7 +8,7 @@ import { main } from "../cli.ts";
 import { DEFAULT_MODELS, PROMPT_FILES } from "@tino/agent";
 import { AUTHOR_INPUTS, BEHAVIOR_INPUTS } from "../fingerprint/behavior-inputs.ts";
 import { computeFingerprint } from "../fingerprint/compute.ts";
-import { sampleLesson } from "../testing/eval.test-data.ts";
+import { sampleLessonDraft } from "../testing/eval.test-data.ts";
 import { createFakeQueryFn } from "../testing/fake-query.test-data.ts";
 import { planBudget } from "./budget.ts";
 import { parseConfig } from "./config.ts";
@@ -260,16 +260,9 @@ describe("saídas gravadas do autor", () => {
     await cp(join(sourceRepo, "packages", "evals", "fixtures", "vaults", "stalled-learner"), join(root, "fixtures", "vaults", "stalled-learner"), { recursive: true });
     await cp(join(sourceRepo, "packages", "evals", "judge"), join(root, "judge"), { recursive: true });
 
-    const { id: _id, ...base } = sampleLesson({ id: "03-filas" });
-    const exercise = { ...base.exercise, rubric: { ...base.exercise.rubric, explanation: "A fila entrega pelo menos uma vez, então o consumidor precisa reconhecer a repetição." } };
-    const cards = [
-      { id: "idempotencia", kind: "selecao", prompt: "Qual chave torna um consumidor idempotente?", options: ["Timestamp", "Id da mensagem"], rubric: { expectedOption: 2, criteria: ["Cita o id da mensagem"] } },
-      { id: "entrega", kind: "texto", prompt: "O que a fila garante sobre a entrega?", rubric: { criteria: ["Cita pelo menos uma entrega"] } },
-      { id: "efeito", kind: "texto", prompt: "Por que reprocessar não pode cobrar duas vezes?", rubric: { criteria: ["Cita efeito colateral repetido"] } },
-    ];
     const orientador = [{ tool: "author_lesson", input: { courseId: "sistemas-distribuidos", lessonId: "03-filas", brief: "filas e idempotência" } }, { text: "Escrevi a aula 03." }];
 
-    expect(await main(["--case", "authoring-write-planned-lesson", "--trials", "1"], { root, repoRoot, queryFn: createFakeQueryFn([orientador, [{ result: "success", structured: { ...base, exercise, cards } }]]), out, env: {} })).toBe(0);
+    expect(await main(["--case", "authoring-write-planned-lesson", "--trials", "1"], { root, repoRoot, queryFn: createFakeQueryFn([orientador, [{ result: "success", structured: sampleLessonDraft() }]]), out, env: {} })).toBe(0);
     expect(text()).toContain("Gravação de subagentes: recordings/subagents/authoring-write-planned-lesson.json");
 
     lines = [];

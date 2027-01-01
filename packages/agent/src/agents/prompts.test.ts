@@ -9,10 +9,10 @@ const NAMES = ["tutor.system", "interview.system", "session.system", "session.us
 // exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português, e entrevista,
 // que ganhou a regra do ponto de interrogação único no card 387. Mudança de texto proposital atualiza o hash aqui.
 const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
-  "author-course.system": "2d4095fb81f4",
+  "author-course.system": "d6380d026bff",
   "author-course.user": "9768c81d471e",
   "author-lesson.system": "ac884ea57e3e",
-  "author-lesson.user": "d3e54145c4ba",
+  "author-lesson.user": "1c0a56c18734",
   "author-map.system": "e514272348dc",
   "author-map.user": "b882bf3b53ee",
   "discover-topics.system": "9f2e58338880",
@@ -30,8 +30,8 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
 const PT_COURSE_LANGUAGE_VERSIONS = {
-  "author-lesson.system": "bbcf0ca60074",
-  "author-map.system": "81c9be6e1439",
+  "author-lesson.system": "d67337db8977",
+  "author-map.system": "aeaa64722264",
 } as const;
 
 describe("loadPrompt", () => {
@@ -158,7 +158,7 @@ describe("renderTemplate", () => {
   });
 
   it("exige todas as chaves dos prompts de autoria", () => {
-    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", studentLevel: "- Filas: firme (domínio 90)", knownMistakes: "- ref-vs-copia: confunde referência com cópia", studentMistakes: "- ttl-eterno: acha que cache nunca expira (2 vezes)", brief: "b" };
+    const lesson = { courseTitle: "t", courseGoal: "g", lessonId: "01-a", outline: "o", written: "w", planConcepts: "- cache: Cache", plannedMinutes: "25", studentLevel: "- Filas: firme (domínio 90)", knownMistakes: "- ref-vs-copia: confunde referência com cópia", studentMistakes: "- ttl-eterno: acha que cache nunca expira (2 vezes)", brief: "b" };
     const rendered = renderTemplate(loadPrompt("author-lesson.user").text, lesson);
     expect(rendered).toContain("Aula a escrever: 01-a");
     expect(rendered).toContain("já demonstrou neste curso (domínio de 0 a 100):\n- Filas: firme (domínio 90)");

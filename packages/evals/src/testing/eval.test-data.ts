@@ -111,6 +111,28 @@ export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
   };
 }
 
+/** O que o autor falso devolve: passa em todas as regras de aula nova. */
+export function sampleLessonDraft() {
+  const { id: _id, exercise, ...base } = sampleLesson();
+  const check = (correct: number) => ({
+    question: "O consumidor cai antes do aviso. O que acontece?",
+    options: ["Nova entrega", "Mensagem perdida", "Fila parada"].map((text, i) => (i === correct ? { text, correct: true } : { text, correct: false, repair: "Sem aviso, a fila guarda a mensagem." })),
+    why: "A fila só apaga a mensagem depois do aviso.",
+  });
+  const text = (prompt: string) => ({ prompt, rubric: { criteria: ["Cita a nova entrega"], explanation: "Sem aviso, a fila entrega de novo." } });
+  const choice = (prompt: string, options: string[], expectedOption: number) => ({ prompt, options, rubric: { expectedOption, criteria: ["Cita a chave estável"], explanation: "A hora muda a cada entrega." } });
+  return {
+    ...base,
+    exercise: { ...exercise, answerLabel: "Por quê?", rubric: { ...exercise.rubric, explanation: "A fila entrega pelo menos uma vez, então o consumidor precisa reconhecer a repetição." } },
+    steps: [{ id: "aviso", title: "O aviso", text: "Sem aviso, a fila entrega de novo.", check: check(0), secondCase: check(2) }],
+    cards: [
+      { id: "idempotencia", ...choice("Qual chave torna um consumidor idempotente?", ["Timestamp", "Id da mensagem"], 2), variant: choice("E num envio de e-mail?", ["Id do pedido", "Hora do envio"], 1) },
+      { id: "entrega", ...text("O que a fila garante sobre a entrega?"), variant: text("E se o aviso se perder?") },
+      { id: "efeito", ...text("Por que reprocessar não pode cobrar duas vezes?"), variant: text("E numa baixa de estoque?") },
+    ],
+  };
+}
+
 export function sampleCourse(overrides: Partial<Course> = {}): Course {
   return {
     id: "sistemas-distribuidos",

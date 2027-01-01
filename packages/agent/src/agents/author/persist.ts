@@ -1,4 +1,4 @@
-import { courseSchema, issuesFromZod, lessonSchema, toLocalDate } from "@tino/core";
+import { courseSchema, formatLessonMarkdown, issuesFromZod, lessonSchema, parseLessonMarkdown, toLocalDate } from "@tino/core";
 import type { Course, Issue, Lesson, Result } from "@tino/core";
 import type { ToolContext } from "../../tools/tool-context.ts";
 import type { ToolErrorCode } from "../../tools/tool-result.ts";
@@ -21,13 +21,15 @@ export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Pro
   return { ok: true, value: null };
 }
 
-/** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas. */
+/** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas e um arquivo que o cofre consegue reler. */
 export function buildLesson(lessonId: string, writtenIds: string[], draft: z.infer<typeof lessonDraftSchema>): Result<Lesson, Issue[]> {
   const cards = draft.cards.map((card) => ({ ...card, kind: card.options ? "selecao" : "texto" }));
   const parsed = lessonSchema.safeParse({ id: lessonId, ...draft, cards });
   if (!parsed.success) return { ok: false, error: issuesFromZod(parsed.error) };
   const missing = (parsed.data.prerequisites ?? []).filter((id) => !writtenIds.includes(id));
   if (missing.length > 0) return { ok: false, error: [{ path: "prerequisites", message: `pré-requisitos sem aula escrita no curso: ${missing.join(", ")}` }] };
+  const reread = parseLessonMarkdown(lessonId, formatLessonMarkdown(parsed.data));
+  if (!reread.ok) return { ok: false, error: [{ ...reread.error, message: `${reread.error.message} Dentro dos textos, use títulos a partir de "###".` }] };
   return { ok: true, value: parsed.data };
 }
 
