@@ -59,12 +59,26 @@ describe("serverPortBusy", () => {
 describe("getJson e postJson", () => {
   const schema = z.object({ ok: z.boolean() });
 
+  it("getJson desiste de um pedido que nunca responde", async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+    vi.stubGlobal("location", { protocol: "http:", port: "50000", search: "" });
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal!.reason as Error));
+    }));
+    const pending = getJson("/api/overview", schema);
+    limit.abort(new DOMException("sem resposta", "TimeoutError"));
+    await expect(pending).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(timeout).toHaveBeenCalledWith(30_000);
+    timeout.mockRestore();
+  });
+
   it("devolve o corpo validado pelo esquema", async () => {
     vi.stubGlobal("location", { protocol: "http:", port: "47821", search: "" });
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true })));
     vi.stubGlobal("fetch", fetchMock);
     expect(await getJson("/api/today", schema)).toEqual({ ok: true });
-    expect(fetchMock).toHaveBeenCalledWith("/api/today");
+    expect(fetchMock).toHaveBeenCalledWith("/api/today", { signal: expect.any(AbortSignal) });
   });
 
   it("rejeita uma resposta fora do esquema", async () => {
