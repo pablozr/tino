@@ -87,6 +87,7 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
     (today.data?.session?.items ?? []).some(
       (item) => item.kind === "review" && item.lessonRef.courseId === course.id && item.lessonRef.lessonId === lessonId && item.cards.some((card) => card.status === "pending"),
     );
+  const baseLinked = base !== undefined && unit?.lessonId === base.lessonId && (base.action === "read" || reviewToday(base.lessonId));
   return (
     <>
       {data.mapped === "full" ? null : <MapNotice key={course.id} courseId={course.id} mapped={data.mapped} server={data.build} />}
@@ -99,7 +100,7 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
         courseText={courseText}
         open={unit?.lessonId}
         onToggle={(lessonId) => setChosen(lessonId === unit?.lessonId ? null : lessonId)}
-        beforeNext={base && next ? <WeakBase courseId={course.id} base={base} nextTitle={next.title} courseText={courseText} /> : null}
+        beforeNext={base && next ? <WeakBase courseId={course.id} base={base} nextTitle={next.title} courseText={courseText} linked={baseLinked} /> : null}
         detail={
           unit ? (
             <UnitDetail
