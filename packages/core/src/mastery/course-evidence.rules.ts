@@ -60,13 +60,14 @@ function weakness(
   if (inReview) return { reason: state, action: "review", wrongAt: null, mistake: null };
   if (state !== "wrong_last" || !written) return null;
   const today = toLocalDate(now);
-  const sinceWrong = answers.slice(answers.findLastIndex((answer) => answer.result === "wrong"));
+  const wrongAt = answers.findLast((answer) => answer.result === "wrong")?.at ?? null;
+  const sinceWrong = answers.filter((answer) => wrongAt === null || Date.parse(answer.at) >= Date.parse(wrongAt));
   if (sinceWrong.some((answer) => answer.source === "card" && toLocalDate(new Date(answer.at)) === today)) return null;
   const mistakes = openMistakes({ courseId: course.id, lessons: [...lessons.values()], assessments, now });
   return {
     reason: state,
     action: "read",
-    wrongAt: sinceWrong[0]?.at ?? null,
+    wrongAt,
     // Um cartão antecipado dela ainda pode ser respondido hoje: o nome do erro entregaria a resposta.
     mistake: hasOpenCard ? null : (mistakes.find((mistake) => mistake.lessonId === lessonId)?.label ?? null),
   };
