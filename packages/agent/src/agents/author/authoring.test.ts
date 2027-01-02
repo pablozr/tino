@@ -322,11 +322,11 @@ describe("author_lesson", () => {
   it("repara quando o exercício vem sem a explicação da resposta", async () => {
     const { explanation: _explanation, ...rubric } = lessonDraft.exercise.rubric;
     const incomplete = { ...lessonDraft, exercise: { ...lessonDraft.exercise, rubric } };
-    const fake = createFakeQuery([[resultMessage({ structured: incomplete })], [resultMessage({ structured: lessonDraft })]]);
+    const fake = createFakeQuery([[resultMessage({ structured: incomplete })], [resultMessage({ structured: { campo_1: lessonDraft.exercise.rubric.explanation } })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
-    expect(fake.calls).toHaveLength(1);
-    expect(fake.received[1]).toContain("explanation");
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.received[1]).toContain("- campo_1: exercise.rubric.explanation: ");
     expect(writes).toEqual(["cursos/backend/02-cache.md"]);
   });
 
@@ -357,7 +357,7 @@ describe("author_lesson", () => {
 
   it("repara quando o rascunho vem sem cartões e depois grava", async () => {
     const { cards: _cards, ...semCartoes } = lessonDraft;
-    const fake = createFakeQuery([[resultMessage({ structured: semCartoes })], [resultMessage({ structured: lessonDraft })]]);
+    const fake = createFakeQuery([[resultMessage({ structured: semCartoes })], [resultMessage({ structured: { campo_1: lessonDraft.cards } })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
     expect(fake.received[1]).toContain("cards");
@@ -366,20 +366,21 @@ describe("author_lesson", () => {
 
   it("repara uma vez quando o rascunho viola o domínio e depois grava", async () => {
     const bad = { ...lessonDraft, prerequisites: ["09-inexistente"] };
-    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: lessonDraft })]]);
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: { campo_1: [] } })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
-    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls).toHaveLength(2);
     expect(fake.received[1]).toContain("09-inexistente");
     expect(writes).toHaveLength(1);
   });
 
   it("desiste depois do reparo, sem gravar", async () => {
     const bad = { ...lessonDraft, prerequisites: ["09-inexistente"] };
-    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: { campo_1: bad.prerequisites } })], [resultMessage({ structured: bad })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: false, code: "upstream_failed" });
-    expect(fake.received).toHaveLength(2);
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.received).toHaveLength(3);
     expect(writes).toEqual([]);
   });
 

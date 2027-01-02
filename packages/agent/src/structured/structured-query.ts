@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { issuesFromZod } from "@tino/core";
-import type { AbortSignalLike, ModelName, Result, RunRecord, TutorErrorKind } from "@tino/core";
+import type { AbortSignalLike, Issue, ModelName, Result, RunRecord, TutorErrorKind } from "@tino/core";
 import { classifyError } from "../errors/classify-error.ts";
 import { loadPrompt, renderTemplate } from "../agents/prompt-files.ts";
 import { consumeTurn } from "../run/consume-query.ts";
@@ -8,6 +8,7 @@ import type { ModelRuntime, RuntimeEffort, RuntimePrompt } from "../runtime/mode
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
 import { createAsyncQueue } from "../run/async-queue.ts";
+import { applyPatch, patchFields, patchSchema } from "./field-patch.ts";
 
 type Prompt = { name: string; text: string; version: string };
 
@@ -33,10 +34,18 @@ function resultText(content: unknown): string {
 /** Redirecionamento para outro site: o WebFetch responde sem erro, mas só com este aviso. A página não foi lida. */
 const isRedirectNotice = (text: string) => text.trimStart().startsWith("REDIRECT DETECTED:");
 
+/** Partes do teto de custo da chamada e do prazo do reparo reservadas à correção por campo; o que sobra do prazo fica para o reenvio inteiro. */
+const PATCH_BUDGET_SHARE = 0.15;
+const PATCH_TIME_SHARE = 0.25;
+
+const problemLine = (problem: string | Issue) => (typeof problem === "string" ? problem : problem.path ? `- ${problem.path}: ${problem.message}` : `- ${problem.message}`);
+
 /**
  * Uma conversa curta com o modelo que devolve dados no schema dado. Sem ferramentas, ou só WebSearch e WebFetch com `web`.
  * Se a saída falha no schema ou em `validate`, os problemas voltam ao modelo na mesma sessão (até `repairAttempts` vezes),
  * sem refazer o contexto. `validate` recebe as URLs que o WebFetch leu com sucesso, já normalizadas, e o texto que cada uma devolveu.
+ * Com `patch`, o primeiro reparo pede antes só os campos apontados, numa chamada à parte, porque o schema de saída é fixo por
+ * conversa. O resultado passa pela mesma validação; se não servir, vale o reenvio inteiro na conversa original.
  * Em falha, `message` descreve o problema.
  */
 type StructuredQueryInput<T, R> = {
@@ -50,7 +59,8 @@ type StructuredQueryInput<T, R> = {
   limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
   effort?: RuntimeEffort;
-  validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, string[]>;
+  validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, (string | Issue)[]>;
+  patch?: boolean;
   kind: RunRecord["kind"];
   signal: AbortSignalLike;
   now: () => Date;
@@ -72,7 +82,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
     cwd: input.cwd,
     jsonSchema,
     maxRounds: input.limits.maxTurns,
-    maxCostUsd: input.limits.maxBudgetUsd,
+    maxCostUsd: input.limits.maxBudgetUsd * (input.patch ? 1 - PATCH_BUDGET_SHARE : 1),
     web: input.web,
     effort: input.effort,
     systemPrompt: input.system.text,
@@ -85,13 +95,14 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
   const pendingFetches = new Map<string, string>();
 
   try {
+    let timeoutMs = input.limits.timeoutMs;
     for (let attempt = 0; ; attempt++) {
       const recorder = createRunRecorder({ kind: input.kind, model: input.model, promptVersions: { [input.system.name]: input.system.version }, now: input.now, parentRunId: input.parentRunId, cumulative });
       const fail = (kind: TutorErrorKind, message: string, outcome: RunRecord["outcome"] = "error") => {
         input.onRun(recorder.finish({ outcome, errorKind: outcome === "aborted" ? null : kind }));
         return { ok: false as const, error: { kind, message } };
       };
-      const deadline = startDeadline({ ms: input.limits.timeoutMs, signal: input.signal, stop: () => void query.interrupt() });
+      const deadline = startDeadline({ ms: timeoutMs, signal: input.signal, stop: () => void query.interrupt() });
       let turn: Awaited<ReturnType<typeof consumeTurn>>;
       try {
         turn = await consumeTurn(iter, {
@@ -129,7 +140,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
         return fail(classifyError({ assistantError, subtype: result.subtype, message: result.message }), result.message);
       }
       const parsed = input.schema.safeParse(result.structured);
-      let problems: string[];
+      let problems: (string | Issue)[];
       if (parsed.success) {
         const checked = input.validate(parsed.data, { fetchedUrls, pages });
         if (checked.ok) {
@@ -138,14 +149,47 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
         }
         problems = checked.error;
       } else {
-        problems = issuesFromZod(parsed.error).map((i) => (i.path ? `- ${i.path}: ${i.message}` : `- ${i.message}`));
+        problems = issuesFromZod(parsed.error);
       }
-      const failed = fail("invalid", problems.join("\n"));
+      const lines = problems.map(problemLine).join("\n");
+      const failed = fail("invalid", lines);
       if (attempt >= input.limits.repairAttempts) return failed;
-      push(renderTemplate(loadPrompt("structured-repair.user").text, { problems: problems.join("\n") }));
+      timeoutMs = input.limits.timeoutMs;
+      if (input.patch && attempt === 0) {
+        const startedAt = performance.now();
+        const patched = await patchDraft(input, result.structured, problems, { fetchedUrls, pages });
+        if (patched?.ok || input.signal.aborted) return patched ?? failed;
+        timeoutMs -= performance.now() - startedAt;
+      }
+      push(renderTemplate(loadPrompt("structured-repair.user").text, { problems: lines }));
     }
   } finally {
     prompts.close();
     query.close();
   }
+}
+
+/** Pede só os campos com problema e devolve o rascunho inteiro já validado. Null quando os problemas não cabem em campos. */
+async function patchDraft<T, R>(input: StructuredQueryInput<T, R>, draft: unknown, problems: (string | Issue)[], seen: Parameters<StructuredQueryInput<T, R>["validate"]>[1]) {
+  const fields = patchFields(input.schema, draft, problems.map((problem) => (typeof problem === "string" ? { message: problem } : problem)));
+  if (!fields) return null;
+  const user = loadPrompt("structured-patch.user");
+  const text = renderTemplate(user.text, {
+    draft: JSON.stringify(draft),
+    fields: fields.map(({ key, messages }) => `- ${key}: ${messages.join("; ")}`).join("\n"),
+  });
+  const request = typeof input.prompt === "string" ? [{ type: "text" as const, text: input.prompt }] : input.prompt;
+  return runStructuredQuery<Record<string, unknown>, R>({
+    ...input,
+    schema: patchSchema(fields),
+    system: { ...input.system, version: `${input.system.version}+${user.version}` },
+    prompt: [...request, { type: "text", text: `\n\n${text}` }],
+    limits: { ...input.limits, timeoutMs: input.limits.timeoutMs * PATCH_TIME_SHARE, maxBudgetUsd: input.limits.maxBudgetUsd * PATCH_BUDGET_SHARE, repairAttempts: 0 },
+    web: false,
+    patch: false,
+    validate: (values) => {
+      const parsed = input.schema.safeParse(applyPatch(draft, fields, values));
+      return parsed.success ? input.validate(parsed.data, seen) : { ok: false, error: issuesFromZod(parsed.error) };
+    },
+  });
 }

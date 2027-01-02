@@ -2,7 +2,7 @@ import { cardSchema, cardVariantSchema, checkOutlineConcepts, courseSchema, less
 import { z } from "zod";
 
 const CONCEPTS_PER_LESSON = 2;
-/** Poucos casos não viram pista na aula, e o reparo reescreve tudo: leva minutos. */
+/** Poucos casos não viram pista na aula. */
 const MAX_LONGER_SHARE = 0.25;
 /** A certa só denuncia a resposta quando passa da maior errada nas duas medidas. */
 const LONGER_RATIO = 1.4;
