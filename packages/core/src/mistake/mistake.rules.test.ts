@@ -24,6 +24,12 @@ describe("padrões declarados", () => {
       { id: "zeta", label: "Zeta" },
     ]);
   });
+
+  it("inclui os do caso novo do cartão", () => {
+    const [selecao, ...resto] = sampleCards();
+    const variant = { prompt: "E aqui?", options: ["A", "B"], rubric: { expectedOption: 1, criteria: ["c"], misconceptions: [{ option: 2, id: "novo", label: "Novo" }] } };
+    expect(declaredMistakes([sampleLesson({ cards: [{ ...selecao!, variant }, ...resto] })])).toEqual([{ id: "novo", label: "Novo" }]);
+  });
 });
 
 describe("padrão de erro da avaliação", () => {
