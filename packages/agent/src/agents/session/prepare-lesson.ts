@@ -12,7 +12,10 @@ async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: 
     ...deps,
     counters: new Map(),
     emit: (event) => {
-      if (event.type === "status") onStatus?.(event.text);
+      if (event.type !== "status") return;
+      // O autor avisa antes de cada escrita. O que estourou antes dela (o sinal de fontes, a versão com fontes) não explica a falha dela.
+      kind = "unknown";
+      onStatus?.(event.text);
     },
     onCall: () => {},
     // O resultado do autor é um texto para o modelo; o tipo da falha só sai no registro da execução.
