@@ -2,11 +2,11 @@ import { app, autoUpdater as nativeUpdater, dialog, ipcMain, nativeTheme, shell,
 import { autoUpdater } from "electron-updater";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { z } from "zod";
 import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
 import { createReminderPreference } from "./config/reminder-preference";
+import { createThemePreference, themePreferenceSchema } from "./config/theme-preference";
 import { resolveLanguage } from "./language/language";
 import { createReminder } from "./reminder/reminder";
 import { reminderHandlers } from "./reminder/reminder-handlers";
@@ -62,6 +62,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     const offlineSmoke = settings.smokeDir && process.env.TINO_OFFLINE_SMOKE === "1";
     const rendererSmoke = rendererSmokeDirectory(settings.smokeDir, process.env);
     const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
+    const themePreference = createThemePreference(join(app.getPath("userData"), "theme.json"));
+    // Antes da janela: as telas de partida e a barra de título já nascem no tema escolhido.
+    if (updatesEnabled) applyTheme(themePreference.read());
     const tray = createTray({
       icon: paths.trayIcon,
       language: currentLanguage,
@@ -173,9 +176,11 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       ipcMain.handle("folders:studies", folderHandler(win, settings.dataDir, shell.openPath));
       ipcMain.handle("folders:logs", folderHandler(win, logDir, shell.openPath));
       ipcMain.handle("theme:set", (event, preference: unknown) => {
-        const theme = z.enum(["dark", "light", "auto"]).safeParse(preference);
+        const theme = themePreferenceSchema.safeParse(preference);
         if (!isAppSender(win, event) || !theme.success) return false;
-        nativeTheme.themeSource = theme.data === "auto" ? "system" : theme.data;
+        applyTheme(theme.data);
+        // A página avisa a cada abertura: só grava quando a escolha mudou.
+        if (theme.data !== themePreference.read()) themePreference.save(theme.data);
         return true;
       });
       startReminder();
@@ -353,6 +358,10 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
   });
 
   app.on("window-all-closed", () => {});
+}
+
+function applyTheme(theme: "dark" | "light" | "auto"): void {
+  nativeTheme.themeSource = theme === "auto" ? "system" : theme;
 }
 
 /** O web lê a porta do servidor de `?port=`; a navegação usa hash, então o parâmetro persiste. */
