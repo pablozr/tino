@@ -1,6 +1,7 @@
 import { directionProblems, directionResearchSchema, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, DirectionBrief, DirectionRecord, DirectionResearch, Result, TutorErrorKind } from "@tino/core";
 import { tutorErrorMessage } from "../../errors/classify-error.ts";
+import { agentMessages } from "../../messages.ts";
 import { normalizeUrl, runStructuredQuery } from "../../structured/structured-query.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
 import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
@@ -93,6 +94,9 @@ export async function researchDirection(
   });
   if (found.ok) return found;
   // A tela mostra só a mensagem geral; sem isto, o motivo da recusa se perde.
-  if (found.error.kind === "invalid") console.warn(`research: resposta recusada\n${found.error.message}`);
+  if (found.error.kind === "invalid") {
+    console.warn(`research: resposta recusada\n${found.error.message}`);
+    return { ok: false, error: { kind: "invalid", message: agentMessages.pt.researchInvalid } };
+  }
   return { ok: false, error: { kind: found.error.kind, message: tutorErrorMessage(found.error.kind) } };
 }
