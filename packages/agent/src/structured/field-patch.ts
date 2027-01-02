@@ -7,7 +7,7 @@ type PatchField = { key: string; path: string; segments: Segment[]; schema: z.Zo
 /** Só `a.b[0].c`, o formato de `issuesFromZod`. Outros caminhos (`sources.0`, `texto`) pedem mais do que trocar um campo. */
 const FIELD_PATH = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[\d+\])*$/;
 
-const segmentsOf = (path: string): Segment[] => (path.match(/\w+/g) ?? []).map((part) => (/^\d/.test(part) ? Number(part) : part));
+export const segmentsOf = (path: string): Segment[] => (path.match(/\w+/g) ?? []).map((part) => (/^\d/.test(part) ? Number(part) : part));
 
 const unwrapOptional = (schema: unknown): unknown => (schema instanceof z.ZodOptional ? unwrapOptional(schema.unwrap()) : schema);
 
@@ -22,7 +22,7 @@ function schemaAt(root: z.ZodType, segments: Segment[]): z.ZodType | null {
 }
 
 /** Troca o valor no lugar. O pai precisa existir; só a última chave de um objeto pode faltar. */
-function setAt(root: unknown, segments: Segment[], value: unknown): boolean {
+export function setAt(root: unknown, segments: Segment[], value: unknown): boolean {
   let parent = root;
   for (const [i, segment] of segments.entries()) {
     if (typeof parent !== "object" || parent === null || Array.isArray(parent) !== (typeof segment === "number")) return false;
