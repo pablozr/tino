@@ -7,7 +7,7 @@ import { useFocusCourse } from "../today/useFocusCourse.ts";
 import { usePreparation } from "../today/NowStep.tsx";
 import { Button } from "../ui/Button.tsx";
 import { BriefConsent, BriefQuestion } from "./BriefForm.tsx";
-import { cancelDirectionRun, openForm, startChoice, startResearch } from "./direction-run.ts";
+import { cancelDirectionRun, dismissDirectionFailure, openForm, startChoice, startResearch } from "./direction-run.ts";
 import { changesPlan, DirectionChanges, DirectionList, DirectionOptionView } from "./DirectionResult.tsx";
 import styles from "./DirectionScreen.module.css";
 import { fullDate } from "./format.ts";
@@ -70,7 +70,7 @@ function ChosenDirection({ view, today, routineReady, onChoose }: {
 export function DirectionSection({ data, today, routineReady }: { data: DirectionsResponse; today: string; routineReady: boolean }) {
   const language = useLanguage();
   const text = directionMessages[language];
-  const { form, run, queryClient } = useDirectionRun();
+  const { form, run, remote, queryClient } = useDirectionRun();
   const { latest, current } = data;
   // O que vai junto na revisão: o rumo escolhido ou, sem escolha, o mais novo.
   const reviewed = current ?? latest;
@@ -91,7 +91,7 @@ export function DirectionSection({ data, today, routineReady }: { data: Directio
   if (run?.state === "running") {
     content = (
       <div className={styles.actions}>
-        <Button variant="outline" onClick={cancelDirectionRun}>{text.research.cancel}</Button>
+        <Button variant="outline" onClick={() => void cancelDirectionRun(queryClient)}>{text.research.cancel}</Button>
       </div>
     );
   } else if (run?.kind === "research") {
@@ -103,7 +103,15 @@ export function DirectionSection({ data, today, routineReady }: { data: Directio
         </div>
         <div className={styles.actions}>
           <Button variant="primary" onClick={() => void startResearch(run.brief, run.review, queryClient)}>{text.research.retry}</Button>
-          <Button onClick={cancelDirectionRun}>{text.research.edit}</Button>
+          <Button
+            onClick={() => {
+              void dismissDirectionFailure(queryClient);
+              // Depois de recarregar, as respostas vêm do pedido que o servidor guardou.
+              if (!form) openForm(consentStep, run.review !== null, run.brief, null);
+            }}
+          >
+            {text.research.edit}
+          </Button>
         </div>
       </>
     );
@@ -160,7 +168,8 @@ export function DirectionSection({ data, today, routineReady }: { data: Directio
         {run?.state !== "running" ? null : run.kind === "research" ? (
           <><p>{text.research.running}</p><p className={styles.hint}>{text.research.stay}</p></>
         ) : (
-          <><p>{text.choice.running(run.title)}</p><p className={styles.hint}>{text.choice.stay}</p></>
+          // Quem pede a aula 1 é a janela que escolheu; fora dela, a tela não promete isso.
+          <><p>{text.choice.running(run.title)}</p>{remote ? null : <p className={styles.hint}>{text.choice.stay}</p>}</>
         )}
       </div>
       {run?.kind === "choose" && run.state === "failed" ? (

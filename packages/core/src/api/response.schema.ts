@@ -10,6 +10,7 @@ import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { directionFileSchema, directionNameSchema } from "../direction/direction.schema.ts";
+import { researchDirectionRequestSchema } from "./api.schema.ts";
 import { routineDaySchema, routineSchema } from "../routine/routine.schema.ts";
 import { studyDaySchema } from "../routine/study-day.schema.ts";
 import { weekClosingSchema } from "../routine/week-closing.schema.ts";
@@ -215,6 +216,12 @@ export const directionViewSchema = directionFileSchema.safeExtend({
   steps: z.object({ course: z.boolean(), focus: z.boolean(), firstLesson: z.object({ lessonId: lessonIdSchema, title: z.string() }).nullable() }).nullable(),
 });
 
+const runStateShape = { state: z.enum(["running", "failed"]), error: z.string().nullable() };
+const directionRunSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("research"), ...researchDirectionRequestSchema.shape, ...runStateShape }),
+  z.object({ kind: z.literal("choose"), name: directionNameSchema, directionId: courseIdSchema, title: z.string(), ...runStateShape }),
+]);
+
 /** GET /api/directions */
 export const directionsResponseSchema = z.object({
   latest: directionViewSchema.nullable(),
@@ -227,6 +234,8 @@ export const directionsResponseSchema = z.object({
   weeklyMinutes: z.number().int().nullable(),
   /** Dias propostos pelo tempo que a pessoa informou no rumo vigente. */
   suggestedDays: z.array(routineDaySchema),
+  /** A pesquisa ou a escolha que o servidor faz agora, ou a última que falhou e a pessoa ainda não dispensou. */
+  run: directionRunSchema.optional(),
 });
 
 /** POST /api/saved */

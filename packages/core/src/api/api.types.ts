@@ -68,6 +68,7 @@ export type FollowUpResponse = z.infer<typeof followUpResponseSchema>;
 export type AnswerCardResponse = z.infer<typeof answerCardResponseSchema>;
 export type ReviewAssessmentsResponse = z.infer<typeof reviewAssessmentsResponseSchema>;
 export type DirectionView = z.infer<typeof directionViewSchema>;
+export type DirectionRun = NonNullable<DirectionsResponse["run"]>;
 export type DirectionsResponse = z.infer<typeof directionsResponseSchema>;
 export type RoutineResponse = z.infer<typeof routineResponseSchema>;
 export type SavedResponse = z.infer<typeof savedResponseSchema>;

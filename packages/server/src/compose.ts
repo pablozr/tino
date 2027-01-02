@@ -43,6 +43,7 @@ import { createRunningWork } from "./queue/running-work.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { fetchPageTitle } from "./saved/fetch-page-title.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
+import type { DirectionTask } from "./usecases/direction-view.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { focusFirstCourse } from "./usecases/focus-course.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
@@ -59,6 +60,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   // O que custa minutos e dinheiro segue sem o cliente; `stop` interrompe e espera gravar o que houver.
   const turns = createRunningWork<RunningTurn>();
   const preparations = createRunningWork<LessonRef>();
+  const directionRuns = createRunningWork<DirectionTask>();
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
     : undefined;
@@ -134,7 +136,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       calibrationRoutes({ vault, now, language }),
       evidenceRoutes({ vault, now, language }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError, language }),
-      directionRoutes({ vault, tutor, now, serialize, language }),
+      directionRoutes({ vault, tutor, now, runs: directionRuns, serialize, language }),
       boardRoutes({ vault, now, language }),
       savedRoutes({ vault, now, serialize, fetchTitle, log, language }),
       conversationRoutes({ vault, turns, now, language }),
@@ -195,7 +197,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       mcp?.close();
       dayWatch.stop();
       unwatch();
-      await Promise.all([turns.stopAll(), preparations.stopAll(), tutor.close()]);
+      await Promise.all([turns.stopAll(), preparations.stopAll(), directionRuns.stopAll(), tutor.close()]);
       sse.closeAll();
       server.closeAllConnections();
       await new Promise<void>((resolve) => (server.listening ? server.close(() => resolve()) : resolve()));

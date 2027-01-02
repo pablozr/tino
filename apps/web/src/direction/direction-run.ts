@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ChooseDirectionRequest, DirectionBrief, ResearchDirectionRequest } from "@tino/core";
+import type { ChooseDirectionRequest, DirectionBrief, DirectionsResponse, ResearchDirectionRequest } from "@tino/core";
 import { directionsResponseSchema } from "@tino/core/api/response.schema.ts";
 import { ApiError, getJson, postJson } from "../api/client.ts";
 import { queryKeys, topicKeys } from "../api/query-keys.ts";
@@ -50,12 +50,19 @@ export function closeForm() {
   set({ form: null });
 }
 
+/** O servidor terminou o pedido mesmo sem conseguir responder a esta janela? */
+function finished(task: Task, before: DirectionsResponse | undefined, after: DirectionsResponse): boolean {
+  if (task.kind === "research") return after.latest !== null && after.latest.name !== before?.latest?.name;
+  return after.current?.name === task.name && after.current.chosen?.directionId === task.directionId && after.current.steps?.course === true;
+}
+
 /** Uma por vez: com outra em andamento, não faz nada. Só roda por clique, e nunca repete sozinha. */
 async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSignal) => Promise<void>) {
   if (controller) return;
   const abort = new AbortController();
   controller = abort;
   set({ run: { ...task, state: "running", error: null } });
+  const before = queryClient.getQueryData<DirectionsResponse>(queryKeys.directions);
   let failure: { error: string | null } | null = null;
   try {
     await work(abort.signal);
@@ -66,6 +73,12 @@ async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSig
   await Promise.all([...topicKeys.courses, ...topicKeys.plan].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   if (controller !== abort) return;
   controller = null;
+  const after = queryClient.getQueryState<DirectionsResponse>(queryKeys.directions);
+  if (failure && after?.status === "success" && after.data) {
+    // O servidor guardou a falha ou segue trabalhando: a tela passa a mostrar o que ele diz.
+    if (after.data.run) return set({ run: null, ...(failure.error === null && { form: null }) });
+    if (failure.error === null && finished(task, before, after.data)) failure = null;
+  }
   set(failure ? { run: { ...task, state: "failed", ...failure } } : { run: null, form: null });
 }
 
@@ -86,14 +99,35 @@ export function startChoice(choice: { name: string; directionId: string; title: 
   });
 }
 
-/** Para o que está rodando, ou tira da tela a falha. As respostas ficam para editar. */
-export function cancelDirectionRun() {
+/** Tira da tela na hora e confere com o servidor: se o pedido não chegou, volta a aparecer. As respostas ficam para editar. */
+async function clear(action: "stop" | "dismiss", queryClient: QueryClient) {
   controller?.abort();
   controller = null;
   set({ run: null });
+  // Uma consulta já a caminho traria de volta o que acabou de sair.
+  await queryClient.cancelQueries({ queryKey: queryKeys.directions });
+  queryClient.setQueryData<DirectionsResponse>(queryKeys.directions, (data) => data && { ...data, run: undefined });
+  await postJson(`/api/directions/${action}`, {}).catch(() => {});
+  await queryClient.invalidateQueries({ queryKey: queryKeys.directions });
+}
+
+export function cancelDirectionRun(queryClient: QueryClient) {
+  return clear("stop", queryClient);
+}
+
+/** Tira a falha, que o servidor também guarda. */
+export function dismissDirectionFailure(queryClient: QueryClient) {
+  return clear("dismiss", queryClient);
+}
+
+/** A falha desta janela não vale mais: o servidor está trabalhando. Com a conexão perdida, as respostas já foram enviadas. */
+export function dropLostRun() {
+  const { run: local, form } = current;
+  if (local?.state === "failed") set({ run: null, form: local.error === null ? null : form });
 }
 
 export function resetDirectionRun() {
-  cancelDirectionRun();
-  closeForm();
+  controller?.abort();
+  controller = null;
+  set({ run: null, form: null });
 }
