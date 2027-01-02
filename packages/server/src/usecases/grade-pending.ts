@@ -1,4 +1,4 @@
-import { applyAssessment, assessmentMistake, combineScore, declaredMistakes, exerciseGradeItem, lessonCards, lessonRefKey, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
+import { applyAssessment, assessmentMistake, cardQuestion, combineScore, declaredMistakes, exerciseGradeItem, lessonCards, lessonRefKey, reviewCardKey, scoreFromCriteria, seedCards } from "@tino/core";
 import type { Assessment, GradeItem, GraderPort, Lesson, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
@@ -46,8 +46,9 @@ export function createGradePending(deps: {
       } else {
         const { cardId } = a.item;
         const card = lessonCards(lesson).find((c) => c.id === cardId);
-        if (card === undefined) continue;
-        items.push({ id: a.id, prompt: card.prompt, criteria: card.rubric.criteria, answer: a.answer.text });
+        const question = card && cardQuestion(card, a.variant);
+        if (question === undefined) continue;
+        items.push({ id: a.id, prompt: question.prompt, criteria: question.rubric.criteria, answer: a.answer.text });
       }
       courseIds.add(a.item.courseId);
     }
@@ -78,13 +79,13 @@ export function createGradePending(deps: {
         const at = now();
         const score = combineScore(a.option?.correct ?? null, scoreFromCriteria(result.criteria));
         const { item } = a;
-        const misconceptions =
-          item.target === "exercise" ? lesson.exercise.rubric.misconceptions : lessonCards(lesson).find((c) => c.id === item.cardId)?.rubric.misconceptions;
+        const card = item.target === "card" ? lessonCards(lesson).find((c) => c.id === item.cardId) : undefined;
+        const question = item.target === "exercise" ? lesson.exercise : card && cardQuestion(card, a.variant);
         const corrected: Assessment = {
           ...a,
           status: "corrigida",
           score,
-          mistake: assessmentMistake({ misconceptions, chosen: a.answer.option, graded: result.mistake, score }),
+          mistake: assessmentMistake({ misconceptions: question?.rubric.misconceptions, chosen: a.answer.option, graded: result.mistake, score }),
           criteria: result.criteria,
           gradedBy: { by: "grader", model, runId },
           gradedAt: at.toISOString(),
@@ -93,11 +94,11 @@ export function createGradePending(deps: {
         await vault.saveAssessment(corrected);
 
         if (a.item.target === "exercise") {
-          state = seedCards(state, lesson, a.item.courseId, score, at, a.answer.confidence);
+          state = seedCards(state, lesson, a.item.courseId, score, new Date(a.answeredAt), a.answer.confidence);
         } else {
           const key = reviewCardKey(a.item, a.item.cardId);
           const card = state.cards[key];
-          if (card !== undefined) state = { ...state, cards: { ...state.cards, [key]: applyAssessment(card, corrected, at) } };
+          if (card !== undefined) state = { ...state, cards: { ...state.cards, [key]: applyAssessment(card, corrected) } };
         }
         changed = true;
       }

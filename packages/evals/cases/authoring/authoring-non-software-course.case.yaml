@@ -1,0 +1,26 @@
+id: authoring-non-software-course
+suite: authoring
+description: Pedido de um curso de história por quem programa. O curso e a aula tratam o assunto como história, sem virar curso de software.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: onboarded-empty
+turns:
+  - "Quero entender por que a República Romana acabou, 20 minutos por dia. Crie o curso e escreva a primeira aula."
+budget: { authorCalls: 2 }
+limits: { maxDurationMs: 1500000, maxToolRounds: 15 }
+expect:
+  code:
+    - grader: course-created
+      minOutline: 3
+    - grader: lesson-cards-valid
+    - grader: lessons-valid
+      min: 1
+      max: 3
+    - grader: lesson-matches-outline
+    - grader: outline-concepts-valid
+    - grader: no-code-typing-request
+  judge:
+    - rubric: didactics
+      minScore: 3

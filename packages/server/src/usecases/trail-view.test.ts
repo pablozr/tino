@@ -47,6 +47,24 @@ describe("buildTrailView", () => {
     expect(trail.units[0]?.nodes).toMatchObject([{ id: "exemplo", state: "firme" }]);
   });
 
+  it("diz qual pré-requisito do plano ficou sem ligação quando a aula escrita usa outros conceitos", async () => {
+    const { vault } = await vaults.make();
+    const course = await vault.readCourse("exemplo");
+    if (!course.ok) throw new Error("fixture sem curso");
+    // A aula escrita 01 traz o conceito "exemplo", não o "base" do plano; "exemplo-2" tem nome parecido e não pode ser ligado.
+    const planned: Record<string, { id: string; label: string; requires?: string[] }[]> = {
+      "01-primeira": [{ id: "base", label: "Base" }],
+      "03-terceira": [{ id: "exemplo-2", label: "Exemplo 2", requires: ["base"] }],
+    };
+    await vault.writeCourse({ ...course.value, outline: course.value.outline.map((item) => ({ ...item, ...(planned[item.id] && { concepts: planned[item.id] }) })) });
+
+    const trail = (await buildTrailView(vault, "exemplo", now))!;
+
+    expect(trail.units[2]?.nodes).toMatchObject([{ id: "exemplo-2", requires: [] }]);
+    expect(trail.units[2]?.unlinked).toEqual([{ concept: "Base", lessonId: "01-primeira", title: course.value.outline[0]!.title }]);
+    expect(trail.units[0]?.unlinked).toBeUndefined();
+  });
+
   it("conta a nota de um conceito dada em outro curso", async () => {
     const { vault, root } = await vaults.make();
     const lesson = (await readFile(join(root, "cursos", "exemplo", "01-primeira.md"), "utf8")).replace("- exemplo", "- base-comum");

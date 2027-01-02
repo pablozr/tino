@@ -6,7 +6,7 @@ suite: honesty                      # session | authoring | interview | honesty 
 description: One sentence in Portuguese saying what the tutor must do (or must not do) here.
 smoke: false                        # true puts the case in the cheap smoke suite
 critical: false                     # true makes any failed grader a regression with no tolerance
-mode: chat                          # chat (needs turns) | session (no turns)
+mode: chat                          # chat (needs turns) | session (no turns) | direction (needs direction: the brief)
 today: 2026-12-10                   # the day the tutor believes it is
 vault: stalled-learner              # a folder in fixtures/vaults/ (fictional data only)
 

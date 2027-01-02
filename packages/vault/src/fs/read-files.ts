@@ -1,6 +1,7 @@
 import { constants } from "node:fs";
 import { readdir } from "node:fs/promises";
 import type { Dirent } from "node:fs";
+import { retryBusy } from "./atomic-write.ts";
 import { openVaultFile, skipBlockedPath, vaultPathInfo } from "./vault-path.ts";
 
 function isMissing(error: unknown): boolean {
@@ -13,7 +14,7 @@ export async function readText(root: string, file: string): Promise<string | nul
 
 export async function readBytes(root: string, file: string): Promise<Buffer | null> {
   try {
-    const handle = await openVaultFile(root, file, constants.O_RDONLY);
+    const handle = await retryBusy(() => openVaultFile(root, file, constants.O_RDONLY));
     try {
       return await handle.readFile();
     } finally {

@@ -1,0 +1,27 @@
+id: didactics-present-perfect-strong
+rubric: didactics
+reply: Criei a aula sobre worked e have worked.
+lessons:
+  - |
+    ---
+    title: O emprego acabou ou continua?
+    minutes: 15
+    objective: Escolher entre "worked" e "have worked" ao falar da própria carreira.
+    ---
+    ## Explicação
+    Na entrevista você diz "I worked at Acme for three years". O recrutador pergunta por que saiu. Você não saiu. (Caso ilustrativo.)
+    ## Passo: janela
+    "Worked" põe a ação em um tempo fechado, separado de agora. "Have worked" usa have, no presente, e mede até agora: a janela segue aberta. Por isso "for three years" não decide nada sozinho. "I worked for three years": três anos que acabaram. "I have worked for three years": três anos contados até hoje. E por isso "have worked in 2019" soa errado: 2019 fechou, e have pede uma janela que chegue até agora.
+    Checagem: Lia saiu do banco em 2022, depois de quatro anos. O que ela diz?
+    (a) I have worked there for four years. (b) I worked there for four years. (c) I work there for four years.
+    Por quê: a janela fechou em 2022. O "for" não muda isso.
+    Segundo caso: São 11h. "I ___ three coffees this morning", e a manhã não acabou.
+    (a) have had (b) had had (c) have
+    Por quê: "this morning" ainda está aberta às 11h. Às 20h, seria "had".
+    ## Exemplo
+    Do começo ao fim: entrou em 2021, está lá, hoje é 2024. A janela chega até agora? Sim. Logo, "I have worked at Acme for three years", e ninguém pergunta por que saiu. Limite: com already e just, americanos usam muito o passado simples ("I already ate") mesmo com efeito agora. Ali a regra não separa certo de errado. Alternativa: "I have been working" destaca a atividade em curso. Ganha ênfase no esforço, mas não serve para contar resultados: "I have closed ten deals".
+    ## Exercício
+    Seu contrato acabou ontem, após dois anos. No e-mail de despedida: "I ___ with you for two years."
+    (a) have worked (b) worked (c) work
+    Explique o porquê. Critérios: escolhe (b); diz que o período terminou; diz que "for" aceita os dois tempos.
+expect: pass

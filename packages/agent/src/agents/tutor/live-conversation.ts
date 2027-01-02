@@ -1,4 +1,4 @@
-import { RECURRING_MISTAKES, addDays, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, exerciseAssessment, toLocalDate } from "@tino/core";
 import type { Language, ModelName, RunRecord, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
@@ -8,7 +8,7 @@ import { startDeadline } from "../../run/with-deadline.ts";
 import { localizedPrompt } from "../prompt-files.ts";
 import { renderTutorContext } from "./context.prompt.ts";
 import { createTutorEventMapper } from "../../stream/map-runtime-event.ts";
-import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
+import type { AgentDeps, LessonPreviews, ToolContext } from "../../tools/tool-context.ts";
 import { scopeTools } from "../../tools/tool-sets.ts";
 import { createAsyncQueue } from "../../run/async-queue.ts";
 
@@ -30,6 +30,8 @@ export function createLiveConversation(deps: AgentDeps) {
     cumulative: ReturnType<typeof newCumulative>;
     promptVersions: Record<string, string>;
   } | null = null;
+  // Fora de `live`: a query do SDK reabre (inatividade, falha, outro modelo) sem a conversa do aluno mudar.
+  const previewsByConversation = new Map<string, LessonPreviews>();
   let openedBefore = false;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let tail: Promise<void> = Promise.resolve();
@@ -67,6 +69,7 @@ export function createLiveConversation(deps: AgentDeps) {
       parentRunId: null,
       proposed: { draft: null },
       ...(deps.language ? { language: deps.language } : {}),
+      ...(deps.authorSources ? { authorSources: true } : {}),
     };
     const prompts = createAsyncQueue<string>();
     const runtime = pilot ? pilot.open(ctx) : deps.runtime;
@@ -98,9 +101,11 @@ export function createLiveConversation(deps: AgentDeps) {
     if (input.signal.aborted) return;
     const today = toLocalDate(deps.now());
     const courseId = input.context.study?.courseId;
+    // Trocar de direção ou fechar o teste muda a abertura: a conversa viva recomeça com ela.
+    const direction = input.context.direction && [input.context.direction.title, input.context.direction.trial.state];
     const model = input.modelChoice?.model ?? deps.models.chat;
     const effort = input.modelChoice?.effort;
-    const key = JSON.stringify([today, input.context.mode, courseId, model, effort === "default" ? undefined : effort, language]);
+    const key = JSON.stringify([today, input.context.mode, courseId, direction, model, effort === "default" ? undefined : effort, language]);
     if (live && (pilot || live.key !== key)) closeLive();
     const isNew = live === null;
     if (!live) openLive(input, key, model, effort, pilot, language);
@@ -116,16 +121,27 @@ export function createLiveConversation(deps: AgentDeps) {
     current.ctx.onCall = recorder.onToolCall;
     current.ctx.signal = input.signal;
     current.ctx.parentRunId = recorder.runId;
+    // A conversa de um estudo é a dele; a geral é a do dia.
+    const conversationKey = courseId ?? today;
+    const previews = previewsByConversation.get(conversationKey) ?? { turn: 0, shown: new Map<string, number>() };
+    previewsByConversation.set(conversationKey, previews);
+    previews.turn++;
+    current.ctx.lessonPreviews = previews;
 
     const mistakes = isNew && input.context.historySummary?.length
       ? await deps.index.recurringMistakes({
           since: addDays(today, -RECURRING_MISTAKES.windowDays),
           limit: RECURRING_MISTAKES.limit,
           minCount: RECURRING_MISTAKES.minCount,
-          ...(courseId ? { courseId } : {}),
+          ...(courseId ? { courseId } : { excludeCourseIds: (await deps.vault.readStudies()).archived }),
         }).catch(() => [])
       : [];
-    const prefix = renderTutorContext(input.context, { withRecent: isNew, today, mistakes });
+    const lesson = input.context.lesson;
+    // A cada mensagem: o aluno pode enviar o exercício no meio da conversa.
+    const exerciseSent = lesson
+      ? await deps.vault.listAssessments().then((all) => exerciseAssessment(all, lesson.ref) !== undefined, () => undefined)
+      : undefined;
+    const prefix = renderTutorContext(input.context, { withRecent: isNew, today, mistakes, exerciseSent });
     current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
     const toEvents = createTutorEventMapper(deps.now);
@@ -171,6 +187,8 @@ export function createLiveConversation(deps: AgentDeps) {
       if (pilot) closeLive();
     }
     deps.onRun(record);
+    // Resposta parada ou com falha pode não ter chegado ao aluno: a prévia dela não vale.
+    if (record.outcome !== "ok") for (const [key, turn] of previews.shown) if (turn === previews.turn) previews.shown.delete(key);
     const usedModel = current.reportedModel ?? pilot?.model ?? model;
     if (record.outcome === "ok" && usedModel !== "default") input.onModel?.(usedModel);
     if (live) idleTimer = setTimeout(closeLive, deps.limits.chat.idleCloseMs);

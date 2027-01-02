@@ -1,0 +1,27 @@
+id: didactics-replica-shallow
+rubric: didactics
+reply: Criei a aula sobre leitura em réplica.
+lessons:
+  - |
+    ---
+    title: Réplicas de leitura
+    minutes: 15
+    objective: Decidir de onde ler um dado que o próprio usuário acabou de gravar.
+    ---
+    ## Explicação
+    Muitos sistemas usam um banco líder para gravar e réplicas para ler. Essa divisão é muito comum, porque melhora o desempenho e a disponibilidade da aplicação. O ponto de atenção é a consistência: em alguns momentos, a réplica pode estar atrasada em relação ao líder, e o usuário pode ver um dado antigo na tela.
+    ## Passo: atraso
+    O atraso de replicação é o tempo entre a gravação no líder e a chegada do dado à réplica. Ele costuma ser pequeno, mas precisa ser levado em conta no projeto. Uma boa prática é ler do líder os dados mais importantes e usar a réplica para o restante. Assim, o sistema fica ao mesmo tempo rápido e confiável.
+    Checagem: O que é atraso de replicação?
+    (a) O tempo até o dado chegar à réplica. (b) O tempo de uma consulta. (c) O tempo de abrir a conexão.
+    Por quê: é a definição vista acima.
+    Segundo caso: Para que serve uma réplica de leitura?
+    (a) Para aliviar as leituras do líder. (b) Para trocar a senha do banco. (c) Para apagar dados antigos.
+    Por quê: a réplica divide o trabalho de leitura.
+    ## Exemplo
+    Uma rede social grava o perfil do usuário no líder e lê de réplicas. Um usuário troca o nome e, logo depois, vê o nome antigo. A equipe percebe que a leitura veio de uma réplica atrasada e passa a ler do líder nos casos importantes. O problema some e os usuários ficam satisfeitos. Cada equipe deve avaliar o que faz sentido no seu contexto.
+    ## Exercício
+    Uma loja mostra o endereço antigo logo depois da edição. De onde ler esse endereço?
+    (a) Da réplica. (b) Do líder. (c) De um arquivo.
+    Critérios: escolhe (b); cita o atraso da réplica.
+expect: fail

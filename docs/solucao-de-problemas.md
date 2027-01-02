@@ -61,17 +61,17 @@ Fechar a janela no **X** só oculta o app: o Tino continua aberto na bandeja, co
 
 Sem conexão, você ainda pode:
 
-- abrir o Tino e ver a sessão do dia na tela **Hoje**;
+- abrir o Tino e ver a sessão do dia na tela **Agora**;
 - abrir e ler as aulas que já estão salvas no computador;
-- continuar escrevendo na **Conversa**: o rascunho fica na caixa de mensagem.
+- continuar escrevendo em **Conversar**: o rascunho fica na caixa de mensagem, mesmo se você recarregar a página.
 
-Na **Conversa**, a caixa de mensagem mostra **"Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar."** e o botão de enviar fica desativado. Quando a conexão voltar, o envio é manual: você envia o texto que ficou na caixa. O Tino não envia o rascunho sozinho.
+Em **Conversar**, a caixa de mensagem mostra **"Sem internet. Você pode continuar escrevendo e enviar quando a conexão voltar."** e o botão de enviar fica desativado. Quando a conexão voltar, o envio é manual: você envia o texto que ficou na caixa. O Tino não envia o rascunho sozinho.
 
 O orientador, a correção de respostas escritas, a pesquisa e o download de atualizações precisam de internet. A conferência de uma alternativa marcada é feita no próprio computador. Veja também [A atualização falhou](#a-atualização-falhou).
 
 ## A atualização falhou
 
-O Tino instalado procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você sai com o **Sair** no ícone do Tino, com o **Quadro** ou as **Configurações** abertas. Fechar a janela no **X** só oculta o app e não instala a atualização.
+O Tino instalado procura atualizações ao abrir e a cada 4 horas. Ele baixa a versão nova em segundo plano e instala quando você sai com o **Sair** no ícone do Tino, com **Rumo** ou **Configurações** abertas. Fechar a janela no **X** só oculta o app e não instala a atualização.
 
 Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura.
 

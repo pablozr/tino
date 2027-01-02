@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { lessonCards, lessonRefKey, revealRubric, toPublicLesson } from "./lesson.rules.ts";
 import { cardSchema, cardsSchema, lessonFrontmatterSchema, lessonSchema, publicLessonSchema } from "./lesson.schema.ts";
-import { sampleCards, sampleLesson } from "./lesson.test-data.ts";
+import { sampleCards, sampleLesson, sampleSteps } from "./lesson.test-data.ts";
+import type { LessonStep } from "./lesson.types.ts";
 
 describe("regras da aula", () => {
   it("a aula pública não contém a régua", () => {
@@ -71,6 +72,62 @@ describe("cartões", () => {
     expect(cardsSchema.safeParse(cards.slice(0, 2)).success).toBe(false);
     expect(cardsSchema.safeParse([...cards, ...cards.map((c) => ({ ...c, id: `${c.id}-b` }))]).success).toBe(false);
     expect(cardsSchema.safeParse([cards[0], cards[0], cards[2]]).success).toBe(false);
+  });
+});
+
+describe("passos da aula", () => {
+  const withSteps = (steps: unknown) => lessonSchema.safeParse({ ...sampleLesson(), steps });
+  const firstWith = (change: (step: LessonStep) => unknown) => withSteps([change(sampleSteps()[0]!)]);
+  const checkWith = (options: unknown) => firstWith((step) => ({ ...step, check: { ...step.check, options } }));
+
+  it("aceita de 1 a 3 passos com ids únicos", () => {
+    const [first, second] = sampleSteps();
+    expect(withSteps([first]).success).toBe(true);
+    expect(withSteps([first, second, { ...second!, id: "terceiro" }]).success).toBe(true);
+    expect(withSteps([]).success).toBe(false);
+    expect(withSteps([first, second, { ...second!, id: "c" }, { ...second!, id: "d" }]).success).toBe(false);
+    expect(withSteps([first, first]).success).toBe(false);
+  });
+
+  it("palpite e checagem têm exatamente 3 opções e uma certa", () => {
+    const [first] = sampleSteps();
+    const options = first!.check.options;
+    expect(checkWith(options.slice(0, 2)).success).toBe(false);
+    expect(checkWith(options.map(({ text }) => ({ text, correct: false, repair: "conserto" }))).success).toBe(false);
+    expect(checkWith(options.map(({ text }) => ({ text, correct: true }))).success).toBe(false);
+    const prediction = first!.prediction!;
+    expect(firstWith((step) => ({ ...step, prediction: { ...prediction, options: prediction.options.map(({ text }) => ({ text, correct: false })) } })).success).toBe(false);
+  });
+
+  it("toda opção errada da checagem tem conserto, e a certa não tem", () => {
+    const options = sampleSteps()[0]!.check.options;
+    expect(checkWith(options.map(({ text, correct }) => ({ text, correct }))).success).toBe(false);
+    expect(checkWith(options.map((option) => ({ ...option, repair: "conserto" }))).success).toBe(false);
+  });
+
+  it("exige o porquê e o segundo caso", () => {
+    expect(firstWith(({ check: { why: _why, ...check }, ...step }) => ({ ...step, check })).success).toBe(false);
+    expect(firstWith(({ secondCase: _second, ...step }) => step).success).toBe(false);
+  });
+
+  it("a aula pública leva os passos inteiros, porque eles não valem nota", () => {
+    const lesson = sampleLesson({ steps: sampleSteps() });
+    expect(toPublicLesson(lesson).steps).toEqual(lesson.steps);
+  });
+});
+
+describe("segundo caso do cartão", () => {
+  const [selection, text] = sampleCards();
+
+  it("segue o tipo do cartão", () => {
+    const textVariant = { prompt: "E num e-mail?", rubric: { criteria: ["Evita envio duplo"] } };
+    const selectionVariant = { ...textVariant, options: ["Uma", "Duas"], rubric: { ...textVariant.rubric, expectedOption: 1 } };
+    expect(cardSchema.safeParse({ ...text, variant: textVariant }).success).toBe(true);
+    expect(cardSchema.safeParse({ ...selection, variant: selectionVariant }).success).toBe(true);
+    const wrong = cardSchema.safeParse({ ...text, variant: selectionVariant });
+    expect(wrong.error?.issues[0]?.path).toEqual(["variant", "options"]);
+    expect(cardSchema.safeParse({ ...selection, variant: textVariant }).success).toBe(false);
+    expect(cardSchema.safeParse({ ...selection, variant: { ...selectionVariant, rubric: { ...selectionVariant.rubric, expectedOption: 3 } } }).success).toBe(false);
   });
 });
 

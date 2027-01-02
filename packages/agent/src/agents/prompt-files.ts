@@ -6,6 +6,7 @@ import type { Language } from "@tino/core";
 export const PROMPT_FILES = {
   "author-course.system": "author/author-course.system.md",
   "author-course.user": "author/author-course.user.md",
+  "author-lesson-sources.user": "author/author-lesson-sources.user.md",
   "author-lesson.system": "author/author-lesson.system.md",
   "author-lesson.user": "author/author-lesson.user.md",
   "author-map.system": "author/author-map.system.md",
@@ -17,8 +18,13 @@ export const PROMPT_FILES = {
   "grade-answers.system": "grader/grade-answers.system.md",
   "grade-answers.user": "grader/grade-answers.user.md",
   "interview.system": "tutor/interview.system.md",
+  "research-direction.system": "research/research-direction.system.md",
+  "research-direction.user": "research/research-direction.user.md",
   "session.system": "session/session.system.md",
   "session.user": "session/session.user.md",
+  "source-signal.system": "author/source-signal.system.md",
+  "source-signal.user": "author/source-signal.user.md",
+  "structured-patch.user": "structured-patch.user.md",
   "structured-repair.user": "structured-repair.user.md",
   "tutor.system": "tutor/tutor.system.md",
 } as const;

@@ -1,4 +1,3 @@
-import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import type { ConversationEntry, Language } from "@tino/core";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { contentLang, detectContentLanguage, stickyContentLanguage } from "../language/content-language.ts";
@@ -16,17 +15,17 @@ import { formatMessageTime } from "./message-time.ts";
 import { chatComponents } from "./rich/chat-components.tsx";
 import { Opening } from "./Opening.tsx";
 import { LoginSteps } from "./LoginSteps.tsx";
-import { nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
+import { isInterrupted, nextAnnouncement, replyErrorMessage } from "./turn-announcement.ts";
 import { useCopy } from "./useCopy.ts";
 
 /**
  * A única região viva do chat: uma frase por mudança de estado do turno. A lista não é viva; se fosse, o leitor de
  * tela releria a resposta a cada pedaço, os cartões remontados, o relógio e a troca final pelas mensagens gravadas.
  */
-function TurnAnnouncer({ turn }: { turn: ReturnType<typeof startTurn> | null }) {
+function TurnAnnouncer({ turn, last }: { turn: ReturnType<typeof startTurn> | null; last: ConversationEntry | undefined }) {
   const [message, setMessage] = useState("");
   const language = useLanguage();
-  const next = nextAnnouncement(message, turn, language);
+  const next = nextAnnouncement(message, turn, language, last);
   if (next !== message) setMessage(next);
   return (
     <p role="status" className="sr-only">
@@ -115,6 +114,7 @@ function Assistant({
   actions,
   error,
   interrupted,
+  unsaved,
   status,
   activity,
   streaming,
@@ -125,6 +125,7 @@ function Assistant({
   actions?: ConversationEntry["actions"];
   error?: ConversationEntry["error"] | null;
   interrupted?: boolean;
+  unsaved?: boolean;
   status?: string | null;
   activity?: ReactNode;
   streaming?: boolean;
@@ -155,8 +156,9 @@ function Assistant({
       {actions && actions.length > 0 ? <ActionRows actions={actions} /> : null}
       {!loginRequired && status ? <p className={styles.secondary}>{status}</p> : null}
       {interrupted ? <p className={styles.secondary}>{t.interrupted}</p> : loginRequired ? <LoginSteps /> : error ? (
-        <p className={styles.secondary}>{replyErrorMessage(error, text !== "", language)} {t.sessionAvailable}</p>
+        <p className={styles.secondary}>{replyErrorMessage(error, text !== "", language)}{"tino" in error ? null : ` ${t.sessionAvailable}`}</p>
       ) : null}
+      {unsaved ? <p className={styles.secondary}>{t.unsaved}</p> : null}
       {meta}
     </div>
   );
@@ -172,13 +174,12 @@ const SavedAssistant = memo(function SavedAssistant({
   answer: Answer | undefined;
 }) {
   const t = useMessages(tutorMessages);
-  const interrupted = entry.error?.kind === interruptedReply.kind && entry.error.message === interruptedReply.message;
   return (
     <Assistant
       text={entry.text}
       actions={entry.actions}
       error={entry.error}
-      interrupted={interrupted}
+      interrupted={isInterrupted(entry)}
       activity={entry.activity ? <Activity steps={entry.activity.steps} thinking="" ms={entry.activity.ms} busy={false} startedAt={0} /> : null}
       meta={<Meta at={entry.at} text={entry.error?.kind === "auth" ? undefined : entry.text} onRetry={onRetry} retryLabel={entry.error ? t.retry : undefined} engine={entry.engine} answer={answer} />}
     />
@@ -207,11 +208,12 @@ export function MessageList({
 }) {
   const t = useMessages(tutorMessages);
   const saved = turn ? entries.slice(0, turn.baseline) : entries;
+  const unanswered = !turn && saved.at(-1)?.role === "user";
   const busy = turn ? turnBusy(turn) : false;
   const hasActivity = turn ? turn.steps.length > 0 || turn.thinking !== "" || busy : false;
   return (
     <div className={styles.list}>
-      <TurnAnnouncer turn={turn} />
+      <TurnAnnouncer turn={turn} last={entries.at(-1)} />
       {opening ? (
         <Opening title={openingTitle ?? t.screen.openingTitle} text={opening} suggestions={suggestions} onSuggest={onSuggest} />
       ) : null}
@@ -227,6 +229,24 @@ export function MessageList({
           />
         ),
       )}
+      {unanswered ? (
+        <div className={styles.meta}>
+          <span role="status">{t.reply.unanswered}</span>
+          {onRetry ? (
+            <button
+              type="button"
+              className={styles.metaButton}
+              onClick={() => {
+                onRetry();
+                document.getElementById("message-input")?.focus();
+              }}
+            >
+              <Icon name="retry" />
+              {t.retry}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {turn ? (
         <>
           <UserMessage key={`turn-user-${turn.startedAt}`} text={turn.user} />
@@ -236,11 +256,12 @@ export function MessageList({
             actions={turn.actions}
             error={turn.error}
             interrupted={turn.interrupted}
+            unsaved={turn.unsaved}
             status={turn.status}
             streaming={turn.running && turn.draft !== ""}
             busy={turn.running}
-            meta={!turn.running && (turn.error || turn.interrupted) ? (
-              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel={t.retry} />
+            meta={!turn.running && (turn.error || turn.interrupted || turn.unsaved) ? (
+              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel={turn.error || turn.interrupted ? t.retry : undefined} />
             ) : undefined}
             activity={
               hasActivity ? (

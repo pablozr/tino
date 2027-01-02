@@ -13,16 +13,25 @@ function studiesOpener(): (() => void) | null {
   return typeof openStudies === "function" ? () => void openStudies() : null;
 }
 
-/**
- * Avisa que arquivos da pasta dos estudos estavam quebrados. O Tino já seguiu com o que deu para ler e preservou os originais;
- * o aviso explica o que houve, lista os caminhos e oferece abrir a pasta ou continuar.
- */
+/** Os arquivos de uma versão mais nova do Tino têm aviso próprio: estão bons, e o conserto é atualizar o app. */
 export function VaultIssuesNotice({ issues }: { issues: VaultIssue[] }) {
-  const text = useMessages(layoutMessages).vaultIssues;
+  const { newerFiles, vaultIssues } = useMessages(layoutMessages);
+  return (
+    <>
+      <Notice issues={issues.filter(({ newer }) => newer)} text={newerFiles} />
+      <Notice issues={issues.filter(({ newer }) => !newer)} text={vaultIssues} openLabel={vaultIssues.openStudies} />
+    </>
+  );
+}
+
+type NoticeText = { title: string; body: (count: number) => string; hint: string; filesLabel: string; dismiss: string };
+
+/** O Tino já seguiu com o que deu para ler e preservou os originais: o aviso explica o que houve e lista os caminhos. */
+function Notice({ issues, text, openLabel }: { issues: VaultIssue[]; text: NoticeText; openLabel?: string }) {
   const [dismissed, setDismissed] = useState<string | null>(null);
   const paths = [...new Set(issues.map((issue) => issue.path))];
   const signature = paths.join("\n");
-  const openStudies = studiesOpener();
+  const openStudies = openLabel === undefined ? null : studiesOpener();
   if (paths.length === 0 || dismissed === signature) return null;
 
   return (
@@ -40,7 +49,7 @@ export function VaultIssuesNotice({ issues }: { issues: VaultIssue[] }) {
       <div className={styles.actions}>
         {openStudies ? (
           <Button variant="outline" onClick={openStudies}>
-            {text.openStudies}
+            {openLabel}
           </Button>
         ) : null}
         <Button variant="primary" onClick={() => setDismissed(signature)}>

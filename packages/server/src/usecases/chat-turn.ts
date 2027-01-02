@@ -5,11 +5,12 @@ import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, Conversat
 import { claudeCatalogId } from "../config/engine-catalog.ts";
 import { localizeConversationEntry, localizeErrorMessage } from "../conversation-messages.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
+import { generalFocus, profileExists } from "./general-focus.ts";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
- * antes de o `done` sair. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
- * sem ele, a conversa geral do dia. O `signal` aborta quando o cliente fecha a conexão.
+ * antes de o `done` sair; se só essa gravação falhar, o `done` diz que ela não foi salva. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
+ * sem ele, a conversa geral do dia. O `signal` aborta quando o aluno para a resposta ou o servidor desliga, não quando o cliente some.
  */
 export async function runChatTurn(deps: {
   vault: VaultPort;
@@ -21,34 +22,43 @@ export async function runChatTurn(deps: {
   modelChoice?: Parameters<TutorPort["chat"]>[0]["modelChoice"];
   reportModel?: boolean;
   language?: LanguagePreference;
+  log?: (message: string) => void;
 }): Promise<void> {
   const { vault, tutor, req, signal, send, now } = deps;
   const language = await currentLanguage(deps.language);
   const date = toLocalDate(now());
 
   const courseId = req.context?.courseId;
-  const [profile, recent, saved, courses, progress] = await Promise.all([
-    vault.readProfile(),
+  const [hasProfile, recent, previousDay, saved, courses, progress, focus] = await Promise.all([
+    profileExists(vault),
     courseId ? vault.readCourseConversation(courseId) : vault.readConversation(date),
+    // Um arquivo antigo que não abre não pode impedir a conversa de hoje.
+    courseId ? null : vault.readLastConversationBefore(date).catch(() => null),
     vault.listSaved(),
     courseId ? vault.listCourses() : null,
     courseId ? vault.readProgress() : null,
+    courseId ? null : generalFocus(vault, date),
   ]);
   const course = courses?.courses.find((c) => c.id === courseId);
   const append = (entry: ConversationEntry) => (courseId ? vault.appendCourseConversation(courseId, entry) : vault.appendConversation(date, entry));
   const lessonRef = req.context?.lessonRef;
   const lesson = lessonRef ? await vault.readLesson(lessonRef) : null;
+  // "Tentar de novo" numa pergunta sem resposta: ela já está gravada e não entra duas vezes, no arquivo nem no contexto.
+  const last = recent.at(-1);
+  const unanswered = last?.role === "user" && last.text === req.message;
   const context = buildTutorContext({
-    profileExists: profile !== null,
+    profileExists: hasProfile,
     ...(lessonRef && lesson?.ok ? { lesson: { ref: lessonRef, title: lesson.value.title, objective: lesson.value.objective } } : {}),
-    recent,
+    recent: unanswered ? recent.slice(0, -1) : recent,
+    previousDay,
     saved,
     ...(req.context?.savedId ? { savedId: req.context.savedId } : {}),
     ...(course && progress ? { study: { course, progress } } : {}),
+    ...focus,
   });
 
   if (signal.aborted) return;
-  await append({ at: now().toISOString(), role: "user", text: req.message });
+  if (!unanswered) await append({ at: now().toISOString(), role: "user", text: req.message });
 
   const started = now();
   let lastActivity: Date | null = null;
@@ -66,7 +76,7 @@ export async function runChatTurn(deps: {
       ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
       ...(deps.reportModel ? { onModel: (id) => { model = id; } } : {}),
     })) {
-      // O que o orientador já fez fica registrado, mesmo que a conexão tenha fechado: depois disso só as ações interessam.
+      // O que o orientador já fez fica registrado, mesmo que o turno tenha sido parado: depois disso só as ações interessam.
       if (ev.type === "action") actions.push(ev.action);
       if (signal.aborted) continue;
       if (ev.type === "text") {
@@ -113,9 +123,17 @@ export async function runChatTurn(deps: {
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),
   };
-  await append(entry);
+  let unsaved = false;
+  try {
+    await append(entry);
+  } catch (err) {
+    // Parada, ninguém mais recebe o `done`: quem chamou registra a falha.
+    if (signal.aborted) throw err;
+    deps.log?.(err instanceof Error ? (err.stack ?? err.message) : String(err));
+    unsaved = true;
+  }
   if (!signal.aborted) {
     const responder = codex ?? (model ? { engine: "claude" as const, model: claudeCatalogId(model) } : undefined);
-    send({ type: "done", entry: localizeConversationEntry(entry, language), ...(!error ? responder : undefined) });
+    send({ type: "done", entry: localizeConversationEntry(entry, language), ...(!error ? responder : undefined), ...(unsaved ? { unsaved } : {}) });
   }
 }

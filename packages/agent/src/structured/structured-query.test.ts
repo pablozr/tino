@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { Result } from "@tino/core";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
 import { createFakeQuery } from "../runtime/claude/fake-query.test-data.ts";
 import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../runtime/claude/sdk-messages.test-data.ts";
 import { createClaudeRuntime } from "../runtime/claude/claude-runtime.ts";
+import type { ModelRuntime } from "../runtime/model-runtime.ts";
 import { normalizeUrl, runStructuredQuery } from "./structured-query.ts";
 
 const schema = z.object({ title: z.string().min(1), items: z.array(z.string()).min(1) });
@@ -19,7 +20,7 @@ function run(fake: ReturnType<typeof createFakeQuery>, extra: { signal?: AbortSi
     cwd: ".",
     system: { name: "author-test", text: "sistema", version: "v1" },
     prompt: "escreva",
-    limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 1, repairAttempts: extra.repairAttempts ?? 0 },
+    limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, repairTimeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 1, repairAttempts: extra.repairAttempts ?? 0 },
     web: extra.web ?? false,
     validate: extra.validate ?? ((value) => ({ ok: true, value })),
     kind: "author",
@@ -123,7 +124,7 @@ describe("runStructuredQuery", () => {
     expect(fake.received).toHaveLength(1);
   });
 
-  it("entrega ao validate só as URLs que o WebFetch leu sem erro", async () => {
+  it("entrega ao validate só as URLs que o WebFetch leu, sem erro, redirecionamento nem página que não existe", async () => {
     const good = { title: "A", items: ["x"] };
     const fake = createFakeQuery([
       [
@@ -133,6 +134,12 @@ describe("runStructuredQuery", () => {
         toolResultMessage("t2", "falhou", true),
         rawToolUse("WebSearch", { query: "x" }, "t3"),
         toolResultMessage("t3", "ok"),
+        rawToolUse("WebFetch", { url: "https://exemplo.com/c", prompt: "x" }, "t4"),
+        toolResultMessage("t4", "REDIRECT DETECTED: The URL redirects to a location that was not fetched automatically."),
+        rawToolUse("WebFetch", { url: "https://exemplo.com/d", prompt: "x" }, "t5"),
+        toolResultMessage("t5", "A página explica o aviso REDIRECT DETECTED: e como tratá-lo."),
+        rawToolUse("WebFetch", { url: "https://exemplo.com/e", prompt: "x" }, "t6"),
+        toolResultMessage("t6", "The server returned HTTP 404 Not Found.\n\nThe response body was not retrieved."),
         resultMessage({ structured: good }),
       ],
     ]);
@@ -142,8 +149,166 @@ describe("runStructuredQuery", () => {
       return { ok: true, value };
     };
     expect(await run(fake, { web: true, validate }).promise).toMatchObject({ ok: true });
-    expect(seen).toEqual(["https://exemplo.com/a"]);
+    expect(seen).toEqual(["https://exemplo.com/a", "https://exemplo.com/d"]);
     expect(fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
+  });
+});
+
+describe("reparo por campo", () => {
+  const draftSchema = z.object({ title: z.string(), steps: z.array(z.object({ text: z.string(), options: z.array(z.string().max(5)) })) });
+  type Draft = z.infer<typeof draftSchema>;
+  const bad: Draft = { title: "Filas", steps: [{ text: "um", options: ["a", "b"] }, { text: "dois", options: ["longa demais", "c"] }] };
+  const fixed: Draft = { ...bad, steps: [bad.steps[0]!, { text: "dois", options: ["curta", "c"] }] };
+  const start = (fake: ReturnType<typeof createFakeQuery>, extra: { runtime?: ModelRuntime; signal?: AbortSignal; timeoutMs?: number; validate?: (value: Draft) => Result<Draft, { path?: string; message: string }[]>; advise?: (value: Draft) => { path?: string; message: string }[] } = {}) => {
+    const runs: unknown[] = [];
+    const promise = runStructuredQuery<Draft>({
+      runtime: extra.runtime ?? createClaudeRuntime(fake.queryFn),
+      schema: draftSchema, model: DEFAULT_MODELS.author, env: {}, cwd: ".",
+      system: { name: "author-test", text: "sistema", version: "v1" }, prompt: "escreva",
+      limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, repairTimeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 2, repairAttempts: 1 },
+      web: true, patch: true, validate: extra.validate ?? ((value) => ({ ok: true, value })), advise: extra.advise,
+      kind: "author", signal: extra.signal ?? new AbortController().signal, now: () => new Date("2026-11-30T12:00:00Z"), parentRunId: null,
+      onRun: (r) => void runs.push(r),
+    });
+    return { promise, runs };
+  };
+
+  it("pede só o campo apontado, numa chamada sem web, e junta o valor ao rascunho", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: bad, cost: 0.5 })], [resultMessage({ structured: { campo_1: "curta" }, cost: 0.1 })]]);
+    const { promise, runs } = start(fake);
+    expect(await promise).toEqual({ ok: true, value: fixed });
+    expect(fake.calls).toHaveLength(2);
+    const patch = fake.calls[1]!.options;
+    expect(patch.tools).toEqual([]);
+    expect(patch.systemPrompt).toBe("sistema");
+    expect(patch.outputFormat).toMatchObject({ schema: { required: ["campo_1"], additionalProperties: false, properties: { campo_1: { type: "string" } } } });
+    expect(fake.received[1]).toContain(JSON.stringify(bad));
+    expect(fake.received[1]).toContain("- campo_1: steps[1].options[0]: ");
+    expect(runs).toEqual([expect.objectContaining({ outcome: "error", errorKind: "invalid", costUsdEstimate: 0.5 }), expect.objectContaining({ outcome: "ok", costUsdEstimate: 0.1 })]);
+    expect(fake.state.closed).toBe(2);
+  });
+
+  it("os tetos das duas chamadas somados não passam do teto da consulta", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: { campo_1: "curta" } })]]);
+    await start(fake).promise;
+    expect(fake.calls.reduce((sum, call) => sum + (call.options.maxBudgetUsd ?? 0), 0)).toBeCloseTo(2);
+  });
+
+  it.each([
+    ["valor ainda inválido", [resultMessage({ structured: { campo_1: "ainda longa" } })]],
+    ["campo que ninguém pediu", [resultMessage({ structured: { campo_1: "curta", title: "Outro" } })]],
+    ["campo que faltou", [resultMessage({ structured: {} })]],
+    ["erro do modelo", [resultMessage({ subtype: "error_max_budget_usd", errors: ["budget"] })]],
+  ])("cai no reenvio inteiro, uma vez só, na conversa original: %s", async (_name, patchTurn) => {
+    const whole = { ...fixed, title: "Reenviada" };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], patchTurn, [resultMessage({ structured: whole })]]);
+    expect(await start(fake).promise).toEqual({ ok: true, value: whole });
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.received[2]).toContain("Envie de novo o objeto completo");
+  });
+
+  it("refaz a validação completa depois de juntar", async () => {
+    const seen: Draft[] = [];
+    const validate = (value: Draft): Result<Draft, { path?: string; message: string }[]> => {
+      seen.push(value);
+      return value.steps[1]!.options[0] === "curta" ? { ok: false, error: [{ path: "title", message: "ruim" }] } : { ok: true, value };
+    };
+    const whole = { ...fixed, steps: [fixed.steps[0]!, { text: "dois", options: ["ok", "c"] }] };
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [resultMessage({ structured: { campo_1: "curta" } })], [resultMessage({ structured: whole })]]);
+    expect(await start(fake, { validate }).promise).toEqual({ ok: true, value: whole });
+    expect(seen).toEqual([fixed, whole]);
+  });
+
+  it("vai direto ao reenvio inteiro quando o problema não aponta para um campo", async () => {
+    const validate = (value: Draft): Result<Draft, { path?: string; message: string }[]> => (value.title === "Filas" ? { ok: false, error: [{ path: "texto", message: "ruim" }] } : { ok: true, value });
+    const whole = { ...fixed, title: "Outra" };
+    const fake = createFakeQuery([[resultMessage({ structured: fixed })], [resultMessage({ structured: whole })]]);
+    expect(await start(fake, { validate }).promise).toEqual({ ok: true, value: whole });
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  describe("com ressalva", () => {
+    const advise = (value: Draft) => (value.title === "Filas" ? [{ path: "title", message: "título fraco" }] : []);
+
+    it("pede o campo da ressalva junto com os recusados", async () => {
+      const validate = (value: Draft): Result<Draft, { path?: string; message: string }[]> => (value.steps[0]!.text === "um" ? { ok: false, error: [{ path: "steps[0].text", message: "ruim" }] } : { ok: true, value });
+      const fake = createFakeQuery([[resultMessage({ structured: fixed })], [resultMessage({ structured: { campo_1: "Filas e avisos", campo_2: "1" } })]]);
+      expect(await start(fake, { validate, advise }).promise).toEqual({ ok: true, value: { title: "Filas e avisos", steps: [{ ...fixed.steps[0]!, text: "1" }, fixed.steps[1]] } });
+    });
+
+    it.each([
+      ["a correção falha", [resultMessage({ subtype: "error_max_budget_usd" })]],
+      ["a correção não resolve", [resultMessage({ structured: { campo_1: "Filas" } })]],
+    ])("aceita a resposta com aviso no log, sem reenvio inteiro, quando %s", async (_name, patchTurn) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const fake = createFakeQuery([[resultMessage({ structured: fixed })], patchTurn]);
+      expect(await start(fake, { advise }).promise).toEqual({ ok: true, value: fixed });
+      expect(fake.received).toHaveLength(2);
+      expect(warn.mock.calls).toEqual([["author: resposta aceita com ressalva em title"]]);
+      warn.mockRestore();
+    });
+
+    it("cancelar durante a correção não entrega a resposta", async () => {
+      const abort = new AbortController();
+      const fake = createFakeQuery([[resultMessage({ structured: fixed })], [{ hang: true }]]);
+      const { promise } = start(fake, { advise, signal: abort.signal });
+      await vi.waitFor(() => expect(fake.calls).toHaveLength(2));
+      abort.abort();
+      expect(await promise).toMatchObject({ ok: false });
+    });
+  });
+
+  it("a correção que trava usa só parte do prazo do reparo", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [{ hang: true }], [resultMessage({ structured: fixed })]]);
+    const { promise, runs } = start(fake, { timeoutMs: 400 });
+    expect(await promise).toEqual({ ok: true, value: fixed });
+    expect(runs).toEqual([expect.objectContaining({ errorKind: "invalid" }), expect.objectContaining({ errorKind: "timeout" }), expect.objectContaining({ outcome: "ok" })]);
+  });
+
+  it("no fim do prazo aproveita o rascunho que o modelo já tinha enviado", async () => {
+    const fake = createFakeQuery([[rawToolUse("StructuredOutput", bad, "s1"), toolResultMessage("s1", "fora do formato", true), rawToolUse("StructuredOutput", fixed, "s2"), { hang: true }]]);
+    const { promise, runs } = start(fake, { timeoutMs: 50 });
+    expect(await promise).toEqual({ ok: true, value: fixed });
+    expect(fake.calls).toHaveLength(1);
+    expect(runs).toEqual([expect.objectContaining({ outcome: "error", errorKind: "timeout" })]);
+  });
+
+  it("no fim do prazo conserta por campo o rascunho recusado, sem pedir a resposta inteira de novo", async () => {
+    const late = [rawToolUse("StructuredOutput", bad, "s1"), toolResultMessage("s1", "fora do formato", true), { hang: true as const }];
+    const saved = createFakeQuery([[...late], [resultMessage({ structured: { campo_1: "curta" } })]]);
+    expect(await start(saved, { timeoutMs: 50 }).promise).toEqual({ ok: true, value: fixed });
+
+    const lost = createFakeQuery([[...late], [resultMessage({ structured: { campo_1: "ainda longa" } })]]);
+    expect(await start(lost, { timeoutMs: 50 }).promise).toMatchObject({ ok: false, error: { kind: "timeout" } });
+    expect(lost.received).toHaveLength(2);
+  });
+
+  it("no fim do prazo ignora a saída que o Claude Code não conseguiu ler e usa a anterior", async () => {
+    const unparsed = rawToolUse("StructuredOutput", { __unparsedToolInput: { raw: '{"title": "Fil', len: 15045 } }, "s2");
+    const saved = createFakeQuery([[rawToolUse("StructuredOutput", bad, "s1"), unparsed, { hang: true }], [resultMessage({ structured: { campo_1: "curta" } })]]);
+    expect(await start(saved, { timeoutMs: 50 }).promise).toEqual({ ok: true, value: fixed });
+
+    const lost = createFakeQuery([[unparsed, { hang: true }]]);
+    expect(await start(lost, { timeoutMs: 50 }).promise).toMatchObject({ ok: false, error: { kind: "timeout" } });
+    expect(lost.calls).toHaveLength(1);
+  });
+
+  it("cancelar com um rascunho já enviado não entrega nada", async () => {
+    const fake = createFakeQuery([[rawToolUse("StructuredOutput", fixed, "s1"), { hang: true }]]);
+    const controller = new AbortController();
+    const { promise } = start(fake, { signal: controller.signal });
+    setTimeout(() => controller.abort(), 20);
+    expect(await promise).toMatchObject({ ok: false, error: { message: "Cancelado." } });
+  });
+
+  it("cancelar durante a correção não abre o reenvio inteiro", async () => {
+    const fake = createFakeQuery([[resultMessage({ structured: bad })], [{ hang: true }]]);
+    const controller = new AbortController();
+    const { promise, runs } = start(fake, { signal: controller.signal });
+    setTimeout(() => controller.abort(), 20);
+    expect(await promise).toMatchObject({ ok: false, error: { message: "Cancelado." } });
+    expect(fake.received).toHaveLength(2);
+    expect(runs.at(-1)).toMatchObject({ outcome: "aborted" });
   });
 });
 

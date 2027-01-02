@@ -1,6 +1,6 @@
 import type { QueryFn } from "@tino/agent";
 
-type Step = { text: string } | { tool: string; input: unknown } | { result: string; structured?: unknown; apiError?: string };
+type Step = { text: string } | { fetched: string } | { tool: string; input: unknown } | { result: string; structured?: unknown; apiError?: string };
 type FakeMessage = ReturnType<QueryFn> extends AsyncIterable<infer M> ? M : never;
 
 const sdk = (message: object) => message as unknown as FakeMessage;
@@ -26,6 +26,10 @@ export function createFakeQueryFn(scripts: Step[][]): QueryFn {
       for (const [i, step] of steps.entries()) {
         if ("text" in step) {
           yield sdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "text", text: step.text }] } });
+        } else if ("fetched" in step) {
+          const id = `toolu_${i}`;
+          yield sdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name: "WebFetch", input: { url: step.fetched } }] } });
+          yield sdk({ type: "user", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "página" }] } });
         } else if ("tool" in step) {
           const id = `toolu_${i}`;
           yield sdk({ type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id, name: `mcp__tino__${step.tool}`, input: step.input }] } });

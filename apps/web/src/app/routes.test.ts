@@ -3,8 +3,8 @@ import { parseRoute, routeHref } from "./routes.ts";
 
 describe("parseRoute", () => {
   it("cai na Conversa quando o hash está vazio ou é desconhecido", () => {
-    expect(parseRoute("")).toEqual({ screen: "tutor" });
-    expect(parseRoute("#/nada")).toEqual({ screen: "tutor" });
+    expect(parseRoute("")).toEqual({ screen: "today" });
+    expect(parseRoute("#/nada")).toEqual({ screen: "today" });
     expect(parseRoute("#/hoje")).toEqual({ screen: "today" });
   });
 
@@ -18,6 +18,17 @@ describe("parseRoute", () => {
     expect(parseRoute("#/aula/sd/02-filas")).toEqual({ screen: "lesson", courseId: "sd", lessonId: "02-filas" });
   });
 
+  it("#/revisao pode trazer só alguns cartões", () => {
+    const route = { screen: "review" as const, cards: [{ lessonRef: { courseId: "sd", lessonId: "02-filas" }, cardId: "c 1/&a" }, { lessonRef: { courseId: "sd", lessonId: "03-cache" }, cardId: "c1" }] };
+    expect(parseRoute(routeHref(route))).toEqual(route);
+    expect(parseRoute("#/revisao?cartao=sd")).toEqual({ screen: "review" });
+  });
+
+  it("#/revisao sem aula é a revisão misturada", () => {
+    expect(parseRoute("#/revisao")).toEqual({ screen: "review" });
+    expect(routeHref({ screen: "review" })).toBe("#/revisao");
+  });
+
   it("lê a revisão e volta ao mesmo hash", () => {
     const route = { screen: "review", courseId: "sd", lessonId: "02-filas" } as const;
     expect(parseRoute("#/revisao/sd/02-filas")).toEqual(route);
@@ -25,9 +36,9 @@ describe("parseRoute", () => {
   });
 
   it("lê os parâmetros do orientador", () => {
-    expect(parseRoute("#/orientador?ask=ordem&draft=oi%20tudo")).toEqual({
+    expect(parseRoute("#/orientador?ask=guardado&draft=oi%20tudo")).toEqual({
       screen: "tutor",
-      ask: "ordem",
+      ask: "guardado",
       draft: "oi tudo",
     });
     expect(parseRoute("#/orientador")).toEqual({ screen: "tutor" });
@@ -49,15 +60,14 @@ describe("parseRoute", () => {
     expect(parseRoute("#/estudo/sd")).toEqual({ screen: "study", courseId: "sd" });
     expect(parseRoute("#/estudo/sd?lesson=02-filas")).toEqual({ screen: "study", courseId: "sd", lesson: "02-filas" });
     expect(parseRoute("#/estudo/sd?lesson=../x")).toEqual({ screen: "study", courseId: "sd" });
-    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "tutor" });
+    expect(parseRoute("#/estudo/..%2Fx")).toEqual({ screen: "today" });
     expect(routeHref({ screen: "study", courseId: "sd" })).toBe("#/estudo/sd");
     expect(routeHref({ screen: "study", courseId: "sd", lesson: "02-filas" })).toBe("#/estudo/sd?lesson=02-filas");
   });
 
-  it("lê a trilha e ignora curso inválido", () => {
-    expect(parseRoute("#/trilha/sd")).toEqual({ screen: "trail", courseId: "sd" });
-    expect(parseRoute("#/trilha/..%2Fx")).toEqual({ screen: "tutor" });
-    expect(routeHref({ screen: "trail", courseId: "sd" })).toBe("#/trilha/sd");
+  it("o link antigo da trilha leva ao estudo", () => {
+    expect(parseRoute("#/trilha/sd")).toEqual({ screen: "study", courseId: "sd" });
+    expect(parseRoute("#/trilha/..%2Fx")).toEqual({ screen: "today" });
   });
 
   it("lê as configurações", () => {
@@ -72,22 +82,22 @@ describe("parseRoute", () => {
     expect(routeHref({ screen: "settings", provider: "codex" })).toBe("#/configuracoes?provedor=codex");
   });
 
-  it("lê o quadro", () => {
-    expect(parseRoute("#/quadro")).toEqual({ screen: "board" });
+  it("lê o rumo, e os endereços antigos dos guardados levam a ele", () => {
+    for (const hash of ["#/rumo", "#/quadro", "#/guardados"]) expect(parseRoute(hash)).toEqual({ screen: "direction" });
   });
 });
 
 describe("routeHref", () => {
   it("devolve o hash de cada tela", () => {
     expect(routeHref({ screen: "today" })).toBe("#/hoje");
-    expect(routeHref({ screen: "board" })).toBe("#/quadro");
+    expect(routeHref({ screen: "direction" })).toBe("#/rumo");
     expect(routeHref({ screen: "lesson", courseId: "sd", lessonId: "02-filas", from: "today" })).toBe("#/aula/sd/02-filas?from=today");
-    expect(routeHref({ screen: "tutor", ask: "ordem" })).toBe("#/orientador?ask=ordem");
+    expect(routeHref({ screen: "tutor", ask: "guardado" })).toBe("#/orientador?ask=guardado");
     expect(routeHref({ screen: "tutor" })).toBe("#/orientador");
   });
 
   it("volta ao mesmo destino ao ler o que escreveu", () => {
-    for (const hash of ["#/hoje", "#/quadro", "#/configuracoes", "#/configuracoes?provedor=codex", "#/aula/sd/02-filas?from=today", "#/orientador?ask=ordem", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
+    for (const hash of ["#/hoje", "#/rumo", "#/configuracoes", "#/configuracoes?provedor=codex", "#/aula/sd/02-filas?from=today", "#/orientador?ask=guardado", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
       expect(routeHref(parseRoute(hash))).toBe(hash);
     }
   });

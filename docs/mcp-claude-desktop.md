@@ -30,7 +30,7 @@ node packages/server/src/main.ts --mcp-http --mcp-desktop --port 47821 --data-di
 }
 ```
 
-4. Abra o Claude Desktop na mesma conta do Windows e confira se aparecem `read_study_state`, `read_lesson` e `search_vault`. O servidor de leitura não abre a sessão do dia nem atende as rotas de escrita do app.
+4. Abra o Claude Desktop na mesma conta do Windows e confira se aparecem `read_study_state`, `read_lesson` e `search_vault`. `read_study_state` devolve também o texto do perfil e do plano. O servidor de leitura não abre a sessão do dia nem atende as rotas de escrita do app.
 
 ## Prazo e revogação
 

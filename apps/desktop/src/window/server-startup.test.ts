@@ -103,6 +103,13 @@ it("em inglês mostra a abertura, a porta ocupada e a falha do servidor no idiom
   expect(startup.page("ready")).toBe(home);
 });
 
+it.each(["starting", "port-busy", "crashed"] as const)("a tela %s segue o tema do Windows", (state) => {
+  const html = decodeURIComponent(serverStartup(47821, home, vi.fn()).page(state)!);
+  expect(html).toContain("background:var(--bg);color:var(--text)");
+  expect(html).toContain(":root{color-scheme:light dark;--bg:#0E0C0B;--text:#EDE7DF;");
+  expect(html).toContain("@media (prefers-color-scheme:light){:root{--bg:#FDFDFD;--text:#171717;");
+});
+
 it("acompanha a troca de idioma entre as telas de espera", () => {
   let language: "pt" | "en" = "pt";
   const startup = serverStartup(47821, home, vi.fn(), () => language);

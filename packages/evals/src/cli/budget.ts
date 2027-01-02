@@ -17,7 +17,7 @@ export function selectCases(all: EvalCase[], config: { suite: string; cases: str
 /**
  * Chamadas previstas. Por caso: `trials × (1 + authorCalls + researchCalls)` do orientador e `trials × rubricas` do juiz.
  * Casos com `chatTimeline` contam cada turno da conversa no lugar da chamada única.
- * O máximo conta cada chamada de autoria ou de pesquisa com um reparo (`× 2`). No modo `grade` a chamada do corretor é uma só e o reparo roda na mesma sessão: máximo `× 2`; no modo `map` é a chamada do autor do mapa, também com no máximo um reparo.
+ * O máximo conta cada chamada de autoria ou de pesquisa com um reparo (`× 2`). No modo `grade` a chamada do corretor é uma só e o reparo roda na mesma sessão: máximo `× 2`; no modo `map` é a chamada do autor do mapa, também com no máximo um reparo, e no `direction` é a pesquisa de rumo, igual.
  * Em `replayable` (ids de casos com saída de autor e pesquisa gravada), as chamadas dos subagentes e as rubricas do conteúdo gravado não contam.
  * Com `adaptive`, `minimum` conta uma tentativa por caso não crítico (o melhor caso); `nominal` e `maximum` seguem o pior caso, com todas as tentativas.
  */
@@ -34,7 +34,7 @@ export function planBudget(cases: EvalCase[], trials: number, opts: { adaptive?:
     const turns = kase.chatTimeline?.length ?? 1;
     minimum += least * (turns + structured + rubrics);
     subject += trials * (turns + structured);
-    subjectMax += trials * (kase.mode === "grade" || kase.mode === "map" ? 2 : turns + structured * 2);
+    subjectMax += trials * (kase.mode === "grade" || kase.mode === "map" || kase.mode === "direction" ? 2 : turns + structured * 2);
     judge += trials * rubrics;
   }
   return { minimum, subject, judge, nominal: subject + judge, maximum: subjectMax + judge };

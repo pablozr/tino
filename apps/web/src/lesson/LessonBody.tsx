@@ -6,10 +6,12 @@ import type { lessonOutline } from "./outline.ts";
 import styles from "./LessonBody.module.css";
 
 // Os blocos ricos são os do chat (mermaid, svg, tabela, destaque); só o visual muda, em LessonBody.module.css.
-export function LessonBody({ explanation, outline }: { explanation: string; outline: ReturnType<typeof lessonOutline> }) {
+// Sem `outline`, o texto é o de um passo, que já tem h2 próprio: ### continua h3 e não entra no índice.
+export function LessonBody({ explanation, outline }: { explanation: string; outline?: ReturnType<typeof lessonOutline> }) {
   // `outline` é um array novo a cada render; as âncoras só mudam com a explicação, e componentes estáveis evitam redesenhar o diagrama.
-  const key = outline.map((entry) => `${entry.line ?? ""}:${entry.anchor}`).join("|");
+  const key = outline?.map((entry) => `${entry.line ?? ""}:${entry.anchor}`).join("|");
   const components = useMemo(() => {
+    if (!outline) return chatComponents(explanation, false);
     const anchors = new Map(outline.flatMap((entry) => (entry.line ? [[entry.line, entry.anchor] as const] : [])));
     return {
       ...chatComponents(explanation, false),

@@ -23,10 +23,6 @@
   line-height: 1.6;
 }
 
-.ok::marker {
-  color: var(--ok);
-}
-
 .gap::marker {
   color: var(--miss);
 }

@@ -1,15 +1,18 @@
-import type { Assessment, ReviewItem } from "@tino/core";
+import type { Assessment, LearningChanges, ReviewItem } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
+import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { reviewMessages } from "./messages.ts";
 import styles from "./ReviewSummary.module.css";
 import { cardTone } from "./tone.ts";
+import { UngradedAnswers } from "./UngradedAnswers.tsx";
 
 const RADIUS = 38;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -20,7 +23,7 @@ function goToToday() {
 
 /**
  * Placar por tipo de cartão, só quando há cartão de texto (card 205): escolha é conferida na hora, texto vai ao avaliador.
- * Ex.: "Escolha: 1 certo de 1 · Texto: 2 em correção".
+ * Ex.: "Escolha: 1 certo de 1 · Texto: 2 ainda sem nota".
  */
 export function scoreBreakdown(
   cards: ReviewItem["cards"],
@@ -53,10 +56,12 @@ export function scoreBreakdown(
 export function ReviewSummary({
   cards,
   assessments,
+  changes = {},
   takeFocus = false,
 }: {
   cards: ReviewItem["cards"];
   assessments: (Assessment | undefined)[];
+  changes?: LearningChanges;
   takeFocus?: boolean;
 }) {
   const t = useMessages(reviewMessages);
@@ -76,8 +81,23 @@ export function ReviewSummary({
   const breakdown = scoreBreakdown(cards, tones, t);
   const minutes = Math.max(1, Math.round(assessments.reduce((sum, a) => sum + (a?.elapsedMs ?? 0), 0) / 60000));
 
+  const proofs = [
+    [t.summary.firmed, changes.firmed],
+    [t.summary.failing, changes.failing],
+  ] as const;
+
   return (
     <>
+      <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
+        {t.summary.title}
+      </h2>
+      {proofs.map(([label, change]) =>
+        change ? (
+          <p key={label} className={styles.proof}>
+            <b>{label}</b> <span lang={contentLang(change.prompt)}><CodeText oneLine>{change.prompt}</CodeText></span>
+          </p>
+        ) : null,
+      )}
       <div className={styles.top}>
         <div className={styles.ring}>
           <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
@@ -121,9 +141,6 @@ export function ReviewSummary({
           </div>
         </div>
         <div className={styles.headline}>
-          <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
-            {t.summary.title}
-          </h2>
           <div className={styles.stats}>
             <span>{t.summary.cards}</span>
             <span>{t.summary.time}</span>
@@ -149,30 +166,32 @@ export function ReviewSummary({
               : t.summary.verdict.grade(assessment?.score);
           const color = tone === "wait" ? "var(--text-secondary)" : `var(--${tone})`;
           const detailed = !isSelection && assessment?.status === "corrigida" && assessment.criteria.length > 0;
+          // Na revisão misturada, aulas diferentes repetem o id do cartão.
+          const key = `${index}-${card.id}`;
           const row = (
             <>
               <Icon name={icon} className={tone === "wait" ? styles.spin : undefined} />
-              <span className={styles.prompt}>{card.prompt}</span>
+              <span className={styles.prompt}><CodeText oneLine>{card.prompt}</CodeText></span>
               <span className={styles.status} style={{ color }}>
                 {tone === "todo" ? "…" : status}
               </span>
             </>
           );
           return (
-            <div key={card.id} className={styles.entry}>
+            <div key={key} className={styles.entry}>
               {detailed ? (
                 <button
                   type="button"
                   className={styles.item}
-                  aria-expanded={expanded[card.id] === true}
-                  onClick={() => setExpanded((open) => ({ ...open, [card.id]: !open[card.id] }))}
+                  aria-expanded={expanded[key] === true}
+                  onClick={() => setExpanded((open) => ({ ...open, [key]: !open[key] }))}
                 >
                   {row}
                 </button>
               ) : (
                 <div className={styles.item}>{row}</div>
               )}
-              {detailed && expanded[card.id] ? (
+              {detailed && expanded[key] ? (
                 <div className={styles.detail}>
                   <GradedAnswer text={assessment.answer.text} criteria={assessment.criteria} />
                 </div>
@@ -182,12 +201,7 @@ export function ReviewSummary({
         })}
       </div>
 
-      {pendingCount > 0 ? (
-        <div className={styles.banner}>
-          <Icon name="clock" />
-          {pendingCount === 1 ? t.summary.pendingOne(pendingCount) : t.summary.pendingMany(pendingCount)}
-        </div>
-      ) : null}
+      {pendingCount > 0 ? <UngradedAnswers count={pendingCount} /> : null}
 
       <div className={styles.row}>
         <Button variant="primary" aria-keyshortcuts="Enter" onClick={goToToday}>

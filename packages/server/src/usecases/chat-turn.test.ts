@@ -1,9 +1,13 @@
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ChatStreamEvent, ConversationEntry, TutorContext, TutorEvent, TutorPort } from "@tino/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { conversationResponseSchema, type ChatStreamEvent, type ConversationEntry, type TutorContext, type TutorEvent, type TutorPort } from "@tino/core";
+import express from "express";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
+import { conversationRoutes } from "../routes/conversation.routes.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
+import { send, startTestServer } from "../testing/test-server.ts";
 import { runChatTurn } from "./chat-turn.ts";
 
 const vaults = createTempVaults();
@@ -47,6 +51,22 @@ describe("runChatTurn", () => {
     const entries = await vault.readConversation("2026-11-30");
     expect(entries[1]).toMatchObject({ text: "Olá, mundo.", actions: [action] });
     expect(sent.at(-1)).toEqual({ type: "done", entry: entries[1] });
+  });
+
+  it("quando só a gravação da resposta falha, entrega o texto com o aviso de que não foi salvo", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createScriptedTutor({ chat: [{ type: "text", text: "Resposta inteira." }] });
+    const failing = {
+      ...vault,
+      appendConversation: (date: string, entry: ConversationEntry) =>
+        entry.role === "assistant" ? Promise.reject(new Error("disco cheio")) : vault.appendConversation(date, entry),
+    };
+    const sent: ChatStreamEvent[] = [];
+    const log = vi.fn();
+    await runChatTurn({ vault: failing, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (ev) => sent.push(ev), now, log });
+    expect(sent.at(-1)).toMatchObject({ type: "done", unsaved: true, entry: { text: "Resposta inteira." } });
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("disco cheio"));
+    expect((await vault.readConversation("2026-11-30")).map((entry) => entry.role)).toEqual(["user"]);
   });
 
   it("junta blocos de texto com linha em branco", async () => {
@@ -103,6 +123,25 @@ describe("runChatTurn", () => {
     expect(await vault.readConversation("2026-11-30")).toEqual([]);
   });
 
+  it("na virada do dia leva o fim da conversa geral anterior, e no estudo não", async () => {
+    const { vault } = await vaults.make();
+    await vault.appendConversation("2026-11-29", { at: "2026-11-29T23:59:00.000Z", role: "assistant", text: "Amanhã diga bora." });
+    const seen: TutorContext[] = [];
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen.push(input.context);
+        yield { type: "text", text: "ok" };
+      },
+    };
+    const turn = (req: Parameters<typeof runChatTurn>[0]["req"]) => runChatTurn({ vault, tutor, req, signal: new AbortController().signal, send: () => {}, now: () => new Date(2026, 10, 30, 0, 1, 0) });
+    await turn({ message: "bora" });
+    await turn({ message: "bora", context: { courseId: "exemplo" } });
+    expect(seen[0]).toMatchObject({ recent: [], previousDay: { date: "2026-11-29", entries: [{ role: "assistant", text: "Amanhã diga bora." }] } });
+    expect(seen[1]).not.toHaveProperty("previousDay");
+    expect(await vault.readConversation("2026-11-29")).toHaveLength(1);
+  });
+
   it("monta o contexto com entrevista sem perfil e com a aula pedida", async () => {
     const { vault, root } = await vaults.make();
     await rm(join(root, "perfil.md"));
@@ -122,6 +161,45 @@ describe("runChatTurn", () => {
       now,
     });
     expect(seen).toMatchObject({ mode: "interview", lesson: { title: "Segunda" }, recent: [] });
+  });
+
+  it("sem perfil, parte da direção escolhida e do curso em foco; no estudo, não leva nenhum dos dois", async () => {
+    const { vault, root } = await vaults.make();
+    await rm(join(root, "perfil.md"));
+    const { name } = await vault.addDirection(directionFileSample());
+    await vault.chooseDirection(name, { directionId: "dados", at: now().toISOString(), courseId: "dados-1" });
+    const seen: TutorContext[] = [];
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen.push(input.context);
+        yield { type: "text", text: "ok" };
+      },
+    };
+    const turn = (req: Parameters<typeof runChatTurn>[0]["req"]) => runChatTurn({ vault, tutor, req, signal: new AbortController().signal, send: () => {}, now });
+    await turn({ message: "oi" });
+    await turn({ message: "oi", context: { courseId: "exemplo" } });
+    expect(seen[0]).toMatchObject({
+      mode: "normal",
+      direction: { title: "Direção dados", goal: "Conduzir decisões de arquitetura.", trial: { endsOn: "2026-12-09", state: "running" } },
+      current: { courseId: "exemplo", done: 1, total: 3 },
+    });
+    expect(seen[1]).not.toHaveProperty("direction");
+    expect(seen[1]).not.toHaveProperty("current");
+  });
+
+  it("perfil que existe e não abre não vira entrevista", async () => {
+    const { vault, root } = await vaults.make();
+    await writeFile(join(root, "perfil.md"), "---\nupdatedAt: [\n---\nmeu perfil", "utf8");
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now });
+    expect(seen).toMatchObject({ mode: "normal" });
   });
 
   it("leva o guardado em foco e os abertos ao contexto", async () => {
@@ -237,5 +315,23 @@ describe("runChatTurn", () => {
     await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (e) => sent.push(e), now });
     expect(sent.map((e) => e.type)).toEqual(["error", "done"]);
     expect(JSON.stringify(sent)).not.toContain("quebrou");
+  });
+});
+
+describe("pergunta sem resposta", () => {
+  it("tentar de novo não grava a pergunta outra vez nem a repete no contexto", async () => {
+    const { vault } = await vaults.make();
+    await vault.appendConversation("2026-11-30", { at: "2026-11-30T11:00:00.000Z", role: "user", text: "oi" });
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+        yield { type: "text", text: "ok" };
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now });
+    expect((await vault.readConversation("2026-11-30")).map((e) => e.text)).toEqual(["oi", "ok"]);
+    expect(seen).toMatchObject({ recent: [] });
   });
 });

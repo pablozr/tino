@@ -8,6 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "./a11y-check.ts";
+import { directionsWith, view } from "./direction/direction.test-data.ts";
 import { queryKeys } from "./api/query-keys.ts";
 import { App } from "./app/App.tsx";
 import { resetModelChoice } from "./tutor/modelChoice.ts";
@@ -62,6 +63,10 @@ const today: TodayResponse = {
     sessions14: 8,
     streakNote: null,
     trail: null,
+  },
+  nextStep: {
+    now: { kind: "start_lesson", lessonRef: ref, title: "Filas e idempotência", courseTitle: "Sistemas distribuídos", minutes: 15, reason: { code: "next_lesson", done: 1, total: 3 } },
+    then: null,
   },
 };
 const lessonCard = { id: "a", kind: "lesson" as const, title: "Filas e idempotência", minutes: 15, lessonRef: ref, scheduledFor: null, completedAt: null, result: null, saved: null };
@@ -146,6 +151,8 @@ function renderApp(hash: string, cold = false) {
     client.setQueryData(queryKeys.conversation, conversation);
   }
   client.setQueryData(queryKeys.board, board);
+  client.setQueryData(queryKeys.directions, directionsWith({ latest: view() }));
+  client.setQueryData(queryKeys.routine, { routine: { version: 1, days: [{ weekday: 1, cue: "Depois do jantar", time: "20:00", minutes: 30 }], slack: 0, closedWeek: null }, revision: "r1", issue: null });
   client.setQueryData([...queryKeys.conversation, "sd"], conversation);
   client.setQueryData(queryKeys.engines, { engines });
   client.setQueryData(queryKeys.enginePreference, { preference: null });
@@ -154,10 +161,10 @@ function renderApp(hash: string, cold = false) {
 
 describe("acessibilidade automática das telas principais (card 257)", () => {
   it.each([
-    ["Hoje", "#/hoje", "Filas e idempotência"],
-    ["Conversa", "#/orientador", "Vamos começar pela entrega pelo menos uma vez."],
+    ["Agora", "#/hoje", "Filas e idempotência"],
+    ["Conversar", "#/orientador", "Vamos começar pela entrega pelo menos uma vez."],
     ["Estudo", "#/estudo/sd?lesson=02-filas", "Sistemas distribuídos"],
-    ["Quadro", "#/quadro", "Arquitetura hexagonal"],
+    ["Rumo", "#/rumo", "Arquitetura hexagonal"],
   ])("%s", async (scene, hash, expected) => {
     renderApp(hash);
     // Confere que a tela certa abriu com os dados fictícios, e não um "carregando" ou um erro.
@@ -169,8 +176,8 @@ describe("acessibilidade automática das telas principais (card 257)", () => {
 describe("abertura com o servidor lento", () => {
   it.each([
     ["#/hoje", "Abrindo o dia…", "Filas e idempotência"],
-    ["#/trilha/sd", "Abrindo a trilha…", "Montar o mapa"],
-    ["#/orientador", "Abrindo a conversa…", "Pergunte o que estudar hoje"],
+    ["#/trilha/sd", "Abrindo o estudo…", "Montar o mapa"],
+    ["#/orientador", "Abrindo a conversa…", "O estudo em foco é “Sistemas distribuídos”"],
   ])("%s mantém o aviso até chegar o conteúdo", async (hash, message, expected) => {
     vi.useRealTimers();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleCards, sampleLesson } from "../lesson/lesson.test-data.ts";
 import { addDays, toLocalDate } from "../shared/date.rules.ts";
-import { REVIEW_TIME_LIMIT_MS, applyRating, dueCards, emptyReviewState, newReviewCard, nextReviewDay, ratingFor, seedCards } from "./review.rules.ts";
+import { REVIEW_TIME_LIMIT_MS, applyRating, delayedRecall, dueCards, emptyReviewState, newReviewCard, nextReviewDay, ratingFor, seedCards } from "./review.rules.ts";
 import { reviewStateSchema } from "./review.schema.ts";
 import type { ReviewState } from "./review.types.ts";
 
@@ -54,6 +54,13 @@ describe("applyRating", () => {
   it("sem passos de minutos, Good num cartão novo vence em dias", () => {
     const good = applyRating(newReviewCard("texto", now), 3, now, null);
     expect(new Date(good.fsrs.due).getTime() - now.getTime()).toBeGreaterThanOrEqual(86_400_000);
+  });
+
+  it("com o relógio atrasado em relação à última revisão, ainda reagenda", () => {
+    const reviewed = applyRating(newReviewCard("texto", now), 3, now, null);
+    const next = applyRating(reviewed, 3, later(-1), "a2");
+    expect(next.fsrs).toMatchObject({ reps: 2, lastReview: now.toISOString() });
+    expect(new Date(next.fsrs.due).getTime()).toBeGreaterThan(now.getTime());
   });
 
   it("o estado sobrevive à serialização em JSON e ao schema", () => {
@@ -211,6 +218,67 @@ describe("dueCards", () => {
   });
 });
 
+describe("aulas com uma parte para rever", () => {
+  const at = new Date(2026, 11, 10, 12);
+  const due = (day: number, lastReviewDay?: number) => {
+    const card = newReviewCard("texto", at);
+    return { ...card, fsrs: { ...card.fsrs, due: new Date(2026, 11, day, 9).toISOString(), lastReview: lastReviewDay === undefined ? null : new Date(2026, 11, lastReviewDay, 9).toISOString() } };
+  };
+  const pick = (cards: ReviewState["cards"], revisit: string[], limit?: number) => dueCards({ version: 1, cards }, at, new Set(["c/01-base"]), limit, revisit);
+
+  it("o cartão mais próximo da aula vem primeiro, mesmo sem vencer; os outros dela esperam a data", () => {
+    const cards = { "c/01-base#a": due(1), "c/02-fragil#longe": due(25), "c/02-fragil#perto": due(20) };
+    expect(pick(cards, ["c/02-fragil"])).toEqual(["c/02-fragil#perto", "c/01-base#a"]);
+    expect(pick(cards, [])).toEqual(["c/01-base#a"]);
+  });
+
+  it("no máximo 3 aulas, as primeiras da lista, dentro do teto do dia", () => {
+    const ids = ["02-b", "03-c", "04-d", "05-e"];
+    const cards = { "c/01-base#a": due(1), ...Object.fromEntries(ids.map((id) => [`c/${id}#x`, due(20)])) };
+    const keys = ids.map((id) => `c/${id}`);
+    expect(pick(cards, keys).sort()).toEqual(["c/01-base#a", "c/02-b#x", "c/03-c#x", "c/04-d#x"]);
+    expect(pick(cards, keys, 2)).toHaveLength(2);
+  });
+
+  it("dois passos da mesma aula pedem um cartão só", () => {
+    expect(pick({ "c/02-fragil#a": due(20), "c/02-fragil#b": due(21) }, ["c/02-fragil", "c/02-fragil"])).toEqual(["c/02-fragil#a"]);
+  });
+
+  it("cartão já respondido hoje não é cobrado de novo", () => {
+    expect(pick({ "c/02-fragil#a": due(20, 10) }, ["c/02-fragil"])).toEqual([]);
+    expect(pick({ "c/02-fragil#a": due(20, 9) }, ["c/02-fragil"])).toEqual(["c/02-fragil#a"]);
+  });
+
+  it("a próxima revisão passa a ser amanhã, e não o vencimento do cartão", () => {
+    const state: ReviewState = { version: 1, cards: { "c/02-fragil#a": due(20, 10), "c/03-c#x": due(22) } };
+    expect(nextReviewDay(state, "2026-12-10", true)).toEqual({ date: "2026-12-20", cards: 1 });
+    expect(nextReviewDay(state, "2026-12-10", true, ["c/02-fragil"])).toEqual({ date: "2026-12-11", cards: 1 });
+  });
+});
+
+describe("delayedRecall", () => {
+  const card = (...log: [days: number, rating: 1 | 2 | 3 | 4][]) => ({
+    ...newReviewCard("texto", now),
+    log: log.map(([days, rating]) => ({ at: later(days).toISOString(), rating, assessmentId: null })),
+  });
+  const state = (cards: ReviewState["cards"]): ReviewState => ({ version: 1, cards });
+
+  it("conta só a resposta dada 7 dias ou mais depois da anterior", () => {
+    const review = state({ "c/01-a#um": card([0, 3], [6, 3], [13, 4]), "c/01-a#dois": card([0, 3], [7, 1]) });
+    expect(delayedRecall(review, "c", "2026-11-01")).toEqual({ graded: 2, right: 1 });
+  });
+
+  it("resposta parcial ou chute certo (Hard) não conta como lembrança", () => {
+    expect(delayedRecall(state({ "c/01-a#um": card([0, 3], [8, 2]) }), "c", "2026-11-01")).toEqual({ graded: 1, right: 0 });
+  });
+
+  it("ignora a primeira resposta, outro curso e o que veio antes da janela", () => {
+    const review = state({ "c/01-a#um": card([30, 4]), "c-2/01-a#um": card([0, 3], [9, 4]), "c/02-b#um": card([0, 3], [9, 4]) });
+    expect(delayedRecall(review, "c", toLocalDate(later(10)))).toEqual({ graded: 0, right: 0 });
+    expect(delayedRecall(review, "c", toLocalDate(later(9)))).toEqual({ graded: 1, right: 1 });
+  });
+});
+
 describe("nextReviewDay", () => {
   const today = toLocalDate(now);
   const card = (dueAt: Date, pending: string | null = null) => ({ ...newReviewCard("texto", dueAt), pendingAssessmentId: pending });
@@ -228,6 +296,11 @@ describe("nextReviewDay", () => {
   it("usa o vencimento mais cedo e conta só os cartões que vencem até esse dia", () => {
     const state: ReviewState = { version: 1, cards: { "c/a#1": card(later(5)), "c/a#2": card(later(3)), "c/a#3": card(later(3)) } };
     expect(nextReviewDay(state, today, true)).toEqual({ date: toLocalDate(later(3)), cards: 2 });
+  });
+
+  it("não anuncia mais cartões do que a sessão de um dia leva", () => {
+    const cards = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c/a#${i}`, card(now)]));
+    expect(nextReviewDay({ version: 1, cards }, today, false)).toEqual({ date: today, cards: 10 });
   });
 
   it("ignora cartões com correção pendente", () => {

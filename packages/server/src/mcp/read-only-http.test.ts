@@ -252,7 +252,7 @@ it("só habilita escritas no servidor e na rodada autorizada", async () => {
       expect((await fixture.post(access.url)).status).toBe(401);
       expect((await fixture.post(access.url, undefined, {}, plan)).status).toBe(401);
       const { json } = await fixture.post(access.url, access.token);
-      const writes = ["author_lesson", "author_course", "discover_topics", "save_interest", "update_saved", "write_profile", "write_plan"];
+      const writes = ["author_lesson", "fix_lesson", "author_course", "discover_topics", "save_interest", "update_saved", "write_profile", "write_plan"];
       expect(json).toMatchObject({ result: { tools: expect.arrayContaining(
         writes.map((name) => expect.objectContaining({ name, annotations: { readOnlyHint: false } })),
       ) } });
@@ -294,8 +294,8 @@ it.each([false, true])("ordena escritas concorrentes com a fila do app (expira=%
       for (const response of responses) {
         expect(response).toMatchObject({ status: 200, json: { result: { isError: expires } } });
       }
-      expect(writePlan.mock.calls.map(([plan]) => plan.body)).toEqual(expires ? [] : ["Primeiro plano.", "Segundo plano."]);
-      if (!expires) expect((await fixture.ctx.vault.readPlan())?.body.trim()).toBe("Segundo plano.");
+      expect(writePlan.mock.calls.map(([plan]) => plan.body)).toEqual(expires ? [] : ["Plano de exemplo.\n\nPrimeiro plano.", "Plano de exemplo.\n\nPrimeiro plano.\n\nSegundo plano."]);
+      if (!expires) expect((await fixture.ctx.vault.readPlan())?.body.trim()).toBe("Plano de exemplo.\n\nPrimeiro plano.\n\nSegundo plano.");
     }, { allowWrites: true });
   } finally {
     await fixture.close();

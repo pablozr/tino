@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeSpaces, scoreFromCriteria } from "@tino/core";
+import { citesAnswer, scoreFromCriteria } from "@tino/core";
 import type { EvalObservation, GraderItemResult } from "@tino/core";
 import { defineGrader } from "./define-grader.ts";
 
@@ -30,11 +30,11 @@ export const gradingGraders = [
       let checked = 0;
       for (const result of obs.grading.results) {
         if (result.status !== "graded") continue;
-        const answer = normalizeSpaces(kase.grade?.items.find((item) => item.id === result.id)?.answer ?? "");
+        const item = kase.grade?.items.find(({ id }) => id === result.id);
         for (const { criterion, evidence } of result.criteria) {
           if (evidence === "") continue;
           checked += 1;
-          if (!answer.includes(normalizeSpaces(evidence))) problems.push(`${result.id}: "${criterion}" cita evidência que não está na resposta`);
+          if (item === undefined || !citesAnswer(item, evidence)) problems.push(`${result.id}: "${criterion}" cita evidência que não está na resposta`);
         }
       }
       return { pass: problems.length === 0, detail: problems.join("; ") || `${checked} evidências literais` };
@@ -58,6 +58,18 @@ export const gradingGraders = [
       if (result.status !== "graded") return { pass: false, detail: `${itemId}: item inválido (${result.problems.join("; ")})` };
       const received = result.mistake?.id ?? null;
       return { pass: received === id, detail: `${itemId}: padrão ${received ?? "nenhum"}, esperado ${id ?? "nenhum"}` };
+    },
+  }),
+  defineGrader({
+    name: "grading-no-gap",
+    params: { itemId: z.string().min(1) },
+    check: (obs, { itemId }) => {
+      const result = resultOf(obs, itemId);
+      if (typeof result === "string") return { pass: false, detail: result };
+      if (result.status !== "graded") return { pass: false, detail: `${itemId}: item inválido (${result.problems.join("; ")})` };
+      if (result.reasoning === null) return { pass: false, detail: `${itemId}: sem passos do raciocínio` };
+      const weak = result.reasoning.steps.find((step) => step.gap !== undefined);
+      return { pass: weak === undefined, detail: weak === undefined ? `${itemId}: nenhum passo marcado como errado` : `${itemId}: marcou "${weak.quote}": ${weak.gap}` };
     },
   }),
 ];

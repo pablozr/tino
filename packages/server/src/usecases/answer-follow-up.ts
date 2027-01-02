@@ -8,6 +8,7 @@ import { serverMessagesFor } from "../messages.ts";
  * Grava a segunda resposta (ou o pulo) da pergunta sobre o raciocínio e devolve a avaliação com a régua. Idempotente: sem pergunta em aberto
  * devolve a avaliação como está; repetir depois de um veredito nulo tenta de novo com a resposta guardada (card 395).
  * Três fases como o envio do exercício: grava na fila, pede o veredito fora dela e aplica relendo a avaliação.
+ * O motivo do veredito volta só nesta resposta (`followUpReason`): não é gravado (ADR 0022).
  * Sem veredito (corretor fora do ar) a resposta fica com `verdict: null` e `gradingError` diz o motivo. Nunca muda nota, cartões nem calibração. Não chamar de dentro da fila: trava.
  */
 export async function answerFollowUp(
@@ -52,16 +53,21 @@ export async function answerFollowUp(
   const checked = await grader.checkFollowUp({ item: first.item });
   const { assessment: answered, answeredAt } = first;
 
-  const assessment = await serialize(async (): Promise<Assessment> => {
+  const { assessment, followUpReason } = await serialize(async (): Promise<{ assessment: Assessment; followUpReason?: string }> => {
     const day = toLocalDate(new Date(answered.answeredAt));
     const current = (await vault.listAssessments({ from: day, to: day })).find((a) => a.id === answered.id) ?? answered;
     const { followUp } = current;
-    if (!checked.ok || followUp?.reply === undefined || followUp.reply.answeredAt !== answeredAt || followUp.reply.verdict !== null) return current;
+    if (!checked.ok || followUp?.reply === undefined || followUp.reply.answeredAt !== answeredAt || followUp.reply.verdict !== null) return { assessment: current };
 
     const judged: Assessment = { ...current, followUp: { ...followUp, reply: { ...followUp.reply, verdict: checked.value.verdict } } };
     await vault.saveAssessment(judged);
-    return judged;
+    return { assessment: judged, followUpReason: checked.value.justification };
   });
   const pendingVerdict = assessment.followUp?.reply?.verdict === null;
-  return { assessment, rubric, ...(pendingVerdict && !checked.ok ? { gradingError: checked.error.kind } : {}) };
+  return {
+    assessment,
+    rubric,
+    ...(followUpReason !== undefined ? { followUpReason } : {}),
+    ...(pendingVerdict && !checked.ok ? { gradingError: checked.error.kind } : {}),
+  };
 }

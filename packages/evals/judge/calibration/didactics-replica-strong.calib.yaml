@@ -1,0 +1,28 @@
+id: didactics-replica-strong
+rubric: didactics
+reply: Criei a aula sobre leitura em réplica.
+lessons:
+  - |
+    ---
+    title: O 200 OK que a réplica não viu
+    minutes: 15
+    objective: Decidir de onde ler um dado que o próprio usuário acabou de gravar.
+    ---
+    ## Explicação
+    Ana troca o nome, recebe 200 OK, recarrega e vê o nome antigo. Nada falhou. (Caso ilustrativo.)
+    ## Passo: promessa
+    O líder grava, responde 200 e só depois envia a mudança à réplica. O 200 promete uma coisa: o líder gravou. Ele não espera a réplica, então não pode prometer nada sobre ela.
+    Linha do tempo: 0 ms, líder grava e responde; 120 ms, Ana recarrega e lê da réplica; 300 ms, a réplica aplica a mudança. Em 120 ms a réplica ainda tem o nome antigo.
+    Checagem: Uma IA corrigiu com "espere 200 ms antes de ler". Com o atraso em 900 ms no pico, o que Ana vê?
+    (a) O nome novo. (b) O nome antigo. (c) Um erro.
+    Por quê: aos 200 ms a réplica ainda não aplicou. A espera aposta em um atraso que ninguém garante.
+    Segundo caso: O líder agora só responde depois que a réplica aplicou. Ana lê da réplica logo após o 200. O que vê?
+    (a) O nome novo. (b) O nome antigo. (c) Depende da sorte.
+    Por quê: a promessa mudou, agora o 200 inclui a réplica.
+    ## Exemplo
+    Conserto: por um minuto após a edição, o perfil da Ana é lido do líder para ela. Aos 120 ms ela lê o nome novo. Limite: Bruno segue lendo da réplica e pode ver o antigo, e se o atraso passar de um minuto, Ana também. Alternativa: esperar a réplica em toda gravação. Todos leem o novo, mas cada gravação fica 300 ms mais lenta e para se a réplica cair. Vale para saldo, não para apelido.
+    ## Exercício
+    O lojista muda o preço e o cliente, em outra conta, lê da réplica 100 ms depois. Ler do líder só para quem editou resolve para o cliente?
+    (a) Sim. (b) Não. (c) Só se ele recarregar.
+    Explique o porquê. Critérios: escolhe (b); diz que o cliente segue na réplica; diz que ela pode não ter aplicado a mudança.
+expect: pass

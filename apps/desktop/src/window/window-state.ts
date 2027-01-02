@@ -23,8 +23,8 @@ export function readWindowState(file: string, areas: Rectangle[], primary: Recta
     return centerX >= x && centerX < x + width && centerY >= y && centerY < y + height;
   });
   const target = area ?? primary;
-  const minWidth = 1024;
-  const minHeight = 700;
+  const minWidth = Math.min(1024, target.width);
+  const minHeight = Math.min(700, target.height);
   const width = Math.max(minWidth, Math.min(saved?.width ?? 1280, target.width));
   const height = Math.max(minHeight, Math.min(saved?.height ?? 800, target.height));
   const x = area && saved ? saved.x : target.x + Math.floor((target.width - width) / 2);

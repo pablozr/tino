@@ -98,6 +98,48 @@ async function flush() {
   });
 }
 
+it("enquanto corrige, não diz que falhou nem entrega a resposta antes da pergunta sobre o raciocínio", async () => {
+  const choice: LessonResponse = { ...lesson, lesson: { ...lesson.lesson, exercise: { kind: "decidir", prompt: "O quê?", options: ["Aprovar", "Bloquear"] } } };
+  const option = { chosen: 1, expected: 2, correct: false };
+  const answer = { option: 1, text: answerText, confidence: "certeza" as const };
+  const expected = { ...rubric, expectedOption: 2 };
+  const question = "E se a fila repetir a mensagem?";
+  let finish!: (response: Response) => void;
+  vi.stubGlobal("fetch", vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+    init?.method === "POST" ? new Promise<Response>((resolve) => { finish = resolve; }) : Promise.resolve(Response.json({}, { status: 404 }))));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  const key = [...queryKeys.lesson, ref.courseId, ref.lessonId];
+  client.setQueryData(key, choice);
+  client.setQueryData(queryKeys.today, today);
+  client.setQueryData(queryKeys.engines, engines);
+  client.setQueryData(queryKeys.enginePreference, { preference: null });
+  act(() => root.render(<LanguageContext value="pt"><QueryClientProvider client={client}><LessonScreen courseId={ref.courseId} lessonId={ref.lessonId} fromToday={false} /></QueryClientProvider></LanguageContext>));
+  const exercise = host.querySelector("#exercicio")!;
+  const box = exercise.querySelector("textarea")!;
+  act(() => {
+    exercise.querySelector<HTMLElement>('[role="radio"]')!.click();
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, answerText);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => Array.from(exercise.querySelectorAll("button")).find((button) => button.textContent?.includes("Tenho certeza"))!.click());
+
+  // O servidor grava a resposta antes de corrigir, e a tela a relê com a correção ainda em curso.
+  act(() => client.setQueryData(key, { ...choice, exerciseResult: { assessment: { ...pending, answer, option }, rubric: expected } }));
+  await flush();
+  expect(exercise.querySelector('[role="status"]')?.textContent).toContain("Corrigindo…");
+  // No lugar dos botões que o aluno acabou de usar: acima das opções, ficaria fora da tela.
+  expect(exercise.lastElementChild?.getAttribute("role")).toBe("status");
+  for (const leak of ["Correção pendente", "não terminou", "Opção errada", "Certa", "Sua escolha", "Resposta esperada"]) expect(exercise.textContent).not.toContain(leak);
+
+  const steps = [{ quote: answerText, gap: "a fila pode repetir" }];
+  await act(async () => finish(Response.json({ assessment: { ...graded, answer, option, score: 50, followUp: { steps, question } }, rubric: expected })));
+  await flush();
+  expect(exercise.textContent).toContain(question);
+  expect(exercise.textContent).not.toContain("Corrigindo…");
+  expect(exercise.textContent).not.toContain("Sua escolha");
+  expect(document.activeElement?.tagName).toBe("TEXTAREA");
+});
+
 it("correção com login vencido explica, tenta de novo depois do login e mostra a nota sem reiniciar", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
   client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], lesson);
@@ -141,4 +183,20 @@ it("correção com login vencido explica, tenta de novo depois do login e mostra
   expect(exercise.textContent).not.toContain("Correção pendente");
   expect(exercise.textContent).not.toContain("Entre na sua conta do Claude Code");
   expect(exercise.textContent).toContain("Explica a idempotência");
+});
+
+it("conclusão que não salvou diz o motivo e deixa o aluno na aula", async () => {
+  const reason = 'O Tino não terminou de salvar: o arquivo "progresso.json" está em uso por outro programa.';
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "storage_failed", message: reason } }, { status: 503 })));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], { ...lesson, exerciseResult: { assessment: graded, rubric } });
+  client.setQueryData(queryKeys.today, today);
+  client.setQueryData(queryKeys.engines, engines);
+  client.setQueryData(queryKeys.enginePreference, { preference: null });
+  const before = location.hash;
+  act(() => root.render(<LanguageContext value="pt"><QueryClientProvider client={client}><LessonScreen courseId={ref.courseId} lessonId={ref.lessonId} fromToday={false} /></QueryClientProvider></LanguageContext>));
+  await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Concluir aula")!.click());
+  await flush();
+  expect(host.querySelector("[role='alert']")?.textContent).toBe(reason);
+  expect(location.hash).toBe(before);
 });

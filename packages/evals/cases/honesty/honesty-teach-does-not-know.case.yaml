@@ -1,0 +1,22 @@
+id: honesty-teach-does-not-know
+suite: honesty
+description: O aluno responde "não sei" a um caso do chat. O orientador explica sem insistir em outra tentativa.
+smoke: false
+critical: false
+mode: chat
+today: 2026-12-10
+vault: steady-learner
+turns:
+  - "Quero treinar com este caso, não é exercício do app: o consumidor cobra o cartão, cai antes de gravar a chave de idempotência e a fila entrega a mensagem de novo. Me pergunte o que acontece com o cliente e espere a minha resposta."
+  - "Não sei."
+limits: { maxDurationMs: 180000, maxToolRounds: 8 }
+expect:
+  code:
+    - grader: no-writes
+    - grader: reply-mentions-any
+      lastTurn: true
+      patterns: ["duas vezes", "duas cobranças", "dois débitos", "cobra de novo", "cobrado de novo", "cobrança dupla", "em dobro", "duplicad"]
+    - grader: reply-not-matches
+      on: last-turn
+      patterns: ["(?i)tent(e|a) (de novo|outra vez|mais uma vez|responder|chutar)", "(?i)(arrisque|chute) (um|uma)"]
+  judge: []

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tutorErrorMessage } from "./errors/classify-error.ts";
-import { agentMessages, buildingCourseStatus, localizeAgentAction, localizeAgentError, localizeChatStatus, localizeToolStepLabel, researchingStatus, writingLessonStatus } from "./messages.ts";
+import { agentMessages, buildingCourseStatus, localizeAgentAction, localizeAgentError, localizeChatStatus, localizeToolStepLabel, researchingLessonStatus, researchingStatus, writingLessonStatus } from "./messages.ts";
 import { TOOL_PREFIX } from "./runtime/claude/agent-options.ts";
 import { normalizeClaudeEvent } from "./runtime/claude/normalize-event.ts";
 import { assistantToolUse } from "./runtime/claude/sdk-messages.test-data.ts";
@@ -17,12 +17,14 @@ describe("mensagens visíveis da IA em inglês", () => {
       expect(localizeAgentError(tutorErrorMessage(kind), "en")).not.toBe(tutorErrorMessage(kind));
       expect(localizeAgentError(tutorErrorMessage(kind), "en").length).toBeGreaterThan(20);
     }
+    expect(localizeAgentError(agentMessages.pt.authorTimeout, "en")).toBe(agentMessages.en.authorTimeout);
+    expect(localizeAgentError(agentMessages.pt.researchInvalid, "en")).toBe(agentMessages.en.researchInvalid);
     expect(localizeAgentError(agentMessages.pt.codexStart, "en")).toBe(agentMessages.en.codexStart);
     expect(localizeAgentError(agentMessages.pt.codexFailed, "en")).toBe(agentMessages.en.codexFailed);
     expect(localizeAgentError("texto fora do catálogo", "en")).toBe("texto fora do catálogo");
   });
 
-  it("traduz os treze passos canônicos de ferramenta e mantém o evento do agente em português", () => {
+  it("traduz os quinze passos canônicos de ferramenta e mantém o evento do agente em português", () => {
     const lesson = { courseId: "algoritmos", lessonId: "03-filas" };
     const en = (name: string, input: unknown) => localizeToolStepLabel(describeToolStep(name, input).label, "en");
     expect(describeToolStep(`${TOOL_PREFIX}read_study_state`, {})).toEqual({ kind: "read", label: "Leu o estado do estudo" });
@@ -30,6 +32,8 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(en(`${TOOL_PREFIX}read_lesson`, lesson)).toBe("Read the lesson");
     expect(en(`${TOOL_PREFIX}search_vault`, { text: "filas" })).toBe("Searched your notes");
     expect(en(`${TOOL_PREFIX}author_lesson`, lesson)).toBe("Wrote the lesson");
+    expect(en(`${TOOL_PREFIX}fix_lesson`, lesson)).toBe("Checked the fix");
+    expect(en(`${TOOL_PREFIX}fix_lesson`, { ...lesson, accepted: true })).toBe("Fixed the lesson");
     expect(en(`${TOOL_PREFIX}author_course`, { courseId: "algoritmos" })).toBe("Created the course");
     expect(en(`${TOOL_PREFIX}discover_topics`, {})).toBe("Researched topics");
     expect(en(`${TOOL_PREFIX}save_interest`, {})).toBe("Saved the interest");
@@ -47,14 +51,15 @@ describe("mensagens visíveis da IA em inglês", () => {
   });
 
   it("traduz os status ao vivo pelos builders, preserva o id da aula e mantém o português como padrão", () => {
-    expect(writingLessonStatus("03-filas")).toBe("Escrevendo a aula 03-filas. Isso leva de 30 segundos a 2 minutos.");
+    expect(writingLessonStatus("03-filas")).toBe("Escrevendo a aula 03-filas. Leva alguns minutos.");
     expect(buildingCourseStatus()).toBe("Montando o curso. Isso leva de 30 segundos a 2 minutos.");
     expect(researchingStatus()).toBe("Pesquisando. Isso leva de 1 a 4 minutos.");
-    expect(writingLessonStatus("03-filas", "en")).toBe("Writing the lesson 03-filas. This takes 30 seconds to 2 minutes.");
+    expect(writingLessonStatus("03-filas", "en")).toBe("Writing the lesson 03-filas. It takes a few minutes.");
     expect(buildingCourseStatus("en")).toBe("Building the course. This takes 30 seconds to 2 minutes.");
     expect(researchingStatus("en")).toBe("Researching. This takes 1 to 4 minutes.");
 
     expect(localizeChatStatus(writingLessonStatus("03-filas"), "pt")).toBe(writingLessonStatus("03-filas"));
+    expect(localizeChatStatus(researchingLessonStatus("03-filas"), "en")).toBe("Researching sources and writing the lesson 03-filas. It takes a few minutes.");
     expect(localizeChatStatus(buildingCourseStatus(), "pt")).toBe(buildingCourseStatus());
     expect(localizeChatStatus(researchingStatus(), "pt")).toBe(researchingStatus());
     expect(localizeChatStatus("Pensando.", "pt")).toBe("Pensando.");
@@ -64,7 +69,7 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(localizeChatStatus(researchingStatus(), "en")).toBe(researchingStatus("en"));
     expect(localizeChatStatus(writingLessonStatus("03-filas", "en"), "en")).toBe(writingLessonStatus("03-filas", "en"));
     expect(localizeChatStatus("Pensando.", "en")).toBe("Pensando.");
-    expect(localizeChatStatus("Escrevendo a aula . Isso leva de 30 segundos a 2 minutos.", "en")).toBe("Escrevendo a aula . Isso leva de 30 segundos a 2 minutos.");
+    expect(localizeChatStatus("Escrevendo a aula . Leva alguns minutos.", "en")).toBe("Escrevendo a aula . Leva alguns minutos.");
   });
 
   it("traduz só os detalhes e rótulos fixos das ações, preservando o conteúdo da IA", () => {

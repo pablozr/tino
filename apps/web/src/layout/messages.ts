@@ -5,12 +5,11 @@ type Screen = ReturnType<typeof parseRoute>["screen"];
 const pt = {
   // O nome de cada tela na faixa da janela; o menu usa os mesmos.
   screens: {
-    today: "Hoje",
-    board: "Quadro",
+    today: "Agora",
+    direction: "Rumo",
     settings: "Configurações",
-    tutor: "Conversa",
+    tutor: "Conversar",
     study: "Estudo",
-    trail: "Trilha",
     lesson: "Aula",
     review: "Revisão",
   } satisfies Record<Screen, string>,
@@ -19,7 +18,6 @@ const pt = {
     label: "Principal",
     menu: "Menu",
     search: "Buscar ou ir para",
-    todayRemaining: (count: number) => `${count} ${count === 1 ? "restante" : "restantes"}`,
     boardPending: (count: number) => `${count} ${count === 1 ? "pendente" : "pendentes"}`,
     studies: "Estudos",
     createStudy: "Criar estudo",
@@ -69,9 +67,17 @@ const pt = {
     title: "Privacidade",
     local: "Seus estudos ficam neste computador, na pasta dos estudos.",
     sent: "O orientador, a correção e a criação de aulas enviam ao Claude o que a tarefa precisa: sua mensagem, trechos do estudo e do progresso e suas respostas. No piloto, se você escolher o Codex, o chat envia isso ao Codex, e não ao Claude.",
-    web: "A pesquisa e o título dos links guardados acessam a web.",
+    web: "A pesquisa, o título dos links guardados e a escrita de aulas sobre assuntos que mudam, como leis e preços, acessam a web. Em Rumo, só o resumo que você confere antes é usado na pesquisa, nunca o seu perfil.",
     fullMap: "Ver o mapa completo",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/mapa-privacidade.md",
+  },
+  newerFiles: {
+    title: "Atualize o Tino para ver todos os seus estudos",
+    body: (count: number) =>
+      `${count === 1 ? "Este arquivo foi escrito" : "Estes arquivos foram escritos"} por uma versão mais nova do Tino. Esta versão não mostra o que há neles, não os altera e não consegue salvar nada neles.`,
+    hint: "Atualize o Tino antes de continuar estudando.",
+    filesLabel: "Arquivos de uma versão mais nova",
+    dismiss: "Entendi",
   },
   vaultIssues: {
     title: "Alguns arquivos dos seus estudos não puderam ser lidos",
@@ -83,6 +89,11 @@ const pt = {
     filesLabel: "Arquivos com problema",
     openStudies: "Abrir pasta dos estudos",
     dismiss: "Continuar",
+  },
+  restore: {
+    title: "Uma restauração dos seus estudos não terminou",
+    body: "Alguns arquivos podem ser da cópia e outros de antes. Nada foi apagado: a cópia marcada \"Antes da restauração que parou\" é de antes da primeira tentativa, e o que você estudou depois dela está na cópia \"Antes de restaurar\" mais recente. Se nenhuma estiver marcada, escolha pela data. Restaurar qualquer cópia por inteiro também resolve.",
+    open: "Ver cópias nas configurações",
   },
   now: "agora",
   yesterday: "ontem",
@@ -106,12 +117,11 @@ const pt = {
 
 const en: typeof pt = {
   screens: {
-    today: "Today",
-    board: "Board",
+    today: "Now",
+    direction: "Direction",
     settings: "Settings",
     tutor: "Chat",
     study: "Course",
-    trail: "Learning path",
     lesson: "Lesson",
     review: "Review",
   },
@@ -120,7 +130,6 @@ const en: typeof pt = {
     label: "Main",
     menu: "Menu",
     search: "Search or go to",
-    todayRemaining: (count) => `${count} left`,
     boardPending: (count) => `${count} pending`,
     studies: "Courses",
     createStudy: "Create a course",
@@ -167,9 +176,17 @@ const en: typeof pt = {
     title: "Privacy",
     local: "Your courses stay on this computer, in the courses folder.",
     sent: "The tutor, grading and lesson writing send Claude what the task needs: your message, parts of your course and progress, and your answers. In the pilot, if you choose Codex, the chat sends this to Codex instead of Claude.",
-    web: "Research and the titles of saved links use the web.",
+    web: "Research, the titles of saved links and writing lessons on topics that change, such as laws and prices, use the web. In Direction, only the summary you check first is used for research, never your profile.",
     fullMap: "See the full map",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/privacy-map.md",
+  },
+  newerFiles: {
+    title: "Update Tino to see all your courses",
+    body: (count: number) =>
+      `${count === 1 ? "This file was" : "These files were"} written by a newer version of Tino. This version doesn't show what is in ${count === 1 ? "it" : "them"}, doesn't change ${count === 1 ? "it" : "them"} and can't save anything there.`,
+    hint: "Update Tino before you keep studying.",
+    filesLabel: "Files from a newer version",
+    dismiss: "Got it",
   },
   vaultIssues: {
     title: "Some files in your courses folder could not be read",
@@ -181,6 +198,11 @@ const en: typeof pt = {
     filesLabel: "Files with problems",
     openStudies: "Open courses folder",
     dismiss: "Continue",
+  },
+  restore: {
+    title: "A restore of your courses didn't finish",
+    body: "Some files may come from the copy and others from before. Nothing was deleted: the copy marked \"Before the restore that stopped\" is from before the first attempt, and anything you studied after it is in the latest \"Before restore\" copy. If none is marked, choose by date. Fully restoring any copy also fixes it.",
+    open: "See copies in settings",
   },
   now: "just now",
   yesterday: "yesterday",

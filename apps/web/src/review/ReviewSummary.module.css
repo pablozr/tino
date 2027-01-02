@@ -64,6 +64,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.proof {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.proof b {
+  font-weight: 600;
+}
+
 .breakdown {
   margin: 0;
   color: var(--text-secondary);
@@ -140,16 +149,6 @@ button.item:hover {
   .spin {
     animation: none;
   }
-}
-
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  color: var(--text-body);
 }
 
 .row {

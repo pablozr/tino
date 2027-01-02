@@ -143,6 +143,18 @@
   line-height: 1.5;
 }
 
+.resumes,
+.byAi {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.resume {
+  align-self: flex-start;
+}
+
 .finish {
   display: flex;
   align-items: center;
@@ -182,7 +194,8 @@
 
 @keyframes read {
   to {
-    clip-path: inset(0);
+    /* Aula em passos: a linha só chega ao pé quando tudo está aberto (LessonScreen define o que falta). */
+    clip-path: inset(0 0 var(--reading-rest, 0%) 0);
   }
 }
 

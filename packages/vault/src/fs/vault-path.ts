@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } fr
 
 type PathKind = "file" | "directory";
 
-class VaultPathError extends Error {}
+export class VaultPathError extends Error {}
 
 function assertEntry(info: Stats, label: string, kind: PathKind): void {
   if (info.isSymbolicLink()) throw new VaultPathError(`Link simbólico ou junção recusado no cofre: "${label}".`);
@@ -39,7 +39,19 @@ export async function skipBlockedPath<T>(read: () => Promise<T>, log: (message: 
   }
 }
 
+/** Trocas seguidas do mesmo arquivo que a abertura tolera antes de desistir. */
+const SWAP_RETRIES = 5;
+
 export async function openVaultFile(root: string, path: string, flags: number): Promise<FileHandle> {
+  for (let attempt = 0; ; attempt++) {
+    const handle = await openChecked(root, path, flags);
+    if (handle) return handle;
+    if (attempt === SWAP_RETRIES) throw new VaultPathError("Caminho do cofre mudou durante a abertura.");
+  }
+}
+
+/** `null` se o arquivo foi trocado ou tirado do lugar entre abrir e conferir: uma gravação ou a quarentena, e vale abrir de novo. */
+async function openChecked(root: string, path: string, flags: number): Promise<FileHandle | null> {
   vaultPathInfo(root, path, "file");
   const handle = await open(path, flags | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   try {
@@ -47,7 +59,8 @@ export async function openVaultFile(root: string, path: string, flags: number): 
     assertEntry(opened, relative(root, path), "file");
     const current = vaultPathInfo(root, path, "file");
     if (!current || current.dev !== opened.dev || current.ino !== opened.ino) {
-      throw new VaultPathError("Caminho do cofre mudou durante a abertura.");
+      await handle.close();
+      return null;
     }
     return handle;
   } catch (error) {

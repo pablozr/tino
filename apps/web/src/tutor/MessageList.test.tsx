@@ -262,3 +262,32 @@ describe("MessageList", () => {
     expect(stopped).toContain("Try again");
   });
 });
+
+describe("pergunta salva sem resposta", () => {
+  const orphan = [entries[0]!];
+
+  it("diz que ficou sem resposta e oferece tentar de novo, sem repetir a pergunta", () => {
+    const html = renderToStaticMarkup(<MessageList entries={orphan} turn={null} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("Ficou sem resposta.");
+    expect(html).toContain("Tentar de novo");
+    expect(html.match(/>Oi</g)).toHaveLength(1);
+  });
+
+  it("não aparece com a resposta em andamento", () => {
+    const here = renderToStaticMarkup(<MessageList entries={orphan} turn={startTurn("Oi", 0, 0)} opening={null} onRetry={() => {}} />);
+    expect(here).not.toContain("Ficou sem resposta.");
+  });
+
+  it("não aparece quando a pergunta foi respondida", () => {
+    const html = renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} onRetry={() => {}} />);
+    expect(html).not.toContain("Ficou sem resposta.");
+  });
+
+  it("queda do servidor do Tino não culpa o provedor", () => {
+    const turn = { ...startTurn("Oi", 0, 0), running: false, error: { kind: "network" as const, message: "Failed to fetch", tino: true as const } };
+    const html = renderToStaticMarkup(<MessageList entries={[]} turn={turn} opening={null} />);
+    expect(html).toContain("a conexão com o Tino caiu");
+    expect(html).not.toContain("provedor");
+    expect(html).not.toContain("A sessão de hoje continua disponível.");
+  });
+});

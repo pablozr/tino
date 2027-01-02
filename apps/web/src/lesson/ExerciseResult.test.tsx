@@ -23,11 +23,15 @@ const base: Assessment = {
 };
 
 describe("ExerciseResult", () => {
-  it("corrigida mostra a nota, o título, a contagem e a origem da correção", () => {
+  it("corrigida diz o que ficou certo e o que falta, com a nota e a origem da correção", () => {
     const html = renderToStaticMarkup(<ExerciseResult assessment={base} />);
     expect(html).toContain("82");
-    expect(html).toContain("Corrigida · opção certa, texto 63");
-    expect(html).toContain("<b>2</b>");
+    expect(html).toContain("Corrigida · você acertou a opção; a explicação está certa em parte");
+    expect(html).toContain("Ficou certo:</b>");
+    expect(html).toContain("critério atendido; critério atendido");
+    expect(html).toContain("critério parcial (só em parte); critério nao_atendido");
+    expect(html).toContain("explicação: 63");
+    expect(html).not.toContain("½");
     expect(html).toContain("média 82");
     expect(html).toContain("avaliador separado");
   });
@@ -44,18 +48,18 @@ describe("ExerciseResult", () => {
     expect(renderToStaticMarkup(<ExerciseResult assessment={base} />)).toContain('tabindex="-1" aria-label="Nota"');
   });
 
-  it("em inglês mostra título, média, contagem e rótulo de acessibilidade em inglês", () => {
+  it("em inglês mostra título, média, o que falta e rótulo de acessibilidade em inglês", () => {
     const html = renderToStaticMarkup(
       <LanguageContext value="en">
         <ExerciseResult assessment={base} />
       </LanguageContext>,
     );
-    expect(html).toContain("Graded · correct option, text 63");
+    expect(html).toContain("Graded · you picked the right option; the explanation is partly right");
     expect(html).toContain("average 82");
     expect(html).toContain('aria-label="Grade 82 out of 100"');
-    expect(html).toContain("</b> met");
-    expect(html).toContain("</b> partial");
-    expect(html).toContain("</b> not met");
+    expect(html).toContain("Right:</b>");
+    expect(html).toContain("Missing:</b>");
+    expect(html).toContain("(only in part)");
     expect(html).toContain("graded by a separate grader");
     expect(html).not.toContain("Corrigida");
   });

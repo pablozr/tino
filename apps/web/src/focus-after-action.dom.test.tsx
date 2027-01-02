@@ -1,23 +1,25 @@
 // @vitest-environment happy-dom
 // Card 393 (WCAG 2.4.3): usar um controle que some ou desliga não pode deixar o foco no corpo da página.
 import type { BoardCard as Card, PublicLesson, ReviewItem } from "@tino/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BoardCard } from "./board/BoardCard.tsx";
+import { SavedCard } from "./board/SavedCard.tsx";
 import { SaveInterest } from "./board/SaveInterest.tsx";
 import { CheckBlock } from "./lesson/CheckBlock.tsx";
 import { Exercise } from "./lesson/Exercise.tsx";
 import { FollowUpQuestion } from "./lesson/FollowUpQuestion.tsx";
 import { ScreenHeading } from "./layout/ScreenHeading.tsx";
 import { ReviewCardView } from "./review/ReviewCardView.tsx";
-import { RecallPanel } from "./today/RecallPanel.tsx";
 import { Composer } from "./tutor/Composer.tsx";
 import { MessageList } from "./tutor/MessageList.tsx";
 import { ErrorState } from "./ui/ErrorState.tsx";
 
 vi.mock("./flags.ts", () => ({ flags: { enginePicker: false } }));
+
+// Sob carga, o aviso do TanStack (setTimeout) chegava depois da leitura da tela: em microtarefa, sai junto com o fim do pedido.
+notifyManager.setScheduler(queueMicrotask);
 
 let root: Root;
 let host: HTMLElement;
@@ -45,9 +47,12 @@ afterEach(() => {
 
 const render = (node: ReactNode) => act(async () => root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
 const button = (name: RegExp) => [...host.querySelectorAll("button")].find((b) => name.test(b.getAttribute("aria-label") ?? b.textContent ?? ""))!;
-/** O React Query avisa a tela num setTimeout: espera esse aviso. */
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
-const settle = async () => { failPost(); await flush(); };
+const settle = async () => {
+  failPost();
+  await act(() => vi.waitFor(() => expect(client.isMutating()).toBe(0)));
+  await flush();
+};
 
 /** Enter num botão: ele tem o foco e recebe o clique. */
 async function press(target: HTMLElement) {
@@ -113,9 +118,9 @@ it("Guardar link: o foco fica no campo enquanto envia e quando falha, e o Esc ai
   expectFocus(button(/^Guardar link/));
 });
 
-it("Quadro: descartar leva o foco ao guardado seguinte, ao anterior ou ao título", async () => {
+it("Rumo: descartar leva o foco ao guardado seguinte, ao anterior ou ao título", async () => {
   const card = (id: string) => ({ id, kind: "saved", title: id, saved: { id, kind: "link", url: null, savedAt: "2026-12-16T10:00:00.000Z" } }) as unknown as Card;
-  const board = (ids: string[]) => <><h1 tabIndex={-1}>Quadro</h1>{ids.map((id) => <BoardCard key={id} card={card(id)} column="saved" courseTitle="" inbox />)}</>;
+  const board = (ids: string[]) => <><h1 tabIndex={-1}>Rumo</h1>{ids.map((id) => <SavedCard key={id} card={card(id)} inbox />)}</>;
   const discard = (id: string) => host.querySelector(`[data-saved-card="${id}"]`)!.parentElement!.querySelector("button")!;
   await render(board(["a", "b"]));
   await press(discard("a"));
@@ -130,12 +135,9 @@ it("Quadro: descartar leva o foco ao guardado seguinte, ao anterior ou ao títul
   expectFocus(host.querySelector("h1"));
 });
 
-it("Hoje e aula: mostrar a resposta leva o foco até ela", async () => {
-  await render(<RecallPanel question="O que é réplica?" answer="Uma cópia." onNext={() => {}} />);
-  await press(button(/^Mostrar resposta/));
-  expect(document.activeElement?.textContent).toBe("Uma cópia.");
-  await render(<CheckBlock check={{ question: "Quem ordena?", answer: "O líder." }} />);
-  await press(host.querySelector("button")!);
+it("aula: mostrar a resposta leva o foco até ela", async () => {
+  await render(<CheckBlock courseId="sd" lessonId="04-replicacao" check={{ question: "Quem ordena?", answer: "O líder." }} />);
+  await press(button(/^Não sei ainda/));
   expect(document.activeElement?.textContent?.trim()).toBe("O líder.");
 });
 
@@ -144,6 +146,8 @@ const lesson = { courseId: "sd", lessonId: "04-replicacao" };
 it("exercício: a falha no envio deixa o foco no botão de certeza", async () => {
   const exercise = { kind: "explicar", prompt: "Explique." } as unknown as PublicLesson["exercise"];
   await render(<Exercise {...lesson} exercise={exercise} result={null} />);
+  // Sem texto nem declaração, os botões de envio ficam desabilitados.
+  await press(host.querySelector<HTMLElement>('input[type="checkbox"]')!);
   const sure = button(/^Tenho certeza/);
   await press(sure);
   expect(sure.getAttribute("aria-disabled")).toBe("true");
@@ -155,7 +159,7 @@ it("exercício: a falha no envio deixa o foco no botão de certeza", async () =>
 
 it("pergunta do raciocínio: enviando, os botões guardam o foco e não enviam de novo", async () => {
   const onSkip = vi.fn();
-  await render(<FollowUpQuestion question="Por quê?" pending onSend={() => {}} onSkip={onSkip} />);
+  await render(<FollowUpQuestion question="Por quê?" draftKey="x" pending onSend={() => {}} onSkip={onSkip} />);
   const skip = [...host.querySelectorAll("button")].at(-1)!;
   await press(skip);
   expect(onSkip).not.toHaveBeenCalled();

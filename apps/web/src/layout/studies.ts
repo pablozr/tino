@@ -1,4 +1,5 @@
 import type { Language, OverviewCourse } from "@tino/core";
+import { dayMs, startOfDay } from "../board/format.ts";
 import { layoutMessages } from "./messages.ts";
 
 const activityTime = (course: OverviewCourse) => (course.lastActivityAt === null ? -Infinity : Date.parse(course.lastActivityAt));
@@ -31,9 +32,9 @@ function elapsed(iso: string, now: Date): Elapsed {
   const minutes = Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 60_000));
   if (minutes < 1) return { unit: "now" };
   if (minutes < 60) return { unit: "minutes", count: minutes };
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return { unit: "hours", count: hours };
-  const days = Math.floor(hours / 24);
+  // Da primeira hora em diante vale o dia do calendário: ontem às 23h é ontem, mesmo visto às 8h.
+  const days = Math.round((startOfDay(now) - startOfDay(new Date(iso))) / dayMs);
+  if (days < 1) return { unit: "hours", count: Math.floor(minutes / 60) };
   if (days < 2) return { unit: "yesterday" };
   if (days < 7) return { unit: "days", count: days };
   if (days < 30) return { unit: "weeks", count: Math.floor(days / 7) };

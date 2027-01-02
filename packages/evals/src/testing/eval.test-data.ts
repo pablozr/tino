@@ -31,6 +31,7 @@ export function sampleFacts(overrides: Partial<ProgressFacts> = {}): ProgressFac
     activeDaysTotal: 4,
     minutesDoneLast14: 40,
     lessonsCompletedTotal: 1,
+    lessonsCompletedArchived: 0,
     lessonsCompletedLast14: 1,
     currentCourse: { id: "sistemas-distribuidos", title: "Sistemas distribuídos", done: 1, total: 8, idleDays: 12 },
     planWeek: { week: 4, total: 8 },
@@ -108,6 +109,28 @@ export function sampleLesson(overrides: Partial<Lesson> = {}): Lesson {
     explanation: "Texto da explicação.",
     example: "Um exemplo.",
     ...overrides,
+  };
+}
+
+/** O que o autor falso devolve: passa em todas as regras de aula nova. */
+export function sampleLessonDraft() {
+  const { id: _id, exercise, ...base } = sampleLesson();
+  const check = (correct: number) => ({
+    question: "O consumidor cai antes do aviso. O que acontece?",
+    options: ["Nova entrega", "Mensagem perdida", "Fila parada"].map((text, i) => (i === correct ? { text, correct: true } : { text, correct: false, repair: "Sem aviso, a fila guarda a mensagem." })),
+    why: "A fila só apaga a mensagem depois do aviso.",
+  });
+  const text = (prompt: string) => ({ prompt, rubric: { criteria: ["Cita a nova entrega"], explanation: "Sem aviso, a fila entrega de novo." } });
+  const choice = (prompt: string, options: string[], expectedOption: number) => ({ prompt, options, rubric: { expectedOption, criteria: ["Cita a chave estável"], misconceptions: [{ option: 3 - expectedOption, id: "hora-como-chave", label: "A hora identifica a mensagem" }], explanation: "A hora muda a cada entrega." } });
+  return {
+    ...base,
+    exercise: { ...exercise, answerLabel: "Por quê?", rubric: { ...exercise.rubric, misconceptions: [{ option: 1, id: "entrega-unica", label: "A fila entrega uma vez só" }, { option: 3, id: "lock-resolve", label: "Um lock evita a repetição" }], explanation: "A fila entrega pelo menos uma vez, então o consumidor precisa reconhecer a repetição." } },
+    steps: [{ id: "aviso", title: "O aviso", text: "Sem aviso, a fila entrega de novo.", check: check(0), secondCase: check(2) }],
+    cards: [
+      { id: "idempotencia", ...choice("Qual chave torna um consumidor idempotente?", ["Timestamp", "Id da mensagem"], 2), variant: choice("E num envio de e-mail?", ["Id do pedido", "Hora do envio"], 1) },
+      { id: "entrega", ...text("O que a fila garante sobre a entrega?"), variant: text("E se o aviso se perder?") },
+      { id: "efeito", ...text("Por que reprocessar não pode cobrar duas vezes?"), variant: text("E numa baixa de estoque?") },
+    ],
   };
 }
 

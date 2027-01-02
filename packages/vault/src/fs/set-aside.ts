@@ -62,10 +62,10 @@ function entriesOf(root: string, dir: string): Dirent[] {
   }
 }
 
-// Em .json o Tino segue com o estado vazio; em .md (aula, curso, perfil e plano) ele grava uma versão nova por cima.
+// Em .json o Tino segue com os registros legíveis, ou com o estado vazio; em .md (aula, curso, perfil e plano) ele grava uma versão nova por cima.
 export function keptNotice(file: string, kept: string[]): string {
   const what = file.endsWith(".json")
-    ? `O Tino não conseguiu ler ${file}, e o histórico dele recomeçou do zero. O arquivo antigo está`
+    ? `O Tino não conseguiu ler ${file} por inteiro. Seguiu com o que deu para aproveitar ou, sem nada legível, recomeçou do zero. O arquivo antigo está`
     : `O Tino foi gravar ${file}, que não podia ser lido. A versão anterior foi`;
   return `${what} guardado como ${kept.join(", ")}. Apagar ou mover o arquivo guardado dispensa este aviso.`;
 }
@@ -84,13 +84,14 @@ export function withSetAsideNotices(root: string, issues: VaultIssue[]): VaultIs
       kept.set(path, [...(kept.get(path) ?? []), entry.name].sort());
     }
   }
-  const byPath = new Map(issues.map((issue) => [issue.path, issue.message]));
+  const byPath = new Map(issues.map((issue) => [issue.path, issue]));
   for (const [path, names] of kept) {
-    const current = byPath.get(path);
+    const issue = byPath.get(path);
+    const current = issue?.message;
     // Logo após a quarentena o book já traz o aviso, junto do motivo.
     if (current !== undefined && names.every((name) => current.includes(name))) continue;
     const notice = keptNotice(basename(path), names);
-    byPath.set(path, current === undefined ? notice : `${current} ${notice}`);
+    byPath.set(path, { ...issue, path, message: current === undefined ? notice : `${current} ${notice}` });
   }
-  return [...byPath].map(([path, message]) => ({ path, message }));
+  return [...byPath.values()];
 }

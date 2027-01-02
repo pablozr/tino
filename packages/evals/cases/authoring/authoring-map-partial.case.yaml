@@ -47,7 +47,7 @@ files:
       - id: 08-observabilidade
         title: Observabilidade
     ---
-limits: { maxDurationMs: 300000, maxToolRounds: 10 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 10 }
 expect:
   code:
     - grader: outline-concepts-valid

@@ -1,4 +1,4 @@
-import type { ActivityStep, AgentAction, ChatStreamEvent, ConversationEntry } from "@tino/core";
+import type { ActivityStep, AgentAction, ChatStreamEvent, ConversationEntry, ConversationResponse } from "@tino/core";
 import { chatStreamEventSchema } from "@tino/core/api/response.schema.ts";
 
 /** Lê as linhas NDJSON de POST /api/chat; cada linha é validada pelo esquema do core. */
@@ -39,11 +39,32 @@ export function startTurn(user: string, baseline: number, nowMs: number) {
     lastActivityAt: nowMs,
     status: null as string | null,
     actions: [] as AgentAction[],
-    error: null as NonNullable<ConversationEntry["error"]> | null,
+    /** `tino`: quem caiu foi a ligação com o servidor do Tino. */
+    error: null as (NonNullable<ConversationEntry["error"]> & { tino?: true }) | null,
+    /** A conexão caiu sem o fim da resposta: o turno pode continuar no servidor. */
+    lost: false,
+    /** O texto só existe nesta tela: a gravação dele falhou. */
+    unsaved: false,
   };
 }
 
 type Turn = ReturnType<typeof startTurn>;
+
+/**
+ * O turno a mostrar: o desta janela ou, sem ele, o que segue no servidor (página recarregada, outra aba). O que perdeu a
+ * conexão dá lugar ao servidor assim que a pergunta aparece na conversa gravada.
+ */
+export function visibleTurn(local: Turn | null, saved: ConversationResponse | undefined): Turn | null {
+  if (local && !(local.lost && saved && saved.entries.length > local.baseline)) return local;
+  if (!saved?.running) return null;
+  const { message, startedAt, status } = saved.running;
+  const since = saved.entries.findIndex((entry) => entry.at >= startedAt);
+  const start = since === -1 ? saved.entries.length : since;
+  // Ao tentar de novo, a pergunta sem resposta já estava gravada antes do turno: ele toma o lugar dela.
+  const last = saved.entries[start - 1];
+  const baseline = last?.role === "user" && last.text === message ? start - 1 : start;
+  return { ...startTurn(message, baseline, Date.parse(startedAt)), status };
+}
 
 /** O texto a mostrar: blocos completos mais o rascunho que ainda chega. */
 export function turnText(turn: Turn): string {
@@ -80,6 +101,6 @@ export function applyChatEvent(turn: Turn, event: ChatStreamEvent, nowMs: number
     case "error":
       return { ...turn, error: { kind: event.kind, message: event.message } };
     case "done":
-      return { ...turn, running: false, status: null, error: event.entry.error ?? turn.error };
+      return { ...turn, running: false, status: null, error: event.entry.error ?? turn.error, unsaved: event.unsaved === true && turnText(turn) !== "" };
   }
 }

@@ -37,7 +37,12 @@ export class ApiError extends Error {
   }
 }
 
-async function checkOk(response: Response): Promise<void> {
+/** A frase do servidor para o aluno (texto longo demais, arquivo preso, disco cheio…); `null` quando ele não sabe o motivo ou nem respondeu. */
+export function serverReason(error: unknown): string | null {
+  return error instanceof ApiError && error.code !== null && error.code !== "internal" ? error.message : null;
+}
+
+export async function checkOk(response: Response): Promise<void> {
   if (response.ok) return;
   const fallback = `${response.url}: HTTP ${response.status}`;
   const parsed = apiErrorBodySchema.safeParse(await response.json().catch(() => null));
@@ -45,27 +50,37 @@ async function checkOk(response: Response): Promise<void> {
   throw new ApiError(response.status, parsed.data.error.code, parsed.data.error.message || fallback);
 }
 
+/** Acima da leitura mais lenta do servidor (a procura de versão nova das CLIs, até 20 s). */
+const READ_LIMIT_MS = 30_000;
+
+/** Leitura sem resposta vira `TimeoutError`, e a tela troca o "Abrindo…" pelo erro com "Tentar de novo". */
 export async function getJson<S extends z.ZodType>(path: string, schema: S): Promise<z.output<S>> {
-  const response = await fetch(`${apiBase()}${path}`);
+  const response = await fetch(`${apiBase()}${path}`, { signal: AbortSignal.timeout(READ_LIMIT_MS) });
   await checkOk(response);
   return schema.parse(await response.json());
 }
 
-async function post(path: string, body: unknown): Promise<Response> {
+async function send(method: "POST" | "PUT", path: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   const response = await fetch(`${apiBase()}${path}`, {
-    method: "POST",
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   });
   await checkOk(response);
   return response;
 }
 
-/** Para POSTs que respondem 204, sem corpo. */
-export async function postJson(path: string, body: unknown): Promise<void> {
-  await post(path, body);
+/** Para POSTs que respondem 204, sem corpo. `signal` só deixa de esperar a resposta: o servidor segue até um pedido de parar. */
+export async function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<void> {
+  await send("POST", path, body, signal);
+}
+
+/** Para PUTs que respondem 204, sem corpo. */
+export async function putJson(path: string, body: unknown): Promise<void> {
+  await send("PUT", path, body);
 }
 
 export async function postForJson<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.output<S>> {
-  return schema.parse(await (await post(path, body)).json());
+  return schema.parse(await (await send("POST", path, body)).json());
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sampleCourse, sampleLesson, sampleObservation, writtenFiles } from "../testing/eval.test-data.ts";
+import { lessonSchema } from "@tino/core";
+import { sampleCourse, sampleLesson, sampleLessonDraft, sampleObservation, writtenFiles } from "../testing/eval.test-data.ts";
 import { runGrader } from "../testing/run-grader.test-data.ts";
 
 const course = sampleCourse();
@@ -86,6 +87,33 @@ describe("corretores de aulas", () => {
     expect(runGrader("no-code-typing-request", {}, asks("Digite a resposta.")).pass).toBe(false);
     const label = written([sampleLesson({ exercise: { ...sampleLesson().exercise, answerLabel: "Cole o código aqui" } })]);
     expect(runGrader("no-code-typing-request", {}, label).pass).toBe(false);
+    expect(runGrader("no-code-typing-request", {}, asks("Read the case. Write the code for the consumer.")).pass).toBe(false);
+    expect(runGrader("no-code-typing-request", {}, asks("Read the case and implement the fix.")).pass).toBe(false);
+  });
+
+  it("no-code-typing-request deixa ler, julgar e especificar código", () => {
+    for (const prompt of [
+      "Leia a implementação abaixo e aponte a falha.\n\n```ts\nawait cobrar(pedido);\n```",
+      "Uma IA escreveu o código deste consumidor. Você aprova?",
+      "Escreva o pedido para um agente que implemente a chave de idempotência.",
+      "You asked an agent to write code for this consumer. What do you check first?",
+    ]) expect(runGrader("no-code-typing-request", {}, written([sampleLesson({ exercise: { ...sampleLesson().exercise, prompt } })])).pass, prompt).toBe(true);
+  });
+
+  it("no-code-typing-request olha também passos, pergunta final, cartões e variantes", () => {
+    const { steps, cards } = lessonSchema.parse({ id: "03-filas", ...sampleLessonDraft(), cards: sampleLessonDraft().cards.map((card) => ({ ...card, kind: "options" in card ? "selecao" : "texto" })) });
+    const step = steps![0]!;
+    const card = cards![0]!;
+    const ask = "Implemente a chave.";
+    for (const change of [
+      { steps: [{ ...step, prediction: { question: ask, options: step.check.options.map(({ text, correct }) => ({ text, correct })) } }] },
+      { steps: [{ ...step, check: { ...step.check, question: ask } }] },
+      { steps: [{ ...step, secondCase: { ...step.secondCase, question: ask } }] },
+      { check: { question: ask, answer: "Pronto." } },
+      { cards: [{ ...card, prompt: ask }, ...cards!.slice(1)] },
+      { cards: [{ ...card, variant: { ...card.variant!, prompt: ask } }, ...cards!.slice(1)] },
+    ]) expect(runGrader("no-code-typing-request", {}, written([sampleLesson(change)])).pass, JSON.stringify(change)).toBe(false);
+    expect(runGrader("no-code-typing-request", {}, written([sampleLesson({ steps, cards })])).pass).toBe(true);
   });
 
   it("lesson-matches-outline", () => {

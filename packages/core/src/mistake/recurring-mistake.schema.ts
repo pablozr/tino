@@ -12,6 +12,8 @@ export const recurringMistakeSchema = mistakePatternSchema.extend({
 
 export const recurringMistakesQuerySchema = z.object({
   courseId: courseIdSchema.optional(),
+  /** Cursos fora da consulta, como os arquivados. */
+  excludeCourseIds: z.array(courseIdSchema).optional(),
   since: isoDateSchema,
   limit: z.number().int().min(1).max(50),
   minCount: z.number().int().min(1),

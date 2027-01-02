@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChatEvent, readChatStream, startTurn, turnBusy, turnText } from "./chat-stream.ts";
+import { applyChatEvent, readChatStream, startTurn, turnBusy, turnText, visibleTurn } from "./chat-stream.ts";
 
 function streamOf(...chunks: string[]) {
   const encoder = new TextEncoder();
@@ -85,5 +85,38 @@ describe("applyChatEvent", () => {
     turn = applyChatEvent(turn, { type: "done", entry: { at: "2026-05-04T10:00:00.000Z", role: "assistant", text: "" } }, 4);
     expect(turn).toMatchObject({ running: false, status: null, error: { kind: "limit" } });
     expect(turn.actions).toHaveLength(1);
+  });
+});
+
+describe("visibleTurn", () => {
+  const before = { at: "2026-05-04T09:00:00.000Z", role: "assistant" as const, text: "antes" };
+  const question = { at: "2026-05-04T10:00:00.500Z", role: "user" as const, text: "crie uma aula" };
+  const running = { message: "crie uma aula", startedAt: "2026-05-04T10:00:00.000Z", status: "Escrevendo a aula" };
+
+  it("página recarregada: monta o turno do servidor, sem repetir a pergunta já gravada", () => {
+    const turn = visibleTurn(null, { entries: [before, question], running });
+    expect(turn).toMatchObject({ user: "crie uma aula", baseline: 1, running: true, status: "Escrevendo a aula" });
+    expect(visibleTurn(null, { entries: [before], running })?.baseline).toBe(1);
+  });
+
+  it("nova tentativa vista de outra aba: a pergunta gravada antes do turno não aparece duas vezes", () => {
+    const old = { ...question, at: "2026-05-04T09:30:00.000Z" };
+    expect(visibleTurn(null, { entries: [before, old], running })?.baseline).toBe(1);
+    const reply = { at: "2026-05-04T10:00:05.000Z", role: "assistant" as const, text: "pronto" };
+    expect(visibleTurn(null, { entries: [before, old, reply], running })?.baseline).toBe(1);
+  });
+
+  it("o turno desta janela vale enquanto chega; sem nada rodando, não há turno", () => {
+    const local = startTurn("crie uma aula", 1, 0);
+    expect(visibleTurn(local, { entries: [before, question], running })).toBe(local);
+    expect(visibleTurn(null, { entries: [before, question], running: null })).toBeNull();
+    expect(visibleTurn(null, undefined)).toBeNull();
+  });
+
+  it("conexão perdida: dá lugar ao servidor quando a pergunta está gravada, e fica quando não está", () => {
+    const lost = { ...startTurn("crie uma aula", 1, 0), running: false, lost: true };
+    expect(visibleTurn(lost, { entries: [before, question], running })?.running).toBe(true);
+    expect(visibleTurn(lost, { entries: [before, question], running: null })).toBeNull();
+    expect(visibleTurn(lost, { entries: [before], running: null })).toBe(lost);
   });
 });

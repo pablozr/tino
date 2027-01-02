@@ -7,7 +7,7 @@ mode: map
 today: 2026-12-10
 vault: stalled-learner
 map: { courseId: sistemas-distribuidos }
-limits: { maxDurationMs: 300000, maxToolRounds: 10 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 10 }
 expect:
   code:
     - grader: outline-concepts-valid

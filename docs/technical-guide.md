@@ -26,6 +26,10 @@ Courses, lessons and progress are `.md` and `.json` files in a data folder, so t
 - **Confidence.** You choose how sure you are when submitting an exercise or review answer. The trail compares confidence with accuracy and highlights concepts you answered incorrectly with high confidence. A correct guess comes back sooner in review.
 - **Reasoning question.** After grading a written exercise, the grader can ask one question about a weak step in your reasoning. You can answer or skip it before seeing the correction. The first answer determines the grade.
 
+### Lesson steps
+
+A lesson file may carry `steps` (1 to 3). Each step has an optional ungraded `prediction`, its text, a `check` on a new case and a `secondCase`. Questions live in the frontmatter and each step's text lives in a `## Passo: <id>` section between `## Explicação` and `## Exemplo`. Review cards may carry a `variant`, a second case of the same idea, and a lesson may list its `sources`. All of these are optional when reading, so older lessons stay valid, and required (except `prediction` and `sources`) in what the author writes. See the [file example](uso.md#editar-uma-aula-em-passos) and [ADR 0029](adr/0029-aulas-em-passos.md).
+
 ### Lesson formulas
 
 Lessons render LaTeX between `$$` markers as MathML, inline or in a separate block. MathML exposes the structure of a formula to screen readers. See the [formula guide](uso.md#ler-e-escrever-fórmulas-nas-aulas).
@@ -34,12 +38,16 @@ Lessons render LaTeX between `$$` markers as MathML, inline or in a separate blo
 
 - **Submitting an exercise** (`POST /api/courses/:course/lessons/:lesson/exercise`) records an assessment and returns it with the rubric. Resending returns the stored assessment. A chosen option is checked by `core`; free text goes to the grader, a separate query with no tools that sees only the prompt, the rubric criteria and the answer. Each criterion is `atendido`, `parcial` or `nao_atendido`, with evidence that must be a literal excerpt of the answer; if the evidence does not check out, the assessment stays `pendente` and is graded later.
 - **Review cards.** Each new lesson carries 3 to 5 cards (selection or text) written with it. Older lessons review through their `check`. Cards are scheduled with [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs): score below 50 is Again, 50 to 79 Hard, 80 or more Good, or Easy when answered within 20 s (selection) or 90 s (text). The exercise score sets when the lesson's cards first come due.
-- **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
+- **In the session.** The day starts with up to 10 review cards. Due cards that cover prerequisites for the next step come first, followed by other due cards in order of lateness. Ahead of both comes one card, due or not, from each of up to three lessons with a fragile step: both the check and the second case were wrong (`openFragileSteps`). A card answered today is never pulled again. The step stops coming back after a graded right answer, not marked as a guess, to the exercise or a card of that lesson on a later local day, or after 60 days. If space remains, the app can bring forward up to three prerequisite cards due within two days. Answers go to `POST /api/reviews/answer`. A card with a `variant` alternates: the first review asks the original question, and each later one asks the form the last answer did not use. The request carries the `question` that was on screen, so the answer is always graded with the rubric of the form the student saw; if that form is not today's, the answer is refused with 409. Both forms share one FSRS schedule. Selection cards are checked at once and text cards are graded in one batch when the last card is answered. Without the agent, selection still works and text stays pending.
 - **Profile.** The `## Avaliações` section of `perfil.md` (firm and fragile concepts) is derived by `core` from the grades, between markers, and the tutor cannot rewrite it.
 
-When the session includes reviews and no new lesson, **Hoje** shows **Hoje é dia de revisão**, the card count and the estimated time. **Começar a revisão** opens the cards when a review is the next pending item.
+**Agora**, the home screen, shows the `nextStep` from `GET /api/today`: one thing to do, the reason and one button. **Preparar a aula** calls `POST /api/courses/:course/lessons/:lesson/prepare` and keeps the request open until the lesson is saved. The writing belongs to the server: leaving the screen, reloading or losing the connection keeps it running, and `GET /api/preparation` shows it again. Only **Cancelar** (`.../prepare/stop`) or the server shutting down stops it.
 
-Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day) and `revisao.json` (FSRS state and history per card). Decisions are in [ADR 0018](adr/0018-fsrs-cartoes-e-avaliacoes.md).
+Data folder files added by this: `avaliacoes/AAAA-MM-DD.json` (assessments of the day; the optional `variant: true` marks a card answered in its second case, and without it the answer is to the original question) and `revisao.json` (FSRS state and history per card). `passos.json` is optional and holds, per `course/lesson` and step id, the first answer to the prediction, the check and the second case, when each one was given, and the questions it answered (`asked`). If the lesson later asks something else, the stored answer stops counting. It never holds right or wrong: that is worked out from the lesson. Steps never change mastery or the map. Decisions are in [ADR 0018](adr/0018-fsrs-cartoes-e-avaliacoes.md).
+
+The weekly routine lives in `rotina.json`: study days (`weekday` from 0, Sunday, to 6; optional `cue` and reminder `time`; 10 to 90 `minutes`; optional `since`, the date the day joined the routine, written by the server), the `slack` allowed per week and `closedWeek`, the Monday of the last closed week. A missing file means an empty routine. An invalid file stays where it is, shows up as an issue and blocks saving until it is fixed or deleted. `GET /api/routine` returns a `revision` that `PUT /api/routine` sends back, so a manual edit made in between is answered with 409 instead of being overwritten. In a new week, `GET /api/today` returns `weekClosing`, the facts of the week before, until `POST /api/routine/close-week` records the answer with the same `revision` check. Format and reasons are in [ADR 0030](adr/0030-rotina-em-arquivo-proprio.md).
+
+Opening the app builds the day from local rules and never calls the AI. `GET /api/today` returns `studyDay`, with the minutes of the day, whether it is a free day and the next study day. `GET /api/today?minutes=10` (1 to 90) also returns `shortStep`, the cards or the lesson to do in that time, without writing anything. Reasons are in [ADR 0031](adr/0031-dia-de-estudo-segue-a-rotina.md).
 
 ## Architecture
 
@@ -73,20 +81,20 @@ The layer rules are enforced by machine, not by convention: [dependency-cruiser]
 
 ### How the tutor uses tools
 
-The tutor has no shell and no file system. Its tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](../packages/agent/src/tools), plus `WebSearch` and `WebFetch` in the chat only. Anything that comes from the web is treated as data, never as instructions:
+The tutor has no shell and no file system. Its tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](../packages/agent/src/tools), plus `WebSearch` and `WebFetch` in the chat. Anything that comes from the web is treated as data, never as instructions:
 
 | Tool | What it does |
 |---|---|
 | `read_study_state` | Profile, plan, courses and progress facts for today |
-| `read_lesson` | Full text of a written lesson |
+| `read_lesson` | Full text of a written lesson, plus the answer and grading of what was already sent |
 | `search_vault` | Full-text search over the indexed files |
 | `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
-| `write_profile`, `write_plan` | Save the student profile and the study plan |
+| `write_profile`, `write_plan` | Add to the student profile and the study plan, or replace a quoted excerpt; text that was not quoted stays |
 | `discover_topics` | Research a gap the student describes and propose 2 or 3 courses, each with sources that were actually read (runs its own web-only query; chat only) |
 | `save_interest` | Save a link or topic the student wants to come back to (chat only) |
 | `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |
-| `propose_session` | Propose today's session (only available when building the session) |
-| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` research run; not in the interview, session or authoring runs) |
+| `propose_session` | Propose today's session (only available to session generation, which the app no longer calls; the evals still cover it) |
+| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` and direction research runs, and to lesson writing when the subject changes over time, with at most 3 searches and 4 pages; not in the interview, session or course writing runs) |
 
 Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
 
@@ -94,7 +102,7 @@ Each tool validates its input with the same zod schemas the rest of the app uses
 
 Changing a prompt is changing behavior, so the tutor has its own test harness in [`packages/evals`](../packages/evals/README.md):
 
-- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, topic discovery, the first interview, and billing through the subscription rather than an API key.
+- **Cases** in YAML, grouped by what they probe: honesty about progress, course authoring, prompt-injection (vault and web pages) and out-of-scope requests, session building, topic discovery, direction research, the first interview, and billing through the subscription rather than an API key.
 - **Code graders** for what can be checked deterministically (which tools ran, what was written, invariants), and a **model judge** with written rubrics for what cannot.
 - **Replay**: recorded (or hand-written) transcripts are replayed against the current tools without calling the model, so tool regressions show up in CI for free.
 - **Behavior fingerprint**: a hash over everything that shapes the agent (prompts, tools, SDK options, limits, models). CI fails when the fingerprint changes without a new baseline.
@@ -171,7 +179,7 @@ The full product design (in Portuguese) is in [`docs/superpowers/specs`](superpo
 
 ## Data and privacy
 
-User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the board's "Guardar link" button, or asking the tutor to save something) are one file each in `entrada/<id>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
+User data (courses, progress, conversations) is never versioned. The default data folder is `Documents/Tino`; `dados/` is used during development and is git-ignored. Test fixtures are fictional. Saved interests (the "Guardar link" button on the Direction screen, or asking the tutor to save something) are one file each in `entrada/<id>.json`; each direction research run is one file in `rumos/<date>-<slug>.json`; the general conversation lives in `conversas/<date>.jsonl` and each study (course) chat in `conversas/cursos/<course>.jsonl`; for a link, after saving, the server fetches only the page `<title>` (3 s timeout, 512 KiB, no local or private addresses). The server listens only on `127.0.0.1` and rejects requests from other hosts and origins.
 
 Open **Privacidade** at the bottom of the sidebar to see what stays in the data folder, what Tino sends to Claude for the task and when Tino accesses the web. **Ver o mapa completo** opens the [privacy map](privacy-map.md).
 

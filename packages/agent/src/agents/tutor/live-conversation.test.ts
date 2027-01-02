@@ -9,6 +9,7 @@ import { createMemoryIndex } from "../../testing/memory-index.ts";
 import { createMemoryVault } from "../../testing/memory-vault.ts";
 import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { createAsyncQueue } from "../../run/async-queue.ts";
+import type { ToolContext } from "../../tools/tool-context.ts";
 import { renderTutorContext } from "./context.prompt.ts";
 import { createLiveConversation } from "./live-conversation.ts";
 
@@ -76,6 +77,48 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.effort).toBeUndefined();
   });
 
+  it("conta as mensagens por conversa para a prévia de correção, e descarta a de resposta que falhou", async () => {
+    type Deps = Parameters<typeof createLiveConversation>[0];
+    const fake = createFakeQuery([[assistantText("ok"), resultMessage()]]);
+    const broken = createFakeQuery([[assistantText("cortada")]]);
+    const seen: NonNullable<ToolContext["lessonPreviews"]>[] = [];
+    // O motor piloto reabre a cada mensagem: as prévias têm de sobreviver a isso.
+    const selectChatRuntime: Deps["selectChatRuntime"] = async () => ({
+      model: "pilot",
+      open: (ctx) => {
+        const runtime = createClaudeRuntime(seen.length < 2 ? fake.queryFn : broken.queryFn);
+        queueMicrotask(() => {
+          const previews = ctx.lessonPreviews!;
+          seen.push(previews);
+          previews.shown.set(`mensagem-${previews.turn}`, previews.turn);
+        });
+        return runtime;
+      },
+    });
+    const { send } = setup([], () => {}, createMemoryIndex(), { selectChatRuntime });
+    await send("um");
+    await send("dois");
+    await send("três");
+    expect(seen[2]).toBe(seen[0]);
+    expect(seen[0]?.turn).toBe(3);
+    expect([...seen[0]!.shown.keys()]).toEqual(["mensagem-1", "mensagem-2"]);
+  });
+
+  it("informa a cada mensagem se o exercício da aula em foco já foi enviado", async () => {
+    const { vault } = createMemoryVault();
+    const ref = { courseId: "backend", lessonId: "01-filas" };
+    const { fake, send } = setup(Array.from({ length: 2 }, () => [assistantText("Oi"), resultMessage()]), () => {}, createMemoryIndex(), { vault });
+    const context: TutorContext = { ...normal, lesson: { ref, title: "Filas", objective: "Escolher" } };
+    await send("é a 2?", context);
+    await vault.saveAssessment({
+      id: "e1", item: { target: "exercise", ...ref }, answer: { option: 2, text: "" }, answeredAt: "2026-11-30T12:00:00.000Z", elapsedMs: null,
+      status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null,
+    });
+    await send("enviei, e agora?", context);
+    expect(fake.received[0]).toContain("Exercício desta aula: ainda não enviado no app.");
+    expect(fake.received[1]).toContain("Exercício desta aula: já enviado no app.");
+  });
+
   it("usa o idioma do app no prompt e reabre a conversa quando ele muda", async () => {
     let language: "pt" | "en" = "pt";
     const { fake, send, runs } = setup(
@@ -130,7 +173,7 @@ describe("createLiveConversation", () => {
     const mistakes = [{ id: "retry-duplicado", label: "Repetir a operação sem evitar duplicação", count: 3, lastAt: "2026-11-29T10:00:00Z", lessons: [{ courseId: "backend", lessonId: "01-filas" }] }];
     const index = createMemoryIndex({ mistakes });
     const lookup = vi.spyOn(index, "recurringMistakes");
-    const turns = Array.from({ length: 3 }, () => [assistantText("Vamos continuar."), resultMessage()]);
+    const turns = Array.from({ length: 4 }, () => [assistantText("Vamos continuar."), resultMessage()]);
     const { conversation, fake, send } = setup(turns, () => {}, index);
     await send("Onde parei?", context);
     await send("E agora?", context);
@@ -141,6 +184,8 @@ describe("createLiveConversation", () => {
     expect(fake.calls[1]?.options.systemPrompt).toBe(fake.calls[0]?.options.systemPrompt);
     expect(lookup).toHaveBeenCalledTimes(2);
     expect(lookup).toHaveBeenCalledWith(expect.objectContaining({ courseId: "backend" }));
+    await send("Resuma tudo.", buildTutorContext({ profileExists: true, recent: history }));
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ excludeCourseIds: [] }));
     expect(fake.received[1]).toBe("E agora?");
     for (const prompt of [fake.received[0]!, fake.received[2]!]) {
       expect(prompt).toContain('Estudo em foco: "Backend" (cursos/backend/). Objetivo: Entender filas');
@@ -236,6 +281,22 @@ describe("createLiveConversation", () => {
     await send("oi", study("beta"));
     expect(fake.calls).toHaveLength(2);
     expect(fake.state.closed).toBe(1);
+  });
+
+  it("reabre quando a direção muda ou o teste é fechado, e não quando só o estudo atual anda", async () => {
+    const { fake, send } = setup([[resultMessage()], [resultMessage()], [resultMessage()]]);
+    const at = (title: string, state: "ended" | "continue", done = 0): TutorContext => ({
+      ...normal,
+      direction: { title, work: "w", goal: "g", weighs: "p", weeklyMinutes: 60, trial: { question: "q", task: "t", goodSign: "s", endsOn: "2026-12-05", state } },
+      current: { courseId: "alfa", title: "Alfa", done, total: 3 },
+    });
+    await send("oi", at("Dados", "ended"));
+    await send("de novo", at("Dados", "ended", 1));
+    expect(fake.calls).toHaveLength(1);
+    await send("fechei", at("Dados", "continue", 1));
+    expect(fake.calls).toHaveLength(2);
+    await send("troquei", at("Agentes", "continue", 1));
+    expect(fake.calls).toHaveLength(3);
   });
 
   it.each(["normal", "interview"] as const)("mantém o sistema e as ferramentas quando reabre no modo %s", async (mode) => {

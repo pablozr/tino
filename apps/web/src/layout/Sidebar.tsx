@@ -22,7 +22,7 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
   const archive = useArchiveStudy();
   const [showAll, setShowAll] = useState(false);
   const now = new Date();
-  const openCourseId = route.screen === "study" || route.screen === "lesson" || route.screen === "review" ? route.courseId : null;
+  const openCourseId = route.screen === "study" || route.screen === "lesson" || route.screen === "review" ? (route.courseId ?? null) : null;
   const openLessonId = route.screen === "study" ? route.lesson : route.screen === "lesson" || route.screen === "review" ? route.lessonId : undefined;
   const { visible, hidden, archived } = arrangeStudies(overview?.courses ?? [], openCourseId);
   const studiesTitle = useRef<HTMLSpanElement>(null);
@@ -52,9 +52,10 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
     />
   );
   const nav = [
-    { screen: "tutor", icon: "tutor", count: undefined, spokenCount: undefined },
-    { screen: "today", icon: "today", count: overview?.todayRemaining, spokenCount: text.nav.todayRemaining },
-    { screen: "board", icon: "board", count: overview?.boardPending, spokenCount: text.nav.boardPending },
+    // Sem número: Agora propõe uma coisa só, e a conta da sessão inclui cartões que ele não pede.
+    { screen: "today", count: undefined, spokenCount: undefined },
+    { screen: "tutor", count: undefined, spokenCount: undefined },
+    { screen: "direction", count: overview?.boardPending, spokenCount: text.nav.boardPending },
   ] as const;
 
   return (
@@ -75,7 +76,7 @@ export function Sidebar({ connected, onSearch }: { connected: boolean; onSearch:
           aria-current={route.screen === item.screen ? "page" : undefined}
           className={styles.item}
         >
-          <Icon name={item.icon} />
+          <Icon name={item.screen} />
           {text.screens[item.screen]}
           {item.count ? (
             <>

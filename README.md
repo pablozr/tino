@@ -24,11 +24,11 @@
 
 ## A day with Tino
 
-1. **Start with what’s due.** Open **Today** from the system tray. Review a prerequisite, then pick up the next lesson. Some days are just for review.
+1. **Start with what’s due.** Open **Now** from the system tray. Review a prerequisite, then pick up the next lesson. Some days are just for review.
 2. **Explain a decision.** Choose an answer and say why. A separate grader checks your reasoning against a rubric written before you answered and quotes the evidence.
 3. **Follow the trail.** See which concepts need practice, which mistakes keep coming back and where your confidence outpaces your accuracy. Ask the tutor about the lesson right there.
 
-| Today · five minutes of review, then a lesson | Concept trail · what to work on next |
+| Now · five minutes of review, then a lesson | Concept trail · what to work on next |
 | :--- | :--- |
 | [![A 25-minute plan for a distributed systems course](docs/assets/today.png)](docs/assets/today.png) | [![The path from replication to consensus and a list of recurring mistakes](docs/assets/trail.png)](docs/assets/trail.png) |
 
@@ -45,7 +45,7 @@ Tino runs on Windows 11. The badge above tracks the desktop version in source. D
 
 The builds are unsigned. Windows SmartScreen may warn you and Smart App Control may block the installer. See [Windows packaging](docs/technical-guide.md#installing-on-windows) for build commands and limitations.
 
-Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The lesson, **Today** and concept trail screenshots here show the Portuguese version. The **Settings** and **Chat** ones are in English.
+Tino speaks English and Brazilian Portuguese. You can switch in **Settings → Language**. The lesson, **Now** and concept trail screenshots here show the Portuguese version. The **Settings** and **Chat** ones are in English.
 
 For the live tutor, [connect your account](#providers-and-models). The [demo (pt-BR)](docs/demo-cofre-exemplo.md) works without one.
 
@@ -53,7 +53,7 @@ For the live tutor, [connect your account](#providers-and-models). The [demo (pt
 
 ### Update and uninstall
 
-- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Quit** in the tray icon with **Board** or **Settings** open. Closing the window only hides Tino, and quitting from another screen such as **Today** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
+- **Installed app.** In builds with automatic updates, Tino checks on launch and every four hours. It downloads in the background and installs when you choose **Quit** in the tray icon with **Direction** or **Settings** open. Closing the window only hides Tino, and quitting from another screen such as **Today** leaves the update pending. If you’re studying, a save is in progress or Tino can’t identify the current screen, installation waits for a later exit.
 - **Portable ZIP.** Follow the update notice to Releases. Quit Tino and replace the application folder with the newly extracted copy.
 - **Remove Tino.** Go to **Windows Settings → Apps → Installed apps → Tino → Uninstall**, or delete the portable application folder. Your study files stay in `Documents\Tino`.
 

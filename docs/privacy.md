@@ -8,6 +8,7 @@ Your courses stay on your computer. Only what the task needs goes to the model y
 
 - **Courses.** By default, they are in `C:\Users\<your user name>\Documents\Tino`: courses, lessons, profile, plan, progress, reviews and chats. This folder is outside the program folder, so updating or uninstalling Tino doesn't delete what you studied.
 - **Index.** It is in `%LOCALAPPDATA%\Tino\index`. It is an SQLite copy, used for search and history, and can be rebuilt from your courses.
+- **Backups.** A daily copy of the courses folder is kept in `%LOCALAPPDATA%\Tino\backups`, with everything in it, chats included. Deleting something from your courses doesn't delete it from existing copies: they leave through rotation (7 daily, 4 weekly and, of those taken before a restore, at least all from the last 7 days and 5 older ones), and larger copies are kept if the folder shrinks a lot. To erase them right away, delete the `backups` folder. Uninstalling the app doesn't remove it.
 - **Usage logs.** They are in `%LOCALAPPDATA%\Tino\logs` and hold only technical usage data, without the text of your courses.
 - **App diagnostics.** They are in `%APPDATA%\Tino\diagnostics`, in the `server.log` file. It records the time in UTC, the state of the local server and the technical reason when the screen crashes or freezes, such as `renderer unresponsive` or `renderer crashed`. Tino keeps up to five files of 1 MB each, counting the current one, and they don't hold your messages, passwords or course content.
 - **Preferences.** The chosen provider and the language are in two small files in `%LOCALAPPDATA%\Tino`.
@@ -26,11 +27,15 @@ In each chat, Tino sends the model:
 
 - your message;
 - up to 12 recent messages from that chat;
+- in the general chat, while today's is still short, up to 6 messages from the end of the last day you chatted;
+- in the general chat, the progress of the course in focus and, if you chose a direction in **Direction**, its title, your answers about work, goal, what weighs most and weekly minutes, and the trial; the region and the post text are not sent;
 - the context of the task, such as the current course, the current lesson, saved links, excerpts from your history and recurring mistakes.
 
-When the answer needs more data, the tutor reads the local files through tools. In that case, the model also receives your profile, the plan, the text of a lesson it looks up, including the exercise and the answer key when it is time for them, and search results with title, excerpt and relative path. The whole courses folder is never sent.
+When the answer needs more data, the tutor reads the local files through tools. In that case, the model also receives your profile, the plan, the text of a lesson it looks up, including the exercise and the answer key when it is time for them, the answer you already sent with its grade and grading, and search results with title, excerpt and relative path. The whole courses folder is never sent.
 
-If you ask for research, the search terms and the pages visited go to the web. Looking up the title of a saved link also contacts the public site. To tell you about new versions of Claude Code and Codex, Tino queries the public npm registry without sending any of your data.
+If you ask for research, the search terms and the pages visited go to the web. The same happens, without you asking, when Tino writes a lesson on something that changes, such as a law, a price or a tool version. Looking up the title of a saved link also contacts the public site. To tell you about new versions of Claude Code and Codex, Tino queries the public npm registry without sending any of your data.
+
+In **Direction**, research starts only when you click **Research**. Claude receives today's date and the texts the screen shows you to check: what you do, what you want to change, what matters most, the minutes per week and, if you fill them in, the region and the text of a post. Claude uses them to search and open pages on the web, so parts of what you wrote may appear in the search terms. Your profile isn't part of the research. Tino refuses text that contains an email address, but it can't recognize names of people or companies: remove them before you start. **See what changed** also sends a summary of the previous direction: the date, the options, the one you chose and the source addresses. The screen shows that summary first. If you choose a direction, the course is created like any other, and that step sends your profile to Claude.
 
 In the Codex pilot, only the chat can use Codex. It receives the same chat context, runs with reading tools and without web search, and uses the sign-in from your ChatGPT account. The other tasks stay with Claude.
 

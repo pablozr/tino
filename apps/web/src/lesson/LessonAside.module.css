@@ -17,8 +17,7 @@
   font-weight: 500;
 }
 
-.item,
-.file {
+.item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -36,7 +35,12 @@
   cursor: pointer;
 }
 
-.item:hover {
+.item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.item:hover:not(:disabled) {
   background: var(--hover);
 }
 
@@ -79,7 +83,12 @@
   cursor: pointer;
 }
 
-.lineItem:hover {
+.lineItem:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lineItem:hover:not(:disabled) {
   color: var(--accent);
 }
 
@@ -102,7 +111,13 @@
     color: HighlightText;
   }
 
-  .lineItem {
+  .lineItem:not(:disabled) {
     text-decoration: underline;
+  }
+
+  .item:disabled,
+  .lineItem:disabled {
+    opacity: 1;
+    color: GrayText;
   }
 }

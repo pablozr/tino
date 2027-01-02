@@ -3,6 +3,7 @@ import type { ChatStreamEvent, TutorPort } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./http/create-app.ts";
 import { localizeNotice, serverMessages, serverMessagesFor } from "./messages.ts";
+import { createRunningWork } from "./queue/running-work.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
 import { createFakeIndex } from "./testing/fake-index.ts";
@@ -53,10 +54,11 @@ describe("mensagens do servidor nos dois idiomas", () => {
     try {
       const now = () => new Date(2026, 10, 30, 12, 0, 0);
       const { vault } = await vaults.make();
-      await createEnsureToday({ vault, tutor: createScriptedTutor({ session: { error: "limit" } }), now, log: () => {}, serialize: createSerialQueue() }).ensure();
+      await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+      // Aviso que uma versão anterior deixou na sessão de hoje.
+      await vault.writeToday({ ...(await vault.readToday())!, notice: serverMessages.pt.notices.limit });
       const stored = await vault.readToday();
       expect(stored?.rationale).toBe("Sessão montada pelo app: revisão do dia e a próxima aula de Curso de exemplo.");
-      expect(stored?.notice).toBe(serverMessages.pt.notices.limit);
       expect(stored?.items.find((item) => item.kind === "review")?.title).toBe("Revisão: Primeira");
       expect(stored?.items.find((item) => item.kind === "lesson")?.subtitle).toBe("Aula 02 · resumo de Segunda");
       const view = await buildTodayView({ vault, index: createFakeIndex(), now, language: english });
@@ -97,7 +99,7 @@ describe("mensagens do servidor nos dois idiomas", () => {
         entry: { activity: { steps: [{ label: "Read the lesson" }] }, error: { kind: "network", message: agentMessages.en.errors.network } },
       });
 
-      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
+      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, turns: createRunningWork(), now, language: english })], webDist: null, log: () => {} }));
       try {
         const response = await send(running.port, { path: "/api/conversation" });
         expect(response.status).toBe(200);
@@ -176,7 +178,7 @@ describe("mensagens do servidor nos dois idiomas", () => {
       expect(sentActions[6]).toMatchObject({ target: "course", label: "Plano de estudo" });
       expect(sentActions[7]).toMatchObject({ target: "saved", label: "Plano de estudo" });
 
-      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
+      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, turns: createRunningWork(), now, language: english })], webDist: null, log: () => {} }));
       try {
         const response = await send(running.port, { path: "/api/conversation" });
         expect(response.status).toBe(200);

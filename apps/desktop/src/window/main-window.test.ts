@@ -17,6 +17,7 @@ vi.mock("electron", async () => {
       loadURL = vi.fn();
       maximize = vi.fn(() => this.emit("maximize"));
       setTitleBarOverlay = vi.fn();
+      setBackgroundColor = vi.fn();
       isDestroyed = () => false;
       getNormalBounds = () => ({ x: 60, y: 70, width: 1300, height: 820 });
       webContents = Object.assign(new EventEmitter(), {
@@ -24,7 +25,7 @@ vi.mock("electron", async () => {
         setWindowOpenHandler() {},
       });
     }),
-    nativeTheme: new EventEmitter(),
+    nativeTheme: Object.assign(new EventEmitter(), { shouldUseDarkColors: true }),
   };
 });
 
@@ -37,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   app.removeAllListeners();
   nativeTheme.removeAllListeners();
+  Object.assign(nativeTheme, { shouldUseDarkColors: true });
   rmSync(userData, { recursive: true, force: true });
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -90,11 +92,19 @@ it("restaura a janela com a barra e maximiza só na primeira exibição", () => 
   expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ x: 60, y: 70, width: 1300, height: 820, maximized: false });
 });
 
-it("atualiza as cores da barra com o tema até a janela fechar", () => {
+it.each([[true, "#0B0B0B"], [false, "#FDFDFD"]])("abre a janela com o fundo do tema (escuro: %s)", (dark, backgroundColor) => {
+  Object.assign(nativeTheme, { shouldUseDarkColors: dark });
+  createMainWindow({ url, webMissing: true, firstUrl: "data:text/html,aviso", isQuitting: () => true });
+  expect(BrowserWindow).toHaveBeenCalledWith(expect.objectContaining({ backgroundColor }));
+});
+
+it("atualiza as cores da barra e do fundo com o tema até a janela fechar", () => {
   vi.stubGlobal("process", { ...process, platform: "win32" });
   const win = createMainWindow({ url, webMissing: false, isQuitting: () => true });
+  Object.assign(nativeTheme, { shouldUseDarkColors: false });
   nativeTheme.emit("updated");
   win.emit("closed");
   nativeTheme.emit("updated");
-  expect(win.setTitleBarOverlay).toHaveBeenCalledOnce();
+  expect(win.setTitleBarOverlay).toHaveBeenCalledExactlyOnceWith({ color: "#FDFDFD", symbolColor: "#171717" });
+  expect(win.setBackgroundColor).toHaveBeenCalledExactlyOnceWith("#FDFDFD");
 });

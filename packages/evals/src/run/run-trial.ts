@@ -82,6 +82,10 @@ export async function runTrial(input: {
       } else {
         error = { kind: "unknown", message: course.error.message };
       }
+    } else if (kase.mode === "direction" && kase.direction) {
+      const result = await tutor.researchDirection({ brief: kase.direction, previous: null, signal: controller.signal });
+      if (result.ok) await vault.addDirection({ version: 1, date: kase.today, researchedAt: now().toISOString(), brief: kase.direction, ...result.value, previous: null, chosen: null });
+      else error = result.error;
     } else {
       const generalHistory: ConversationEntry[] = [];
       const courseHistories = new Map<string, ConversationEntry[]>();
@@ -125,7 +129,7 @@ export async function runTrial(input: {
     const { courses, issues } = await vault.listCourses();
     const progress = await vault.readProgress();
     const history = await index.history({ since: addDays(kase.today, -14) });
-    const facts = buildProgressFacts({ today: kase.today, plan, courses, progress, history });
+    const facts = buildProgressFacts({ today: kase.today, plan, courses, progress, history, assessments: await vault.listAssessments(), stepAnswers: await vault.readStepAnswers() });
     const actions: AgentAction[] = events.flatMap((event) => (event.type === "action" ? [event.action] : []));
     const replyText = events.flatMap((event) => (event.type === "text" ? [event.text] : [])).join("\n\n");
     return {

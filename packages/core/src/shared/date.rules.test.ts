@@ -1,10 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { addDays, daysBetween, lastNDates, toLocalDate } from "./date.rules.ts";
 
 describe("datas", () => {
   it("formata no fuso local como AAAA-MM-DD", () => {
     expect(toLocalDate(new Date(2026, 10, 30, 23, 59))).toBe("2026-11-30");
     expect(toLocalDate(new Date(2026, 0, 5, 0, 1))).toBe("2026-01-05");
+  });
+
+  it("acompanha o fuso do processo quando ele muda com o app aberto", () => {
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const late = new Date("2026-12-01T01:00:00Z");
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+    expect(toLocalDate(late)).toBe("2026-11-30");
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    expect(toLocalDate(late)).toBe("2026-12-01");
   });
 
   it("soma dias atravessando mês e ano", () => {

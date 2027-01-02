@@ -14,7 +14,7 @@ Não. O Tino é gratuito e de código aberto, com licença MIT. Ele não tem con
 
 ## O Tino funciona sem internet?
 
-Em parte. Sem conexão, o Tino abre, a tela **Hoje** mostra a sessão do dia, as aulas já salvas continuam abrindo e você pode continuar escrevendo na **Conversa**; o rascunho fica na caixa e você mesmo envia quando a conexão voltar. O orientador, a correção de respostas escritas, a pesquisa e o download de atualizações precisam de internet. A conferência de uma alternativa marcada é feita no próprio computador. Seus estudos continuam no computador. [Solução de problemas](solucao-de-problemas.md#o-tino-está-sem-internet) e [A atualização falhou](solucao-de-problemas.md#a-atualização-falhou)
+Em parte. Sem conexão, o Tino abre, a tela **Agora** mostra a sessão do dia, as aulas já salvas continuam abrindo e você pode continuar escrevendo em **Conversar**; o rascunho fica na caixa e você mesmo envia quando a conexão voltar. O orientador, a correção de respostas escritas, a pesquisa e o download de atualizações precisam de internet. A conferência de uma alternativa marcada é feita no próprio computador. Seus estudos continuam no computador. [Solução de problemas](solucao-de-problemas.md#o-tino-está-sem-internet) e [A atualização falhou](solucao-de-problemas.md#a-atualização-falhou)
 
 ## Onde ficam meus estudos?
 
@@ -30,7 +30,7 @@ Com o instalador, abra **Configurações do Windows → Aplicativos → Tino** e
 
 ## Como o Tino se atualiza?
 
-Numa versão com o atualizador, o app instalado confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com o **Quadro** ou as **Configurações** abertos; se uma tentativa falhar, ele tenta de novo na próxima checagem. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Para tentar na hora, em **Configurações > Sobre**, escolha **Procurar atualização**; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."** O zip portátil só avisa da versão nova; em **Configurações > Sobre**, **Procurar atualização** mostra a versão disponível e o link para baixar. Esses avisos, a consulta periódica e a nova tentativa só valem nas versões que já incluírem o atualizador; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
+Numa versão com o atualizador, o app instalado confere ao abrir e a cada 4 horas, baixa em segundo plano e instala quando você sai pelo **Sair**, com **Rumo** ou **Configurações** abertos; se uma tentativa falhar, ele tenta de novo na próxima checagem. Quando ela está pronta, um pop-up oferece **Atualizar agora**: o Tino fecha e abre de novo já atualizado, e o texto que você ainda não enviou se perde. Se houver uma resposta ou gravação em curso, ele pede para esperar e tentar de novo. **Depois** fecha o aviso até a próxima abertura. Para tentar na hora, em **Configurações > Sobre**, escolha **Procurar atualização**; se falhar, aparece **"Não foi possível procurar uma atualização. Tente de novo."** O zip portátil só avisa da versão nova; em **Configurações > Sobre**, **Procurar atualização** mostra a versão disponível e o link para baixar. Esses avisos, a consulta periódica e a nova tentativa só valem nas versões que já incluírem o atualizador; nas anteriores, baixe o instalador novo. [Atualizar e desinstalar](uso.md#atualizar-e-desinstalar)
 
 ## O Windows avisou que o app não é seguro. E agora?
 
@@ -42,7 +42,7 @@ Feche o programa que usa a porta e clique em **Tentar de novo**. Se o servidor c
 
 ## Meus dados são enviados para a internet?
 
-Só o que a tarefa precisa vai para o Claude ou o Codex: a sua mensagem, até 12 mensagens recentes da conversa e o contexto da tarefa. Na correção de uma resposta escrita também vão os padrões de erro do estudo e, quando houver pergunta sobre o raciocínio e você responder, os passos do raciocínio, a pergunta e a sua segunda resposta. A pasta dos estudos inteira não é enviada. Os logs não têm o texto dos estudos, e o Tino não envia telemetria por padrão. [Privacidade](privacidade.md)
+Só o que a tarefa precisa vai para o Claude ou o Codex: a sua mensagem, até 12 mensagens recentes da conversa, na conversa geral até 6 do último dia em que houve conversa, e o contexto da tarefa. Na correção de uma resposta escrita também vão os padrões de erro do estudo e, quando houver pergunta sobre o raciocínio e você responder, os passos do raciocínio, a pergunta e a sua segunda resposta. A pasta dos estudos inteira não é enviada. Os logs não têm o texto dos estudos, e o Tino não envia telemetria por padrão. [Privacidade](privacidade.md)
 
 ## O que é estudo, curso, aula e sessão?
 
@@ -62,4 +62,4 @@ Os logs técnicos de uso ficam em `%LOCALAPPDATA%\Tino\logs`. O diagnóstico do 
 
 ## Como começo?
 
-O guia [Primeiros passos](primeiros-passos.md) mostra entrar no Claude, a primeira conversa, o primeiro estudo, a tela Hoje e a revisão do dia.
+O guia [Primeiros passos](primeiros-passos.md) mostra entrar no Claude, a primeira conversa, o primeiro estudo, a tela Agora e a revisão do dia.

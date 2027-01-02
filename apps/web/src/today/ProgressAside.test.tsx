@@ -23,8 +23,8 @@ describe("ProgressAside", () => {
     expect(html).toContain("Estudo");
     expect(html).toContain("Sistemas distribuídos");
     expect(html).toContain("2 de 9");
-    expect(html).toContain("8 sessões");
-    expect(html).toContain("8 dias com sessão, 6 sem");
+    expect(html).toContain("8 dias de estudo");
+    expect(html).toContain("8 com estudo, 6 sem");
     expect(html.match(/<span class="[^"]*cell/g)).toHaveLength(14);
     expect(html).toContain("Você faltou 3 dias seguidos");
     expect(html).not.toContain("Acerto");
@@ -36,15 +36,15 @@ describe("ProgressAside", () => {
     );
     expect(html).not.toContain("Plano");
     expect(html).not.toContain("Estudo");
-    expect(html).toContain("0 sessões");
+    expect(html).toContain("0 dias de estudo");
   });
 
-  it("usa o singular com uma sessão", () => {
+  it("usa o singular com um dia", () => {
     const html = renderToStaticMarkup(
       <ProgressAside andamento={{ plan: null, course: null, last14: [], sessions14: 1, streakNote: null, trail: null }} />,
     );
-    expect(html).toContain("1 sessão<");
-    expect(html).not.toContain("1 sessões");
+    expect(html).toContain("1 dia de estudo<");
+    expect(html).not.toContain("1 dias");
   });
 
   it("liga ao próximo passo da trilha quando existe", () => {
@@ -60,7 +60,7 @@ describe("ProgressAside", () => {
         }}
       />,
     );
-    expect(html).toContain('href="#/trilha/sd"');
+    expect(html).toContain('href="#/estudo/sd"');
     expect(html).toContain(
       'Próximo na trilha: <span lang="pt-BR">Quórum</span> · <span lang="pt-BR">Sistemas distribuídos</span>',
     );
@@ -94,8 +94,8 @@ describe("ProgressAside", () => {
     expect(html).toContain("Course");
     expect(html).toContain("Lessons");
     expect(html).toContain("2 of 9");
-    expect(html).toContain("8 sessions");
-    expect(html).toContain("Sessions in the last 14 days: 8 days with a session, 6 without");
+    expect(html).toContain("8 study days");
+    expect(html).toContain("Last 14 days: 8 with study, 6 without");
     expect(html).toContain(
       'Next on the learning path: <span lang="pt-BR">Quórum</span> · <span lang="pt-BR">Sistemas distribuídos</span>',
     );

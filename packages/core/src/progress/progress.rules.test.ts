@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { sampleSummary } from "../course/course.test-data.ts";
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Plan } from "../profile/profile.types.ts";
 import { buildFallbackSession } from "../session/session.rules.ts";
 import type { TodaySession } from "../session/session.types.ts";
 import { summarizeSession } from "./history.rules.ts";
-import { courseIdleDays, courseProgress, emptyProgress, lastCourseActivity, markLessonDone, planWeek, sessionDays, streakNote } from "./progress.rules.ts";
+import { courseIdleDays, courseProgress, emptyProgress, lastCourseActivity, markLessonDone, planWeek, sessionDays, streakNote, studiedDates } from "./progress.rules.ts";
 import { progressSchema } from "./progress.schema.ts";
 
 const ref = { courseId: "alfa", lessonId: "01-a" };
@@ -88,6 +89,14 @@ describe("sessionDays e streakNote", () => {
   });
 });
 
+describe("studiedDates", () => {
+  it("resposta a passo da aula conta pelo dia em que chegou, mesmo com a aula por concluir", () => {
+    const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
+    const stepAnswers = { version: 1 as const, lessons: { "alfa/01-a": { um: { asked: "q", check: 1, second: 2, at: { check: at(20, 23), second: at(21, 0) } }, dois: { asked: "q", prediction: 1, at: { prediction: at(21, 9) } } } } };
+    expect(studiedDates({ sessions: [{ date: "2026-11-19", itemsDone: 0 }], assessments: [{ answeredAt: at(21, 10) }], progress: emptyProgress(), stepAnswers })).toEqual(["2026-11-21", "2026-11-20"]);
+  });
+});
+
 describe("planWeek", () => {
   const plan = (extra: Partial<Plan>): Plan => ({ dailyMinutes: 25, body: "", ...extra });
 
@@ -108,16 +117,23 @@ describe("lastCourseActivity", () => {
   const done = (at: string) => markLessonDone(emptyProgress(), ref, at);
 
   it("usa só a conversa ou só o progresso", () => {
-    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", emptyProgress())).toBe("2026-11-20T10:00:00.000Z");
-    expect(lastCourseActivity("alfa", undefined, done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", emptyProgress(), [])).toBe("2026-11-20T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", undefined, done("2026-11-21T10:00:00.000Z"), [])).toBe("2026-11-21T10:00:00.000Z");
   });
 
   it("com os dois, vence o mais recente", () => {
-    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-21T10:00:00.000Z");
-    expect(lastCourseActivity("alfa", "2026-11-22T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"))).toBe("2026-11-22T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"), [])).toBe("2026-11-21T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-22T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"), [])).toBe("2026-11-22T10:00:00.000Z");
   });
 
   it("ignora aulas de outros estudos e devolve null sem atividade", () => {
-    expect(lastCourseActivity("beta", undefined, done("2026-11-21T10:00:00.000Z"))).toBeNull();
+    expect(lastCourseActivity("beta", undefined, done("2026-11-21T10:00:00.000Z"), [])).toBeNull();
+  });
+
+  it("conta a resposta a um cartão do estudo, e não a de outro", () => {
+    const answered = (courseId: string, answeredAt: string) => ({ item: { target: "card", courseId, lessonId: "01-a", cardId: "c1" }, answeredAt }) as Assessment;
+    const review = [answered("alfa", "2026-11-25T10:00:00.000Z"), answered("alfa", "2026-11-23T10:00:00.000Z"), answered("beta", "2026-11-28T10:00:00.000Z")];
+    expect(lastCourseActivity("alfa", "2026-11-20T10:00:00.000Z", done("2026-11-21T10:00:00.000Z"), review)).toBe("2026-11-25T10:00:00.000Z");
+    expect(lastCourseActivity("alfa", "2026-11-26T10:00:00.000Z", emptyProgress(), review)).toBe("2026-11-26T10:00:00.000Z");
   });
 });

@@ -61,7 +61,7 @@ Closing the window with the **X** only hides the app: Tino stays open in the tra
 
 Without a connection, you can still:
 
-- open Tino and see the day's session in **Today**;
+- open Tino and see the day's session in **Now**;
 - open and read the lessons already saved on your computer;
 - keep writing in **Chat**: your draft stays in the message box.
 
@@ -71,7 +71,7 @@ The tutor, the grading of written answers, research and update downloads need th
 
 ## The update failed
 
-The installed app looks for updates when it opens and every 4 hours. It downloads the new version in the background and installs it when you leave through **Quit** on the Tino icon while the **Board** or **Settings** is open. Closing the window with the **X** only hides the app and doesn't install the update.
+The installed app looks for updates when it opens and every 4 hours. It downloads the new version in the background and installs it when you leave through **Quit** on the Tino icon while **Direction** or **Settings** is open. Closing the window with the **X** only hides the app and doesn't install the update.
 
 When it is ready, a pop-up offers **Update now**: Tino closes and opens again already updated, and any text you haven't sent is lost. If a reply or a save is in progress, it asks you to wait and try again. **Later** hides the notice until the next time you open the app.
 

@@ -7,19 +7,21 @@ const topSchema = z.array(z.object({ mistake_id: z.string(), n: z.number(), last
 const labelSchema = z.object({ label: z.string() });
 const lessonsSchema = z.array(z.object({ course_id: z.string(), lesson_id: z.string() }));
 
-const FILTER = "mistake_id = ? AND answered_at >= ? AND (? IS NULL OR course_id = ?)";
+const SCOPE = "answered_at >= ? AND (? IS NULL OR course_id = ?) AND course_id NOT IN (SELECT value FROM json_each(?))";
+const FILTER = `mistake_id = ? AND ${SCOPE}`;
 
 /** Padrões que se repetem desde `since` (inclusive), do mais frequente para o menos; o rótulo é o da ocorrência mais recente. */
 export function readRecurringMistakes(db: DatabaseSync, input: RecurringMistakesQuery): RecurringMistake[] {
-  const { courseId = null, since, limit, minCount } = recurringMistakesQuerySchema.parse(input);
+  const { courseId = null, excludeCourseIds = [], since, limit, minCount } = recurringMistakesQuerySchema.parse(input);
+  const scope = [since, courseId, courseId, JSON.stringify(excludeCourseIds)];
   const top = topSchema.parse(
     db
       .prepare(
         `SELECT mistake_id, COUNT(*) AS n, MAX(answered_at) AS last_at FROM mistakes
-         WHERE answered_at >= ? AND (? IS NULL OR course_id = ?)
+         WHERE ${SCOPE}
          GROUP BY mistake_id HAVING n >= ? ORDER BY n DESC, last_at DESC, mistake_id LIMIT ?`,
       )
-      .all(since, courseId, courseId, minCount, limit),
+      .all(...scope, minCount, limit),
   );
   const labelOf = db.prepare(`SELECT label FROM mistakes WHERE ${FILTER} ORDER BY answered_at DESC LIMIT 1`);
   const lessonsOf = db.prepare(
@@ -27,7 +29,7 @@ export function readRecurringMistakes(db: DatabaseSync, input: RecurringMistakes
      GROUP BY course_id, lesson_id ORDER BY COUNT(*) DESC, MAX(answered_at) DESC`,
   );
   return top.map((row) => {
-    const args = [row.mistake_id, since, courseId, courseId];
+    const args = [row.mistake_id, ...scope];
     return {
       id: row.mistake_id,
       label: labelSchema.parse(labelOf.get(...args)).label,

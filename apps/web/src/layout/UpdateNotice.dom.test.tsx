@@ -90,14 +90,14 @@ describe("UpdateNotice", () => {
     expect(document.activeElement).toBe(link);
   });
 
-  it("pronta em outra tela: abre o Quadro e tenta até o desktop aceitar", async () => {
+  it("pronta em outra tela: abre o Rumo e tenta até o desktop aceitar", async () => {
     vi.useFakeTimers();
     location.hash = "#/hoje";
     const bridge = fakeBridge({ state: "ready", canRestart: false });
     bridge.restart.mockResolvedValueOnce(false);
     await render(bridge);
     await act(async () => button()?.click());
-    expect(location.hash).toBe("#/quadro");
+    expect(location.hash).toBe("#/rumo");
     expect(button()?.textContent).toBe("Atualizando…");
     await act(async () => vi.advanceTimersByTimeAsync(1_000));
     expect(bridge.restart).toHaveBeenCalledTimes(2);

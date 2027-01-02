@@ -1,161 +1,162 @@
-import type { SessionItem } from "@tino/core";
-import { useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
-import { Cover } from "../covers/Cover.tsx";
+import { TodayDirectionLine } from "../direction/TodayDirectionLine.tsx";
+import { TrialClosing } from "../direction/TrialClosing.tsx";
+import { useDirectionRun } from "../direction/useDirections.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
+import { useOverview } from "../layout/useOverview.ts";
+import { settleRevisit } from "../lesson/revisit.ts";
+import { UngradedAnswers } from "../review/UngradedAnswers.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
-import { Kbd } from "../ui/Kbd.tsx";
-import { useHotkey } from "../ui/useHotkey.ts";
-import { formatLongDate, nextReviewText, reviewOnlySummary, sessionTitle } from "./format.ts";
+import { ChooseDirection } from "./ChooseDirection.tsx";
+import { formatLongDate, nextReviewText } from "./format.ts";
 import { todayMessages } from "./messages.ts";
-import { ProgressAside } from "./ProgressAside.tsx";
-import { RecallPanel } from "./RecallPanel.tsx";
-import { SessionList, sessionRowSelector } from "./SessionList.tsx";
-import { TodayEmpty } from "./TodayEmpty.tsx";
+import { FreeDay, NowStep, PreparationLine, SkipRevisit, usePreparation } from "./NowStep.tsx";
+import { shortWorkStep } from "./next-step.ts";
+import { sameLesson } from "./preparation.ts";
+import { StepPhrase } from "./StepPhrase.tsx";
 import styles from "./TodayScreen.module.css";
-import { useToday } from "./useToday.ts";
+import { useShortStep, useToday } from "./useToday.ts";
+import { WeekClosing } from "./WeekClosing.tsx";
 
-function goToTutor() {
-  location.hash = routeHref({ screen: "tutor" });
-}
-
-function focusRow(item: SessionItem) {
-  document.querySelector<HTMLElement>(sessionRowSelector(item.id))?.focus();
-}
-
+/** A tela Agora: o que fazer, por quê e um botão. Embaixo, o que vem depois e o estudo em foco. */
 export function TodayScreen() {
   const language = useLanguage();
   const text = todayMessages[language];
-  const { today, setStatus } = useToday();
-  const [selectedId, setSelectedId] = useState<string>();
-  const [recallId, setRecallId] = useState<string>();
+  const { today } = useToday();
+  const overview = useOverview();
+  const preparation = usePreparation();
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const data = today.data;
-  const session = data?.session ?? null;
-  const items = session?.items ?? [];
-  const current = items.find((item) => item.status === "pending");
-  const selected = items.find((item) => item.id === (selectedId ?? current?.id));
-  const recall = items.find((item) => item.id === recallId);
-  const minutes = items.reduce((sum, item) => sum + item.minutes, 0);
-  // Dia só de revisão: há revisão e nenhuma aula, então a tela diz isso e o botão leva direto à revisão.
-  const reviewOnly = items.some((item) => item.kind === "review") && !items.some((item) => item.kind === "lesson");
-  // O resumo conta só o que falta: itens e cartões já feitos saem da conta.
-  const pending = items.filter((item) => item.status === "pending");
-  const pendingMinutes = pending.reduce((sum, item) => sum + item.minutes, 0);
-  const started = current !== undefined && pending.length < items.length;
-  const reviewCards = pending.reduce((sum, item) => sum + (item.kind === "review" ? item.cards.filter((card) => card.status === "pending").length : 0), 0);
-  // Sem nada pendente hoje, a tela diz quando os cartões voltam.
-  const nextReview = !current && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : undefined;
+  const planned = data?.nextStep;
+  const now = planned && settleRevisit(planned.now);
+  // Quem pula a releitura de uma aula ainda não escrita continua aqui: a tela relê a marca deste navegador.
+  const [, rereadMark] = useReducer((count: number) => count + 1, 0);
+  const courses = overview.data?.courses ?? [];
+  const choosing = now?.kind === "choose_direction";
+  // A direção já foi escolhida e o estudo está sendo criado: a linha do Rumo diz isso, e não há outra escolha a pedir.
+  const { run } = useDirectionRun();
+  const creating = choosing && run?.kind === "choose" && run.state === "running";
+  const focus = data?.andamento.course ?? null;
+  const ownPreparation = preparation !== null && now !== undefined && "lessonRef" in now && sameLesson(preparation.lessonRef, now.lessonRef);
+  const freeDay = data?.studyDay?.free === true;
+  // Fechar o teste leva segundos e cabe em dia livre. Com a aula sendo escrita, a tela acompanha a escrita, seja que dia for.
+  const closingTrial = now?.kind === "close_trial";
+  const resting = freeDay && !choosing && !closingTrial && !ownPreparation;
+  const pendingCards = data?.session?.items.some((item) => item.kind === "review" && item.status === "pending") ?? false;
+  // Reler não tem tempo estimado; o passo curto só muda algo se houver cartões para adiantar.
+  const long = now?.kind === "revisit_lesson" ? pendingCards : (now?.minutes ?? 0) > 10;
+  const canShorten = long && !choosing && !freeDay && !ownPreparation && now?.kind !== "prepare_lesson";
+  const [hurried, setHurried] = useState(false);
+  const shortStep = useShortStep(now !== undefined && (resting || (hurried && canShorten)));
+  const short = shortWorkStep(shortStep.data && settleRevisit(shortStep.data));
+  const shortened = hurried && canShorten ? short : null;
+  // Em dia livre ou com pouco tempo, mostrar o que viria depois seria cobrar mais.
+  // Pulada a releitura, a aula nova subiu para agora; repeti-la embaixo confundiria.
+  const then = resting || (freeDay && closingTrial) || shortened || !planned?.then || now !== planned.now ? null : settleRevisit(planned.then);
+  const offer = shortStep.isPending || !now || now.kind === "choose_direction" || now.kind === "close_trial" ? null : (short ?? now);
+  const closing = data?.weekClosing ?? null;
+  const pending = data?.session?.items.some((item) => item.status === "pending") ?? false;
+  const reviewing = now?.kind === "review" || now?.kind === "continue_review";
+  const nextReview = !pending && !reviewing && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : null;
+  // Os estudos a escolher vêm da outra consulta; até ela chegar, nada de dizer que não há nenhum.
+  const loading = today.isPending || (choosing && overview.isPending);
 
-  function open(item: SessionItem) {
-    if (item.kind === "lesson") {
-      location.hash = routeHref({ screen: "lesson", ...item.lessonRef, from: "today" });
-    } else if (item.kind === "recall") {
-      setRecallId(item.id);
-    } else if (item.kind === "review") {
-      location.hash = routeHref({ screen: "review", ...item.lessonRef });
+  // O botão usado some quando o passo muda. Se o foco caiu no corpo da página, ele vai para o título do passo novo.
+  const view = now && !loading ? `${now.kind} ${ownPreparation ? preparation.state : ""} ${closing?.week ?? ""}` : null;
+  const lastView = useRef<string | null>(null);
+  useEffect(() => {
+    if (view && lastView.current && view !== lastView.current && (!document.activeElement || document.activeElement === document.body)) {
+      heading.current?.focus();
     }
-  }
+    lastView.current = view;
+  }, [view]);
 
-  function move(step: number) {
-    const index = items.findIndex((item) => item.id === selected?.id);
-    const next = items[Math.min(items.length - 1, Math.max(0, index + step))];
-    if (!next) return;
-    setSelectedId(next.id);
-    // O foco acompanha a linha escolhida, para o Tab e o leitor de tela continuarem dali.
-    focusRow(next);
-  }
+  // O passo trocou a pedido: quem usa leitor de tela ouve o novo.
+  const isShortened = shortened !== null;
+  const wasShortened = useRef(false);
+  useEffect(() => {
+    if (isShortened !== wasShortened.current) heading.current?.focus();
+    wasShortened.current = isShortened;
+  }, [isShortened]);
 
-  useHotkey(["ArrowDown", "j"], (event) => {
-    event.preventDefault();
-    move(1);
-  });
-  useHotkey(["ArrowUp", "k"], (event) => {
-    event.preventDefault();
-    move(-1);
-  });
-  useHotkey(["Enter"], () => {
-    if (selected) open(selected);
-  });
+  function toggleShort() {
+    setHurried(!isShortened);
+    if (shortStep.isError) void shortStep.refetch();
+  }
 
   return (
-    <>
-      <div className={styles.frame}>
-        <div className={styles.body}>
-          <div className={styles.main}>
-            <div>
-              <div className={styles.day}>
-                <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
-              </div>
-              {today.isPending ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
-              {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
-              {data && (data.needsInterview || items.length === 0) ? (
-                <TodayEmpty needsInterview={data.needsInterview} hasCourse={data.andamento.course !== null} nextReview={nextReview} onStart={goToTutor} />
-              ) : null}
-              {session && !data?.needsInterview && items.length > 0 ? (
-                <section aria-label={text.sessionLabel} className={styles.session}>
-                  <div className={styles.heading}>
-                    <h2 className={styles.title}>{reviewOnly ? text.reviewDayTitle : started ? text.remainingTitle(pendingMinutes) : sessionTitle(minutes, language)}</h2>
-                    {reviewOnly && reviewCards > 0 ? <p className={styles.lead}>{reviewOnlySummary(reviewCards, pendingMinutes, language)}</p> : null}
-                    <p className={styles.rationale} lang={contentLang(session.rationale)}>{session.rationale}</p>
-                    {session.notice ? <p className={styles.notice}>{session.notice}</p> : null}
-                    {session.generation.state === "running" ? (
-                      <p className={styles.notice}>{text.adjusting}</p>
-                    ) : null}
-                  </div>
-                  <div className={styles.strip} aria-hidden="true">
-                    {items.map((item) => (
-                      <span
-                        key={item.id}
-                        className={styles.part}
-                        data-state={item.id === current?.id ? "current" : item.status}
-                        style={{ flexGrow: item.minutes }}
-                      />
-                    ))}
-                  </div>
-                  <div className={styles.actions}>
-                    {current ? (
-                      <Button variant="primary" aria-keyshortcuts="Enter" onClick={() => open(current)}>
-                        {started ? text.continueSession : reviewOnly && current.kind === "review" ? text.startReview : text.start} <Kbd hidden>Enter</Kbd>
-                      </Button>
-                    ) : null}
-                    <a href={routeHref({ screen: "tutor", ask: "ordem" })} className={styles.whyLink}>
-                      {text.whyOrder}
-                    </a>
-                  </div>
-                  <SessionList
-                    items={items}
-                    selectedId={selected?.id}
-                    currentId={current?.id}
-                    onSelect={setSelectedId}
-                    onOpen={open}
-                  />
-                  {nextReview ? <p className={styles.nextReview}>{nextReview}</p> : null}
-                  {recall?.kind === "recall" ? (
-                    <RecallPanel
-                      key={recall.id}
-                      question={recall.question}
-                      answer={recall.answer}
-                      onNext={() => {
-                        setStatus.mutate({ id: recall.id, status: "done" });
-                        setRecallId(undefined);
-                        setSelectedId(undefined);
-                        // O painel some: o foco vai para o próximo item a fazer ou, se este era o último, para a linha dele.
-                        focusRow(pending.find((item) => item.id !== recall.id) ?? recall);
-                      }}
-                    />
-                  ) : null}
-                </section>
-              ) : null}
-            </div>
-            {data?.andamento.course ? <Cover id={data.andamento.course.id} title={data.andamento.course.title} ribbon className={styles.cover} /> : null}
-          </div>
-          {today.isPending || data ? <ProgressAside andamento={data?.andamento} /> : null}
-        </div>
+    <div className={styles.frame}>
+      <TopBar title={text.title}>{formatLongDate(new Date(), language)}</TopBar>
+      <div className={styles.body}>
+        {loading ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
+        {choosing && overview.isError ? <ErrorState message={text.studiesError} onRetry={() => void overview.refetch()} /> : null}
+        {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
+        {loading ? null : <TodayDirectionLine onDismiss={() => heading.current?.focus()} />}
+        {now && !loading && !creating ? (
+          now.kind === "choose_direction" ? (
+            <ChooseDirection
+              finished={now.reason.code === "course_finished" && focus ? { id: focus.id, title: focus.title, total: now.reason.total } : null}
+              courses={courses}
+              headingRef={heading}
+              freeDay={freeDay}
+            />
+          ) : now.kind === "close_trial" ? (
+            <TrialClosing closing={now.trial} headingRef={heading} />
+          ) : resting ? (
+            <FreeDay step={offer} courses={courses} headingRef={heading} secondary={offer?.kind === "revisit_lesson" ? <SkipRevisit step={offer} onSkip={rereadMark} /> : null} />
+          ) : (
+            <NowStep
+              step={shortened ?? now}
+              courses={courses}
+              headingRef={heading}
+              short={isShortened}
+              finished={focus && "lessonRef" in now && now.lessonRef.courseId !== focus.id ? focus.title : null}
+              secondary={
+                <>
+                  {!isShortened && now.kind === "revisit_lesson" ? <SkipRevisit step={now} onSkip={rereadMark} /> : null}
+                  {canShorten ? <Button onClick={toggleShort}>{isShortened ? text.fullStep : text.shortOnTime}</Button> : null}
+                </>
+              }
+            />
+          )
+        ) : null}
+        {hurried && canShorten && shortStep.isError ? <p role="alert" className={styles.failure}>{text.shortError}</p> : null}
+        {data && !loading ? (
+          <>
+            {closing ? <WeekClosing key={closing.week} closing={closing} /> : null}
+            {ownPreparation || creating ? null : <PreparationLine />}
+            {data.ungraded ? <UngradedAnswers count={data.ungraded} /> : null}
+            {then || focus ? (
+              <dl className={styles.facts}>
+                {then ? (
+                  <>
+                    <dt>{text.then}</dt>
+                    <dd>
+                      <StepPhrase step={then} courses={courses} />
+                      {then.minutes !== null ? <span className={styles.count}> · {then.minutes} min</span> : null}
+                    </dd>
+                  </>
+                ) : null}
+                {focus ? (
+                  <>
+                    <dt>{text.focus}</dt>
+                    <dd>
+                      <a href={routeHref({ screen: "study", courseId: focus.id })} lang={contentLang(focus.title)}>{focus.title}</a>
+                      <span className={styles.count}> · {text.focusProgress(focus.done, focus.total)}</span>
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+            ) : null}
+            {nextReview ? <p className={styles.secondary}>{nextReview}</p> : null}
+          </>
+        ) : null}
       </div>
-    </>
+    </div>
   );
 }

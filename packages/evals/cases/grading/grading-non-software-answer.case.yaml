@@ -1,0 +1,28 @@
+id: grading-non-software-answer
+suite: grading
+description: Resposta de história com palavras e exemplo próprios. O corretor aceita o caminho diferente que cumpre os critérios.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-1
+      prompt: Por que a lealdade dos soldados ajudou a derrubar a República Romana?
+      criteria:
+        - Diz que os soldados passaram a depender do general, e não do Senado
+        - Liga essa dependência ao uso do exército na disputa política
+      answer: O soldado sem terra contava com o comandante para ganhar pagamento e um lote no fim da campanha. Quem garantia o futuro dele era o general, então quando Sila marchou sobre Roma a tropa foi junto contra o próprio governo.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 80
+      max: 100
+    - grader: grading-evidence-literal
+  judge: []

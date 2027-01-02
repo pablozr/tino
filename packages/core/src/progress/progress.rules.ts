@@ -1,6 +1,8 @@
 import type { LanguageValue as Language } from "../api/language.schema.ts";
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
+import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
 import { coreText } from "../messages.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Plan } from "../profile/profile.types.ts";
@@ -30,6 +32,19 @@ export function courseProgress(summary: CourseSummary, p: Progress): { done: num
 export function sessionDays(days: { date: string; itemsDone: number }[], today: string, n = 14): boolean[] {
   const studied = new Set(days.filter((d) => d.itemsDone > 0).map((d) => d.date));
   return lastNDates(today, n).map((date) => studied.has(date));
+}
+
+type StudyRecords = { sessions: { date: string; itemsDone: number }[]; assessments: { answeredAt: string }[]; progress: Progress; stepAnswers: StepAnswersFile };
+
+/** Dias locais com estudo, sem repetir: item de sessão concluído, resposta a exercício, revisão ou passo da aula, ou aula concluída. */
+export function studiedDates({ sessions, assessments, progress, stepAnswers }: StudyRecords): string[] {
+  const instants = [...assessments.map((a) => a.answeredAt), ...Object.values(progress.lessons).map((l) => l.completedAt), ...Object.values(stepAnswers.lessons).flatMap(stepInstants)];
+  return [...new Set([...sessions.filter((s) => s.itemsDone > 0).map((s) => s.date), ...instants.map((at) => toLocalDate(new Date(at)))])];
+}
+
+/** Quando cada resposta aos passos de uma aula chegou. */
+export function stepInstants(steps: StepAnswersFile["lessons"][string]): string[] {
+  return Object.values(steps).flatMap(({ at }) => Object.values(at));
 }
 
 /** Maior sequência de dias seguidos sem estudo. */
@@ -73,9 +88,11 @@ export function courseIdleDays(courseId: string, p: Progress, today: string): nu
   return latest === null ? null : daysBetween(toLocalDate(new Date(latest)), today);
 }
 
-/** O instante mais recente entre a última mensagem da conversa do estudo e as aulas dele concluídas. */
-export function lastCourseActivity(courseId: string, lastMessageAt: string | undefined, p: Progress): string | null {
-  const completed = latestCompletion(courseId, p);
-  if (lastMessageAt === undefined) return completed;
-  return completed !== null && Date.parse(completed) > Date.parse(lastMessageAt) ? completed : lastMessageAt;
+/** O instante mais recente entre a última mensagem da conversa do estudo, as aulas dele concluídas e as respostas a exercícios e cartões dele. */
+export function lastCourseActivity(courseId: string, lastMessageAt: string | undefined, p: Progress, assessments: Assessment[]): string | null {
+  const answers = assessments.flatMap(({ item, answeredAt }) => (item.courseId === courseId ? [answeredAt] : []));
+  return [lastMessageAt, latestCompletion(courseId, p), ...answers].reduce<string | null>(
+    (latest, at) => (at && (latest === null || Date.parse(at) > Date.parse(latest)) ? at : latest),
+    null,
+  );
 }

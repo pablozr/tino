@@ -71,7 +71,14 @@ function proseOfLesson(lesson: Lesson): string {
     ...(lesson.exercise.rubric.misconceptions ?? []).map((item) => item.label),
     lesson.check?.question,
     lesson.check?.answer,
-    ...(lesson.cards ?? []).flatMap((card) => [
+    ...(lesson.steps ?? []).flatMap((step) => [
+      step.title,
+      step.text,
+      step.prediction?.question,
+      ...(step.prediction?.options ?? []).map((option) => option.text),
+      ...[step.check, step.secondCase].flatMap((check) => [check.question, check.why, ...check.options.flatMap((option) => [option.text, option.repair])]),
+    ]),
+    ...(lesson.cards ?? []).flatMap((card) => [card, ...(card.variant ? [card.variant] : [])]).flatMap((card) => [
       card.prompt,
       ...(card.options ?? []),
       ...card.rubric.criteria,

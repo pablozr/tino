@@ -44,6 +44,19 @@ describe("Exercise", () => {
     expect(html).toContain("hljs-keyword");
   });
 
+  it("mostra como código o que vem entre crases na pergunta e nas opções", () => {
+    const html = render({ ...decidir, prompt: "E o `GET /faturas`?", options: ["`403`", "B"] });
+    expect(html).toMatch(/<code[^>]*>GET \/faturas<\/code>/);
+    expect(html).toMatch(/<code[^>]*>403<\/code>/);
+    expect(html).not.toContain("`");
+  });
+
+  it("dá espaço de mais de uma linha para explicar a escolha", () => {
+    const html = render(decidir);
+    expect(html).toMatch(/<textarea[^>]*rows="3"/);
+    expect(html).not.toContain('type="text"');
+  });
+
   it("anuncia o número de cada opção como atalho, fora do nome lido", () => {
     const html = render(decidir);
     expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="1"/);
@@ -154,8 +167,78 @@ describe("Exercise", () => {
     const answered = render(decidir, { assessment: graded, rubric }, "en");
     expect(answered).toContain("Expected answer");
     expect(answered).toContain("Your choice");
-    expect(answered).toContain("Graded · wrong option, text 50");
+    expect(answered).toContain("Graded · you picked the wrong option; the explanation is partly right");
     expect(answered).toContain("graded by a separate grader");
     expect(answered).not.toContain("Resposta esperada");
+  });
+});
+
+describe("Exercise: sem explicação", () => {
+  const blank = { ...graded, answer: { option: 1, text: "" }, criteria: [], gradedBy: { by: "core" as const } };
+  const right = { chosen: 1, expected: 1, correct: true };
+  const { answerLabel: _, ...noLabel } = decidir;
+
+  it("sem answerLabel, a opção certa não vira nota: o resultado diz que faltou a explicação", () => {
+    const html = render(noLabel, { assessment: { ...blank, score: 100, option: right }, rubric });
+    expect(html).toContain("Opção certa, sem explicação");
+    expect(html).toContain("explicação não dada: sem nota");
+    expect(html).toContain("conferido pelo app");
+    expect(html).not.toMatch(/\b100\b/);
+    expect(html).not.toContain("média");
+    expect(html).not.toContain('type="text"');
+    const en = render(noLabel, { assessment: { ...blank, score: 100, option: right }, rubric }, "en");
+    expect(en).toContain("Correct option, no explanation");
+    expect(en).toContain("no explanation given: not graded");
+    expect(en).not.toMatch(/\b100\b/);
+  });
+
+  it("quando a explicação vale nota, o zero dela aparece na conta", () => {
+    const html = render(decidir, { assessment: { ...blank, score: 50, option: right }, rubric });
+    expect(html).toContain("explicação não dada: 0");
+    expect(html).toContain("média 50");
+  });
+
+  it("opção errada já zera: só diz que não há explicação", () => {
+    const html = render(noLabel, { assessment: { ...blank, score: 0, option: { chosen: 2, expected: 1, correct: false } }, rubric });
+    expect(html).toContain("você errou a opção; sem explicação");
+    expect(html).not.toContain("explicação não dada");
+  });
+
+  it("exercício só de texto em branco", () => {
+    const html = render({ kind: "explicar", prompt: "Explique." }, { assessment: { ...blank, answer: { text: "" }, score: 0, option: null }, rubric: { criteria: ["c"] } });
+    expect(html).toContain("Corrigida · sem explicação");
+    expect(html).toContain("explicação não dada: 0");
+    expect(html).not.toContain("média");
+  });
+});
+
+describe("Exercise: por que é assim", () => {
+  const why = { ...rubric, explanation: "A fila **repete**." };
+
+  it("depois da correção mostra a explicação em Markdown, uma vez, fora da resposta recolhida", () => {
+    const html = render(decidir, { assessment: graded, rubric: why });
+    expect(html).toContain("Por que é assim");
+    expect(html.match(/<strong>repete<\/strong>/g)).toHaveLength(1);
+    expect(html.indexOf("<strong>repete</strong>")).toBeLessThan(html.indexOf("<details"));
+    expect(render(decidir, { assessment: graded, rubric: why }, "en")).toContain("Why it works this way");
+  });
+
+  it("não aparece sem correção, com pergunta aberta ou com correção pendente", () => {
+    const pending = { ...graded, status: "pendente" as const, score: null, criteria: [], gradedBy: null, gradedAt: null };
+    for (const result of [null, { assessment: { ...graded, followUp: { steps, question } }, rubric: why }, { assessment: pending, rubric: why }]) {
+      const html = render(decidir, result);
+      expect(html).not.toContain("Por que é assim");
+      expect(html).not.toContain("repete</strong>");
+    }
+  });
+
+  it("sem explicação não aparece nada", () => {
+    expect(render(decidir, { assessment: graded, rubric: { expectedOption: 1, criteria: ["c"] } })).not.toContain("Por que é assim");
+  });
+
+  it("sem opção esperada e com critérios já corrigidos, não sobra “Resposta esperada” vazia", () => {
+    const html = render({ kind: "explicar", prompt: "Explique." }, { assessment: { ...graded, option: null }, rubric: { criteria: ["c"], explanation: "Porque sim." } });
+    expect(html).toContain("Por que é assim");
+    expect(html).not.toContain("Resposta esperada");
   });
 });

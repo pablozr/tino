@@ -37,7 +37,7 @@ describe("arrangeStudies", () => {
 });
 
 describe("relativeTime", () => {
-  const now = new Date("2026-12-01T12:00:00Z");
+  const now = new Date(2026, 11, 1, 12);
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   const min = 60_000;
   const hour = 60 * min;
@@ -70,6 +70,15 @@ describe("relativeTime", () => {
     [100 * day, "há 3 meses"],
   ])("por extenso: %d ms atrás -> %s", (elapsed, label) => {
     expect(spokenRelativeTime(ago(elapsed), now, "pt")).toBe(label);
+  });
+
+  it.each([
+    ["ontem às 23h, visto às 8h", new Date(2026, 10, 30, 23), new Date(2026, 11, 1, 8), "ontem"],
+    ["hoje cedo, visto à noite", new Date(2026, 11, 1, 0, 5), new Date(2026, 11, 1, 23), "há 22 h"],
+    ["anteontem à noite, visto de manhã", new Date(2026, 10, 29, 23), new Date(2026, 11, 1, 8), "há 2 d"],
+    ["minutos antes da meia-noite", new Date(2026, 10, 30, 23, 50), new Date(2026, 11, 1, 0, 10), "há 20 min"],
+  ])("conta dias de calendário: %s", (_case, at, seen, label) => {
+    expect(relativeTime(at.toISOString(), seen, "pt")).toBe(label);
   });
 
   it.each([

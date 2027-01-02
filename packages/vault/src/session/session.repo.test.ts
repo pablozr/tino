@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect } from "vitest";
 import { createIssueBook } from "../fs/issue-book.ts";
+import { NewerFileError } from "../fs/json-files.ts";
 import { createSessionRepo } from "./session.repo.ts";
 import { vaultTest, sampleSession } from "../testing/vault.test-data.ts";
 
@@ -18,6 +19,15 @@ describe("session.repo", () => {
     await repo.writeToday(sampleSession());
     expect(await repo.readToday()).toEqual(sampleSession());
     expect(await readdir(root)).toEqual(["hoje.json"]);
+  });
+
+  vaultTest("gravar por cima de um hoje.json estragado à mão guarda uma cópia antes", async (roots) => {
+    const { root, repo } = await setup(roots.make);
+    await writeFile(join(root, "hoje.json"), '{"date":');
+    await repo.writeToday(sampleSession());
+    expect(await repo.readToday()).toEqual(sampleSession());
+    const kept = (await readdir(root)).filter((name) => name.includes(".invalid-"));
+    expect(await Promise.all(kept.map((name) => readFile(join(root, name), "utf8")))).toEqual(['{"date":']);
   });
 
   vaultTest("recusa gravar uma sessão inválida", async (roots) => {
@@ -69,9 +79,21 @@ describe("session.repo", () => {
 
   vaultTest("hoje.json com esquema errado também é guardado como inválido", async (roots) => {
     const { root, repo } = await setup(roots.make);
-    await writeFile(join(root, "hoje.json"), JSON.stringify({ version: 2 }));
+    await writeFile(join(root, "hoje.json"), JSON.stringify({ version: 1 }));
     expect(await repo.readToday()).toBeNull();
     expect((await readdir(root)).some((n) => n.startsWith("hoje.invalid-"))).toBe(true);
+  });
+
+  vaultTest("hoje.json de versão mais nova fica no lugar, com aviso, e não é arquivado nem sobrescrito", async (roots) => {
+    const { root, book, repo } = await setup(roots.make);
+    const text = JSON.stringify({ ...sampleSession("2026-11-29"), version: 2 });
+    await writeFile(join(root, "hoje.json"), text);
+    expect(await repo.readToday()).toBeNull();
+    await repo.archiveToday();
+    await expect(repo.writeToday(sampleSession())).rejects.toBeInstanceOf(NewerFileError);
+    expect(await readdir(root)).toEqual(["hoje.json"]);
+    expect(await readFile(join(root, "hoje.json"), "utf8")).toBe(text);
+    expect(book.list()).toMatchObject([{ path: "hoje.json", newer: true }]);
   });
 
   vaultTest("listSessions devolve só as sessões desde a data, em ordem, e ignora as inválidas", async (roots) => {

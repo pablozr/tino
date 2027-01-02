@@ -77,6 +77,8 @@ async function observeLanguage(label: string, vaultDir: string, preferenceDir: s
     "--hidden", "--port", String(port), "--tutor", "fake",
     "--data-dir", vaultDir, "--engine-preference-dir", preferenceDir,
     "--log-dir", join(caseDir, "logs"), "--index-file", join(caseDir, "index.sqlite"),
+    // APPDATA não muda o perfil do Electron no Windows: sem isto o ensaio abriria o perfil de quem o roda.
+    `--user-data-dir=${join(caseDir, "electron")}`,
   ], { cwd: caseDir, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
   let output = "";
   child.stdout?.on("data", (chunk) => { output += String(chunk); });

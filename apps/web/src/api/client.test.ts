@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiBase, getJson, postForJson, postJson, serverPort, serverPortBusy } from "./client.ts";
+import { ApiError, apiBase, getJson, postForJson, postJson, putJson, serverPort, serverPortBusy } from "./client.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -59,12 +59,26 @@ describe("serverPortBusy", () => {
 describe("getJson e postJson", () => {
   const schema = z.object({ ok: z.boolean() });
 
+  it("getJson desiste de um pedido que nunca responde", async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+    vi.stubGlobal("location", { protocol: "http:", port: "50000", search: "" });
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal!.reason as Error));
+    }));
+    const pending = getJson("/api/overview", schema);
+    limit.abort(new DOMException("sem resposta", "TimeoutError"));
+    await expect(pending).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(timeout).toHaveBeenCalledWith(30_000);
+    timeout.mockRestore();
+  });
+
   it("devolve o corpo validado pelo esquema", async () => {
     vi.stubGlobal("location", { protocol: "http:", port: "47821", search: "" });
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true })));
     vi.stubGlobal("fetch", fetchMock);
     expect(await getJson("/api/today", schema)).toEqual({ ok: true });
-    expect(fetchMock).toHaveBeenCalledWith("/api/today");
+    expect(fetchMock).toHaveBeenCalledWith("/api/today", { signal: expect.any(AbortSignal) });
   });
 
   it("rejeita uma resposta fora do esquema", async () => {
@@ -83,6 +97,21 @@ describe("getJson e postJson", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ courseId: "a", lessonId: "01-b" }),
     });
+  });
+
+  it("envia JSON no PUT e leva o sinal de cancelar do POST", async () => {
+    vi.stubGlobal("location", { protocol: "http:", port: "47821", search: "" });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await putJson("/api/focus", { courseId: "a" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/focus", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ courseId: "a" }),
+    });
+    const { signal } = new AbortController();
+    await postJson("/api/x", {}, signal);
+    expect(fetchMock.mock.calls[1]?.[1]?.signal).toBe(signal);
   });
 
   it("valida o corpo da resposta de um POST", async () => {

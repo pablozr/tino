@@ -94,7 +94,6 @@
   color: var(--text-secondary);
 }
 
-.input,
 .textarea {
   box-sizing: border-box;
   width: 100%;
@@ -106,19 +105,30 @@
   line-height: 1.6;
 }
 
-.input {
-  height: 44px;
-  padding: 0 14px;
-}
-
 .textarea {
   padding: 12px 14px;
   resize: vertical;
 }
 
-.input:read-only,
 .textarea:read-only {
   color: var(--text-body);
+}
+
+.textarea:disabled {
+  color: var(--text-secondary);
+}
+
+.unknown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.unknown input {
+  accent-color: var(--accent);
 }
 
 .actions {
@@ -145,6 +155,22 @@
   background: var(--surface-2);
   color: var(--text-body);
   line-height: 1.6;
+}
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-body);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.whyTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .rubric {

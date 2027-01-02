@@ -9,8 +9,9 @@ The words the English interface uses, in plain language. Each word means the sam
 | **Session** | Sessão | One day's activities: the reviews that are due and the next lesson. |
 | **Review** | Revisão | Going back to cards you have already studied, at intervals that grow when you answer correctly. |
 | **Card** | Cartão | One review question, either multiple choice or written. |
-| **Learning path** | Trilha | The order of a course's lessons and concepts, shown as a map. |
-| **Map** | Mapa | The drawing of the concepts in the learning path: solid, shaky, unlocked or locked. |
+| **Learning path** | Trilha | The course's lessons in the order of the plan, in the middle of the course screen. |
+| **Map** | Mapa | The concepts in each lesson and what each one needs, shown when you open a lesson in the path. |
+| **Evidence** | Prova | What your answers show you know about a lesson: no evidence, incomplete evidence, proven, time to review or wrong last time. Completing a lesson isn't evidence. |
 | **Plan** | Plano | The week-by-week outline of a course, written by the tutor. |
 | **Tutor** | Orientador | The agent that talks with you, runs the first interview, makes the plan and writes the lessons. |
 | **Provider** | Provedor | The AI service that answers in Tino: Claude or Codex. Tino never asks for or stores its password. |
@@ -19,8 +20,10 @@ The words the English interface uses, in plain language. Each word means the sam
 | **Sign-in** | Login | Entering your provider account through its official program on your computer. |
 | **Courses folder** | Pasta dos estudos | The folder on your computer that holds your courses, progress and chats. Technical documents and the code call it the **vault**. |
 | **Saved** | Guardado | A link or an idea you kept to look at later. |
-| **Board** | Quadro | The screen with the columns Saved, To do, This week and Done. |
-| **Today** | Hoje | The home screen, with the day's session and your progress. |
+| **Direction** (screen) | Rumo | The screen that shows where you are heading: your focus, the researched direction with its sources, your week and what is left to decide. It replaced **Saved** (Guardados), which technical documents and the code call the **board**. |
+| **Direction** | Direção | A study path the research recommends, with sources, arguments against it and a 7 to 14 day trial. |
+| **Now** | Agora | The home screen: what to do now, why, and one button to start. The address and the code call it **today**. |
+| **Focus** | Foco | The course your next lesson comes from. Only one course is in focus at a time. |
 
 ## For people writing screens
 

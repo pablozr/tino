@@ -84,7 +84,7 @@ describe("submitExercise", () => {
     expect(rubric.expectedOption).toBe(2);
     expect(grader.calls).toHaveLength(1);
     expect(JSON.stringify(grader.calls[0])).not.toContain("expectedOption");
-    expect(grader.calls[0]?.[0]).toMatchObject({ answer: "porque sim", criteria: ["Justifica"], context: "Opção escolhida: Duas" });
+    expect(grader.calls[0]?.[0]).toMatchObject({ answer: "porque sim", criteria: ["Justifica"], context: "Opção escolhida: 2. Duas" });
     expect(await vault.listAssessments()).toEqual([assessment]);
   });
 
@@ -120,6 +120,15 @@ describe("submitExercise", () => {
     const card = (await vault.readReviewState()).cards["exemplo/02-segunda#check"];
     expect(card?.log).toHaveLength(1);
     expect(card?.log[0]?.rating).toBe(1);
+  });
+
+  it("corrigida só no dia seguinte, os cartões contam a partir do dia da resposta", async () => {
+    const { vault } = await vaults.make();
+    let clock = now();
+    const scripted = createScriptedGrader({ verdict: "atendido" });
+    const grader: GraderPort = { ...scripted, grade: (input) => ((clock = new Date(2026, 11, 1, 12)), scripted.grade(input)) };
+    await submitExercise({ vault, grader, now: () => clock, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 10, confidence: "acho" });
+    expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]?.log[0]?.at).toBe(now().toISOString());
   });
 
   it("exercício certo marcado como chute semeia os cartões com Hard e grava a certeza", async () => {
@@ -222,6 +231,13 @@ describe("submitExercise", () => {
     const error = await submitExercise(deps, decidir, { option: 3, text: "x", elapsedMs: 1, confidence: "acho" }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(HttpError);
     expect(error).toMatchObject({ status: 400, code: "invalid_input" });
+  });
+
+  it("exercício de escolha sem opção marcada dá 400 e não grava", async () => {
+    const { vault } = await vaults.make();
+    const deps = { vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() };
+    await expect(submitExercise(deps, decidir, { text: "porque sim", elapsedMs: 1, confidence: "acho" })).rejects.toMatchObject({ status: 400, code: "invalid_input" });
+    expect(await vault.listAssessments()).toEqual([]);
   });
 
   it("o corretor roda fora da fila", async () => {

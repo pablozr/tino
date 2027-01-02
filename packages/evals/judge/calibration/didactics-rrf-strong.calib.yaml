@@ -1,0 +1,30 @@
+id: didactics-rrf-strong
+rubric: didactics
+reply: Criei a aula sobre fusão de buscas.
+lessons:
+  - |
+    ---
+    title: Por que o quinto lugar vence o primeiro
+    minutes: 15
+    objective: Prever qual documento sobe ao juntar duas buscas com RRF.
+    ---
+    ## Explicação
+    A é 1º na busca por palavras e não aparece na outra. B é 5º nas duas. Quem fica no topo? (Caso ilustrativo.)
+    ## Passo: peso
+    O RRF soma 1 / (k + posição) em cada lista. O k achata a diferença entre posições: quanto maior, menos vale ser 1º e mais vale aparecer em duas listas.
+    Com k = 60: A = 1/61 = 0,016. B = 1/65 + 1/65 = 0,031. B vence.
+    Com k = 1: A = 1/2 = 0,50. B = 1/6 + 1/6 = 0,33. A vence.
+    As listas são as mesmas. Só mudou quanto o topo pesa.
+    Checagem: k = 60. C é 1º em uma lista só. D é 40º nas duas. Quem vence?
+    (a) C. (b) D. (c) Empate.
+    Por quê: D soma 2/100 = 0,020 e C tem 0,016. Estar nas duas pesa mais, mesmo lá embaixo.
+    Segundo caso: As mesmas posições, com k = 1. Quem vence?
+    (a) C. (b) D. (c) Empate.
+    Por quê: C tem 0,50 e D soma 2/41 = 0,049. Agora o topo domina.
+    ## Exemplo
+    Uma loja busca "cabo X200". O produto exato é 1º por palavras e falta na outra lista; um cabo genérico é 5º nas duas. Com k = 60 o genérico passa na frente, pela conta de A e B. Limite: o RRF só vê posição. Se a 1ª nota é 0,99 e a 2ª é 0,20, ele trata como vizinhas, e uma lista ruim vota igual a uma boa. Alternativa: somar as notas com pesos. Aproveita a distância entre elas, mas exige pôr as duas na mesma escala e ter buscas avaliadas para achar o peso. Sem essas avaliações, o RRF é a escolha mais segura.
+    ## Exercício
+    Uma IA propõe k = 1 "para dar mais relevância" em uma busca em que a lista por palavras erra muito no 1º lugar. Você aceita?
+    (a) Sim. (b) Não. (c) Tanto faz.
+    Explique o porquê. Critérios: escolhe (b); diz que k baixo dá mais peso ao 1º lugar; liga isso ao erro daquela lista.
+expect: pass

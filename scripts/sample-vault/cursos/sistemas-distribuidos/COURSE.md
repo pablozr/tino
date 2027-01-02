@@ -35,7 +35,13 @@ outline:
       - id: replicacao-lider
         label: Replicação com líder
         requires: [replicas]
-  - id: 05-consenso
+  - id: 05-leitura-atrasada
+    title: A leitura que chega antes da escrita
+    concepts:
+      - id: leitura-da-propria-escrita
+        label: Ler a própria escrita
+        requires: [replicacao-lider]
+  - id: 06-consenso
     title: Consenso
     concepts:
       - id: consenso

@@ -1,4 +1,4 @@
 Sua resposta anterior teve estes problemas:
 {{problems}}
 
-Responda de novo com o JSON completo e corrigido. Não chame ferramentas; use só as fontes que você já leu.
+Envie de novo o objeto completo e corrigido direto pela saída estruturada, sem escrevê-lo antes como texto. Mude só o que os problemas pedem. Não busque nem abra páginas; use só as fontes que você já leu.

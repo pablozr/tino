@@ -6,6 +6,8 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { locales, useLanguage, useMessages } from "../language/language.ts";
+import { useCopy } from "../tutor/useCopy.ts";
+import { Button } from "./Button.tsx";
 import styles from "./Markdown.module.css";
 import { MATH_ERROR_COLOR, rehypeMathFallback } from "./math-fallback.ts";
 import { uiMessages } from "./messages.ts";
@@ -115,10 +117,27 @@ function Link({ node, href, children, ...rest }: ComponentProps<"a"> & ExtraProp
       </a>
     );
   }
+  // A janela do desktop só manda `https:` para o navegador (navigation-policy.ts): o clique em `http:` não faria nada.
+  if (globalThis.location?.protocol === "app:" && href && /^http:/i.test(href)) return <BlockedLink href={href}>{children}</BlockedLink>;
   return (
     <a {...rest} href={href} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
+  );
+}
+
+function BlockedLink({ href, children }: ComponentProps<"a">) {
+  const text = useMessages(uiMessages);
+  const lang = locales[useLanguage()];
+  const { copied, failed, copy } = useCopy(href!);
+  // No link escrito como o próprio endereço, ele já está à vista.
+  const bare = children === href;
+  return (
+    <span>
+      {children} <span lang={lang}>({bare ? null : `${href}, `}{text.blockedLink})</span>{" "}
+      <Button variant="outline" className={styles.copyAddress} lang={lang} onClick={copy}>{copied ? text.addressCopied : text.copyAddress}</Button>
+      {failed ? <span lang={lang} role="alert"> {text.addressCopyFailed}</span> : null}
+    </span>
   );
 }
 

@@ -32,12 +32,17 @@ async function waitFor(check: () => boolean): Promise<void> {
 }
 
 describe("NDJSON", () => {
-  it("manda uma linha por evento e aborta o signal quando o cliente fecha", async () => {
-    let aborted = false;
+  it("manda uma linha por evento e ignora o que vem depois de o cliente fechar", async () => {
+    let sendLate = (): void => {};
+    let closed = false;
     const router = express.Router();
     router.get("/api/stream", (_req, res) => {
       const stream = openNdjson(res);
-      stream.signal.addEventListener("abort", () => (aborted = true));
+      res.on("close", () => (closed = true));
+      sendLate = () => {
+        stream.send({ type: "text", text: "tarde" });
+        stream.end();
+      };
       stream.send({ type: "text", text: "a" });
       stream.send({ type: "text", text: "b" });
     });
@@ -50,7 +55,8 @@ describe("NDJSON", () => {
       { type: "text", text: "b" },
     ]);
     req.destroy();
-    await waitFor(() => aborted);
+    await waitFor(() => closed);
+    expect(sendLate).not.toThrow();
   });
 });
 

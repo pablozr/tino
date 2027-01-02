@@ -2,12 +2,16 @@ import { app, autoUpdater as nativeUpdater, dialog, ipcMain, nativeTheme, shell,
 import { autoUpdater } from "electron-updater";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { z } from "zod";
 import { inspect } from "node:util";
 import { loadDesktopConfig } from "./config/desktop-config";
 import { resolveShellPaths } from "./config/paths";
+import { createReminderPreference } from "./config/reminder-preference";
+import { createThemePreference, themePreferenceSchema } from "./config/theme-preference";
 import { resolveLanguage } from "./language/language";
-import { createServerSupervisor } from "./server/server-supervisor";
+import { createReminder } from "./reminder/reminder";
+import { reminderHandlers } from "./reminder/reminder-handlers";
+import { readRoutineDays, readStudyState } from "./reminder/study-state";
+import { createServerSupervisor, type SERVER_STATES } from "./server/server-supervisor";
 import { createHideNotice } from "./tray/hide-notice";
 import { createTray } from "./tray/tray";
 import { canInstallFrom, createUpdateService } from "./update/update-service";
@@ -22,12 +26,12 @@ import { answerRendererWarning, checkRendererWindow, rendererSmokeDirectory } fr
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 import { serverStartup } from "./window/server-startup";
+import { beforeApiRequest } from "./window/write-requests";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
-if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
-  const userData = join(config.value.smokeDir, "electron");
-  mkdirSync(userData, { recursive: true });
-  app.setPath("userData", userData);
+if (config.ok && config.value.userDataDir) {
+  mkdirSync(config.value.userDataDir, { recursive: true });
+  app.setPath("userData", config.value.userDataDir);
 }
 if (!config.ok) {
   console.error(`configuração inválida:\n${config.message}`);
@@ -58,6 +62,9 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
     const offlineSmoke = settings.smokeDir && process.env.TINO_OFFLINE_SMOKE === "1";
     const rendererSmoke = rendererSmokeDirectory(settings.smokeDir, process.env);
     const updatesEnabled = app.isPackaged && process.platform === "win32" && !settings.smokeDir && (!hostedRunner || updateSmoke);
+    const themePreference = createThemePreference(join(app.getPath("userData"), "theme.json"));
+    // Antes da janela: as telas de partida e a barra de título já nascem no tema escolhido.
+    if (updatesEnabled) applyTheme(themePreference.read());
     const tray = createTray({
       icon: paths.trayIcon,
       language: currentLanguage,
@@ -71,6 +78,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       ? join(app.getPath("userData"), "diagnostics")
       : app.getPath("logs"));
     const logFile = join(logDir, "server.log");
+    let serverState: (typeof SERVER_STATES)[number] = "starting";
     const supervisor = createServerSupervisor({
       fork: (entry, args, options) => utilityProcess.fork(entry, args, options),
       fetch,
@@ -80,6 +88,7 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       logFile,
       captureDevOutput: !app.isPackaged,
       onState: (state) => {
+        serverState = state;
         tray.setServerState(state);
         followServerState(state);
         if (!settings.smokeDir || state === "starting" || state === "stopped") return;
@@ -167,11 +176,14 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       ipcMain.handle("folders:studies", folderHandler(win, settings.dataDir, shell.openPath));
       ipcMain.handle("folders:logs", folderHandler(win, logDir, shell.openPath));
       ipcMain.handle("theme:set", (event, preference: unknown) => {
-        const theme = z.enum(["dark", "light", "auto"]).safeParse(preference);
+        const theme = themePreferenceSchema.safeParse(preference);
         if (!isAppSender(win, event) || !theme.success) return false;
-        nativeTheme.themeSource = theme.data === "auto" ? "system" : theme.data;
+        applyTheme(theme.data);
+        // A página avisa a cada abertura: só grava quando a escolha mudou.
+        if (theme.data !== themePreference.read()) themePreference.save(theme.data);
         return true;
       });
+      startReminder();
       ipcMain.handle("update:get-info", (event) => {
         if (!isAppSender(win, event)) throw new Error("Origem inválida.");
         return { version: app.getVersion(), portable: !installed };
@@ -196,13 +208,45 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       });
       const requests = win.webContents.session.webRequest;
       const filter = { urls: [`http://127.0.0.1:${settings.port}/api/*`] };
-      requests.onBeforeRequest(filter, (details, callback) => {
-        if (details.method !== "GET" && details.method !== "HEAD" && details.method !== "OPTIONS") writing.add(details.id);
-        callback({ cancel: quitting });
-      });
+      requests.onBeforeRequest(filter, beforeApiRequest({
+        writing,
+        isQuitting: () => quitting,
+        flushStorage: () => win.webContents.session.flushStorageData(),
+      }));
       requests.onCompleted(filter, ({ id }) => finishRequest(id));
       requests.onErrorOccurred(filter, ({ id }) => finishRequest(id));
       if (updateSmoke) win.webContents.on("did-finish-load", finishUpdateSmoke);
+    }
+
+    function startReminder(): void {
+      const preference = createReminderPreference(join(app.getPath("userData"), "reminder.json"));
+      const handlers = reminderHandlers(win, preference);
+      ipcMain.handle("reminder:get", handlers.get);
+      ipcMain.handle("reminder:set", handlers.set);
+      // Fora destes estados, quem está na porta pode ser outro Tino, com outros estudos.
+      const canRead = () => serverState === "ready" || serverState === "reused";
+      const reminder = createReminder({
+        preference,
+        routine: async () => {
+          if (!canRead()) throw new Error("servidor indisponível");
+          return readRoutineDays(fetch, settings.port);
+        },
+        study: async () => canRead() ? readStudyState(fetch, settings.port, new Date()) : null,
+        language: currentLanguage,
+        notify: tray.notify,
+        open: openToday,
+        now: () => new Date(),
+      });
+      app.once("before-quit", reminder.start());
+    }
+
+    function openToday(): void {
+      showWindow();
+      const current = win.webContents.getURL();
+      if (!isInsideApp(current, pageUrl)) return;
+      const url = new URL(current);
+      url.hash = "#/hoje";
+      void win.loadURL(url.toString()).catch(() => {});
     }
 
     function canRestartForUpdate(): boolean {
@@ -314,6 +358,10 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
   });
 
   app.on("window-all-closed", () => {});
+}
+
+function applyTheme(theme: "dark" | "light" | "auto"): void {
+  nativeTheme.themeSource = theme === "auto" ? "system" : theme;
 }
 
 /** O web lê a porta do servidor de `?port=`; a navegação usa hash, então o parâmetro persiste. */

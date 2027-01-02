@@ -17,11 +17,14 @@ import { useSendBlock } from "./useSendBlock.ts";
 
 type ComposerProps = {
   initialDraft: string;
-  /** Guarda o rascunho com esta chave enquanto o app está aberto. */
+  /** Guarda o rascunho com esta chave; quem envia apaga o guardado quando o servidor aceita a mensagem. */
   draftKey?: string;
   placeholder?: string;
+  /** Pega o foco ao montar. Falso quando a caixa não é o centro da tela. */
+  autoFocus?: boolean;
   running: boolean;
-  onSend: (message: string) => void;
+  /** Pode devolver o motivo de uma recusa: o texto volta para a caixa. */
+  onSend: (message: string) => Promise<string | null> | void;
   onStop: () => void;
 };
 
@@ -68,6 +71,7 @@ function ComposerView({
   initialDraft,
   draftKey,
   placeholder,
+  autoFocus = true,
   running,
   onSend,
   onStop,
@@ -83,6 +87,7 @@ function ComposerView({
     setDraftState(text);
     if (draftKey) keepDraft(draftKey, text);
   }
+  const [refusal, setRefusal] = useState<string | null>(null);
   const noticeId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useHotkey(["Escape"], () => running && onStop(), true);
@@ -93,6 +98,16 @@ function ComposerView({
     if (draftKey && input?.value) input.setSelectionRange(input.value.length, input.value.length);
   }, []);
   const sendRef = useRef<HTMLButtonElement>(null);
+  // Reenviada e aceita, a mensagem que ainda estava na caixa já foi: o guardado sumiu, e ela some também.
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    if (wasRunning.current && !running) {
+      // A recusa por outro turno em andamento deixa de valer quando ele termina.
+      setRefusal(null);
+      if (draftKey && !readDraft(draftKey)) setDraftState("");
+    }
+    wasRunning.current = running;
+  }, [running, draftKey]);
   // Parou ou terminou com o foco no botão Parar: ele vira Enviar, desligado sem texto, e o foco volta para a caixa.
   useLayoutEffect(() => {
     const button = sendRef.current;
@@ -102,12 +117,27 @@ function ComposerView({
   const [wasBlocked, setWasBlocked] = useState(false);
   if (blocked && !wasBlocked) setWasBlocked(true);
 
+  async function send(message: string) {
+    setRefusal(null);
+    const refused = await onSend(message);
+    if (!refused) return;
+    // O que foi digitado enquanto a recusa chegava fica depois da mensagem devolvida.
+    const restore = (typed: string) => (typed ? `${message}\n\n${typed}` : message);
+    setRefusal(refused);
+    setDraftState(restore);
+    if (!draftKey) return;
+    // Sem nada digitado depois, o guardado ainda é a própria mensagem.
+    const kept = readDraft(draftKey);
+    keepDraft(draftKey, restore(kept.trim() === message ? "" : kept));
+  }
+
   function submit() {
     if (running) return onStop();
     const message = draft.trim();
     if (!message || blocked || offline) return;
-    setDraft("");
-    onSend(message);
+    // Só a caixa esvazia: o guardado fica até o envio ser aceito (chat-turns).
+    setDraftState("");
+    void send(message);
   }
 
   return (
@@ -116,6 +146,11 @@ function ComposerView({
         <div className={styles.blocked}>
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId} role="status">{t.offline}</p>
+        </div>
+      ) : refusal ? (
+        <div className={styles.blocked}>
+          <Icon name="info" className={styles.blockedIcon} />
+          <p id={noticeId} role="alert">{refusal}</p>
         </div>
       ) : notice ? (
         <div className={notice.kind === "blocked" ? styles.blocked : `${styles.blocked} ${styles.unsure}`}>
@@ -159,10 +194,10 @@ function ComposerView({
           ref={inputRef}
           rows={1}
           aria-label={t.message}
-          aria-describedby={offline || notice ? noticeId : undefined}
+          aria-describedby={offline || refusal || notice ? noticeId : undefined}
           placeholder={placeholder ?? t.placeholder}
           className={styles.input}
-          autoFocus
+          autoFocus={autoFocus}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {

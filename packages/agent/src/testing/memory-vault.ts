@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { discoveryFileName, savedFileName, emptyProgress, emptyReviewState, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
-import type { Assessment, ConversationEntry, Course, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import { directionFileName, discoveryFileName, savedFileName, emptyProgress, emptyReviewState, emptyRoutine, emptyStepAnswers, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
+import type { Assessment, ConversationEntry, Course, DirectionRecord, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, StepAnswersFile, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -12,10 +12,14 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   const sessions: TodaySession[] = [];
   let progress: Progress = emptyProgress();
   let studies: Studies = { version: 1, archived: [] };
+  let routine = emptyRoutine();
+  let routineRevision = 0;
   let review: ReviewState = emptyReviewState();
+  let stepAnswers: StepAnswersFile = emptyStepAnswers();
   const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
   const saved = new Map<string, SavedItem>();
+  const directions = new Map<string, DirectionRecord>();
   const writes: string[] = [];
 
   const vault: VaultPort = {
@@ -52,8 +56,17 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     writeProgress: async (p) => void (progress = p),
     readStudies: async () => studies,
     writeStudies: async (s) => void (studies = s),
+    readRoutine: async () => ({ routine, revision: routineRevision === 0 ? null : String(routineRevision), issue: null }),
+    async writeRoutine(next, revision) {
+      if (revision !== (routineRevision === 0 ? null : String(routineRevision))) return { ok: false, reason: "changed" };
+      routine = next;
+      routineRevision++;
+      return { ok: true, revision: String(routineRevision) };
+    },
     readReviewState: async () => review,
     writeReviewState: async (s) => void (review = s),
+    readStepAnswers: async () => stepAnswers,
+    writeStepAnswers: async (answers) => void (stepAnswers = answers),
     listAssessments: async (range = {}) =>
       [...assessments.values()].filter((a) => {
         const date = toLocalDate(new Date(a.answeredAt));
@@ -83,6 +96,19 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
       const entry = discoveries.get(path);
       return entry ? { ok: true, value: entry } : { ok: false, error: { message: `Descoberta "${path}" não existe.` } };
     },
+    listDirections: async () => [...directions.values()],
+    async addDirection(file) {
+      const name = directionFileName(file);
+      const record = { ...file, name };
+      directions.set(name, record);
+      writes.push(`rumos/${name}.json`);
+      return record;
+    },
+    async chooseDirection(name, chosen) {
+      const record = directions.get(name);
+      if (record) directions.set(name, { ...record, chosen });
+      return record !== undefined;
+    },
     listSaved: async () => [...saved.values()].sort((a, b) => (a.savedAt < b.savedAt ? -1 : a.savedAt > b.savedAt ? 1 : 0)),
     readSaved: async (id) => saved.get(id) ?? null,
     async addSaved(draft) {
@@ -99,6 +125,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
       writes.push(`entrada/${item.id}.json`);
     },
     readConversation: async (): Promise<ConversationEntry[]> => [],
+    readLastConversationBefore: async () => null,
     appendConversation: async () => {},
     readCourseConversation: async (): Promise<ConversationEntry[]> => [],
     appendCourseConversation: async () => {},

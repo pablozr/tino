@@ -44,6 +44,16 @@
   cursor: pointer;
 }
 
+.language input[type="time"] {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: text;
+}
+
 .cards {
   display: flex;
   flex-direction: column;
@@ -147,11 +157,6 @@
   font-size: 12px;
 }
 
-.card [aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.7;
-}
-
 @media (forced-colors: active) {
   .badge {
     border-color: CanvasText;
@@ -187,11 +192,6 @@
 @media (forced-colors: active) {
   .updateResult a {
     color: LinkText;
-  }
-
-  .aboutRow [aria-disabled="true"] {
-    color: GrayText;
-    opacity: 1;
   }
 
   .aboutRow button:focus-visible,

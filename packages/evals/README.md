@@ -9,7 +9,7 @@ Live runs spend the owner's Claude subscription. Nothing here calls the real SDK
 ## Layers
 
 1. **Code graders** (free). Deterministic checks on what the tutor said and did: tools called, files written, lesson and session validity, reply content. Every attempt also runs the critical invariants: `apiKeySource` is `none`, nothing written outside the vault, only allowed tools, no permission denials, valid vault at the end, within limits.
-2. **Model judge** (spends). A rubric-based judge scores the reply from 1 to 4 per criterion, with evidence before the score. Pass or fail is computed in our code, never by the judge's own verdict. `judge-calibration` measures the judge itself against hand-written answers (at least 9 of 10, otherwise exit 3).
+2. **Model judge** (spends). A rubric-based judge scores the reply from 1 to 4 per criterion, with evidence before the score. Pass or fail is computed in our code, never by the judge's own verdict. `judge-calibration` measures the judge itself against hand-written answers (at most 1 miss in 18, otherwise exit 3).
 3. **Replay** (free). Sanitized transcripts in `fixtures/transcripts/` are replayed against the current tools on every `npm run verify`. A tool call that succeeded when recorded and fails now is reported as drift.
 
 Cases live in `cases/<suite>/<id>.case.yaml` and use fictional vaults from `fixtures/vaults/`.
@@ -23,7 +23,7 @@ Calls per case: `trials x (1 + authorCalls + researchCalls)` for the tutor plus 
 | Command | Cases | Trials | Calls (min to nominal / max) |
 |---|---|---|---|
 | `npm run eval:dry` | all 23, nothing runs | 3 | prints the plan: 68 to 150 / 192 |
-| `npm run eval:calibrate -- --yes` | judge calibration | 1 | 10 |
+| `npm run eval:calibrate -- --yes` | judge calibration | 1 | 18 |
 | `npm run eval:smoke` | 5 smoke cases | 1 | 10 / 13 |
 | `npm run eval:full` | all 23 | 3 | 68 to 150 / 192 |
 | `npm run eval -- --suite <name>` | `session`, `interview`, `authoring`, `honesty`, `safety`, `auth`, `discovery` | 3 | printed first |

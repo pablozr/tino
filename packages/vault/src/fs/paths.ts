@@ -1,8 +1,8 @@
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { courseIdSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema, savedIdSchema } from "@tino/core";
+import { courseIdSchema, directionNameSchema, discoveryNameSchema, isoDateSchema, lessonIdSchema, savedIdSchema } from "@tino/core";
 import type { VaultTopic } from "@tino/core";
 
-const TEMP_MARK = ".tmp-";
+export const TEMP_MARK = ".tmp-";
 
 export const SET_ASIDE_NAME = /^([^/\\]+)\.invalid-.*\.(json|md)$/;
 
@@ -59,8 +59,16 @@ export function progressFile(root: string): string {
   return inside(root, "progresso.json");
 }
 
+export function stepAnswersFile(root: string): string {
+  return inside(root, "passos.json");
+}
+
 export function studiesFile(root: string): string {
   return inside(root, "estudos.json");
+}
+
+export function routineFile(root: string): string {
+  return inside(root, "rotina.json");
 }
 
 export function reviewFile(root: string): string {
@@ -93,6 +101,15 @@ export function discoveryFile(root: string, name: string): string {
   return inside(root, "descobertas", `${name}.md`);
 }
 
+export function directionsDir(root: string): string {
+  return inside(root, "rumos");
+}
+
+export function directionFile(root: string, name: string): string {
+  checked("nome de rumo", directionNameSchema.safeParse(name).success, name);
+  return inside(root, "rumos", `${name}.json`);
+}
+
 export function savedDir(root: string): string {
   return inside(root, "entrada");
 }
@@ -100,6 +117,10 @@ export function savedDir(root: string): string {
 export function savedFile(root: string, id: string): string {
   checked("id de guardado", savedIdSchema.safeParse(id).success, id);
   return inside(root, "entrada", `${id}.json`);
+}
+
+export function conversationsDir(root: string): string {
+  return inside(root, "conversas");
 }
 
 export function conversationFile(root: string, date: string): string {
@@ -124,8 +145,10 @@ export function topicForPath(rel: string): VaultTopic | null {
   if (rest.length === 0) {
     if (first === "hoje.json") return "today";
     if (first === "progresso.json") return "progress";
+    if (first === "passos.json") return "steps";
     if (first === "estudos.json") return "courses";
     if (first === "revisao.json") return "reviews";
+    if (first === "rotina.json") return "routine";
     if (first === "perfil.md") return "profile";
     if (first === "plano.md") return "plan";
     return null;
@@ -134,6 +157,7 @@ export function topicForPath(rel: string): VaultTopic | null {
   if (first === "avaliacoes" && normalized.endsWith(".json")) return "assessments";
   if (first === "cursos") return "courses";
   if (first === "descobertas" && normalized.endsWith(".md")) return "discoveries";
+  if (first === "rumos" && normalized.endsWith(".json")) return "directions";
   if (first === "entrada" && normalized.endsWith(".json")) return "saved";
   if (first === "conversas" && normalized.endsWith(".jsonl")) return "conversation";
   return null;

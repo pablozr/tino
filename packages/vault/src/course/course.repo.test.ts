@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, vi } from "vitest";
 import { createCourseRepo } from "./course.repo.ts";
@@ -7,7 +7,7 @@ import { vaultTest, sampleCourse, sampleLesson } from "../testing/vault.test-dat
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...actual, readFile: vi.fn(actual.readFile) };
+  return { ...actual, readFile: vi.fn(actual.readFile), rename: vi.fn(actual.rename) };
 });
 
 const LONG_AGO = new Date(Date.now() - 60_000);
@@ -19,6 +19,30 @@ async function setup(makeRoot: () => Promise<string>) {
 }
 
 describe("course.repo", () => {
+  vaultTest("listar no meio da primeira gravação do curso não acusa arquivo ilegível", async (roots) => {
+    const { repo, book } = await setup(roots.make);
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let during: Awaited<ReturnType<typeof repo.listCourses>> | undefined;
+    vi.mocked(rename).mockImplementationOnce(async (from, to) => {
+      during = await repo.listCourses();
+      await actual.rename(from, to);
+    });
+
+    await repo.writeCourse(sampleCourse());
+
+    expect(during).toEqual({ courses: [], issues: [] });
+    expect(book.list()).toEqual([]);
+    expect((await repo.listCourses()).courses).toHaveLength(1);
+  });
+
+  vaultTest("pasta de curso sem COURSE.md continua avisando", async (roots) => {
+    const { root, repo, book } = await setup(roots.make);
+    await mkdir(join(root, "cursos", "sem-arquivo"), { recursive: true });
+
+    expect((await repo.listCourses()).issues.map((i) => i.path)).toEqual(["cursos/sem-arquivo/COURSE.md"]);
+    expect(book.list()).toHaveLength(1);
+  });
+
   vaultTest("ida e volta de curso e aula", async (roots) => {
     const { repo } = await setup(roots.make);
     await repo.writeCourse(sampleCourse());

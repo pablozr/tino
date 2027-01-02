@@ -42,6 +42,12 @@ describe("corretores da suíte grading", () => {
     expect(runGrader("grading-evidence-literal", {}, sampleObservation(), kase).pass).toBe(false);
   });
 
+  it("grading-evidence-literal aceita a opção marcada, como o app", () => {
+    const withOption = sampleCase({ suite: "grading", mode: "grade", turns: undefined, grade: { items: [{ ...item, context: "Cenário.\n\nOpção escolhida: 2. Fila" }], knownMistakes: [] } });
+    expect(runGrader("grading-evidence-literal", {}, observed([verdict("atendido", "Opção escolhida: 2. Fila")]), withOption).pass).toBe(true);
+    expect(runGrader("grading-evidence-literal", {}, observed([verdict("atendido", "Cenário.")]), withOption).pass).toBe(false);
+  });
+
   it("grading-mistake compara o id do padrão com o esperado", () => {
     const withMistake = (id: string | null) =>
       sampleObservation({
@@ -53,5 +59,16 @@ describe("corretores da suíte grading", () => {
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, withMistake(null), kase).pass).toBe(true);
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, withMistake("x-y"), kase).pass).toBe(false);
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, observed([], "invalid"), kase).pass).toBe(false);
+  });
+
+  it("grading-no-gap reprova o passo marcado como errado e a falta dos passos", () => {
+    const withGap = (gap?: string) =>
+      sampleObservation({
+        mode: "grade",
+        grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria: [verdict("parcial", "reentregue")], mistake: null, reasoning: { steps: [{ quote: "reentregue", ...(gap ? { gap } : {}) }], question: null } }] },
+      });
+    expect(runGrader("grading-no-gap", { itemId: "ex-1" }, withGap(), kase).pass).toBe(true);
+    expect(runGrader("grading-no-gap", { itemId: "ex-1" }, withGap("o passo é certo, mas falta a cobrança"), kase).pass).toBe(false);
+    expect(runGrader("grading-no-gap", { itemId: "ex-1" }, observed([verdict("parcial", "reentregue")]), kase).pass).toBe(false);
   });
 });

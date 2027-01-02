@@ -1,21 +1,27 @@
 import type { RunRecord, TutorEvent } from "@tino/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createClaudeTutor, DEFAULT_MODELS } from "./index.ts";
+import { tutorErrorMessage } from "./errors/classify-error.ts";
 import { createFakeQuery } from "./runtime/claude/fake-query.test-data.ts";
 import type { ModelRuntime } from "./runtime/model-runtime.ts";
 import { createMemoryIndex } from "./testing/memory-index.ts";
 import { createMemoryVault } from "./testing/memory-vault.ts";
 import { assistantText, initMessage, resultMessage } from "./runtime/claude/sdk-messages.test-data.ts";
-import { sampleDraftCards, sampleCourse, sampleLesson } from "./testing/tool-test-data.ts";
+import { sampleCourse, sampleDraft, sampleLesson } from "./testing/tool-test-data.ts";
 
-const { id: _id, ...lessonBase } = sampleLesson({ id: "02-cache", title: "Cache" });
-const lessonDraft = { ...lessonBase, cards: sampleDraftCards };
+const lessonDraft = sampleDraft({ title: "Cache" });
 
-function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string, string> = {}) {
+function setup(turns: Parameters<typeof createFakeQuery>[0], env: Record<string, string> = {}, options: { authorSources?: boolean } = {}) {
   const fake = createFakeQuery(turns);
   const memory = createMemoryVault({ courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] });
   const runs: RunRecord[] = [];
-  const tutor = createClaudeTutor({ vault: memory.vault, index: createMemoryIndex(), cwd: ".", models: DEFAULT_MODELS, env, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00-03:00"), onRun: (r) => void runs.push(r) });
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialize = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task);
+    queue = run.catch(() => {});
+    return run;
+  };
+  const tutor = createClaudeTutor({ vault: memory.vault, index: createMemoryIndex(), cwd: ".", models: DEFAULT_MODELS, env, serialize, queryFn: fake.queryFn, now: () => new Date("2026-11-30T12:00:00-03:00"), onRun: (r) => void runs.push(r), ...options });
   return { fake, memory, runs, tutor };
 }
 
@@ -76,6 +82,18 @@ describe("createClaudeTutor", () => {
     expect(fake.state.closed).toBe(2);
   });
 
+  it.each([[{}, []], [{ authorSources: true }, ["WebSearch", "WebFetch"]]])("com %j, o autor chamado pelo chat recebe as ferramentas %j", async (options, tools) => {
+    const signal = "authorSources" in options ? [[resultMessage({ structured: { muda: true } })]] : [];
+    const { fake, tutor } = setup([
+      [initMessage("none"), { tool: "author_lesson", input: { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" } }, resultMessage()],
+      ...signal,
+      [resultMessage({ structured: lessonDraft })],
+      [resultMessage({ structured: lessonDraft })],
+    ], {}, options);
+    for await (const _ of tutor.chat({ message: "crie a aula de cache", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) void _;
+    expect(fake.calls[1 + signal.length]?.options.tools).toEqual(tools);
+  });
+
   it("status informa só booleanos e o SDK nunca recebe ANTHROPIC_*", async () => {
     const { fake, tutor } = setup([[resultMessage()]], { ANTHROPIC_API_KEY: "segredo", ANTHROPIC_AUTH_TOKEN: "", PATH: "/bin" });
     for await (const _ of tutor.chat({ message: "oi", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) void _;
@@ -89,5 +107,63 @@ describe("createClaudeTutor", () => {
     const draft = { rationale: "x", items: [{ kind: "lesson", lessonRef: { courseId: "backend", lessonId: "01-filas" } }] };
     const { tutor } = setup([[{ tool: "propose_session", input: draft }, resultMessage()]]);
     expect(await tutor.generateSession({ date: "2026-11-30", dailyMinutes: 30, signal: new AbortController().signal })).toEqual({ ok: true, value: draft });
+  });
+
+  const prepare = { courseId: "backend", lessonId: "02-cache", brief: "Cache" };
+
+  it("prepareLesson escreve a aula pelo autor, sem abrir o chat", async () => {
+    const { fake, memory, runs, tutor } = setup([[resultMessage({ structured: lessonDraft })]]);
+    expect(await tutor.prepareLesson({ ...prepare, signal: new AbortController().signal })).toEqual({ ok: true, value: null });
+    expect(memory.writes).toEqual(["cursos/backend/02-cache.md"]);
+    expect(fake.calls.map((c) => c.options.model)).toEqual(["opus"]);
+    expect(runs.map((r) => [r.kind, r.parentRunId])).toEqual([["author", null]]);
+  });
+
+  it("prepareLesson grava uma só vez quando duas escritas da mesma aula terminam juntas", async () => {
+    const { memory, tutor } = setup([[resultMessage({ structured: lessonDraft })], [resultMessage({ structured: lessonDraft })]]);
+    const { signal } = new AbortController();
+    const results = await Promise.all([tutor.prepareLesson({ ...prepare, signal }), tutor.prepareLesson({ ...prepare, signal })]);
+    expect(results).toEqual([{ ok: true, value: null }, { ok: true, value: null }]);
+    expect(memory.writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+
+  it("prepareLesson devolve o tipo da falha com a mensagem para o aluno e não grava nada", async () => {
+    const { memory, tutor } = setup([[resultMessage({ subtype: "error_max_budget_usd" })]]);
+    const result = await tutor.prepareLesson({ ...prepare, signal: new AbortController().signal });
+    expect(result).toEqual({ ok: false, error: { kind: "limit", message: tutorErrorMessage("limit") } });
+    expect(memory.writes).toEqual([]);
+  });
+
+  it("prepareLesson não fala em cobrança quando o modelo gasta as tentativas sem acertar o formato", async () => {
+    const { tutor } = setup([[resultMessage({ subtype: "error_max_turns" })]]);
+    const result = await tutor.prepareLesson({ ...prepare, signal: new AbortController().signal });
+    expect(result).toEqual({ ok: false, error: { kind: "invalid", message: tutorErrorMessage("invalid") } });
+  });
+
+  it("prepareLesson interrompida não grava nada", async () => {
+    const { fake, memory, tutor } = setup([[{ hang: true }, resultMessage({ structured: lessonDraft })]]);
+    const abort = new AbortController();
+    const pending = tutor.prepareLesson({ ...prepare, signal: abort.signal });
+    await vi.waitFor(() => expect(fake.calls).toHaveLength(1));
+    abort.abort();
+    expect(await pending).toMatchObject({ ok: false });
+    expect(memory.writes).toEqual([]);
+  });
+
+  it("createCourse escreve o curso pelo autor; repetir encontra o que já existe", async () => {
+    const outline = ["a", "b", "c"].map((id, i) => ({ id: `0${i + 1}-${id}`, title: id.toUpperCase(), concepts: [{ id, label: id.toUpperCase() }] }));
+    const { fake, memory, runs, tutor } = setup([[resultMessage({ structured: { title: "Avaliar", goal: "Saber avaliar", description: "Curso.", outline } })]]);
+    const input = { courseId: "avaliar-2026-11-30", brief: "Teste de 10 dias", signal: new AbortController().signal };
+    expect(await tutor.createCourse(input)).toEqual({ ok: true, value: null });
+    expect(memory.writes).toEqual(["cursos/avaliar-2026-11-30/COURSE.md"]);
+    expect(fake.received[0]).toContain("Teste de 10 dias");
+    expect(await tutor.createCourse(input)).toEqual({ ok: true, value: null });
+    expect(runs.map((r) => r.kind)).toEqual(["author"]);
+  });
+
+  it("createCourse devolve o tipo da falha e não grava nada", async () => {
+    const { memory, tutor } = setup([[resultMessage({ subtype: "error_max_budget_usd" })]]);
+    expect(await tutor.createCourse({ courseId: "novo", brief: "x", signal: new AbortController().signal })).toEqual({ ok: false, error: { kind: "limit", message: tutorErrorMessage("limit") } });
+    expect(memory.writes).toEqual([]);
   });
 });

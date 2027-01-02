@@ -1,8 +1,11 @@
 import type { ExerciseKind } from "@tino/core";
 import { lessonMessages } from "./messages.ts";
 
-type OutlineEntry = { anchor: string; label: string; line?: number };
+type OutlineEntry = { anchor: string; label: string; line?: number; state?: "done" | "fragile" | "open" | "locked" };
+type OutlineStep = { id: string; title: string; state: NonNullable<OutlineEntry["state"]> };
 type OutlineMessages = (typeof lessonMessages)["pt"];
+
+export const stepAnchor = (id: string) => `parte-${id}`;
 
 function headingAnchor(text: string): string {
   const slug = text
@@ -15,8 +18,15 @@ function headingAnchor(text: string): string {
 }
 
 // `line` é a linha (1-based) do `###` na explicação, para o markdown achar a própria âncora.
-export function lessonOutline(explanation: string, kind: ExerciseKind, hasCheck: boolean, t: OutlineMessages = lessonMessages.pt): OutlineEntry[] {
-  const used = new Set(["exemplo", "exercicio", "checagem"]);
+// Os passos entram depois da abertura; enquanto um deles está em aberto, o que vem depois fica trancado.
+export function lessonOutline(
+  explanation: string,
+  kind: ExerciseKind,
+  hasCheck: boolean,
+  t: OutlineMessages = lessonMessages.pt,
+  steps: OutlineStep[] = [],
+): OutlineEntry[] {
+  const used = new Set(["exemplo", "exercicio", "checagem", ...steps.map((step) => stepAnchor(step.id))]);
   const entries: OutlineEntry[] = [];
   let fence: string | null = null;
   explanation.replace(/\r\n?/g, "\n").split("\n").forEach((text, index) => {
@@ -31,8 +41,10 @@ export function lessonOutline(explanation: string, kind: ExerciseKind, hasCheck:
     used.add(anchor);
     entries.push({ anchor, label, line: index + 1 });
   });
-  entries.push({ anchor: "exemplo", label: t.outline.example });
-  entries.push({ anchor: "exercicio", label: t.outline.exercise(t.kinds[kind]) });
-  if (hasCheck) entries.push({ anchor: "checagem", label: t.outline.check });
+  for (const { id, title, state } of steps) entries.push({ anchor: stepAnchor(id), label: title, state });
+  const locked = steps.some((step) => step.state === "open" || step.state === "locked") ? { state: "locked" as const } : {};
+  entries.push({ anchor: "exemplo", label: t.outline.example, ...locked });
+  entries.push({ anchor: "exercicio", label: t.outline.exercise(t.kinds[kind]), ...locked });
+  if (hasCheck) entries.push({ anchor: "checagem", label: t.outline.check, ...locked });
   return entries;
 }

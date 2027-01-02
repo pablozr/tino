@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { languageSchema } from "../api/language.schema.ts";
+import { directionBriefSchema } from "../direction/direction.schema.ts";
 import { isoDateSchema } from "../shared/id.schema.ts";
 import { gradeItemSchema } from "../assessment/assessment.schema.ts";
 import { lessonIdSchema } from "../lesson/lesson.schema.ts";
@@ -17,7 +18,7 @@ export const evalCaseSchema = z
     description: z.string().min(1),
     smoke: z.boolean().default(false),
     critical: z.boolean().default(false),
-    mode: z.enum(["chat", "session", "grade", "map"]),
+    mode: z.enum(["chat", "session", "grade", "map", "direction"]),
     /** Idioma escolhido no app durante o caso; português quando omitido. */
     language: languageSchema.default("pt"),
     today: isoDateSchema,
@@ -32,6 +33,8 @@ export const evalCaseSchema = z
     })).min(1).max(4).optional(),
     grade: z.object({ items: z.array(gradeItemSchema).min(1).max(20), knownMistakes: z.array(mistakePatternSchema).max(30).default([]) }).optional(),
     map: z.object({ courseId: kebabSchema }).optional(),
+    /** O resumo que a pessoa teria confirmado na tela Rumo. */
+    direction: directionBriefSchema.optional(),
     limits: z.object({ maxDurationMs: z.number().int().min(1), maxToolRounds: z.number().int().min(1) }).optional(),
     replay: z.boolean().default(false),
     expectError: tutorErrorKindSchema.optional(),
@@ -65,5 +68,8 @@ export const evalCaseSchema = z
     }
     if (kase.mode !== "map" && kase.map) {
       ctx.addIssue({ code: "custom", path: ["map"], message: 'só casos do modo "map" têm map' });
+    }
+    if ((kase.mode === "direction") !== (kase.direction !== undefined)) {
+      ctx.addIssue({ code: "custom", path: ["direction"], message: 'o modo "direction" e o campo direction andam juntos' });
     }
   });

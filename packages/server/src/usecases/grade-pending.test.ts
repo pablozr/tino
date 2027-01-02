@@ -69,6 +69,16 @@ describe("gradePending", () => {
     }
   });
 
+  it("corrigido dias depois, o cartão conta a partir do dia da resposta", async () => {
+    const vault = await setup();
+    const later = () => new Date(2026, 11, 10, 12);
+    await createGradePending({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now: later, serialize: createSerialQueue() })();
+    const card = (await vault.readReviewState()).cards["exemplo/01-primeira#txt-1"];
+    expect(card?.log[0]?.at).toBe(now().toISOString());
+    expect(card?.fsrs.lastReview).toBe(now().toISOString());
+    expect((await vault.listAssessments())[0]?.gradedAt).toBe(later().toISOString());
+  });
+
   it("cartão de texto marcado como chute e corrigido como atendido volta como Hard", async () => {
     const vault = await setup("chute");
     await createGradePending({ vault, grader: createScriptedGrader({ verdict: "atendido" }), now, serialize: createSerialQueue() })();
@@ -175,10 +185,11 @@ describe("gradePending", () => {
     await submitExercise({ vault, grader: createScriptedGrader({ error: "auth" }), now, serialize: createSerialQueue() }, explicar, { text: "algo", elapsedMs: 5, confidence: "acho" });
     expect((await vault.readReviewState()).cards).toEqual({});
 
-    await createGradePending({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now, serialize: createSerialQueue() })();
+    const later = () => new Date(2026, 11, 10, 12);
+    await createGradePending({ vault, grader: createScriptedGrader({ verdict: "nao_atendido" }), now: later, serialize: createSerialQueue() })();
 
     expect((await vault.listAssessments())[0]).toMatchObject({ status: "corrigida", score: 0 });
-    expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]?.log).toMatchObject([{ rating: 1 }]);
+    expect((await vault.readReviewState()).cards["exemplo/02-segunda#check"]?.log).toMatchObject([{ at: now().toISOString(), rating: 1 }]);
   });
 
   it("exercício pendente ganha o followUp ao ser corrigido e o cartão vai ao corretor sem withReasoning", async () => {

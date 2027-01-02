@@ -30,3 +30,20 @@ test("a demonstração documentada usa pastas próprias para preferências, logs
     for (const pattern of isolated) assert.match(command, pattern);
   }
 });
+
+// O Electron do Windows ignora APPDATA ao escolher a pasta do perfil e só lê a opção com "=": sem ela, o ensaio abriria o perfil do Tino instalado.
+test("o ensaio do zip portátil abre o app só com pastas temporárias", () => {
+  const smoke = readFileSync(join(root, "scripts", "smoke-portable-update.ts"), "utf8");
+  for (const option of ["--data-dir", "--log-dir", "--index-file", "--engine-preference-dir"]) {
+    assert.match(smoke, new RegExp(`"${option}", join\\(dir, "`), option);
+  }
+  assert.match(smoke, /const profile = join\(dir, "profile"\);/);
+  assert.match(smoke, /`--user-data-dir=\$\{join\(profile, "electron"\)\}`/);
+});
+
+test("os ensaios do app instalado abrem o app com perfil temporário", () => {
+  const language = readFileSync(join(root, "scripts", "smoke-update-language.ts"), "utf8");
+  assert.match(language, /`--user-data-dir=\$\{join\(caseDir, "electron"\)\}`/);
+  const installer = readFileSync(join(root, "scripts", "smoke-installer-update.ts"), "utf8");
+  assert.match(installer, /`--user-data-dir=\$\{join\(testDir, "electron"\)\}`/);
+});

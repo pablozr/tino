@@ -56,6 +56,16 @@ describe("loadDesktopConfig", () => {
     expect(joined.ok && joined.value.serverArgs).toEqual(["--tutor", "fake"]);
   });
 
+  // O Electron só lê a forma com "="; a casca aplica o caminho nas duas.
+  it("devolve a pasta do perfil isolado nas duas formas de --user-data-dir", () => {
+    for (const args of [["--user-data-dir", "C:/tmp/perfil"], ["--user-data-dir=C:/tmp/perfil"]]) {
+      const result = loadDesktopConfig(["Tino.exe", ...args], {}, true);
+      expect(result.ok && result.value.userDataDir).toBe(resolve("C:/tmp/perfil"));
+    }
+    const none = loadDesktopConfig(["Tino.exe"], {}, true);
+    expect(none.ok && none.value.userDataDir).toBe(undefined);
+  });
+
   it("recusa --user-data-dir sem caminho ou vazio, sem consumir a próxima opção", () => {
     const missing = loadDesktopConfig(["Tino.exe", "--user-data-dir", "--data-dir", "C:/tmp/dados"], {}, true);
     expect(missing).toEqual({ ok: false, message: "Falta o caminho de --user-data-dir." });
@@ -78,7 +88,7 @@ describe("loadDesktopConfig", () => {
     const smokeDir = join(tmpdir(), "tino-smoke");
     const result = loadDesktopConfig(["Tino.exe", "--packaged-smoke=" + smokeDir, "--port", "50123", "--tutor", "claude"], {}, true);
     expect(result).toEqual({ ok: true, value: {
-      port: 50123, webUrl: null, hidden: true, smokeDir, dataDir: join(smokeDir, "vault"),
+      port: 50123, webUrl: null, hidden: true, smokeDir, userDataDir: join(smokeDir, "electron"), dataDir: join(smokeDir, "vault"),
       languageFile: join(smokeDir, "preferences", "language.json"),
       serverArgs: [
         "--port", "50123", "--tutor", "fake",

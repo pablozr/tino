@@ -55,3 +55,52 @@ describe("rascunho guardado ao sair da conversa (card 234)", () => {
     expect(box(render())).toBe("explica filas");
   });
 });
+
+describe("rascunho sobrevive ao F5", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** O sessionStorage de uma aba; recarregar a página zera a memória dos módulos e mantém isto. */
+  function tabStorage(overrides: Partial<Storage> = {}) {
+    const items = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+      clear: () => items.clear(),
+      ...overrides,
+    };
+    vi.stubGlobal("sessionStorage", storage);
+    return items;
+  }
+  const reload = async () => {
+    vi.resetModules();
+    return await import("./draftStore.ts");
+  };
+
+  it("o texto volta depois de recarregar, e apagado não volta", async () => {
+    const items = tabStorage();
+    (await reload()).keepDraft("check:sd/01", "porque a fila espera");
+    expect((await reload()).readDraft("check:sd/01")).toBe("porque a fila espera");
+    (await reload()).keepDraft("check:sd/01", "");
+    expect((await reload()).readDraft("check:sd/01")).toBe("");
+    expect(items.size).toBe(0);
+  });
+
+  it("armazenamento cheio, bloqueado ou ausente não quebra: fica na memória", async () => {
+    const boom = () => {
+      throw new DOMException("cheio", "QuotaExceededError");
+    };
+    tabStorage({ getItem: boom, setItem: boom, removeItem: boom });
+    const blocked = await reload();
+    blocked.keepDraft("conversa", "explica filas");
+    expect(blocked.readDraft("conversa")).toBe("explica filas");
+    expect(blocked.readDraft("outra")).toBe("");
+
+    vi.stubGlobal("sessionStorage", undefined);
+    const absent = await reload();
+    absent.keepDraft("conversa", "x");
+    expect(absent.readDraft("conversa")).toBe("x");
+    absent.keepDraft("conversa", "");
+    expect(absent.readDraft("conversa")).toBe("");
+  });
+});

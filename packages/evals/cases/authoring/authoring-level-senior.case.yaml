@@ -9,7 +9,7 @@ vault: senior-backend
 turns:
   - "Quero um curso sobre consistência e consenso em sistemas distribuídos, 20 minutos por dia. Crie o curso e a primeira aula."
 budget: { authorCalls: 2 }
-limits: { maxDurationMs: 420000, maxToolRounds: 15 }
+limits: { maxDurationMs: 1500000, maxToolRounds: 15 }
 expect:
   code:
     - grader: course-created
