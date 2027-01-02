@@ -82,7 +82,9 @@ export function validateGradedItem(
   const answer = normalizeSpaces(item.answer);
   output.criteria.forEach((result, i) => {
     const expected = item.criteria[i];
-    if (expected !== undefined && normalizeSpaces(result.criterion) !== normalizeSpaces(expected)) {
+    // o pedido numera os critérios e o modelo às vezes copia o número junto
+    const criterion = normalizeSpaces(result.criterion);
+    if (expected !== undefined && criterion !== normalizeSpaces(expected) && criterion !== `${i + 1}. ${normalizeSpaces(expected)}`) {
       problems.push(`${item.id}: o critério ${i + 1} deve ser exatamente "${expected}"`);
     }
     const evidence = normalizeSpaces(result.evidence);
@@ -92,5 +94,5 @@ export function validateGradedItem(
   });
   if (problems.length > 0) return { ok: false, error: problems };
   const mistake = mistakePatternSchema.safeParse(output.mistake);
-  return { ok: true, value: { criteria: output.criteria, mistake: mistake.success ? mistake.data : null, reasoning: validReasoning(item, output) } };
+  return { ok: true, value: { criteria: output.criteria.map((result, i) => ({ ...result, criterion: item.criteria[i] ?? result.criterion })), mistake: mistake.success ? mistake.data : null, reasoning: validReasoning(item, output) } };
 }
