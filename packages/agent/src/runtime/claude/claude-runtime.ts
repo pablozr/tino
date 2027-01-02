@@ -30,13 +30,14 @@ async function* claudeMessages(messages: AsyncIterable<RuntimePrompt>): AsyncGen
 export function createClaudeRuntime(queryFn: QueryFn = defaultQueryFn): ModelRuntime {
   return {
     open(request) {
-      const { model, env, cwd, web, systemPrompt } = request;
-      const common = { model, env, cwd, web, maxTurns: request.maxRounds };
+      const { model, env, cwd, systemPrompt } = request;
+      const common = { model, env, cwd, maxTurns: request.maxRounds };
       const options = request.output === "structured"
-        ? buildStructuredOptions({ ...common, maxBudgetUsd: request.maxCostUsd, jsonSchema: request.jsonSchema, effort: request.effort })
+        ? buildStructuredOptions({ ...common, web: request.web, maxBudgetUsd: request.maxCostUsd, jsonSchema: request.jsonSchema, effort: request.effort })
         : {
             ...buildToolOptions({
               ...common,
+              web: request.web,
               toolServer: createClaudeToolServer(request.tools),
               toolNames: request.tools.definitions.map(({ name }) => name),
               ...(request.maxCostUsd !== undefined ? { maxBudgetUsd: request.maxCostUsd } : {}),

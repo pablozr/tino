@@ -124,7 +124,7 @@ describe("runStructuredQuery", () => {
     expect(fake.received).toHaveLength(1);
   });
 
-  it("entrega ao validate só as URLs que o WebFetch leu, sem erro nem redirecionamento", async () => {
+  it("entrega ao validate só as URLs que o WebFetch leu, sem erro, redirecionamento nem página que não existe", async () => {
     const good = { title: "A", items: ["x"] };
     const fake = createFakeQuery([
       [
@@ -138,6 +138,8 @@ describe("runStructuredQuery", () => {
         toolResultMessage("t4", "REDIRECT DETECTED: The URL redirects to a location that was not fetched automatically."),
         rawToolUse("WebFetch", { url: "https://exemplo.com/d", prompt: "x" }, "t5"),
         toolResultMessage("t5", "A página explica o aviso REDIRECT DETECTED: e como tratá-lo."),
+        rawToolUse("WebFetch", { url: "https://exemplo.com/e", prompt: "x" }, "t6"),
+        toolResultMessage("t6", "The server returned HTTP 404 Not Found.\n\nThe response body was not retrieved."),
         resultMessage({ structured: good }),
       ],
     ]);

@@ -4,7 +4,7 @@ import type { AbortSignalLike, Issue, ModelName, Result, RunRecord, TutorErrorKi
 import { classifyError } from "../errors/classify-error.ts";
 import { loadPrompt, renderTemplate } from "../agents/prompt-files.ts";
 import { consumeTurn } from "../run/consume-query.ts";
-import type { ModelRuntime, RuntimeEffort, RuntimePrompt } from "../runtime/model-runtime.ts";
+import type { ModelRuntime, RuntimeEffort, RuntimePrompt, WebLimits } from "../runtime/model-runtime.ts";
 import { createRunRecorder, newCumulative } from "../run/run-recorder.ts";
 import { startDeadline } from "../run/with-deadline.ts";
 import { createAsyncQueue } from "../run/async-queue.ts";
@@ -31,8 +31,8 @@ function resultText(content: unknown): string {
   return (textBlocksSchema.safeParse(content).data ?? []).map(({ text }) => text).join("\n");
 }
 
-/** Redirecionamento para outro site: o WebFetch responde sem erro, mas só com este aviso. A página não foi lida. */
-const isRedirectNotice = (text: string) => text.trimStart().startsWith("REDIRECT DETECTED:");
+/** Redirecionamento para outro site e página que não existe: o WebFetch responde sem erro, mas só com este aviso. A página não foi lida. */
+const isUnreadNotice = (text: string) => /^\s*(REDIRECT DETECTED:|The server returned HTTP [45]\d\d)/.test(text);
 
 /** Partes do teto de custo da chamada e do prazo do reparo reservadas à correção por campo; o que sobra do prazo fica para o reenvio inteiro. */
 const PATCH_BUDGET_SHARE = 0.15;
@@ -64,7 +64,7 @@ type StructuredQueryInput<T, R> = {
   system: Prompt;
   prompt: RuntimePrompt;
   limits: { maxTurns: number; timeoutMs: number; repairTimeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
-  web: boolean;
+  web: boolean | WebLimits;
   effort?: RuntimeEffort;
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, (string | Issue)[]>;
   advise?: (value: T) => Issue[];
@@ -131,7 +131,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
               for (const block of message.results) {
                 const url = pendingFetches.get(block.id);
                 const text = resultText(block.content);
-                if (url === undefined || !block.ok || isRedirectNotice(text)) continue;
+                if (url === undefined || !block.ok || isUnreadNotice(text)) continue;
                 const read = normalizeUrl(url);
                 fetchedUrls.add(read);
                 pages.set(read, `${pages.get(read) ?? ""}\n${text}`);
