@@ -161,7 +161,7 @@ describe("foco ao corrigir", () => {
 
 describe("o passo de agora", () => {
   it.each([
-    ["review", steps.review, "Revisar 6 cartões de Filas", "6 cartões vencem hoje; a próxima aula depende deles.", "Cerca de 6 min.", "Começar a revisão", "#/revisao/sd/02-filas"],
+    ["review", steps.review, "Revisar 6 cartões de Filas", "6 cartões para revisar; a próxima aula depende deles.", "Cerca de 6 min.", "Começar a revisão", "#/revisao/sd/02-filas"],
     ["continue_review", steps.continueReview, "Revisar mais 5 cartões de 2 aulas", "Você já respondeu 2 de 7 cartões desta revisão.", "Cerca de 5 min.", "Continuar a revisão", "#/revisao"],
     ["continue_lesson", steps.continueLesson, "Continuar a aula 03: Consenso", "Você já fez o exercício desta aula e ainda não a concluiu.", "Cerca de 20 min.", "Continuar a aula", "#/aula/sd/03-consenso?from=today"],
     ["start_lesson", steps.start, "Começar a aula 03: Consenso", "É a próxima aula do estudo em foco; você concluiu 2 de 9.", "Cerca de 20 min.", "Começar a aula", "#/aula/sd/03-consenso?from=today"],
@@ -182,9 +182,9 @@ describe("o passo de agora", () => {
 
   it("o motivo separa o que venceu, o que entrou antes e o que a próxima aula exige", async () => {
     await open({ ...steps.review, reason: { code: "cards_due", due: 1, early: 2, requiredByNext: 1, sureWrong: 0, fragilePart: null } });
-    expect(host.textContent).toContain("1 cartão vence hoje e 2 entram adiantados; a próxima aula depende de 1 deles.");
+    expect(host.textContent).toContain("1 cartão para revisar e 2 entram adiantados; a próxima aula depende de 1 deles.");
     await open({ ...steps.review, reason: { code: "cards_due", due: 3, early: 0, requiredByNext: 0, sureWrong: 0, fragilePart: null } });
-    expect(host.textContent).toContain("3 cartões vencem hoje.");
+    expect(host.textContent).toContain("3 cartões para revisar.");
     expect(host.textContent).not.toContain("depende");
   });
 
@@ -232,7 +232,7 @@ describe("o passo de agora", () => {
     await open(steps.review, steps.prepare, "en");
     expect(host.querySelector("h1")?.textContent).toBe("Now");
     expect(title()).toBe("Review 6 cards from Filas");
-    expect(host.textContent).toContain("6 cards are due today; the next lesson depends on them.");
+    expect(host.textContent).toContain("6 cards to review; the next lesson depends on them.");
     expect(host.textContent).toContain("Prepare lesson 03: Consenso");
     expect(primary()[0]?.textContent).toContain("Start the review");
   });
@@ -748,7 +748,9 @@ describe("fechamento do teste da direção", () => {
 
   it("sem estudo, não cobra", async () => {
     await open({ ...close, trial: trialClosing({ studied: 0, lessons: 0 }) });
-    expect(host.textContent).toContain("Não houve estudo neste teste, e nada se acumulou");
+    expect(host.textContent).toContain("Não houve estudo neste teste. Dá para decidir daqui.");
+    // Cartões de outro estudo podem estar vencidos: a tela não sabe se algo se acumulou.
+    expect(host.textContent).not.toContain("acumul");
   });
 
   it("aparece também em dia livre, sem mostrar o que vem depois", async () => {

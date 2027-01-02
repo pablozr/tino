@@ -58,7 +58,7 @@ const pt = {
   about: (minutes: number) => `Cerca de ${minutes} min.`,
   reasons: {
     started: (answered: number, total: number) => `Você já respondeu ${answered} de ${plural(total, "cartão", "cartões")} desta revisão.`,
-    due: (due: number) => `${plural(due, "cartão vence", "cartões vencem")} hoje`,
+    due: (due: number) => `${plural(due, "cartão", "cartões")} para revisar`,
     early: (early: number) => ` e ${early} ${early === 1 ? "entra adiantado" : "entram adiantados"}`,
     required: (required: number, all: number) =>
       required === all ? `; a próxima aula depende ${all === 1 ? "dele" : "deles"}` : `; a próxima aula depende de ${required} deles`,
@@ -182,7 +182,7 @@ const en: typeof pt = {
   about: (minutes) => `About ${minutes} min.`,
   reasons: {
     started: (answered, total) => `You have already answered ${answered} of ${plural(total, "card", "cards")} in this review.`,
-    due: (due) => `${plural(due, "card is", "cards are")} due today`,
+    due: (due) => `${plural(due, "card", "cards")} to review`,
     early: (early) => ` and ${early} ${early === 1 ? "comes" : "come"} in early`,
     required: (required, all) =>
       required === all ? `; the next lesson depends on ${all === 1 ? "it" : "them"}` : `; the next lesson depends on ${required} of them`,
