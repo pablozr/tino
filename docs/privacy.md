@@ -31,7 +31,7 @@ In each chat, Tino sends the model:
 - in the general chat, the progress of the course in focus and, if you chose a direction in **Direction**, its title, your answers about work, goal, what weighs most and weekly minutes, and the trial; the region and the post text are not sent;
 - the context of the task, such as the current course, the current lesson, saved links, excerpts from your history and recurring mistakes.
 
-When the answer needs more data, the tutor reads the local files through tools. In that case, the model also receives your profile, the plan, the text of a lesson it looks up, including the exercise and the answer key when it is time for them, and search results with title, excerpt and relative path. The whole courses folder is never sent.
+When the answer needs more data, the tutor reads the local files through tools. In that case, the model also receives your profile, the plan, the text of a lesson it looks up, including the exercise and the answer key when it is time for them, the answer you already sent with its grade and grading, and search results with title, excerpt and relative path. The whole courses folder is never sent.
 
 If you ask for research, the search terms and the pages visited go to the web. The same happens, without you asking, when Tino writes a lesson on something that changes, such as a law, a price or a tool version. Looking up the title of a saved link also contacts the public site. To tell you about new versions of Claude Code and Codex, Tino queries the public npm registry without sending any of your data.
 

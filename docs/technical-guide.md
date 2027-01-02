@@ -86,7 +86,7 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | Tool | What it does |
 |---|---|
 | `read_study_state` | Profile, plan, courses and progress facts for today |
-| `read_lesson` | Full text of a written lesson |
+| `read_lesson` | Full text of a written lesson, plus the answer and grading of what was already sent |
 | `search_vault` | Full-text search over the indexed files |
 | `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
 | `write_profile`, `write_plan` | Add to the student profile and the study plan, or replace a quoted excerpt; text that was not quoted stays |
