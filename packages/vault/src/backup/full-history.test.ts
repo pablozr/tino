@@ -23,7 +23,7 @@ async function fill(root: string) {
   await vault.writeCourse(sampleCourse());
   await vault.writeLesson(ref.courseId, sampleLesson());
   await vault.writeProfile({ updatedAt: "2026-11-30", repos: [], body: "Perfil." });
-  await vault.writePlan({ updatedAt: "2026-11-30", body: "Plano." });
+  await vault.writePlan({ dailyMinutes: 30, body: "Plano." });
   await vault.writeProgress({ version: 1, lessons: { [key]: { completedAt: AT } } });
   await vault.writeStepAnswers({ version: 1, lessons: { [key]: { um: { asked: "pergunta", prediction: "skipped", check: 2, second: 1, at: { prediction: AT, check: AT, second: AT } } } } });
   await vault.writeStudies({ version: 1, archived: ["antigo"] });
