@@ -139,6 +139,21 @@ describe("regras da aula forte", () => {
     expect(problems(unevenDraft([true, true, true, true]))).toBe("");
   });
 
+  it("aponta uma pergunta sozinha quando a certa é muito mais longa, também em cartão, variante e segundo caso", () => {
+    const sized = (certain: number) => ["e".repeat(46), "c".repeat(certain), "e".repeat(49)];
+    const options = (certain: number) => sized(certain).map((text, i) => ({ ...step!.check.options[0]!, text, correct: i === 1 }));
+    const [card, ...others] = lessonDraft.cards;
+    const choice = (certain: number) => ({ ...card!, options: sized(certain), rubric: { ...card!.rubric, expectedOption: 2 } });
+    const paths = (certain: number) =>
+      [
+        { ...lessonDraft, steps: [{ ...step!, secondCase: { ...step!.secondCase, options: options(certain) } }] },
+        { ...lessonDraft, cards: [choice(certain), ...others] },
+        { ...lessonDraft, cards: [{ ...card!, variant: { ...card!.variant, ...choice(certain) } }, ...others] },
+      ].map((draft) => lengthGiveaways(draft).map((issue) => issue.path));
+    expect(paths(88)).toEqual([["steps[0].secondCase.options"], ["cards[0].options"], ["cards[0].variant.options"]]);
+    expect(paths(70)).toEqual([[], [], []]);
+  });
+
   it("recusa título de nível 2 no texto, que deixaria a aula ilegível no cofre", () => {
     const broken = buildLesson("02-cache", [], { ...lessonDraft, steps: [{ ...step!, text: "Texto.\n\n## Outro título\n\nMais." }] });
     expect(!broken.ok && broken.error[0]?.message).toContain("## Outro título");

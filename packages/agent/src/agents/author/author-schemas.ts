@@ -9,6 +9,9 @@ const STANDOUT_CHARS = 10;
 /** "Marque a que salta aos olhos" vira atalho quando acerta nesta fração das vezes; menos casos que o mínimo podem ser acaso. */
 const GIVEAWAY_SHARE = 2 / 3;
 const MIN_GIVEAWAYS = 3;
+/** Uma pergunta sozinha já se entrega a partir daqui. Em 15 aulas geradas, as diferenças pulam de 1,43 vez e 21 caracteres para 1,5 vez e 33. */
+const GLARING_RATIO = 1.5;
+const GLARING_CHARS = 30;
 
 const explainedRubric = rubricSchema.required({ explanation: true });
 const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
@@ -71,15 +74,16 @@ function standout(options: string[]): { longest: number; second: number } | null
   return longest > second * STANDOUT_RATIO && longest - second > STANDOUT_CHARS ? { longest, second } : null;
 }
 
-/** Os grupos de opções em que o tamanho entrega a resposta; vazio quando marcar a mais longa não ajuda nesta aula. */
+/** Os grupos de opções em que o tamanho entrega a resposta: todos, se marcar a mais longa vira atalho na aula; senão, só os gritantes. */
 export function lengthGiveaways(draft: z.infer<typeof lessonDraftBase>): Issue[] {
   const uneven = choiceQuestions(draft).flatMap((question) => {
     const sizes = standout(question.options);
     return sizes ? [{ ...question, ...sizes }] : [];
   });
   const giveaways = uneven.filter(({ options, correct, longest }) => options[correct]?.length === longest);
-  if (giveaways.length < MIN_GIVEAWAYS || giveaways.length / uneven.length < GIVEAWAY_SHARE) return [];
-  return giveaways.map(({ path, longest, second }) => ({
+  const shortcut = giveaways.length >= MIN_GIVEAWAYS && giveaways.length / uneven.length >= GIVEAWAY_SHARE;
+  const flagged = shortcut ? giveaways : giveaways.filter(({ longest, second }) => longest >= second * GLARING_RATIO && longest - second >= GLARING_CHARS);
+  return flagged.map(({ path, longest, second }) => ({
     path: `${path}.options`,
     message: `a opção certa tem ${longest} caracteres e a maior errada, ${second}: dá para acertar pelo tamanho. Encurte a certa ou dê às erradas o mesmo nível de detalhe; mantenha a ordem das opções e qual delas é a certa`,
   }));
