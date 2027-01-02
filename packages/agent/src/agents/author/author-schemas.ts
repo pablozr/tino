@@ -92,7 +92,7 @@ export function lengthGiveaways(draft: z.infer<typeof lessonDraftBase>): Issue[]
 /** O formato de uma aula nova: mais exigente que o do cofre, que ainda aceita aulas antigas. O id vem do pedido e o tipo do cartão, da presença de opções. */
 export const lessonDraftSchema = lessonDraftBase.superRefine(checkLessonDraft);
 
-export const sourcedLessonDraftSchema = lessonDraftBase.extend({ sources: z.array(lessonSourceSchema).min(2).max(4) }).superRefine(checkLessonDraft);
+export const sourcedLessonDraftSchema = lessonDraftBase.extend({ sources: z.array(lessonSourceSchema).min(1).max(4) }).superRefine(checkLessonDraft);
 
 /** O que o modelo escreve de um curso: id e data vêm do pedido. */
 export const courseDraftSchema = courseSchema

@@ -22,6 +22,8 @@ export const PROMPT_FILES = {
   "research-direction.user": "research/research-direction.user.md",
   "session.system": "session/session.system.md",
   "session.user": "session/session.user.md",
+  "source-signal.system": "author/source-signal.system.md",
+  "source-signal.user": "author/source-signal.user.md",
   "structured-patch.user": "structured-patch.user.md",
   "structured-repair.user": "structured-repair.user.md",
   "tutor.system": "tutor/tutor.system.md",

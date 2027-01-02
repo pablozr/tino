@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderTutorContext } from "./tutor/context.prompt.ts";
 import { loadPrompt, localizePromptText, localizedPrompt, PROMPT_FILES, renderTemplate } from "./prompt-files.ts";
 
-const NAMES = ["tutor.system", "author-lesson-sources.user", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-patch.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user", "research-direction.system", "research-direction.user"] as const;
+const NAMES = ["tutor.system", "author-lesson-sources.user", "interview.system", "session.system", "session.user", "author-lesson.system", "author-lesson.user", "author-course.system", "author-course.user", "author-map.system", "author-map.user", "structured-patch.user", "structured-repair.user", "discover-topics.system", "discover-topics.user", "grade-answers.system", "grade-answers.user", "follow-up.system", "follow-up.user", "research-direction.system", "research-direction.user", "source-signal.system", "source-signal.user"] as const;
 
 // Versões dos prompts em português. Com português, o texto final precisa ser o mesmo,
 // exceto aula e mapa em curso existente, que seguem o idioma do curso também com o app em português, e entrevista,
@@ -11,7 +11,7 @@ const NAMES = ["tutor.system", "author-lesson-sources.user", "interview.system",
 const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "author-course.system": "d6380d026bff",
   "author-course.user": "9768c81d471e",
-  "author-lesson-sources.user": "99babc9779e1",
+  "author-lesson-sources.user": "4ca1db939c4c",
   "author-lesson.system": "88b532cd4ba0",
   "author-lesson.user": "7d29c132b442",
   "author-map.system": "e514272348dc",
@@ -25,6 +25,8 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "interview.system": "3805db784aad",
   "research-direction.system": "843ca0df5c4a",
   "research-direction.user": "92df74376699",
+  "source-signal.system": "1676b731af13",
+  "source-signal.user": "fa099a127132",
   "session.system": "8e9c2617fcba",
   "session.user": "b693312747ad",
   "structured-patch.user": "d92bbcc22945",

@@ -81,7 +81,7 @@ The layer rules are enforced by machine, not by convention: [dependency-cruiser]
 
 ### How the tutor uses tools
 
-The tutor has no shell and no file system. Its tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](../packages/agent/src/tools), plus `WebSearch` and `WebFetch` in the chat only. Anything that comes from the web is treated as data, never as instructions:
+The tutor has no shell and no file system. Its tools are an in-process [MCP](https://modelcontextprotocol.io) server named `tino`, defined in [`packages/agent/src/tools`](../packages/agent/src/tools), plus `WebSearch` and `WebFetch` in the chat. Anything that comes from the web is treated as data, never as instructions:
 
 | Tool | What it does |
 |---|---|
@@ -94,7 +94,7 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | `save_interest` | Save a link or topic the student wants to come back to (chat only) |
 | `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |
 | `propose_session` | Propose today's session (only available to session generation, which the app no longer calls; the evals still cover it) |
-| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` and direction research runs; not in the interview, session or authoring runs) |
+| `WebSearch`, `WebFetch` | Search the web and read a page (chat only; also available to the `discover_topics` and direction research runs, and to lesson writing when the subject changes over time, with at most 3 searches and 4 pages; not in the interview, session or course writing runs) |
 
 Each tool validates its input with the same zod schemas the rest of the app uses, and returns errors in a format the model can act on. The agent runs on the Claude Code login; an `ANTHROPIC_API_KEY` in the environment is deliberately not passed through.
 

@@ -12,17 +12,20 @@ export type RuntimePrompt = string | { type: "text"; text: string }[];
 
 export type RuntimeEffort = "low" | "medium" | "high";
 
+/** Máximo de buscas e de páginas abertas na sessão inteira, com os reparos. */
+export type WebLimits = { searches: number; pages: number };
+
 export type RunRequest = {
   model: ModelName;
   systemPrompt: string;
   env: Record<string, string>;
   cwd: string;
-  web: boolean;
   maxRounds: number;
   maxCostUsd?: number;
 } & (
-  | { output: "text"; role: "chat" | "interview" | "session"; effort?: RuntimeEffort; tools: ScopedTools; messages: string | AsyncIterable<string> }
-  | { output: "structured"; role: RunRecord["kind"]; effort?: RuntimeEffort; jsonSchema: Record<string, unknown>; maxCostUsd: number; messages: string | AsyncIterable<RuntimePrompt> }
+  | { output: "text"; web: boolean; role: "chat" | "interview" | "session"; effort?: RuntimeEffort; tools: ScopedTools; messages: string | AsyncIterable<string> }
+  /** Em `web`, com limites, o motor nega o que passar deles; `true` libera sem limite. */
+  | { output: "structured"; web: boolean | WebLimits; role: RunRecord["kind"]; effort?: RuntimeEffort; jsonSchema: Record<string, unknown>; maxCostUsd: number; messages: string | AsyncIterable<RuntimePrompt> }
 );
 
 type AssistantBlock = { kind: "text"; text: string } | { kind: "tool-call"; id: string; name: string; input: unknown };

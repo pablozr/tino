@@ -1,6 +1,8 @@
 import type { McpServerConfig, Options } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelName } from "@tino/core";
 import { EFFORT, modelOption } from "../../config/models.config.ts";
+import type { WebLimits } from "../model-runtime.ts";
+import { webLimitHooks } from "./web-limits.ts";
 
 const TOOL_SERVER_NAME = "tino";
 /** Prefixo com que o SDK enxerga uma ferramenta do servidor in-process. */
@@ -43,12 +45,13 @@ export function buildStructuredOptions(input: {
   jsonSchema: Record<string, unknown>;
   maxTurns: number;
   maxBudgetUsd: number;
-  web: boolean;
+  web: boolean | WebLimits;
   effort?: Options["effort"];
 }): Options {
   return {
     ...ISOLATED,
     ...(input.web ? { tools: [...WEB_TOOLS], allowedTools: [...WEB_TOOLS] } : {}),
+    ...(typeof input.web === "object" ? { hooks: webLimitHooks(input.web) } : {}),
     ...modelOption(input.model),
     effort: input.effort ?? EFFORT,
     env: input.env,

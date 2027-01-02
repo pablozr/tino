@@ -104,6 +104,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       : createClaudeTutor({
         vault, index, cwd: config.dataDir, models: config.models, runtime, serialize, fetchTitle,
         ...(mcp ? { selectChatRuntime } : {}),
+        authorSources: true,
         language: () => language.current(),
         onRun: (record) => void runLog.write(record),
       });

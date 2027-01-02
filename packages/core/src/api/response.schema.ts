@@ -282,6 +282,8 @@ export const preparationResponseSchema = z.object({
     title: z.string(),
     courseTitle: z.string(),
     state: z.enum(["writing", "failed"]),
+    /** A aula trata de algo que muda, e o autor pesquisa na web enquanto escreve. */
+    researching: z.boolean(),
     error: z.string().nullable(),
   }).nullable(),
 });
