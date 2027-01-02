@@ -34,6 +34,18 @@ describe("direction.repo", () => {
     expect(await vault.chooseDirection("2026-12-31-nao-existe", chosen)).toBe(false);
   });
 
+  vaultTest("rumo de versão mais nova do Tino fica intacto e recusa a escolha com o motivo", async (roots) => {
+    const root = await roots.make();
+    const vault = createFileVault({ root });
+    const text = JSON.stringify({ ...directionFileSample(), version: 2 });
+    await mkdir(join(root, "rumos"));
+    await writeFile(join(root, "rumos", "2026-12-31-futuro.json"), text);
+    expect(await vault.listDirections()).toEqual([]);
+    expect(vault.issues()).toMatchObject([{ path: "rumos/2026-12-31-futuro.json", newer: true }]);
+    await expect(vault.chooseDirection("2026-12-31-futuro", chosen)).rejects.toThrow("versão mais nova do Tino");
+    expect(await readFile(join(root, "rumos", "2026-12-31-futuro.json"), "utf8")).toBe(text);
+  });
+
   vaultTest("arquivo inválido vira aviso e nunca é apagado nem sobrescrito", async (roots) => {
     const root = await roots.make();
     const vault = createFileVault({ root });

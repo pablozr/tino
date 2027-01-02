@@ -4,7 +4,7 @@ import { todaySessionSchema } from "@tino/core";
 import type { TodaySession } from "@tino/core";
 import { renameWithRetry } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
-import { parseJsonText, quarantine } from "../fs/json-files.ts";
+import { noteNewer, parseJsonText, quarantine } from "../fs/json-files.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
 import { writeState } from "../fs/state-file.ts";
@@ -21,6 +21,7 @@ export function createSessionRepo(root: string, book: IssueBook, log: (message: 
     if (text === null) return null;
     const parsed = parseJsonText(text, todaySessionSchema);
     if (!parsed.ok) {
+      if (noteNewer(root, book, today, text, todaySessionSchema)) return null;
       await quarantine(root, book, today, text, `hoje.json inválido: ${parsed.error.message}`);
       return null;
     }
@@ -54,7 +55,7 @@ export function createSessionRepo(root: string, book: IssueBook, log: (message: 
       if (text === null) continue;
       const parsed = parseJsonText(text, todaySessionSchema);
       if (!parsed.ok) {
-        book.set(rel, `Sessão inválida: ${parsed.error.message}`);
+        if (!noteNewer(root, book, file, text, todaySessionSchema)) book.set(rel, `Sessão inválida: ${parsed.error.message}`);
         continue;
       }
       book.clear(rel);

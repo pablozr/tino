@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { markLessonDone, newReviewCard } from "@tino/core";
@@ -215,6 +215,17 @@ describe("createEnsureToday", () => {
     expect(cards["exemplo/01-primeira#c4"]).toMatchObject({ pendingAssessmentId: null, log: [logged] });
     const [review] = (await vault.readToday())!.items;
     expect(review?.kind === "review" && review.cards.map((c) => c.id).sort()).toEqual(["c1", "c2", "c4"]);
+  });
+
+  it("com avaliações de uma versão mais nova do Tino, o cartão sem nota continua ligado à dele", async () => {
+    const { vault, root } = await vaults.make();
+    const text = JSON.stringify({ version: 2, date: "2026-11-20", assessments: [] });
+    await mkdir(join(root, "avaliacoes"), { recursive: true });
+    await writeFile(join(root, "avaliacoes", "2026-11-20.json"), text);
+    const card = { ...newReviewCard("texto", new Date(2026, 10, 1)), pendingAssessmentId: "av-1" };
+    await vault.writeReviewState({ version: 1, cards: { "exemplo/01-primeira#check": card } });
+    await ensureAt(vault);
+    expect((await vault.readReviewState()).cards["exemplo/01-primeira#check"]?.pendingAssessmentId).toBe("av-1");
   });
 
   it("cartões órfãos (aula apagada ou cartão removido) não ocupam as vagas do dia e continuam no arquivo", async () => {

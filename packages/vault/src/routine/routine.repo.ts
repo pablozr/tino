@@ -3,7 +3,7 @@ import { emptyRoutine, routineSchema } from "@tino/core";
 import type { Routine, RoutineFile, RoutineWrite } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
-import { parseJsonText, serializeJson } from "../fs/json-files.ts";
+import { NewerFileError, noteNewer, parseJsonText, serializeJson } from "../fs/json-files.ts";
 import { relativeToRoot, routineFile } from "../fs/paths.ts";
 import { readText } from "../fs/read-files.ts";
 
@@ -33,6 +33,9 @@ export function createRoutineRepo(root: string, book: IssueBook) {
     }
     const parsed = parseJsonText(text, routineSchema);
     if (!parsed.ok) {
+      if (noteNewer(root, book, file, text, routineSchema)) {
+        return { routine: emptyRoutine(), revision: null, issue: { path: rel, message: new NewerFileError(rel).message, newer: true } };
+      }
       const message = `rotina.json inválido: ${parsed.error.message}`;
       book.set(rel, message);
       return { routine: emptyRoutine(), revision: null, issue: { path: rel, message } };
@@ -46,6 +49,7 @@ export function createRoutineRepo(root: string, book: IssueBook) {
     try {
       await writeFileAtomic(root, file, text, async () => {
         const current = await readRoutine();
+        if (current.issue?.newer) throw new NewerFileError(rel);
         if (current.issue) throw new RefusedWrite("invalid");
         if (current.revision !== revision) throw new RefusedWrite("changed");
       });

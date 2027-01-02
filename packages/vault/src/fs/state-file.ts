@@ -1,7 +1,7 @@
 import type { ZodType } from "zod";
 import { writeFileAtomic } from "./atomic-write.ts";
 import type { IssueBook } from "./issue-book.ts";
-import { parseJsonText, parseRawJson, quarantine, serializeJson } from "./json-files.ts";
+import { NewerFileError, noteNewer, parseJsonText, parseRawJson, quarantine, serializeJson } from "./json-files.ts";
 import { relativeToRoot } from "./paths.ts";
 import { readText } from "./read-files.ts";
 import { keepUnreadable } from "./set-aside.ts";
@@ -17,6 +17,7 @@ type StateFile<T> = {
 /**
  * Lê um arquivo de histórico. Registro que o schema recusa fica de fora e os outros valem; o arquivo continua no lugar,
  * para dar para consertar, e a cópia sai antes da gravação seguinte. Sem nada para aproveitar, vai inteiro para a quarentena.
+ * O de uma versão mais nova do Tino não é mexido: vira aviso, e `writeState` o recusa.
  */
 export async function readState<T>(root: string, book: IssueBook, { file, schema, empty, recordDepth = 2 }: StateFile<T>): Promise<T> {
   const rel = relativeToRoot(root, file);
@@ -27,6 +28,7 @@ export async function readState<T>(root: string, book: IssueBook, { file, schema
     book.clear(rel);
     return parsed.value;
   }
+  if (noteNewer(root, book, file, text, schema)) return empty;
   const rest = goodRecords(text, schema, recordDepth);
   if (rest === null || JSON.stringify(rest) === JSON.stringify(empty)) {
     await quarantine(root, book, file, text, `${rel} inválido: ${parsed.error.message}`);
@@ -36,11 +38,15 @@ export async function readState<T>(root: string, book: IssueBook, { file, schema
   return rest;
 }
 
-/** Grava o arquivo inteiro. Se o que está no disco tem algo que não se lê, guarda uma cópia antes de trocar. */
+/** Grava o arquivo inteiro. Se o que está no disco tem algo que não se lê, guarda uma cópia antes de trocar; se é de uma versão mais nova do Tino, recusa. */
 export async function writeState<T>(root: string, book: IssueBook, { file, schema }: Pick<StateFile<T>, "file" | "schema">, value: T): Promise<void> {
   const rel = relativeToRoot(root, file);
   const data = `${serializeJson(schema, value, rel, 2)}\n`;
-  await writeFileAtomic(root, file, data, () => keepUnreadable(root, file, (text) => parseJsonText(text, schema)));
+  await writeFileAtomic(root, file, data, async () => {
+    const current = await readText(root, file);
+    if (current !== null && noteNewer(root, book, file, current, schema)) throw new NewerFileError(rel);
+    await keepUnreadable(root, file, (text) => parseJsonText(text, schema));
+  });
   book.clear(rel);
 }
 

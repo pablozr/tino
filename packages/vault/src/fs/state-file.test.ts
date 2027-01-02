@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { VaultPort } from "@tino/core";
 import { describe, expect } from "vitest";
 import { createFileVault } from "../create-file-vault.ts";
+import { NewerFileError } from "./json-files.ts";
 import { vaultTest } from "../testing/vault.test-data.ts";
 
 const AT = "2026-11-30T10:00:00.000Z";
@@ -85,14 +86,30 @@ describe.each(files)("$path", ({ path, content, read, kept, rewrite }) => {
     expect(createFileVault({ root }).issues().map((issue) => issue.path)).toEqual([path]);
   });
 
-  vaultTest("vazio, cortado ou de versão futura sai do lugar inteiro, com cópia e aviso", async (roots) => {
-    for (const text of ["", JSON.stringify(content).slice(0, -9), JSON.stringify({ ...(content as object), version: 2 })]) {
+  vaultTest("vazio, cortado ou de versão sem sentido sai do lugar inteiro, com cópia e aviso", async (roots) => {
+    for (const text of ["", JSON.stringify(content).slice(0, -9), JSON.stringify({ ...(content as object), version: "dois" })]) {
       const root = await roots.make();
       const vault = await setup(root, path, text);
       expect(Object.keys((await read(vault)) as object)).toEqual([]);
       expect(await copiesOf(root, path)).toEqual([text]);
       expect(vault.issues().map((issue) => issue.path)).toEqual([path]);
     }
+  });
+
+  vaultTest("de versão mais nova do Tino é só leitura: fica no lugar, avisa e recusa a gravação", async (roots) => {
+    const root = await roots.make();
+    const text = JSON.stringify({ ...(content as object), version: 2, novidade: [1] });
+    const vault = await setup(root, path, text);
+    expect(Object.keys((await read(vault)) as object)).toEqual([]);
+    expect(vault.issues()).toEqual([{ path, newer: true, message: expect.stringContaining("versão mais nova do Tino") as string }]);
+
+    // As avaliações gravam no dia da resposta: parte de outra pasta para ter uma avaliação em mãos.
+    const other = await setup(await roots.make(), path, JSON.stringify(content));
+    const overwrite = rewrite({ ...vault, listAssessments: () => other.listAssessments() });
+    await expect(overwrite).rejects.toBeInstanceOf(NewerFileError);
+    expect(await readFile(join(root, path), "utf8")).toBe(text);
+    expect(await copiesOf(root, path)).toEqual([]);
+    expect((await readdir(root, { recursive: true })).filter((name) => name.includes(".tmp-"))).toEqual([]);
   });
 
   vaultTest("consertar ou apagar o arquivo à mão tira o aviso", async (roots) => {

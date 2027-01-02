@@ -35,7 +35,7 @@ const FILES: Record<string, unknown> = {
   [`avaliacoes/${YESTERDAY}.json`]: { version: 1, assessments: [{ id: 5 }] },
   "hoje.json": { version: 1, date: TODAY, items: [{ id: 5 }] },
   [`sessoes/${YESTERDAY}.json`]: { version: 1, date: YESTERDAY, items: [{ id: 5 }] },
-  "rumos/teste.json": { ...directionFileSample(), version: 1, researchedAt: 5 },
+  "rumos/2026-12-31-teste.json": { ...directionFileSample(), version: 1, researchedAt: 5 },
   "entrada/teste.json": { id: "teste", kind: 5 },
   [`conversas/${TODAY}.jsonl`]: { at: 5 },
   "conversas/cursos/exemplo.jsonl": { at: 5 },
@@ -45,6 +45,8 @@ const FILES: Record<string, unknown> = {
 };
 /** Não são lidos ao abrir: o aviso sai na tela que os usa. */
 const LATER = /^(sessoes|conversas)\//;
+
+const LOCKED = ["today/ensure", "courses/exemplo/lessons/02-segunda/steps", "courses/exemplo/lessons/02-segunda/exercise", "progress/lessons", "courses/exemplo/archive"];
 
 const SCREENS: Record<string, string[]> = {
   Agora: ["overview", "today", "routine"],
@@ -84,6 +86,8 @@ it.each(Object.keys(DAMAGE))("cada arquivo %s: nenhuma tela para, o aluno é avi
   const damaged = Object.fromEntries(Object.entries(FILES).map(([file, value]) => [file, DAMAGE[kind]!(value)]));
   const at = await open(damaged);
   const problems: string[] = [];
+  // O que uma versão mais nova gravou é só leitura: gravar nele falha, dizendo por quê.
+  const newer = kind === "de versão futura";
 
   const { issues } = overviewResponseSchema.parse((await at.get("overview")).json);
   for (const [file, text] of Object.entries(damaged)) {
@@ -107,10 +111,19 @@ it.each(Object.keys(DAMAGE))("cada arquivo %s: nenhuma tela para, o aluno é avi
     ["chat", { message: "oi" }, 200],
   ] as const) {
     const res = await at.call("POST", route, body);
-    if (res.status !== status || res.text.includes('"type":"error"')) problems.push(`POST /${route} ${res.status} ${res.text}`);
+    if (newer && LOCKED.includes(route)) {
+      if (res.status !== 503 || !res.text.includes("versão mais nova do Tino")) problems.push(`POST /${route} sem o motivo: ${res.status} ${res.text}`);
+    } else if (res.status !== status || res.text.includes('"type":"error"')) problems.push(`POST /${route} ${res.status} ${res.text}`);
   }
   await visit("depois de estudar");
 
+  if (newer) {
+    expect((await readdir(at.root, { recursive: true })).filter((name) => /\.invalid-.*\.json$/.test(name))).toEqual([]);
+    for (const file of Object.keys(damaged).filter((name) => (FILES[name] as { version?: number }).version === 1)) {
+      if ((await readFile(join(at.root, file), "utf8")) !== damaged[file]) problems.push(`${file}: saiu do lugar ou mudou`);
+      if (!LATER.test(file) && !issues.some((issue) => issue.path === file && issue.newer)) problems.push(`${file}: aviso sem dizer que é de versão mais nova`);
+    }
+  }
   const kept = await contents(at.root);
   for (const [file, text] of Object.entries(damaged)) {
     // A conversa só cresce no fim; o resto fica inteiro, no lugar ou numa cópia.
