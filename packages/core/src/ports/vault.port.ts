@@ -92,6 +92,8 @@ export interface VaultPort {
   /** Sobrescreve entrada/<id>.json; rejeita item inválido. */
   writeSaved(item: SavedItem): Promise<void>;
   readConversation(date: string): Promise<ConversationEntry[]>;
+  /** O dia mais recente antes de `date` com alguma entrada na conversa geral. */
+  readLastConversationBefore(date: string): Promise<{ date: string; entries: ConversationEntry[] } | null>;
   appendConversation(date: string, e: ConversationEntry): Promise<void>;
   /** Chat contínuo do estudo, em conversas/cursos/<courseId>.jsonl. */
   readCourseConversation(courseId: string): Promise<ConversationEntry[]>;

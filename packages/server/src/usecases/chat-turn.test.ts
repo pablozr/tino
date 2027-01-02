@@ -103,6 +103,25 @@ describe("runChatTurn", () => {
     expect(await vault.readConversation("2026-11-30")).toEqual([]);
   });
 
+  it("na virada do dia leva o fim da conversa geral anterior, e no estudo não", async () => {
+    const { vault } = await vaults.make();
+    await vault.appendConversation("2026-11-29", { at: "2026-11-29T23:59:00.000Z", role: "assistant", text: "Amanhã diga bora." });
+    const seen: TutorContext[] = [];
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen.push(input.context);
+        yield { type: "text", text: "ok" };
+      },
+    };
+    const turn = (req: Parameters<typeof runChatTurn>[0]["req"]) => runChatTurn({ vault, tutor, req, signal: new AbortController().signal, send: () => {}, now: () => new Date(2026, 10, 30, 0, 1, 0) });
+    await turn({ message: "bora" });
+    await turn({ message: "bora", context: { courseId: "exemplo" } });
+    expect(seen[0]).toMatchObject({ recent: [], previousDay: { date: "2026-11-29", entries: [{ role: "assistant", text: "Amanhã diga bora." }] } });
+    expect(seen[1]).not.toHaveProperty("previousDay");
+    expect(await vault.readConversation("2026-11-29")).toHaveLength(1);
+  });
+
   it("monta o contexto com entrevista sem perfil e com a aula pedida", async () => {
     const { vault, root } = await vaults.make();
     await rm(join(root, "perfil.md"));

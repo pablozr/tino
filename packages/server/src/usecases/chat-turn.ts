@@ -27,9 +27,11 @@ export async function runChatTurn(deps: {
   const date = toLocalDate(now());
 
   const courseId = req.context?.courseId;
-  const [profile, recent, saved, courses, progress] = await Promise.all([
+  const [profile, recent, previousDay, saved, courses, progress] = await Promise.all([
     vault.readProfile(),
     courseId ? vault.readCourseConversation(courseId) : vault.readConversation(date),
+    // Um arquivo antigo que não abre não pode impedir a conversa de hoje.
+    courseId ? null : vault.readLastConversationBefore(date).catch(() => null),
     vault.listSaved(),
     courseId ? vault.listCourses() : null,
     courseId ? vault.readProgress() : null,
@@ -42,6 +44,7 @@ export async function runChatTurn(deps: {
     profileExists: profile !== null,
     ...(lessonRef && lesson?.ok ? { lesson: { ref: lessonRef, title: lesson.value.title, objective: lesson.value.objective } } : {}),
     recent,
+    previousDay,
     saved,
     ...(req.context?.savedId ? { savedId: req.context.savedId } : {}),
     ...(course && progress ? { study: { course, progress } } : {}),

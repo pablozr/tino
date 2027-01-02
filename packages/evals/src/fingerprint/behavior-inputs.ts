@@ -20,7 +20,7 @@ export const BEHAVIOR_INPUTS = [
   SHARED_PROMPTS,
   { dir: "packages/agent/src/agents/tutor", pattern: /^(?:[^/]+\.md|context\.prompt\.ts|tools\.ts)$/ },
   { dir: "packages/agent/src/agents/session", pattern: /^(?:[^/]+\.md|tools\.ts)$/ },
-  { dir: "packages/agent/src/tools", pattern: /^(?:[^/]+\.tool\.ts|tool-sets\.ts|tool-result\.ts|tool-spec\.ts)$/ },
+  { dir: "packages/agent/src/tools", pattern: /^(?:[^/]+\.tool\.ts|edit-text\.ts|tool-sets\.ts|tool-result\.ts|tool-spec\.ts)$/ },
   AUTHOR,
   RESEARCH,
   { dir: "packages/agent/src/structured", pattern: /^structured-query\.ts$/ },
