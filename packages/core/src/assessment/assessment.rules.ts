@@ -1,5 +1,5 @@
 import { lessonRefKey, revealRubric } from "../lesson/lesson.rules.ts";
-import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
+import type { Card, CardQuestion, Lesson, LessonRef } from "../lesson/lesson.types.ts";
 import type { Result } from "../shared/result.types.ts";
 import { mistakePatternSchema } from "../mistake/mistake.schema.ts";
 import type { MistakePattern } from "../mistake/mistake.types.ts";
@@ -14,6 +14,11 @@ export function assessmentId(item: AssessmentItemRef, answeredAt: string): strin
 /** A avaliação mais recente de um cartão numa lista (a de um dia), ou `undefined` se ele não foi respondido. */
 export function lastCardAssessment(assessments: Assessment[], ref: LessonRef, cardId: string): Assessment | undefined {
   return assessments.findLast((a) => a.item.target === "card" && a.item.courseId === ref.courseId && a.item.lessonId === ref.lessonId && a.item.cardId === cardId);
+}
+
+/** A pergunta da próxima revisão: a original na primeira vez e, depois, a forma que a última resposta não usou. */
+export function nextCardQuestion(card: Card, last: Assessment | undefined): CardQuestion {
+  return last !== undefined && last.variant === undefined && card.variant !== undefined ? card.variant : card;
 }
 
 /** A avaliação do exercício da aula: a primeira da lista, a mesma que o envio devolve. */

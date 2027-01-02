@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { addDays, lastCardAssessment, learningChanges, lessonCards, lessonRefKey, optionOrder, reviewCardKey, toLocalDate } from "@tino/core";
+import { addDays, cardQuestion, isVariantQuestion, lastCardAssessment, learningChanges, lessonCards, lessonRefKey, optionOrder, reviewCardKey, toLocalDate } from "@tino/core";
 import type { LessonRef, ReviewAssessmentsResponse, ReviewItem, VaultPort } from "@tino/core";
 import { HttpError } from "../http/http-error.ts";
 import { serverMessagesFor } from "../messages.ts";
@@ -15,16 +15,25 @@ export async function reviewAssessments(deps: { vault: VaultPort; language?: Lan
   if (session === null || item === undefined) throw new HttpError(404, "not_found", t.reviewNotInTodaySession);
   // Um cartão respondido pode valer a avaliação da véspera, quando o envio falhou antes da virada do dia (ver answerCard).
   const [recent, all, lesson] = await Promise.all([deps.vault.listAssessments({ from: addDays(session.date, -1) }), deps.vault.listAssessments(), deps.vault.readLesson(ref)]);
+  const lessonCard = new Map(lesson.ok ? lessonCards(lesson.value).map((card) => [card.id, card]) : []);
+  const rubricOf = ({ id, prompt, options }: ReviewItem["cards"][number]) => {
+    const stored = lessonCard.get(id);
+    return stored && cardQuestion(stored, isVariantQuestion(stored, { prompt, options }) === true)?.rubric;
+  };
   const assessments = item.cards.flatMap((card) => {
     const last = lastCardAssessment(recent, ref, card.id);
     if (last === undefined) return [];
+    // Resposta à outra forma, dada na sessão de ontem depois da meia-noite: não responde o cartão de hoje.
+    const stored = lessonCard.get(card.id);
+    const variant = stored ? isVariantQuestion(stored, card) : null;
+    if (card.status === "pending" && variant !== null && variant !== (last.variant === true)) return [];
     return card.status === "answered" || toLocalDate(new Date(last.answeredAt)) >= session.date ? [last] : [];
   });
   // Sem a régua (aula ilegível ou cartão que saiu dela) não dá para saber se ela cita a ordem: fica a original.
-  const rubrics = new Map(lesson.ok ? lessonCards(lesson.value).map((card) => [card.id, card.rubric]) : []);
   const optionOrders: Record<string, number[]> = {};
-  for (const { id, prompt, options } of item.cards) {
-    const rubric = rubrics.get(id);
+  for (const card of item.cards) {
+    const { id, prompt, options } = card;
+    const rubric = rubricOf(card);
     // A data entra na semente: a ordem vale o dia todo e muda na revisão seguinte.
     if (options && rubric) optionOrders[id] = optionOrder({ prompt, options, rubric }, `${session.date}/${lessonRefKey(ref)}#${id}`);
   }
@@ -33,7 +42,7 @@ export async function reviewAssessments(deps: { vault: VaultPort; language?: Lan
   const changes = learningChanges({ assessments: all, prompts, from: session.date, to: addDays(session.date, 1) });
   // Só dos respondidos: antes da resposta a régua não sai do servidor.
   const answered = item.cards.flatMap((card) => {
-    const rubric = card.status === "answered" ? rubrics.get(card.id) : undefined;
+    const rubric = card.status === "answered" ? rubricOf(card) : undefined;
     return rubric ? [[card.id, rubric] as const] : [];
   });
   return { assessments, optionOrders, changes, rubrics: Object.fromEntries(answered) };

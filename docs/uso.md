@@ -87,7 +87,7 @@ Não dá para saber. O líder responde depois de gravar nele mesmo, sem esperar 
 O caso completo, o limite e a alternativa.
 ```
 
-`sources` (páginas lidas para escrever a aula) e `variant` em cada cartão (outro caso da mesma ideia) também são opcionais. Aulas sem `steps` continuam valendo.
+`sources` (páginas lidas para escrever a aula) e `variant` em cada cartão (outro caso da mesma ideia) também são opcionais. Na revisão, a primeira vez usa a pergunta original; depois, as duas formas se alternam. Aulas sem `steps` continuam valendo.
 
 ## Ver o que fazer agora
 

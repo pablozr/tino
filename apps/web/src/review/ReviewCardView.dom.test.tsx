@@ -21,15 +21,18 @@ let host: HTMLElement;
 let posts: AnswerCardRequest[];
 let onNext: ReturnType<typeof vi.fn<() => void>>;
 let explanation: string | undefined;
+let refusal: Response | undefined;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   posts = [];
   onNext = vi.fn<() => void>();
   explanation = undefined;
+  refusal = undefined;
   vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body)) as AnswerCardRequest;
     posts.push(body);
+    if (refusal) return Promise.resolve(refusal);
     const { courseId, lessonId, cardId, option, text } = body;
     const correct = option === EXPECTED;
     const response: AnswerCardResponse = {
@@ -85,6 +88,15 @@ it.each(ORDERS)("em qualquer ordem (%i, %i, %i) o cartão é corrigido como na o
       expect(tagged[0] === right[0]).toBe(original === EXPECTED);
     }
   }
+});
+
+it("o envio leva a pergunta mostrada, e a recusa por pergunta trocada diz o que fazer", async () => {
+  refusal = Response.json({ error: { code: "conflict", message: "A pergunta mudou." } }, { status: 409 });
+  render(choice, [3, 1, 2]);
+  await press("1");
+  await answer();
+  expect(posts).toMatchObject([{ option: 3, question: { prompt: "Qual?", options: ["A", "B", "C"] } }]);
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe("A pergunta mudou.");
 });
 
 it("a ordem não muda com o cartão na tela", () => {

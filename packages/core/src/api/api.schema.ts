@@ -30,7 +30,12 @@ export const submitExerciseRequestSchema = z.object({
 });
 
 /** POST /api/reviews/answer: a resposta de um cartão de revisão da sessão de hoje. */
-export const answerCardRequestSchema = submitExerciseRequestSchema.extend({ ...lessonRefSchema.shape, cardId: z.string().min(1).max(32) });
+export const answerCardRequestSchema = submitExerciseRequestSchema.extend({
+  ...lessonRefSchema.shape,
+  cardId: z.string().min(1).max(32),
+  /** A pergunta que estava na tela: diz qual forma do cartão foi respondida. Ausente = a original. */
+  question: z.object({ prompt: z.string().min(1), options: z.array(z.string().min(1)).optional() }).optional(),
+});
 
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: a segunda resposta ou pular a pergunta. */
 export const followUpRequestSchema = z.union([z.object({ text: z.string().trim().min(1).max(8000) }), z.object({ skip: z.literal(true) })]);

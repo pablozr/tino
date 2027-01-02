@@ -438,6 +438,12 @@ describe("rotas", () => {
     rubric:
       expectedOption: 2
       criteria: [Critério escondido]
+    variant:
+      prompt: Caso escondido?
+      options: [Quatro, Cinco]
+      rubric:
+        expectedOption: 1
+        criteria: [Critério escondido]
   - id: txt
     kind: texto
     prompt: Explique.
@@ -457,6 +463,11 @@ describe("rotas", () => {
     const expected = optionOrder({ prompt: "Qual vale?", options: ["Uma", "Duas", "Três"], rubric: { expectedOption: 2, criteria: ["Critério escondido"] } }, "2026-11-30/exemplo/01-primeira#sel");
     expect(reviewAssessmentsResponseSchema.parse(res.json).optionOrders).toEqual({ sel: expected });
     expect(res.text).not.toContain("escondido");
+    for (const path of ["/api/today", "/api/courses/exemplo/lessons/01-primeira"]) {
+      const before = await send(port, { path });
+      expect(before.status).toBe(200);
+      expect(before.text).not.toMatch(/escondido|expectedOption|variant/);
+    }
 
     await writeFile(file, "quebrada");
     const broken = await send(port, { path: url });
