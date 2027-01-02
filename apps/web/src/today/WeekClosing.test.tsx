@@ -18,6 +18,13 @@ describe("WeekClosing", () => {
     expect(html).toContain("Rever a aula");
   });
 
+  it("mostra o código das perguntas sem as crases", () => {
+    const html = render({ ...closing, firmed: { lessonRef, cardId: "c1", prompt: "O que `ack` confirma?" }, failing: { lessonRef, cardId: "c2", prompt: "E o `nack`?" } });
+    expect(html).toMatch(/<code[^>]*>ack<\/code>/);
+    expect(html).toMatch(/<code[^>]*>nack<\/code>/);
+    expect(html).not.toContain("`");
+  });
+
   it("sem caso, não diz nada a mais", () => {
     const html = render(closing);
     expect(html).not.toContain("acertar");
