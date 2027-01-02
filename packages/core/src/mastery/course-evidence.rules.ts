@@ -46,7 +46,8 @@ type WeakInput = Pick<CourseEvidenceInput, "course" | "lessons" | "assessments" 
 
 /**
  * O que fazer hoje por uma aula fraca; `null` se nada. Com cartões na revisão de hoje, é a revisão. Sem eles, um erro pede
- * reler a aula, menos quando ela já foi revista hoje: os cartões voltam outro dia, e mandar rever de novo prenderia o aluno.
+ * reler a aula, menos quando ela já foi revista hoje, nesse erro ou depois dele: os cartões voltam outro dia, e mandar rever
+ * de novo prenderia o aluno. Revisão de antes do erro não o cobriu.
  */
 function weakness(
   { course, lessons, assessments, now }: WeakInput,
@@ -58,12 +59,13 @@ function weakness(
   if (inReview) return { reason: state, action: "review", wrongAt: null, mistake: null };
   if (state !== "wrong_last" || !written) return null;
   const today = toLocalDate(now);
-  if (answers.some((answer) => answer.source === "card" && toLocalDate(new Date(answer.at)) === today)) return null;
+  const sinceWrong = answers.slice(answers.findLastIndex((answer) => answer.result === "wrong"));
+  if (sinceWrong.some((answer) => answer.source === "card" && toLocalDate(new Date(answer.at)) === today)) return null;
   const mistakes = openMistakes({ courseId: course.id, lessons: [...lessons.values()], assessments, now });
   return {
     reason: state,
     action: "read",
-    wrongAt: answers.findLast((answer) => answer.result === "wrong")?.at ?? null,
+    wrongAt: sinceWrong[0]?.at ?? null,
     // Um cartão antecipado dela ainda pode ser respondido hoje: o nome do erro entregaria a resposta.
     mistake: hasOpenCard ? null : (mistakes.find((mistake) => mistake.lessonId === lessonId)?.label ?? null),
   };

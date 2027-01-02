@@ -106,6 +106,7 @@ describe("courseEvidence", () => {
       { name: "acertou depois: resolvido", kind: "proven", extra: [wrong, answer("01-a", 16, 100, "chave")], expected: null },
       { name: "reviu hoje e errou de novo: o cartão volta outro dia, sem pedir mais nada hoje", kind: "proven", extra: [wrong, today(0)], session: reviewed("answered"), expected: null },
       { name: "reviu hoje e a correção não saiu: nada mais hoje", kind: "proven", extra: [wrong, { ...today(0), status: "pendente", score: null }], session: reviewed("answered"), expected: null },
+      { name: "reviu hoje e só depois errou o exercício: a revisão não cobriu esse erro", kind: "proven", extra: [{ ...today(100), answeredAt: new Date(2026, 11, 20, 9).toISOString() }, answer("01-a", 20, 0)], session: reviewed("answered"), expected: { action: "read", wrongAt: day(20).toISOString() } },
       { name: "vencido, mas fora da sessão de hoje: não há o que abrir", kind: "due", extra: [], session: { ...reviewed("answered"), items: [] }, expected: null },
     ] as { name: string; kind: Kind; extra: Assessment[]; session?: TodaySession; expected: object | null }[])("$name", ({ kind, extra, session, expected }) => {
       const { weakBase } = build(plan, { "01-a": kind }, { extra, session });
