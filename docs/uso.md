@@ -151,7 +151,7 @@ Se o estudo não tem mapa de conceitos, **Montar o mapa** pede um ao orientador.
 
 Cada aula do caminho diz em palavras o que as suas respostas já provaram:
 
-- **Sem prova**: ainda não há resposta.
+- **Sem prova**: o exercício e os cartões ainda não têm resposta. As perguntas no meio da aula não entram nesta conta.
 - **Prova incompleta**: há respostas, mas a conta não fechou.
 - **Provado**: depois do último erro, você acertou em 2 dias diferentes, e um dos acertos veio 7 dias ou mais depois da vez anterior.
 - **Hora de rever**: já foi provado, mas um cartão venceu.

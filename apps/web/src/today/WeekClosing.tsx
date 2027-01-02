@@ -8,6 +8,7 @@ import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { todayMessages } from "./messages.ts";
 import styles from "./TodayScreen.module.css";
 
@@ -49,12 +50,12 @@ export function WeekClosing({ closing }: { closing: Closing }) {
       <p>{text.summary(closing)}</p>
       {closing.firmed ? (
         <p>
-          <b>{text.firmed}</b> <span lang={contentLang(closing.firmed.prompt)}>{closing.firmed.prompt}</span>
+          <b>{text.firmed}</b> <span lang={contentLang(closing.firmed.prompt)}><CodeText oneLine>{closing.firmed.prompt}</CodeText></span>
         </p>
       ) : null}
       {closing.failing ? (
         <p>
-          <b>{text.failing}</b> <span lang={contentLang(closing.failing.prompt)}>{closing.failing.prompt}</span>{" "}
+          <b>{text.failing}</b> <span lang={contentLang(closing.failing.prompt)}><CodeText oneLine>{closing.failing.prompt}</CodeText></span>{" "}
           <a href={routeHref({ screen: "lesson", ...closing.failing.lessonRef })}>{text.reviewFailing}</a>
         </p>
       ) : null}

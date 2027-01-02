@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // A tela Rumo: o que sai do computador só sai com clique, e cada passo da escolha pode ser retomado.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Board, DirectionsResponse, OverviewResponse, RoutineResponse, TodayResponse } from "@tino/core";
+import type { Board, DirectionsResponse, OverviewResponse, PreparationResponse, RoutineResponse, TodayResponse } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { resetPreparation } from "../today/preparation.ts";
 import { chosenView, closedView, directionsWith, source, trialClosing, view } from "./direction.test-data.ts";
 import { reloadDirectionRun, resetDirectionRun } from "./direction-run.ts";
 import { DirectionScreen } from "./DirectionScreen.tsx";
+import { parseMinutes } from "./format.ts";
 
 const course = (id: string, title: string): OverviewResponse["courses"][number] => ({
   id, title, goal: "", lessons: [], planned: [], total: 5, done: 1, completed: [], next: null, archived: false, lastActivityAt: null,
@@ -42,6 +43,7 @@ let routine: RoutineResponse;
 let board: Board;
 let studies: OverviewResponse;
 let day: TodayResponse;
+let preparation: PreparationResponse["preparation"];
 let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
 let answer: (path: string) => Promise<Response> | Response;
 
@@ -55,12 +57,13 @@ beforeEach(() => {
   board = { pending: 0, inbox: [], lanes: [] };
   studies = overview;
   day = today;
+  preparation = null;
   answer = () => new Response(null, { status: 204 });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const method = init?.method ?? "GET";
     if (method === "GET") {
-      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": studies, "/api/today": day, "/api/preparation": { preparation: null } };
+      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": studies, "/api/today": day, "/api/preparation": { preparation } };
       return path in reads ? Response.json(reads[path]) : new Response(null, { status: 404 });
     }
     calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
@@ -111,7 +114,7 @@ async function type(label: string, value: string) {
   });
 }
 const posts = (path: string) => calls.filter((call) => call.path === path);
-async function answerAll() {
+async function answerAll(time = "90") {
   await click("Descobrir meu rumo");
   await type("O que você faz", "Programo sistemas.");
   await click("Continuar");
@@ -119,9 +122,17 @@ async function answerAll() {
   await click("Continuar");
   await type("O que pesa mais", "Trabalho remoto.");
   await click("Continuar");
-  await type("Quanto tempo cabe", "90");
+  await type("Quanto tempo cabe", time);
   await click("Continuar");
 }
+
+it.each([
+  ["90", 90], ["90 min", 90], ["90 minutos", 90], ["4 horas", 240], ["4h", 240], ["1,5 hora", 90], ["1.5 hours", 90],
+  ["1h30", 90], ["1 h 30 min", 90], ["1 hora e 30 minutos", 90], ["2 hours and 15 minutes", 135],
+  ["", null], ["4 ou 5 horas", null], ["1:30", null], ["1h75", null], ["4 dias", null], ["1,5", null], ["-4h", null],
+])("lê o tempo escrito (%s)", (text, minutes) => {
+  expect(parseMinutes(text)).toBe(minutes);
+});
 
 describe("das perguntas à pesquisa", () => {
   it("mostra o perfil como texto, sem as marcas internas", async () => {
@@ -166,6 +177,21 @@ describe("das perguntas à pesquisa", () => {
       { review: null, brief: { work: "Programo sistemas de pagamento.", goal: "Decidir arquitetura.", weighs: "Trabalho remoto.", weeklyMinutes: 90, region: null, clue: "Um post que só abre com login." } },
     ]);
     expect(host.querySelector("[role='status']")?.textContent).toContain("Pesquisando");
+  });
+
+  it("aceita horas, mostra como entendeu e pesquisa em minutos", async () => {
+    await open();
+    await answerAll("4 horas");
+    expect(host.textContent).toContain("Entendi: 4 h por semana.");
+    await type("Quanto tempo cabe", "4");
+    expect(host.textContent).not.toContain("Entendi");
+    await click("Pesquisar");
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("“90 min” ou “4 horas”");
+    expect(calls).toEqual([]);
+    await type("Quanto tempo cabe", "1h30");
+    expect(host.textContent).toContain("Entendi: 1 h 30 min por semana.");
+    await click("Pesquisar");
+    expect(posts("/api/directions/research")[0]?.body).toMatchObject({ brief: { weeklyMinutes: 90 } });
   });
 
   it("recusa e-mail no texto que sai", async () => {
@@ -548,6 +574,17 @@ describe("fim do teste", () => {
       await open();
       expect(ahead.filter(button)).toEqual(outcome === "continue" ? ahead : []);
     }
+  });
+
+  it("com outra aula sendo escrita, diz que esta espera, e o botão não pede nada", async () => {
+    const chosen = { ...chosenView(), steps: { course: true, focus: true, firstLesson: { lessonId: "01-intro", title: "Introdução" } } };
+    directions = directionsWith({ latest: chosen, current: chosen });
+    preparation = { lessonRef: { courseId: "redes", lessonId: "02-tcp" }, title: "TCP", courseTitle: "Redes", state: "writing", researching: false, error: null };
+    await open();
+    await vi.waitFor(async () => { await settle(); expect(host.textContent).toContain("Espere a outra aula ficar pronta"); });
+    expect(button("Escrever a aula 1")?.getAttribute("aria-disabled")).toBe("true");
+    await click("Escrever a aula 1");
+    expect(calls).toEqual([]);
   });
 
   it("a semana só é proposta depois da decisão", async () => {

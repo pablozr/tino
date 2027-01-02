@@ -338,6 +338,25 @@ it("a revisão curta pede a correção uma vez ao acabar, mesmo com cartões sob
   expect(grades).toBe(1);
 });
 
+it("o resumo diz que a correção pedida no fim está em andamento; se ela falhar, oferece de novo", async () => {
+  const fetchNow = globalThis.fetch;
+  let fail = () => {};
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url === "/api/reviews/grade" ? new Promise((_, reject) => { grades++; fail = () => reject(new TypeError("sem rede")); }) : fetchNow(url, init));
+  await open([essays], undefined, [{ lessonRef: essays.lessonRef, cardId: "t1" }]);
+  await answerWritten("fila");
+  await act(async () => button(/Ver resumo/).click());
+  await tick();
+  expect(text()).toContain("Corrigindo. Você pode sair desta tela.");
+  expect(button(/^Corrigir agora/).getAttribute("aria-disabled")).toBe("true");
+  await act(async () => button(/^Corrigir agora/).click());
+  expect(grades).toBe(1);
+  fail();
+  await flush();
+  expect(text()).toContain("ainda está sem nota");
+  expect(button(/^Corrigir agora/).getAttribute("aria-disabled")).not.toBe("true");
+});
+
 it("quem sai no meio manda para a correção o que já respondeu", async () => {
   await open([essays]);
   await answerWritten("fila");

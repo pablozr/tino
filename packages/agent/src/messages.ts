@@ -31,8 +31,8 @@ const pt = {
     other: "Usou uma ferramenta",
   },
   status: {
-    writingLesson: { before: "Escrevendo a aula ", after: ". Isso leva de 3 a 6 minutos." },
-    researchingLesson: { before: "Pesquisando fontes e escrevendo a aula ", after: ". Isso leva de 3 a 6 minutos." },
+    writingLesson: { before: "Escrevendo a aula ", after: ". Leva alguns minutos." },
+    researchingLesson: { before: "Pesquisando fontes e escrevendo a aula ", after: ". Leva alguns minutos." },
     buildingCourse: "Montando o curso. Isso leva de 30 segundos a 2 minutos.",
     researching: "Pesquisando. Isso leva de 1 a 4 minutos.",
   },
@@ -76,8 +76,8 @@ const en: typeof pt = {
     other: "Used a tool",
   },
   status: {
-    writingLesson: { before: "Writing the lesson ", after: ". This takes 3 to 6 minutes." },
-    researchingLesson: { before: "Researching sources and writing the lesson ", after: ". This takes 3 to 6 minutes." },
+    writingLesson: { before: "Writing the lesson ", after: ". It takes a few minutes." },
+    researchingLesson: { before: "Researching sources and writing the lesson ", after: ". It takes a few minutes." },
     buildingCourse: "Building the course. This takes 30 seconds to 2 minutes.",
     researching: "Researching. This takes 1 to 4 minutes.",
   },

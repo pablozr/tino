@@ -342,7 +342,7 @@ describe("prova de cada aula", () => {
   });
 
   it.each([
-    [proofOf("01-intro", "none"), "Você concluiu a aula, mas ainda não respondeu nada sobre ela. Ler não prova."],
+    [proofOf("01-intro", "none"), "Você concluiu a aula, mas o exercício e os cartões ainda não têm resposta. Ler não prova."],
     [proofOf("01-intro", "incomplete"), "Nenhum acerto contou ainda; falta acertar em 2 dias, um deles depois de 7 dias."],
     [proofOf("01-intro", "incomplete", 1), "Acertou em 1 de 2 dias; falta acertar de novo depois de 7 dias."],
     [proofOf("01-intro", "incomplete", 3), "Acertou em 3 dias; falta acertar de novo depois de 7 dias."],
@@ -353,6 +353,12 @@ describe("prova de cada aula", () => {
   ])("a conta cabe numa frase (%#)", (lesson, sentence) => {
     openIntro(lesson);
     expect(proof()).toBe(sentence);
+  });
+
+  it("sem prova, fala só do exercício e dos cartões: as perguntas dos passos podem já ter resposta", () => {
+    render({ course: { completed: [] }, evidence: { lessons: [proofOf("01-intro", "none")] } });
+    click(stop("Introdução"));
+    expect(proof()).toBe("O exercício e os cartões desta aula ainda não têm resposta.");
   });
 
   it("diz quando o cartão volta, porque até lá não há o que revisar", () => {

@@ -40,6 +40,7 @@ const pt = {
     toRevisit: "Para rever:",
     revisitFirst: "Antes do exercício, vale rever:",
     talk: "Conversar sobre isto",
+    talkDraft: (title: string) => `Não entendi a parte “${title}” desta aula: `,
     next: "Continuar",
   },
   outline: {
@@ -176,6 +177,7 @@ const en: typeof pt = {
     toRevisit: "To revisit:",
     revisitFirst: "Before the exercise, worth revisiting:",
     talk: "Talk about this",
+    talkDraft: (title) => `I didn't understand the part “${title}” of this lesson: `,
     next: "Continue",
   },
   outline: {

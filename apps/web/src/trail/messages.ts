@@ -27,8 +27,8 @@ const pt = {
   unlinked: (concept: string, lesson: string) => `O plano pedia “${concept}”, da aula “${lesson}”, antes desta. A aula foi escrita com outros conceitos, e por isso esse não aparece no caminho. Se travar, volte a “${lesson}”.`,
   states: { none: "Sem prova", incomplete: "Prova incompleta", proven: "Provado", review_due: "Hora de rever", wrong_last: "Errou na última" },
   proof: {
-    noAnswers: "Ainda não há respostas nesta aula.",
-    onlyRead: "Você concluiu a aula, mas ainda não respondeu nada sobre ela. Ler não prova.",
+    noAnswers: "O exercício e os cartões desta aula ainda não têm resposta.",
+    onlyRead: "Você concluiu a aula, mas o exercício e os cartões ainda não têm resposta. Ler não prova.",
     incomplete: ({ days, spaced }: Proof) =>
       days.have === 0
         ? `Nenhum acerto contou ainda; falta acertar em ${days.need} dias, um deles depois de ${spaced.minDays} dias.`
@@ -103,8 +103,8 @@ const en: typeof pt = {
   unlinked: (concept, lesson) => `The plan required “${concept}”, from the lesson “${lesson}”, before this one. The lesson was written with other concepts, so that one is not shown on the path. If you get stuck, go back to “${lesson}”.`,
   states: { none: "No evidence", incomplete: "Incomplete evidence", proven: "Proven", review_due: "Time to review", wrong_last: "Wrong last time" },
   proof: {
-    noAnswers: "There are no answers for this lesson yet.",
-    onlyRead: "You completed the lesson but haven't answered anything about it yet. Reading isn't evidence.",
+    noAnswers: "The exercise and cards in this lesson don't have answers yet.",
+    onlyRead: "You completed the lesson, but its exercise and cards don't have answers yet. Reading isn't evidence.",
     incomplete: ({ days, spaced }) =>
       days.have === 0
         ? `No right answer has counted yet; you still need to get it right on ${days.need} days, one of them after ${spaced.minDays} days.`

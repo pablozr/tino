@@ -2,6 +2,7 @@ import type { LessonResponse, LessonStep } from "@tino/core";
 import { questionKey, stepPhase } from "@tino/core/lesson/step-answers.schema.ts";
 import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
+import { chatDraftKey, draftWith, keepDraft } from "../tutor/draftStore.ts";
 import { Button } from "../ui/Button.tsx";
 import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -101,7 +102,12 @@ export function LessonSteps({
             {fragile ? (
               <p className={styles.fragile}>
                 {t.steps.fragileNote}{" "}
-                <a href={routeHref({ screen: "study", courseId, lesson: lessonId })}>{t.steps.talk}</a>
+                <a
+                  href={routeHref({ screen: "study", courseId, lesson: lessonId })}
+                  onClick={() => keepDraft(chatDraftKey(courseId), draftWith(chatDraftKey(courseId), t.steps.talkDraft(step.title)))}
+                >
+                  {t.steps.talk}
+                </a>
               </p>
             ) : null}
             {phase === "answered" && !answers.done ? (
