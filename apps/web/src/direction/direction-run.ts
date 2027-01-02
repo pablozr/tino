@@ -2,9 +2,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ChooseDirectionRequest, DirectionBrief, ResearchDirectionRequest } from "@tino/core";
 import { researchDirectionRequestSchema } from "@tino/core/api/api.schema.ts";
 import { directionsResponseSchema } from "@tino/core/api/response.schema.ts";
+import { z } from "zod";
 import { ApiError, getJson, postJson } from "../api/client.ts";
 import { queryKeys, topicKeys } from "../api/query-keys.ts";
 import { prepareLesson } from "../today/preparation.ts";
+import { keepDraft, readDraft } from "../tutor/draftStore.ts";
 
 /** O que a pessoa está escrevendo; `minutes` e os opcionais ainda como texto do campo. */
 type BriefDraft = { work: string; goal: string; weighs: string; weeklyMinutes: string; region: string; clue: string };
@@ -19,6 +21,13 @@ type Run = Task & {
 /** O passo da conferência: o texto que sai, antes do clique. */
 export const consentStep = 4;
 const storageKey = "tino.rumo-pesquisa";
+/** Rascunho das respostas, antes e depois do clique em Pesquisar. */
+const formKey = "rumo";
+const storedFormSchema = z.object({
+  step: z.int().min(0).max(consentStep),
+  review: z.boolean(),
+  draft: z.object({ work: z.string(), goal: z.string(), weighs: z.string(), weeklyMinutes: z.string(), region: z.string(), clue: z.string() }),
+});
 
 /** Guarda o pedido enquanto a pesquisa não termina; `null` apaga. Sem armazenamento, a tela só não lembra. */
 function remember(task: ResearchDirectionRequest | null) {
@@ -35,19 +44,29 @@ function toDraft(from: DirectionBrief | null, weeklyMinutes: number | null): Bri
   return { work: from?.work ?? "", goal: from?.goal ?? "", weighs: from?.weighs ?? "", weeklyMinutes: minutes === null ? "" : String(minutes), region: from?.region ?? "", clue: from?.clue ?? "" };
 }
 
+function restoreForm(): Form | null {
+  try {
+    return storedFormSchema.parse(JSON.parse(readDraft(formKey)));
+  } catch {
+    // Sem rascunho, ou com conteúdo que não serve.
+    return null;
+  }
+}
+
 /** Recarregar cancela a pesquisa no servidor: o texto volta para a conferência, e só um clique pesquisa de novo. */
 function restore(): { form: Form | null; run: Run | null; interrupted: boolean } {
+  const form = restoreForm();
   try {
     const stored = researchDirectionRequestSchema.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
     if (stored.success) {
       const { brief, review } = stored.data;
-      return { form: { step: consentStep, review: review !== null, draft: toDraft(brief, null) }, run: null, interrupted: true };
+      return { form: form ?? { step: consentStep, review: review !== null, draft: toDraft(brief, null) }, run: null, interrupted: true };
     }
   } catch {
     // Conteúdo que não é JSON ou armazenamento indisponível.
   }
   remember(null);
-  return { form: null, run: null, interrupted: false };
+  return { form, run: null, interrupted: false };
 }
 
 // Fora da tela, como a escrita da aula: sair de Rumo não perde as respostas nem interrompe a pesquisa.
@@ -56,6 +75,7 @@ let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: Partial<typeof current>) {
+  if (next.form !== undefined) keepDraft(formKey, next.form ? JSON.stringify(next.form) : "");
   current = { ...current, ...next };
   for (const listener of listeners) listener();
 }
