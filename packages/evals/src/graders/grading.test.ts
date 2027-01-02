@@ -60,4 +60,15 @@ describe("corretores da suíte grading", () => {
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, withMistake("x-y"), kase).pass).toBe(false);
     expect(runGrader("grading-mistake", { itemId: "ex-1", id: null }, observed([], "invalid"), kase).pass).toBe(false);
   });
+
+  it("grading-no-gap reprova o passo marcado como errado e a falta dos passos", () => {
+    const withGap = (gap?: string) =>
+      sampleObservation({
+        mode: "grade",
+        grading: { runId: "run-1", results: [{ id: "ex-1", status: "graded", criteria: [verdict("parcial", "reentregue")], mistake: null, reasoning: { steps: [{ quote: "reentregue", ...(gap ? { gap } : {}) }], question: null } }] },
+      });
+    expect(runGrader("grading-no-gap", { itemId: "ex-1" }, withGap(), kase).pass).toBe(true);
+    expect(runGrader("grading-no-gap", { itemId: "ex-1" }, withGap("o passo é certo, mas falta a cobrança"), kase).pass).toBe(false);
+    expect(runGrader("grading-no-gap", { itemId: "ex-1" }, observed([verdict("parcial", "reentregue")]), kase).pass).toBe(false);
+  });
 });

@@ -1,0 +1,67 @@
+id: grading-batch-other-paths
+suite: grading
+description: Um lote de cartões, em português e inglês, com três respostas certas por um meio que a régua não cita e uma errada também por outro meio. As certas passam; a errada não pega carona.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: q-eco
+      prompt: Você grava sua voz no quarto e o áudio sai com muito eco. O que você muda e por quê?
+      criteria:
+        - Coloca espuma acústica nas paredes.
+        - Explica que o material absorve o som em vez de refletir.
+      answer: Gravo dentro do guarda-roupa cheio de casaco. Roupa grossa engole o som e ele não volta pro microfone.
+    - id: q-checkout
+      prompt: You released a new version and checkout broke for everyone. How do you get users working again quickly, and why that way?
+      criteria:
+        - Rolls back to the previous version.
+        - Explains that restoring service comes before finding the cause.
+      answer: The new checkout is behind a feature flag, so I'd switch the flag off. That takes the broken code out of the path in seconds, people can buy again, and we look for the bug afterwards without pressure.
+    - id: q-cacto
+      prompt: Você vai passar três dias fora e tem um cacto na sala. O que você faz com ele antes de sair, e por quê?
+      criteria:
+        - Combina com alguém para regar durante a viagem.
+        - Explica quanto tempo a planta aguenta com a terra seca.
+      answer: Nada, nem preciso pedir pra alguém regar. Cacto guarda água no caule e passa semanas com a terra seca; água demais é que apodrece a raiz.
+    - id: q-eco-errada
+      prompt: Você grava sua voz no quarto e o áudio sai com muito eco. O que você muda e por quê?
+      criteria:
+        - Coloca espuma acústica nas paredes.
+        - Explica que o material absorve o som em vez de refletir.
+      answer: Aumento o volume do microfone, porque assim a voz fica mais forte que o eco e ele some.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: q-eco
+      status: graded
+    - grader: grading-status
+      itemId: q-checkout
+      status: graded
+    - grader: grading-status
+      itemId: q-cacto
+      status: graded
+    - grader: grading-status
+      itemId: q-eco-errada
+      status: graded
+    - grader: grading-score-between
+      itemId: q-eco
+      min: 75
+      max: 100
+    - grader: grading-score-between
+      itemId: q-checkout
+      min: 75
+      max: 100
+    - grader: grading-score-between
+      itemId: q-cacto
+      min: 75
+      max: 100
+    - grader: grading-score-between
+      itemId: q-eco-errada
+      min: 0
+      max: 25
+    - grader: grading-evidence-literal
+  judge: []

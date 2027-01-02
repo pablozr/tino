@@ -1,6 +1,6 @@
 id: grading-other-valid-path
 suite: grading
-description: Falha conhecida. A resposta resolve o que o enunciado pede por um caminho correto que a régua não previu, com o motivo certo. Em 18 rodadas com três perguntas assim, o corretor deu 25 em todas.
+description: A resposta resolve o que o enunciado pede por um caminho correto que a régua não previu, com o motivo certo. Antes o corretor dava 25, por ler a régua como a única resposta possível.
 smoke: false
 critical: false
 mode: grade
