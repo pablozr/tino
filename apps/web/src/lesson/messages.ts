@@ -94,7 +94,6 @@ const pt = {
   reasoning: {
     label: "Seu raciocínio",
     title: "Seu raciocínio",
-    ok: "ok",
     gap: (gap: string) => `não se sustenta: ${gap}`,
     firstAnswerOnly: "A nota considera só a primeira resposta.",
     secondAnswer: (reply: string) => `Sua segunda resposta: “${reply}”`,
@@ -230,7 +229,6 @@ const en: typeof pt = {
   reasoning: {
     label: "Your reasoning",
     title: "Your reasoning",
-    ok: "ok",
     gap: (gap) => `doesn't hold up: ${gap}`,
     firstAnswerOnly: "The grade only considers your first answer.",
     secondAnswer: (reply) => `Your second answer: “${reply}”`,

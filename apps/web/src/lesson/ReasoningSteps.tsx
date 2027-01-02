@@ -13,8 +13,8 @@ export function ReasoningSteps({ followUp }: { followUp: FollowUp }) {
       <h3 className={styles.title}>{t.reasoning.title}</h3>
       <ol className={styles.steps}>
         {steps.map((step) => (
-          <li key={step.quote} className={step.gap === undefined ? styles.ok : styles.gap}>
-            <q>{step.quote}</q> {step.gap === undefined ? t.reasoning.ok : t.reasoning.gap(step.gap)}
+          <li key={step.quote} className={step.gap === undefined ? undefined : styles.gap}>
+            <q>{step.quote}</q>{step.gap === undefined ? null : ` ${t.reasoning.gap(step.gap)}`}
           </li>
         ))}
       </ol>

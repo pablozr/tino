@@ -20,6 +20,11 @@ describe("ReasoningSteps", () => {
     expect(html).toContain("não se sustenta: a fila pode repetir");
   });
 
+  // O avaliador só aponta onde o raciocínio falha; um passo sem apontamento não foi conferido como certo.
+  it("não aprova o passo que o avaliador só citou", () => {
+    expect(renderToStaticMarkup(<ReasoningSteps followUp={base} />)).toMatch(/a fila entrega uma vez<\/q>\s*<\/li>/);
+  });
+
   it("mostra a segunda resposta com o veredito", () => {
     expect(renderToStaticMarkup(<ReasoningSteps followUp={reply("fechou")} />)).toContain("fechou o buraco");
     expect(renderToStaticMarkup(<ReasoningSteps followUp={reply("ainda_nao")} />)).toContain("ainda não fechou");
