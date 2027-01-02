@@ -99,6 +99,7 @@ Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Ago
 - **Reler uma aula:** aparece quando a próxima aula depende de outra em que sua última resposta foi errada. O motivo cita o erro. Abrir a aula já resolve o pedido, e **Seguir para a aula…** pula a releitura. O pedido só volta se você errar de novo. Em **Estudo**, o selo **Próximo passo** fica na mesma aula. Essa marca fica só neste navegador: em outro, o pedido pode reaparecer. Se a aula tem cartões na revisão do dia, vale a revisão, e depois dela o Tino não pede a releitura no mesmo dia.
 - **Continuar a aula:** se você parou no meio de uma aula em partes, a tela diz em qual, como **Continuar a aula 02, parte 2 de 2**. A aula abre no topo, e **Ir para a parte 2** leva ao ponto em que você parou.
 - **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua, mesmo se você recarregar a página. **Cancelar** para a escrita, e fechar o Tino também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
+- **Fechar o teste:** aparece quando o prazo do teste da sua direção termina, também em dia livre. A tela mostra em quantos dias você estudou, quantas aulas concluiu e a pergunta que o teste queria responder. **Continuar** mantém a direção, **Ajustar** reabre as perguntas com suas respostas e **Trocar de direção** mostra as outras da mesma pesquisa. O que você estudou fica guardado. Se havia uma revisão começada, ela vem antes.
 - **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista, escreva em **Quero aprender…** para levar o pedido à conversa ou clique em **Não sei o que estudar** para [descobrir seu rumo](#descobrir-seu-rumo).
 
 Ao fim de uma revisão, o que você errou volta uma vez, sem valer nota, mesmo que você tenha recarregado a tela no meio. Antes do placar, o resumo cita no máximo duas perguntas: **Você errava isto e hoje acertou**, para um cartão errado em um dia anterior e acertado hoje (sem ser chute), e **O que ainda falha**, para um errado hoje e também antes. Resposta ainda sem nota não conta, e sem um caso desses o resumo não diz nada.
@@ -114,7 +115,7 @@ Sem rotina, nada disso aparece.
 
 O **foco** é o estudo de onde vem a próxima aula. Para trocar, abra outro estudo e clique em **Definir como foco**.
 
-No alto, uma linha avisa o que está pendente em **Rumo**: **Pesquisando seu rumo…**, **Suas direções estão prontas** com **Escolher** ou, sem rotina e depois da primeira aula concluída, **Combinar os dias de estudo**.
+No alto, no máximo uma linha lembra o que ficou aberto, nesta ordem: a pesquisa do seu rumo em andamento ou parada antes do fim, as direções prontas para escolher, a decisão de ajustar ou trocar que você ainda não concluiu, um pedido que ficou sem conclusão na **Conversa** nos últimos 7 dias e, sem rotina e depois da primeira aula concluída, **Combinar os dias de estudo**. **Dispensar** tira o pedido da Conversa dessa linha.
 
 Os links guardados, o andamento do plano e os últimos 14 dias ficam em **Rumo**, na barra lateral.
 
@@ -125,7 +126,7 @@ Use **Rumo** quando não souber o que estudar. O Tino pesquisa na web o que pesa
 1. Clique em **Descobrir meu rumo** e responda a quatro perguntas, uma por vez. Na primeira vez, sem estudo, rotina nem itens guardados, Rumo mostra só a **Direção**, já na primeira pergunta.
 2. Confira o texto em **Vou pesquisar com isto**. Só ele e a data de hoje entram na pesquisa; seu perfil, não. O Tino barra e-mail, mas não reconhece nomes: tire nomes de pessoas e de empresas.
 3. Se um post deixou você em dúvida, cole o texto dele. O Tino não abre posts que exigem login e trata o texto colado como pista, não como prova.
-4. Clique em **Pesquisar**. A pesquisa usa a cota da sua conta do Claude e pode levar alguns minutos. Você pode mudar de tela ou **Cancelar**. Recarregar ou fechar a página cancela a pesquisa: ao voltar, o texto está preenchido e **Pesquisar de novo** repete, só quando você clica.
+4. Clique em **Pesquisar**. A pesquisa usa a cota da sua conta do Claude e pode levar alguns minutos. Você pode mudar de tela ou recarregar a página: a pesquisa continua. **Cancelar** para, e fechar o Tino também: ao voltar, o texto está preenchido e **Pesquisar de novo** repete, só quando você clica.
 
 O resultado traz duas ou três direções, e só uma é para **Agora**. Cada uma mostra o que há a favor e contra, o que você já tem, o que falta, o teste e as fontes abertas na pesquisa. **Não se preocupe com** lista o que dá para ignorar. Uma direção marcada **Só observe** ainda não tem sinal suficiente e não pode ser escolhida.
 

@@ -1,6 +1,7 @@
 import { completedLessonIds, lastCourseActivity, lessonRefKey, nextPendingLesson, remainingItems, toLocalDate } from "@tino/core";
 import type { OverviewResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
+import { profileExists } from "../usecases/general-focus.ts";
 import { answerable, openReviewLessons, readLessonCards } from "../usecases/read-lesson-cards.ts";
 
 export function overviewRoutes(deps: {
@@ -12,8 +13,8 @@ export function overviewRoutes(deps: {
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
-    const [profile, { courses }, progress, today, saved, studies] = await Promise.all([
-      vault.readProfile(),
+    const [hasProfile, { courses }, progress, today, saved, studies] = await Promise.all([
+      profileExists(vault),
       vault.listCourses(),
       vault.readProgress(),
       vault.readToday(),
@@ -31,7 +32,7 @@ export function overviewRoutes(deps: {
       : null;
     const conversations = await Promise.all(courses.map((course) => vault.readCourseConversation(course.id)));
     const body: OverviewResponse = {
-      profileExists: profile !== null,
+      profileExists: hasProfile,
       courses: courses.map((course, i) => {
         const next = nextPendingLesson(course, progress);
         const completed = completedLessonIds(course, progress);

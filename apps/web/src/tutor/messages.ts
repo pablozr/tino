@@ -17,6 +17,13 @@ const pt = {
     suggestions: ["O que eu estudo hoje?", "O que ainda está fraco na minha memória?", "Quero começar um assunto novo: "],
     firstGreeting: "Antes da primeira sessão, me conte o que você quer estudar e quanto tempo você tem por dia.",
     greeting: "Você ainda não enviou mensagens nesta conversa. Pergunte o que estudar hoje, tire uma dúvida ou cole um link para guardar.",
+    // Com direção ou foco, a conversa parte do que já está combinado (os títulos são conteúdo do aluno).
+    knownTitle: "Por onde seguimos?",
+    direction: (title: string) => `Sua direção é “${title}”.`,
+    trialUntil: (date: string) => `O teste vai até ${date}.`,
+    trialEnded: (date: string) => `O teste terminou em ${date}; em Agora você decide se continua, ajusta ou troca.`,
+    focus: (title: string, done: number, total: number) => `O estudo em foco é “${title}”, com ${done} de ${plural(total, "aula concluída", "aulas concluídas")}.`,
+    known: "Pergunte o que fazer agora, tire uma dúvida ou traga outro assunto.",
     loginFirst:
       "O orientador usa o login do Claude Code. Se você ainda não entrou, abra o Terminal, execute `claude auth login`, entre com a conta da sua assinatura e volte aqui.",
     savedMissing: "Este assunto não está mais entre os guardados. Escolha outro em Rumo.",
@@ -154,6 +161,12 @@ const en: typeof pt = {
     suggestions: ["What should I study today?", "What is still weak in my memory?", "I want to start a new subject: "],
     firstGreeting: "Before your first session, tell me what you want to study and how much time you have each day.",
     greeting: "You haven't sent any messages in this chat yet. Ask what to study today, ask a question or paste a link to save.",
+    knownTitle: "Where do we go next?",
+    direction: (title) => `Your direction is “${title}”.`,
+    trialUntil: (date) => `The trial runs until ${date}.`,
+    trialEnded: (date) => `The trial ended on ${date}; in Now you decide whether to keep going, adjust or switch.`,
+    focus: (title, done, total) => `The course in focus is “${title}”, with ${done} of ${plural(total, "lesson", "lessons")} finished.`,
+    known: "Ask what to do now, clear up a doubt or bring another subject.",
     loginFirst:
       "The tutor uses your Claude Code sign-in. If you haven't signed in yet, open Terminal, run `claude auth login`, sign in with your subscription account and come back here.",
     savedMissing: "This item is no longer in your saved list. Choose another one in Direction.",

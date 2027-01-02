@@ -12,6 +12,7 @@ import { changesPlan, DirectionChanges, DirectionList, DirectionOptionView } fro
 import styles from "./DirectionScreen.module.css";
 import { fullDate } from "./format.ts";
 import { directionMessages } from "./messages.ts";
+import { TrialClosing, useCloseTrial } from "./TrialClosing.tsx";
 import { useDirectionRun } from "./useDirections.ts";
 
 /** A direção em teste: o que falta para começar, com um botão por pendência, e o próprio teste. */
@@ -29,16 +30,24 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
   const { queryClient } = useDirectionRun();
   const preparation = usePreparation();
   const focus = useFocusCourse();
+  const close = useCloseTrial(view);
   const option = view.directions.find((direction) => direction.id === view.chosen?.directionId);
   if (!option || !view.chosen || !view.steps) return null;
-  const { courseId } = view.chosen;
+  const { courseId, closed } = view.chosen;
+  const undecided = closed && closed.outcome !== "continue" ? closed.outcome : null;
   const { course, focus: inFocus, firstLesson } = view.steps;
   const lessonRef = firstLesson ? { courseId, lessonId: firstLesson.lessonId } : null;
   const written = lessonRef && preparation && sameLesson(preparation.lessonRef, lessonRef) ? preparation : null;
   return (
     <>
+      {view.trialClosing ? <TrialClosing closing={view.trialClosing} /> : null}
       <div className={styles.status}>
-        {view.trialEnd ? <p>{view.trialEnd < today ? text.chosen.ended(fullDate(view.trialEnd, language)) : text.chosen.until(fullDate(view.trialEnd, language))}</p> : null}
+        {view.trialEnd && !view.trialClosing ? (
+          <p>
+            {view.trialEnd < today ? text.chosen.ended(fullDate(view.trialEnd, language)) : text.chosen.until(fullDate(view.trialEnd, language))}
+            {closed ? ` ${text.chosen.decided[closed.outcome]}` : null}
+          </p>
+        ) : null}
         {!course ? <p>{text.chosen.noCourse}</p> : null}
         {course && !inFocus ? <p>{text.chosen.notFocus}</p> : null}
         {written?.state === "writing" ? <p>{text.chosen.writing}</p> : null}
@@ -49,6 +58,8 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
           ) : routineReady ? (
             <Button variant="primary" onClick={() => { location.hash = routeHref({ screen: "today" }); }}>{text.chosen.goToNow}</Button>
           ) : null}
+          {undecided === "adjust" ? <Button variant="outline" onClick={() => openForm(0, true, view.brief, null)}>{text.chosen.adjust}</Button> : null}
+          {undecided ? <Button variant="outline" aria-disabled={close.pending || undefined} onClick={() => close.answer("continue")}>{text.chosen.keep}</Button> : null}
           {course && !inFocus ? (
             <Button variant="outline" aria-disabled={focus.isPending || undefined} onClick={() => { if (!focus.isPending) focus.mutate(courseId); }}>{text.chosen.makeFocus}</Button>
           ) : null}
@@ -56,13 +67,16 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
             <Button variant="outline" onClick={() => void prepareLesson({ lessonRef, title: firstLesson.title, courseTitle: option.title }, queryClient)}>{text.chosen.writeLesson}</Button>
           ) : null}
         </div>
+        {close.error ? <p role="alert" className={styles.failure}>{close.error}</p> : null}
       </div>
       <DirectionOptionView option={option} strength={view.strengths[option.id]} folded={week !== null} />
-      {week}
-      <details className={styles.details}>
+      {/* Quem decidiu trocar escolhe antes de combinar a semana. */}
+      {undecided === "switch" ? null : week}
+      <details className={styles.details} open={undecided === "switch"}>
         <summary>{text.chosen.others}</summary>
         <DirectionList view={view} except={option.id} switching onChoose={(other) => onChoose(view, other)} />
       </details>
+      {undecided === "switch" ? week : null}
     </>
   );
 }
@@ -77,7 +91,7 @@ export function DirectionSection({ data, today, routineReady, week }: { data: Di
   const reviewed = current ?? latest;
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
-  const phase = run?.state === "running" ? run.kind : run?.kind === "research" ? "failed" : form ? `form-${form.step}` : `${current?.name}/${latest?.name}`;
+  const phase = run?.state === "running" ? run.kind : run?.kind === "research" ? "failed" : form ? `form-${form.step}` : `${current?.name}/${latest?.name}/${current?.chosen?.closed?.outcome}`;
   const shown = useRef(phase);
   useEffect(() => {
     if (shown.current === phase) return;

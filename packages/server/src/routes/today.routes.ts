@@ -7,7 +7,7 @@ import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
 import { buildTodayView } from "../usecases/today-view.ts";
 
-export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureToday: { ensure(): Promise<void> }; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
+export function todayRoutes(deps: { vault: VaultPort; index: IndexPort; ensureToday: { ensure(): Promise<void> }; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference; answering: () => boolean }): Router {
   const { vault, ensureToday } = deps;
   const router = Router();
 

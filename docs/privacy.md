@@ -28,6 +28,7 @@ In each chat, Tino sends the model:
 - your message;
 - up to 12 recent messages from that chat;
 - in the general chat, while today's is still short, up to 6 messages from the end of the last day you chatted;
+- in the general chat, the progress of the course in focus and, if you chose a direction in **Direction**, its title, your answers about work, goal, what weighs most and weekly minutes, and the trial; the region and the post text are not sent;
 - the context of the task, such as the current course, the current lesson, saved links, excerpts from your history and recurring mistakes.
 
 When the answer needs more data, the tutor reads the local files through tools. In that case, the model also receives your profile, the plan, the text of a lesson it looks up, including the exercise and the answer key when it is time for them, and search results with title, excerpt and relative path. The whole courses folder is never sent.

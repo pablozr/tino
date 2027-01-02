@@ -253,6 +253,22 @@ describe("createLiveConversation", () => {
     expect(fake.state.closed).toBe(1);
   });
 
+  it("reabre quando a direção muda ou o teste é fechado, e não quando só o estudo atual anda", async () => {
+    const { fake, send } = setup([[resultMessage()], [resultMessage()], [resultMessage()]]);
+    const at = (title: string, state: "ended" | "continue", done = 0): TutorContext => ({
+      ...normal,
+      direction: { title, work: "w", goal: "g", weighs: "p", weeklyMinutes: 60, trial: { question: "q", task: "t", goodSign: "s", endsOn: "2026-12-05", state } },
+      current: { courseId: "alfa", title: "Alfa", done, total: 3 },
+    });
+    await send("oi", at("Dados", "ended"));
+    await send("de novo", at("Dados", "ended", 1));
+    expect(fake.calls).toHaveLength(1);
+    await send("fechei", at("Dados", "continue", 1));
+    expect(fake.calls).toHaveLength(2);
+    await send("troquei", at("Agentes", "continue", 1));
+    expect(fake.calls).toHaveLength(3);
+  });
+
   it.each(["normal", "interview"] as const)("mantém o sistema e as ferramentas quando reabre no modo %s", async (mode) => {
     const { fake, send, clock, conversation } = setup([[resultMessage()], [resultMessage()]]);
     const context = (courseId: string): TutorContext => ({ mode, recent: [], study: { courseId, title: courseId, goal: "Estudar", lessons: [], planned: [] } });

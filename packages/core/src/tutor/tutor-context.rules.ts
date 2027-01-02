@@ -1,6 +1,8 @@
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
-import { completedLessonIds } from "../progress/progress.rules.ts";
+import { chosenTrial } from "../direction/trial.rules.ts";
+import type { DirectionRecord } from "../direction/direction.types.ts";
+import { completedLessonIds, courseProgress } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { SavedItem } from "../saved/saved.types.ts";
 import type { TutorContext } from "./tutor.types.ts";
@@ -39,6 +41,16 @@ function endOf({ role, text }: ConversationEntry): Pick<ConversationEntry, "role
   return { role, text: characters.length > MAX_PREVIOUS_CHARACTERS ? `…${characters.slice(1 - MAX_PREVIOUS_CHARACTERS).join("")}` : characters.join("") };
 }
 
+/** O que o orientador precisa saber do Rumo. Região e pista colada ficam de fora: serviam só à pesquisa. */
+function directionContext(record: DirectionRecord, today: string): TutorContext["direction"] {
+  const chosen = chosenTrial(record);
+  if (!chosen) return undefined;
+  const { work, goal, weighs, weeklyMinutes } = record.brief;
+  const { question, task, goodSign } = chosen.direction.experiment;
+  const state = record.chosen?.closed?.outcome ?? (chosen.endsOn < today ? "ended" : "running");
+  return { title: chosen.direction.title, work, goal, weighs, weeklyMinutes, trial: { question, task, goodSign, endsOn: chosen.endsOn, state } };
+}
+
 export function buildTutorContext(input: {
   profileExists: boolean;
   lesson?: TutorContext["lesson"];
@@ -49,8 +61,12 @@ export function buildTutorContext(input: {
   saved?: SavedItem[];
   savedId?: string;
   study?: { course: CourseSummary; progress: Progress };
+  /** Só na conversa geral: o rumo vigente e o curso em foco. */
+  direction?: { record: DirectionRecord; today: string };
+  current?: { course: CourseSummary; progress: Progress };
 }): TutorContext {
-  const { profileExists, lesson, recent, previousDay, limit = 12, saved = [], savedId, study } = input;
+  const { profileExists, lesson, recent, previousDay, limit = 12, saved = [], savedId, study, current } = input;
+  const direction = input.direction && directionContext(input.direction.record, input.direction.today);
   const open = saved.filter((item) => item.status === "open");
   const savedFocus = savedId ? open.find((item) => item.id === savedId) : undefined;
   const savedOpen = open
@@ -65,7 +81,8 @@ export function buildTutorContext(input: {
     ? previousDay.entries.filter((entry) => !entry.error && entry.text.trim()).slice(-PREVIOUS_DAY_ENTRIES).map(endOf)
     : [];
   return {
-    mode: profileExists ? "normal" : "interview",
+    // Quem escolheu uma direção já contou no Rumo o que a entrevista perguntaria.
+    mode: profileExists || direction ? "normal" : "interview",
     ...(lesson ? { lesson } : {}),
     recent: keep > 0 ? recent.slice(-keep) : [],
     ...(historySummary.length > 0 ? { historySummary } : {}),
@@ -83,5 +100,7 @@ export function buildTutorContext(input: {
           },
         }
       : {}),
+    ...(direction ? { direction } : {}),
+    ...(current ? { current: { courseId: current.course.id, title: current.course.title, ...courseProgress(current.course, current.progress) } } : {}),
   };
 }

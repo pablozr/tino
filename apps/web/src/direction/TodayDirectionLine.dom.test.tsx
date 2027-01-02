@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 // A linha de Agora sobre o Rumo.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { DirectionsResponse, OverviewResponse, RoutineResponse } from "@tino/core";
+import type { DirectionsResponse, OverviewResponse, RoutineResponse, TodayResponse } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
-import { directionsWith, view } from "./direction.test-data.ts";
-import { resetDirectionRun, startResearch } from "./direction-run.ts";
+import { localDate } from "../today/format.ts";
+import { closedView, directionsWith, view } from "./direction.test-data.ts";
+import { reloadDirectionRun, resetDirectionRun, startResearch } from "./direction-run.ts";
 import { TodayDirectionLine } from "./TodayDirectionLine.tsx";
 
 let root: Root;
@@ -27,15 +28,17 @@ afterEach(async () => {
   act(() => root.unmount());
   host.remove();
   sessionStorage.clear();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
-async function render({ directions = directionsWith(), days = 0, done = 0 }: { directions?: DirectionsResponse; days?: number; done?: number }) {
+async function render({ directions = directionsWith(), days = 0, done = 0, openRequest = null }: { directions?: DirectionsResponse; days?: number; done?: number; openRequest?: TodayResponse["openRequest"] }) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   const routine: RoutineResponse = { revision: null, issue: null, routine: { version: 1, slack: 0, closedWeek: null, days: days ? [{ weekday: 1, cue: null, time: null, minutes: 30 }] : [] } };
   client.setQueryData(queryKeys.directions, directions);
   client.setQueryData(queryKeys.routine, routine);
   client.setQueryData(queryKeys.overview, { courses: [{ id: "sd", done }] } as OverviewResponse);
+  client.setQueryData(queryKeys.today, { openRequest } as TodayResponse);
   await act(async () => root.render(<LanguageContext value="pt"><QueryClientProvider key={++visit} client={client}><TodayDirectionLine /></QueryClientProvider></LanguageContext>));
   return client;
 }
@@ -64,5 +67,51 @@ describe("linha do Rumo em Agora", () => {
     expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo?semana");
     await render({ done: 1, days: 1 });
     expect(host.textContent).toBe("");
+  });
+});
+
+describe("o que ficou aberto", () => {
+  const inflation = { date: "2026-12-10", text: "Quero entender\ninflação" };
+
+  it("pesquisa interrompida por fechar o Tino vem antes do resto", async () => {
+    const client = await render({ done: 1, openRequest: inflation });
+    await act(async () => void startResearch(view().brief, null, client));
+    await act(async () => reloadDirectionRun());
+    await render({ done: 1, openRequest: inflation });
+    expect(host.textContent).toBe("A pesquisa do seu rumo parou antes do fim. Retomar");
+    expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo");
+  });
+
+  it("pesquisa que falhou também se retoma", async () => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 500 }));
+    const client = await render({});
+    await act(async () => startResearch(view().brief, null, client));
+    expect(host.textContent).toContain("A pesquisa do seu rumo parou antes do fim.");
+  });
+
+  it.each([["adjust", "Você decidiu ajustar sua direção. Seguir em Rumo"], ["switch", "Você decidiu trocar de direção. Seguir em Rumo"]] as const)("decisão por concluir: %s", async (outcome, line) => {
+    await render({ directions: directionsWith({ latest: closedView(outcome), current: closedView(outcome) }), openRequest: inflation });
+    expect(host.textContent).toBe(line);
+    // Pesquisou de novo: falta escolher.
+    await render({ directions: directionsWith({ latest: view({ name: "2026-12-22-avaliar" }), current: closedView(outcome) }) });
+    expect(host.textContent).toBe("Suas direções estão prontas. Escolher");
+  });
+
+  it("pedido de outro dia volta para a caixa da conversa; o de hoje só abre a conversa", async () => {
+    await render({ done: 1, openRequest: inflation });
+    expect(host.textContent).toBe("Na Conversa, ficou em aberto: “Quero entender inflação”. Retomar Dispensar");
+    expect(host.querySelector("a")?.getAttribute("href")).toContain("#/orientador?draft=Quero+entender");
+    await render({ openRequest: { ...inflation, date: localDate(new Date()) } });
+    expect(host.querySelector("a")?.getAttribute("href")).toBe("#/orientador");
+  });
+
+  it("dispensado, dá lugar ao próximo e só um pedido novo volta", async () => {
+    await render({ done: 1, openRequest: inflation });
+    await act(async () => host.querySelector("button")!.click());
+    expect(host.textContent).toBe("Combinar os dias de estudo");
+    await render({ openRequest: inflation });
+    expect(host.textContent).toBe("");
+    await render({ openRequest: { date: "2026-12-11", text: "x".repeat(200) } });
+    expect(host.querySelector("span")?.textContent).toHaveLength(81);
   });
 });

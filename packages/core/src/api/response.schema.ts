@@ -11,6 +11,7 @@ import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { directionFileSchema, directionNameSchema } from "../direction/direction.schema.ts";
+import { trialClosingSchema } from "../direction/trial.schema.ts";
 import { researchDirectionRequestSchema } from "./api.schema.ts";
 import { routineDaySchema, routineSchema } from "../routine/routine.schema.ts";
 import { studyDaySchema } from "../routine/study-day.schema.ts";
@@ -139,6 +140,8 @@ export const todayResponseSchema = z.object({
   weekClosing: weekClosingSchema.nullable().optional(),
   /** Respostas de texto da revisão sem nota que o corretor ainda consegue corrigir. */
   ungraded: z.number().int().min(0).optional(),
+  /** O pedido que a última conversa geral deixou no meio, e o dia dela; `null` sem nenhum. */
+  openRequest: z.object({ date: isoDateSchema, text: z.string().min(1) }).nullable().optional(),
   /** Só com `?minutes=`: o que cabe nesse tempo. */
   shortStep: shortStepSchema.optional(),
 });
@@ -221,6 +224,8 @@ export const directionViewSchema = directionFileSchema.safeExtend({
   strengths: z.record(courseIdSchema, z.enum(["strong", "trial", "weak_trial", "watch"])),
   /** Último dia do teste da direção escolhida. */
   trialEnd: isoDateSchema.nullable(),
+  /** O teste passou do prazo e espera a pessoa decidir; `null` fora disso. */
+  trialClosing: trialClosingSchema.nullable().optional(),
   /** O que já existe da direção escolhida; null sem escolha. `firstLesson` é a aula 1 ainda por escrever. */
   steps: z.object({ course: z.boolean(), focus: z.boolean(), firstLesson: z.object({ lessonId: lessonIdSchema, title: z.string() }).nullable() }).nullable(),
 });

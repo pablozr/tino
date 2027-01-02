@@ -33,12 +33,12 @@ const storedFormSchema = z.object({
 const sentSchema = z.object({ request: researchDirectionRequestSchema, before: z.string().nullable() });
 type Sent = z.infer<typeof sentSchema>;
 
-/** Guarda o pedido enquanto a pesquisa não termina; `null` apaga. Sem armazenamento, só não sobrevive a recarregar. */
+/** Guarda o pedido enquanto a pesquisa não termina, mesmo com o Tino fechado; `null` apaga. Sem armazenamento, a tela só não lembra. */
 function remember(sent: Sent | null) {
   current = { ...current, sent };
   try {
-    if (sent) sessionStorage.setItem(storageKey, JSON.stringify(sent));
-    else sessionStorage.removeItem(storageKey);
+    if (sent) localStorage.setItem(storageKey, JSON.stringify(sent));
+    else localStorage.removeItem(storageKey);
   } catch {
     // Ausente, bloqueado ou cheio.
   }
@@ -63,7 +63,7 @@ const empty: State = { form: null, run: null, sent: null, interrupted: false };
 
 function restoreSent(): Sent | null {
   try {
-    return sentSchema.parse(JSON.parse(sessionStorage.getItem(storageKey) ?? ""));
+    return sentSchema.parse(JSON.parse(localStorage.getItem(storageKey) ?? ""));
   } catch {
     // Nada guardado, ou com conteúdo que não serve.
     return null;
@@ -116,9 +116,13 @@ const sentForm = ({ request }: Sent): Form => ({ step: consentStep, review: requ
 export function settleSent(latest: string | null) {
   const { sent, form } = current;
   if (!sent) return;
-  remember(null);
-  if (latest !== null && latest !== sent.before) set({ form: null });
-  else set(form ? {} : { form: sentForm(sent), interrupted: true });
+  const done = latest !== null && latest !== sent.before;
+  if (done || form) {
+    remember(null);
+    return set(done ? { form: null } : {});
+  }
+  // O pedido segue guardado até pesquisar de novo ou desistir: fechar o Tino outra vez não perde as respostas.
+  set({ sent: null, form: restoreForm() ?? sentForm(sent), interrupted: true });
 }
 
 export function updateForm(change: Partial<BriefDraft>, step?: number) {

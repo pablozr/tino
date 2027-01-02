@@ -141,8 +141,8 @@ function chooseDirection({ focus, progress }: NextStepInput): Extract<NextStepIt
 }
 
 /**
- * A única coisa a fazer agora e a que vem depois, sem IA. Ordem: continuar a revisão ou a aula começada, revisar os
- * cartões vencidos, reler a base em que o aluno errou, começar a próxima aula escrita do foco, preparar a próxima só
+ * A única coisa a fazer agora e a que vem depois, sem IA. Ordem: continuar a revisão começada, fechar o teste da
+ * direção que passou do prazo (leva segundos e pode mudar o resto), continuar a aula começada, revisar os cartões vencidos, reler a base em que o aluno errou, começar a próxima aula escrita do foco, preparar a próxima só
  * planejada, escolher o rumo.
  */
 export function nextStep(input: NextStepInput): NextStep {
@@ -152,6 +152,7 @@ export function nextStep(input: NextStepInput): NextStep {
   const steps: NextStepItem[] = [...withWeakBase(input, lessons)];
   if (review) steps.splice(review.kind === "review" && lessons[0]?.kind === "continue_lesson" ? 1 : 0, 0, review);
   if (lessons.length === 0) steps.push(chooseDirection(input));
+  if (input.trial) steps.splice(review?.kind === "continue_review" ? 1 : 0, 0, { kind: "close_trial", minutes: null, trial: input.trial, reason: { code: "trial_ended" } });
   return { now: steps[0]!, then: steps[1] ?? null };
 }
 

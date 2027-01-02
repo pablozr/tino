@@ -5,6 +5,7 @@ import type { ActivityStep, AgentAction, ChatRequest, ChatStreamEvent, Conversat
 import { claudeCatalogId } from "../config/engine-catalog.ts";
 import { localizeConversationEntry, localizeErrorMessage } from "../conversation-messages.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
+import { generalFocus, profileExists } from "./general-focus.ts";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
@@ -27,14 +28,15 @@ export async function runChatTurn(deps: {
   const date = toLocalDate(now());
 
   const courseId = req.context?.courseId;
-  const [profile, recent, previousDay, saved, courses, progress] = await Promise.all([
-    vault.readProfile(),
+  const [hasProfile, recent, previousDay, saved, courses, progress, focus] = await Promise.all([
+    profileExists(vault),
     courseId ? vault.readCourseConversation(courseId) : vault.readConversation(date),
     // Um arquivo antigo que não abre não pode impedir a conversa de hoje.
     courseId ? null : vault.readLastConversationBefore(date).catch(() => null),
     vault.listSaved(),
     courseId ? vault.listCourses() : null,
     courseId ? vault.readProgress() : null,
+    courseId ? null : generalFocus(vault, date),
   ]);
   const course = courses?.courses.find((c) => c.id === courseId);
   const append = (entry: ConversationEntry) => (courseId ? vault.appendCourseConversation(courseId, entry) : vault.appendConversation(date, entry));
@@ -44,13 +46,14 @@ export async function runChatTurn(deps: {
   const last = recent.at(-1);
   const unanswered = last?.role === "user" && last.text === req.message;
   const context = buildTutorContext({
-    profileExists: profile !== null,
+    profileExists: hasProfile,
     ...(lessonRef && lesson?.ok ? { lesson: { ref: lessonRef, title: lesson.value.title, objective: lesson.value.objective } } : {}),
     recent: unanswered ? recent.slice(0, -1) : recent,
     previousDay,
     saved,
     ...(req.context?.savedId ? { savedId: req.context.savedId } : {}),
     ...(course && progress ? { study: { course, progress } } : {}),
+    ...focus,
   });
 
   if (signal.aborted) return;

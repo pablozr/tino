@@ -1,19 +1,27 @@
-import { addDays, cardQuestion, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studiedDates, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
-import type { Assessment, IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
+import { addDays, cardQuestion, courseEvidence, courseProgress, currentDirection, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, openRequest, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studiedDates, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
+import type { Assessment, ConversationEntry, IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
+import { readTrialClosing } from "./direction-view.ts";
+import { profileExists } from "./general-focus.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 import { buildTrailView } from "./trail-view.ts";
 
-/** `minutes` pede também o passo que cabe nesse tempo; nada é gravado. */
-export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference }, minutes?: number): Promise<TodayResponse> {
+/** A conversa geral de hoje ou, sem ela, a última antes. Uma que não abre não derruba o Agora. */
+async function lastConversation(vault: VaultPort, today: string): Promise<{ date: string; entries: ConversationEntry[] } | null> {
+  const entries = await vault.readConversation(today).catch(() => []);
+  return entries.length > 0 ? { date: today, entries } : vault.readLastConversationBefore(today).catch(() => null);
+}
+
+/** `minutes` pede também o passo que cabe nesse tempo; nada é gravado. `answering` diz se a conversa geral espera resposta. */
+export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort; now: () => Date; language?: LanguagePreference; answering?: () => boolean }, minutes?: number): Promise<TodayResponse> {
   const { vault, index } = deps;
   const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
-  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }] = await Promise.all([
+  const [session, hasProfile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }, trial, conversation] = await Promise.all([
     vault.readToday(),
-    vault.readProfile(),
+    profileExists(vault),
     planRead,
     vault.readProgress(),
     planRead.then(async (plan) => plan?.currentCourse ? (await vault.listCourses(plan.currentCourse)).courses : []),
@@ -23,6 +31,8 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     vault.listAssessments(),
     vault.readStudies(),
     vault.readRoutine(),
+    vault.listDirections().then((records) => readTrialClosing(vault, currentDirection(records), today)),
+    lastConversation(vault, today),
   ]);
 
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
@@ -66,11 +76,12 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const evidence = course?.ok
     ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, session: usable, progress, now })
     : null;
-  const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [] };
+  const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
+  const step = nextStep(stepInput);
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
-    needsInterview: profile === null,
+    needsInterview: !hasProfile,
     andamento: {
       plan: plan ? planWeek(plan, today) : null,
       course: current ? { id: current.id, title: current.title, ...courseProgress(current, progress) } : null,
@@ -81,11 +92,13 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
     nextReview: nextReviewDay(shown, today, session?.date === today),
-    nextStep: nextStep(stepInput),
+    nextStep: step,
     studyDay: day,
-    weekClosing: closing && revision !== null
+    // Duas perguntas de fechamento ao mesmo tempo seriam cobrança: a da semana espera a do teste.
+    weekClosing: closing && revision !== null && step?.now.kind !== "close_trial"
       ? { ...closing, revision, ...learningChanges({ assessments, promptOf, from: closing.week, to: addDays(closing.week, 6) }) }
       : null,
+    openRequest: conversation && !deps.answering?.() ? openRequest(conversation, today) : null,
     ungraded: gradable(waiting, cards),
     ...(minutes === undefined ? {} : { shortStep: shortStep(stepInput, minutes) }),
   };

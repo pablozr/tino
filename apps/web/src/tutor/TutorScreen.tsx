@@ -1,11 +1,14 @@
-import type { Language } from "@tino/core";
+import type { DirectionsResponse, Language, OverviewResponse, TodayResponse } from "@tino/core";
 import { useEffect, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
+import { fullDate } from "../direction/format.ts";
+import { useDirections } from "../direction/useDirections.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { useOverview } from "../layout/useOverview.ts";
+import { useToday } from "../today/useToday.ts";
 import { Composer } from "./Composer.tsx";
 import { chatDraftKey, draftWith, keepDraft } from "./draftStore.ts";
 import { SavedFocus } from "./SavedFocus.tsx";
@@ -25,11 +28,30 @@ export function openingText(profileExists: boolean, credentialSource: string | n
   return credentialSource === "oauth" ? t.firstGreeting : `${t.firstGreeting}\n\n${t.loginFirst}`;
 }
 
+/** O que a pessoa já decidiu: a direção, o teste dela e o estudo em foco. `null` sem nada decidido. */
+function knownText(directions: DirectionsResponse | undefined, today: TodayResponse | undefined, overview: OverviewResponse, language: Language): string | null {
+  const t = tutorMessages[language].screen;
+  const current = directions?.current;
+  const direction = current?.directions.find(({ id }) => id === current.chosen?.directionId);
+  // Sem foco, `andamento.course` ainda pode trazer o estudo arquivado que estava nele.
+  const inFocus = today?.andamento.course;
+  const focus = overview.courses.some((course) => course.id === inFocus?.id && !course.archived) ? inFocus : null;
+  // Só com um estudo, sem perfil nem direção, o orientador ainda precisa conhecer a pessoa.
+  if (!direction && !(overview.profileExists && focus)) return null;
+  const facts = [direction ? t.direction(direction.title) : null];
+  if (current?.trialClosing) facts.push(t.trialEnded(fullDate(current.trialClosing.endedOn, language)));
+  else if (direction && current?.trialEnd && !current.chosen?.closed) facts.push(t.trialUntil(fullDate(current.trialEnd, language)));
+  if (focus) facts.push(t.focus(focus.title, focus.done, focus.total));
+  return `${facts.filter(Boolean).join(" ")}\n\n${t.known}`;
+}
+
 export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; draft: string | undefined; saved: string | undefined }) {
   const language = useLanguage();
   const t = tutorMessages[language].screen;
   const conversation = useConversation();
   const overview = useOverview();
+  const directions = useDirections();
+  const { today } = useToday();
   const { turn, send, retry, stop, answer } = useChat();
   const context = saved ? { savedId: saved } : {};
   const entries = conversation.data?.entries;
@@ -78,7 +100,13 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
   }
 
   const empty = entries.length === 0 && !turn;
-  const greeting = overview.data ? openingText(overview.data.profileExists, overview.data.tutor.lastApiKeySource, language) : t.greeting;
+  // A abertura espera o que ela cita, para não tratar por um instante quem já decidiu como quem chega agora.
+  const opening = overview.isPending || directions.isPending || today.isPending;
+  const known = overview.data && !opening ? knownText(directions.data, today.data, overview.data, language) : null;
+  const firstTime = overview.data?.profileExists === false && overview.data.tutor.lastApiKeySource !== "oauth";
+  const greeting = known
+    ? `${known}${firstTime ? `\n\n${t.loginFirst}` : ""}`
+    : overview.data ? openingText(overview.data.profileExists, overview.data.tutor.lastApiKeySource, language) : t.greeting;
   return (
     <>
       {header}
@@ -92,14 +120,15 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
                 </EmptyState>
               } />
             ) : null}
-            {empty && overview.isPending ? loading : null}
+            {empty && opening ? loading : null}
             <MessageList answer={answer}
               entries={entries}
               turn={turn}
               onRetry={() => retry(entries, context)}
-              suggestions={overview.data?.profileExists && !draft ? t.suggestions : []}
+              suggestions={(known || overview.data?.profileExists) && !draft ? t.suggestions : []}
               onSuggest={(text) => setPicked((last) => ({ text, count: last.count + 1 }))}
-              opening={empty && !overview.isPending ? greeting : null}
+              opening={empty && !opening ? greeting : null}
+              {...(known ? { openingTitle: t.knownTitle } : {})}
             />
           </div>
         </div>

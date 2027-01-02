@@ -133,7 +133,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       engineRoutes(catalog, engineStorage, undefined, resolvePilotHome, language, config.tutor === "claude" ? createCliUpdates(log) : undefined),
       languageRoutes(language),
       overviewRoutes({ vault, tutor, now, restoreInterrupted: backups.interrupted }),
-      todayRoutes({ vault, index, ensureToday, now, serialize, language }),
+      todayRoutes({ vault, index, ensureToday, now, serialize, language, answering: () => turns.get("") !== null }),
       lessonRoutes({ vault, tutor, grader, now, preparations, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),

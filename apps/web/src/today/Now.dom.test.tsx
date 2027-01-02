@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
+import { trialClosing } from "../direction/direction.test-data.ts";
 import { markRevisited } from "../lesson/revisit.ts";
 import { askedIn, saveProgress } from "../lesson/step-progress.ts";
 import { resetPreparation } from "./preparation.ts";
@@ -694,6 +695,60 @@ describe("dia livre", () => {
     expect(title()).toBe("Começar a aula 03: Consenso");
     expect(host.textContent).not.toContain("dia livre");
     expect(primary()).toHaveLength(1);
+  });
+});
+
+describe("fechamento do teste da direção", () => {
+  const close: NextStepItem = { kind: "close_trial", minutes: null, trial: trialClosing(), reason: { code: "trial_ended" } };
+
+  it("é o passo de agora, com os fatos, a pergunta e três saídas; a aula fica para depois", async () => {
+    await open(close, steps.continueLesson);
+    expect(title()).toBe("Fechar o teste: Avaliar o trabalho de agentes");
+    expect(host.textContent).toContain("O prazo terminou em 20 de dez. de 2026. Você estudou em 3 dias e concluiu 2 de 5 aulas.");
+    expect(host.textContent).toContain("Gosto de revisar o trabalho dos outros?");
+    expect(host.querySelector("dl")?.textContent).toContain("Continuar a aula 03: Consenso");
+    expect(primary()).toHaveLength(0);
+    await enter();
+    expect(calls).toEqual([]);
+  });
+
+  it("continuar grava, e a aula vira o passo, com o foco no título", async () => {
+    await open(close, steps.continueLesson);
+    answer = () => {
+      today = todayWith(steps.continueLesson);
+      return new Response(null, { status: 204 });
+    };
+    button("Continuar")!.focus();
+    await act(async () => button("Continuar")!.click());
+    await settle();
+    expect(calls.map(({ path, body }) => [path, body])).toEqual([["/api/directions/2026-12-10-avaliar/close-trial", { revision: "r1", outcome: "continue" }]]);
+    expect(title()).toBe("Continuar a aula 03: Consenso");
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+    expect(location.hash).toBe("#/hoje");
+  });
+
+  it.each(["Ajustar", "Trocar de direção"])("%s segue em Rumo", async (name) => {
+    await open(close);
+    await act(async () => button(name)!.click());
+    await settle();
+    expect(location.hash).toBe("#/rumo");
+  });
+
+  it("sem estudo, não cobra", async () => {
+    await open({ ...close, trial: trialClosing({ studied: 0, lessons: 0 }) });
+    expect(host.textContent).toContain("Não houve estudo neste teste, e nada se acumulou");
+  });
+
+  it("aparece também em dia livre, sem mostrar o que vem depois", async () => {
+    today = { ...todayWith(close, steps.start), studyDay: { free: true } as TodayResponse["studyDay"] };
+    await show("en");
+    expect(title()).toBe("Wrap up the trial: Avaliar o trabalho de agentes");
+    expect(host.textContent).not.toContain("After that");
+  });
+
+  it("depois de uma revisão começada, aparece no que vem depois", async () => {
+    await open(steps.continueReview, close);
+    expect(host.querySelector("dl")?.textContent).toContain("Fechar o teste: Avaliar o trabalho de agentes");
   });
 });
 

@@ -82,6 +82,9 @@ function checkDirections({ directions }: { directions: { id: string; stance: "no
 /** O que a pesquisa devolve. */
 export const directionResearchSchema = z.object(researchShape).superRefine(checkDirections);
 
+/** O que a pessoa decidiu no fim do teste. */
+export const trialOutcomeSchema = z.enum(["continue", "adjust", "switch"]);
+
 /** rumos/AAAA-MM-DD-<slug>.json */
 export const directionFileSchema = z
   .object({
@@ -93,7 +96,15 @@ export const directionFileSchema = z
     ...researchShape,
     /** O rumo que esta pesquisa reviu. */
     previous: directionNameSchema.nullable(),
-    chosen: z.object({ directionId: courseIdSchema, at: isoDateTimeSchema, courseId: courseIdSchema }).nullable(),
+    chosen: z
+      .object({
+        directionId: courseIdSchema,
+        at: isoDateTimeSchema,
+        courseId: courseIdSchema,
+        /** O fechamento do teste; ausente até a pessoa responder. Escolher outra direção recomeça sem ele. */
+        closed: z.object({ at: isoDateTimeSchema, outcome: trialOutcomeSchema }).optional(),
+      })
+      .nullable(),
   })
   .superRefine((file, ctx) => {
     checkDirections(file, ctx);

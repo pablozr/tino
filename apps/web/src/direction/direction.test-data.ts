@@ -1,4 +1,4 @@
-import type { DirectionView, DirectionsResponse } from "@tino/core";
+import type { DirectionView, DirectionsResponse, TrialClosing, TrialOutcome } from "@tino/core";
 
 type Option = DirectionView["directions"][number];
 
@@ -54,6 +54,14 @@ export const chosenView = (over: Partial<DirectionView> = {}): DirectionView =>
     steps: { course: true, focus: true, firstLesson: null },
     ...over,
   });
+
+export const trialClosing = (over: Partial<TrialClosing> = {}): TrialClosing => ({ name: "2026-12-10-avaliar", revision: "r1", title: "Avaliar o trabalho de agentes", question: "Gosto de revisar o trabalho dos outros?", goodSign: "Você acha um problema sozinho.", endedOn: "2026-12-20", studied: 3, lessons: 2, total: 5, ...over });
+
+/** O teste que já foi fechado, com a decisão da pessoa. */
+export const closedView = (outcome: TrialOutcome): DirectionView => {
+  const open = chosenView();
+  return { ...open, chosen: { ...open.chosen!, closed: { at: "2026-12-21T12:00:00.000Z", outcome } } };
+};
 
 export const directionsWith = (over: Partial<DirectionsResponse> = {}): DirectionsResponse => ({
   latest: null,
