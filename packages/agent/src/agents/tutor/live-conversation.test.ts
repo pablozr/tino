@@ -9,6 +9,7 @@ import { createMemoryIndex } from "../../testing/memory-index.ts";
 import { createMemoryVault } from "../../testing/memory-vault.ts";
 import { assistantText, initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { createAsyncQueue } from "../../run/async-queue.ts";
+import type { ToolContext } from "../../tools/tool-context.ts";
 import { renderTutorContext } from "./context.prompt.ts";
 import { createLiveConversation } from "./live-conversation.ts";
 
@@ -74,6 +75,33 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.allowedTools).toEqual(expect.arrayContaining(["WebSearch", "WebFetch"]));
     expect(fake.calls[0]?.options.model).toBe("claude-sonnet-5-5");
     expect(fake.calls[0]?.options.effort).toBeUndefined();
+  });
+
+  it("conta as mensagens por conversa para a prévia de correção, e descarta a de resposta que falhou", async () => {
+    type Deps = Parameters<typeof createLiveConversation>[0];
+    const fake = createFakeQuery([[assistantText("ok"), resultMessage()]]);
+    const broken = createFakeQuery([[assistantText("cortada")]]);
+    const seen: NonNullable<ToolContext["lessonPreviews"]>[] = [];
+    // O motor piloto reabre a cada mensagem: as prévias têm de sobreviver a isso.
+    const selectChatRuntime: Deps["selectChatRuntime"] = async () => ({
+      model: "pilot",
+      open: (ctx) => {
+        const runtime = createClaudeRuntime(seen.length < 2 ? fake.queryFn : broken.queryFn);
+        queueMicrotask(() => {
+          const previews = ctx.lessonPreviews!;
+          seen.push(previews);
+          previews.shown.set(`mensagem-${previews.turn}`, previews.turn);
+        });
+        return runtime;
+      },
+    });
+    const { send } = setup([], () => {}, createMemoryIndex(), { selectChatRuntime });
+    await send("um");
+    await send("dois");
+    await send("três");
+    expect(seen[2]).toBe(seen[0]);
+    expect(seen[0]?.turn).toBe(3);
+    expect([...seen[0]!.shown.keys()]).toEqual(["mensagem-1", "mensagem-2"]);
   });
 
   it("informa a cada mensagem se o exercício da aula em foco já foi enviado", async () => {

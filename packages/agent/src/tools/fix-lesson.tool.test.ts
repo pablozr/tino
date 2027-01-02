@@ -5,19 +5,66 @@ import { fixLessonTool } from "./fix-lesson.tool.ts";
 const ref = { courseId: "backend", lessonId: "01-filas" };
 const full = () => sampleLesson({ steps: sampleDraft().steps!, cards: structuredClone(sampleCards) });
 
+type Edit = { field: string; before: string; after: string };
+
 function setup(lesson = full()) {
   const test = createTestContext({ seed: { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson }] } });
-  const fix = (...edits: { field: string; before: string; after: string }[]) => fixLessonTool.call({ ...ref, edits, accepted: true }, test.ctx);
-  const preview = (...edits: { field: string; before: string; after: string }[]) => fixLessonTool.call({ ...ref, edits, accepted: false }, test.ctx);
+  const accept = (...edits: Edit[]) => fixLessonTool.call({ ...ref, edits, accepted: true }, test.ctx);
+  const preview = (...edits: Edit[]) => fixLessonTool.call({ ...ref, edits, accepted: false }, test.ctx);
+  // Como no chat: outra mensagem do aluno zera o limite de chamadas por ferramenta.
+  const nextMessage = () => {
+    test.ctx.counters.clear();
+    test.ctx.lessonPreviews!.turn++;
+  };
+  /** O caminho do aluno: prévia, outra mensagem, aceite. */
+  const fix = async (...edits: Edit[]) => {
+    const shown = await preview(...edits);
+    if (!shown.ok) return shown;
+    nextMessage();
+    return accept(...edits);
+  };
   const saved = async () => {
     const read = await test.ctx.vault.readLesson(ref);
     if (!read.ok) throw new Error(read.error.message);
     return read.value;
   };
-  return { ...test, fix, preview, saved };
+  return { ...test, fix, accept, preview, nextMessage, saved };
 }
 
 describe("fix_lesson", () => {
+  const swap = { field: "example", before: "Um exemplo", after: "Outro caso" };
+
+  it("não grava sem prévia, nem com a prévia feita na mesma mensagem", async () => {
+    const { accept, preview, nextMessage, writes } = setup();
+    expect(await accept(swap)).toMatchObject({ ok: false, code: "precondition_failed", text: expect.stringContaining("accepted false") });
+    await preview(swap);
+    expect(await accept(swap)).toMatchObject({ ok: false, code: "precondition_failed", text: expect.stringContaining("ainda não viu") });
+    expect(writes).toEqual([]);
+    nextMessage();
+    await preview(swap);
+    expect((await accept(swap)).ok).toBe(true);
+    expect(writes).toHaveLength(1);
+  });
+
+  it("não grava troca diferente da prévia, nem em aula alterada depois dela", async () => {
+    const { ctx, accept, preview, nextMessage, writes } = setup();
+    await preview(swap);
+    nextMessage();
+    expect(await accept({ ...swap, after: "Terceiro caso" })).toMatchObject({ ok: false, code: "precondition_failed" });
+    await ctx.vault.writeLesson("backend", { ...full(), summary: "mudado à mão" });
+    writes.length = 0;
+    expect(await accept(swap)).toMatchObject({ ok: false, code: "precondition_failed" });
+    expect(writes).toEqual([]);
+  });
+
+  it("sem conversa com o aluno não grava", async () => {
+    const { ctx, accept, preview, writes } = setup();
+    delete ctx.lessonPreviews;
+    expect((await preview(swap)).ok).toBe(true);
+    expect(await accept(swap)).toMatchObject({ ok: false, code: "precondition_failed", text: expect.stringContaining("não tem conversa") });
+    expect(writes).toEqual([]);
+  });
+
   it("troca só os trechos citados, grava uma vez e avisa a tela", async () => {
     const { fix, saved, writes, events } = setup();
     const out = await fix(
@@ -106,8 +153,8 @@ describe("fix_lesson", () => {
     ["opção certa marcada como confusão", { field: "cards[0].rubric.expectedOption", before: "2", after: "1" }],
     ["título que quebra o arquivo", { field: "explanation", before: "Detalhe.", after: "Detalhe.\n\n## Exemplo\n\nOutro." }],
   ])("não grava quando a aula fica inválida: %s", async (_name, edit) => {
-    const { fix, saved, writes } = setup();
-    expect(await fix(edit)).toMatchObject({ ok: false, code: "invalid_input" });
+    const { accept, saved, writes } = setup();
+    expect(await accept(edit)).toMatchObject({ ok: false, code: "invalid_input" });
     expect(writes).toEqual([]);
     expect(await saved()).toEqual(full());
   });
