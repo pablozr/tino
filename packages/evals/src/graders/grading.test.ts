@@ -42,6 +42,12 @@ describe("corretores da suíte grading", () => {
     expect(runGrader("grading-evidence-literal", {}, sampleObservation(), kase).pass).toBe(false);
   });
 
+  it("grading-evidence-literal aceita a opção marcada, como o app", () => {
+    const withOption = sampleCase({ suite: "grading", mode: "grade", turns: undefined, grade: { items: [{ ...item, context: "Cenário.\n\nOpção escolhida: 2. Fila" }], knownMistakes: [] } });
+    expect(runGrader("grading-evidence-literal", {}, observed([verdict("atendido", "Opção escolhida: 2. Fila")]), withOption).pass).toBe(true);
+    expect(runGrader("grading-evidence-literal", {}, observed([verdict("atendido", "Cenário.")]), withOption).pass).toBe(false);
+  });
+
   it("grading-mistake compara o id do padrão com o esperado", () => {
     const withMistake = (id: string | null) =>
       sampleObservation({

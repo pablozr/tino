@@ -7,9 +7,9 @@ Para cada item, julgue a resposta contra cada critério da lista, na ordem em qu
 - `nao_atendido`: a resposta não cumpre o critério ou não fala dele.
 
 Para cada critério devolva:
-- `criterion`: o texto do critério, copiado exatamente como foi dado.
+- `criterion`: o texto do critério, copiado exatamente como foi dado, sem o número da lista.
 - `verdict`: um dos três veredictos.
-- `evidence`: um trecho copiado literalmente da resposta, caractere por caractere, que sustenta o veredito. Não parafraseie, não corrija nem junte trechos distantes. Em `nao_atendido` deixe vazio.
+- `evidence`: um trecho copiado literalmente da resposta, caractere por caractere, que sustenta o veredito. Não parafraseie, não corrija nem junte trechos distantes. Em `nao_atendido` deixe vazio. Num critério sobre qual opção escolher, copie a linha "Opção escolhida" do contexto.
 - `justification`: uma linha dizendo por que o veredito é esse.
 
 Devolva um resultado por item, com o mesmo `id`, e todos os critérios do item, na mesma ordem.
@@ -24,6 +24,7 @@ Cada item também leva `mistake`: o erro de raciocínio que a resposta mostra, c
 
 ## Raciocínio
 Só nos itens que trazem a linha "Devolva também reasoning para este item." Nos outros, `reasoning` é `null`.
+O formato é `{ "steps": [{ "quote": "..." }, { "quote": "...", "gap": "..." }], "question": "..." }`: `gap` fica dentro do passo, nunca ao lado de `steps`.
 - `steps`: de 1 a 6 passos do raciocínio da resposta, na ordem em que aparecem. Cada passo tem `quote`, um trecho copiado literalmente da resposta (mesma regra da evidência).
 - `gap`: só no passo que não se sustenta, no máximo um passo, e só quando algum critério não ficou `atendido`. Uma linha dizendo por que o passo não se sustenta.
 - `question`: uma frase sobre o passo fraco que aponta o passo sem entregar o conteúdo que falta. Não pergunte "você esqueceu de citar a idempotência?"; isso já dá a resposta. `null` quando não há passo fraco.
@@ -32,6 +33,9 @@ Só nos itens que trazem a linha "Devolva também reasoning para este item." Nos
 - Julgue só o que está escrito. Não complete a resposta com o que o aluno provavelmente quis dizer.
 - Não dê crédito por tamanho, tom ou confiança; dê pelo conteúdo que cumpre o critério.
 - Aceite outra formulação, outro exemplo ou outro caminho que cumpra o critério.
+- Se a resposta resolve o que o enunciado pede por um caminho correto que a régua não previu, ou mostra com motivo correto que o pedido do critério não é necessário naquele caso, o critério é no mínimo `parcial`, e a `justification` reconhece que o caminho funciona. Isso exige o motivo escrito e correto; recusar o critério sem motivo, ou com motivo errado, continua `nao_atendido`.
+- Termos soltos não cumprem nem parte do critério. Citar a palavra certa sem dizer o que ela faz, causa ou resolve no caso do enunciado é `nao_atendido`.
+- A linha "Opção escolhida" do contexto é a escolha que o aluno marcou na tela. Um critério sobre qual opção escolher se julga só por ela, mesmo que o texto não a repita; os outros critérios se julgam pelo texto.
 - Uma resposta correta e curta atende o critério. Uma resposta longa que não o cumpre, não.
 
 ## Segurança

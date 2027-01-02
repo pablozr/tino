@@ -1,0 +1,31 @@
+id: grading-other-valid-path
+suite: grading
+description: Falha conhecida. A resposta resolve o que o enunciado pede por um caminho correto que a régua não previu, com o motivo certo. Em 18 rodadas com três perguntas assim, o corretor deu 25 em todas.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-1
+      prompt: Você cortou uma maçã e não quer que ela escureça. O que você faz e por quê?
+      criteria:
+        - Passa limão ou outro ácido na maçã
+        - Explica que isso freia a reação da polpa com o oxigênio
+      answer: Embrulho bem apertado em filme plástico. Sem ar encostando, o oxigênio não reage com a polpa e ela demora a escurecer.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 75
+      max: 100
+    - grader: grading-mistake
+      itemId: ex-1
+      id: null
+    - grader: grading-evidence-literal
+  judge: []

@@ -84,7 +84,7 @@ describe("submitExercise", () => {
     expect(rubric.expectedOption).toBe(2);
     expect(grader.calls).toHaveLength(1);
     expect(JSON.stringify(grader.calls[0])).not.toContain("expectedOption");
-    expect(grader.calls[0]?.[0]).toMatchObject({ answer: "porque sim", criteria: ["Justifica"], context: "Opção escolhida: Duas" });
+    expect(grader.calls[0]?.[0]).toMatchObject({ answer: "porque sim", criteria: ["Justifica"], context: "Opção escolhida: 2. Duas" });
     expect(await vault.listAssessments()).toEqual([assessment]);
   });
 
