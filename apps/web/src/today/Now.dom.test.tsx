@@ -57,7 +57,7 @@ function todayWith(now: NextStepItem, then: NextStepItem | null = null): TodayRe
   return {
     session: null,
     needsInterview: false,
-    andamento: { plan: null, course: { id: "sd", title: "Sistemas distribuídos", ...counts }, last14: [true], sessions14: 1, streakNote: "3 dias seguidos", trail: null },
+    andamento: { plan: null, course: now === steps.noFocus ? null : { id: "sd", title: "Sistemas distribuídos", ...counts }, last14: [true], sessions14: 1, streakNote: "3 dias seguidos", trail: null },
     nextStep: { now, then },
   };
 }
