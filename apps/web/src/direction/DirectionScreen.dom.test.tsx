@@ -318,7 +318,7 @@ describe("o resultado", () => {
     directions = directionsWith({ latest: view() });
     await open();
     const text = host.textContent ?? "";
-    for (const part of ["Avaliar o trabalho de agentes", "A favor", "Contra", "Você já tem", "Falta", "10 dias", "Você acha um problema sozinho.", "Pode esperar", "Não se preocupe com", "Trocar de linguagem", "data não informada", "Opinião", "Vende cursos do assunto.", "Vale um teste de duas semanas", "Só observe"]) {
+    for (const part of ["Avaliar o trabalho de agentes", "A favor", "Contra", "Você já tem", "Falta", "10 dias", "Você acha um problema sozinho.", "Pode esperar", "Não se preocupe com", "Trocar de linguagem", "data não informada", "Opinião", "Vende cursos do assunto.", "Vale um teste curto", "Só observe"]) {
       expect(text).toContain(part);
     }
     const link = host.querySelector<HTMLAnchorElement>('a[href="https://example.org/fonte-1"]');

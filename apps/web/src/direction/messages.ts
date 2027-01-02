@@ -72,8 +72,8 @@ const pt = {
   stance: { now: "Agora", later: "Pode esperar" },
   strength: {
     strong: "Vale meses de estudo",
-    trial: "Vale um teste de duas semanas",
-    weak_trial: "Vale um teste de duas semanas, mas só um tipo de sinal apareceu",
+    trial: "Vale um teste curto",
+    weak_trial: "Vale um teste curto, mas só um tipo de sinal apareceu",
     watch: "Só observe",
   },
   option: {
@@ -222,8 +222,8 @@ const en: typeof pt = {
   stance: { now: "Now", later: "Can wait" },
   strength: {
     strong: "Worth months of study",
-    trial: "Worth a two-week trial",
-    weak_trial: "Worth a two-week trial, but only one kind of signal showed up",
+    trial: "Worth a short trial",
+    weak_trial: "Worth a short trial, but only one kind of signal showed up",
     watch: "Just watch it",
   },
   option: {
