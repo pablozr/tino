@@ -87,7 +87,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       sessions14: last14.filter(Boolean).length,
       // A nota conta dias corridos: com rotina, ela cobraria os dias livres.
       streakNote: day.source === "routine" ? null : streakNote(last14, language),
-      trail: focus && trail && trail.mapped !== "none" && nextNode ? { courseId: focus.course.id, courseTitle: focus.course.title, label: nextNode.label } : null,
+      trail: focus && !finished && trail && trail.mapped !== "none" && nextNode ? { courseId: focus.course.id, courseTitle: focus.course.title, label: nextNode.label } : null,
     },
     nextReview: nextReviewDay(shown, today, session?.date === today, fragile.map(lessonRefKey)),
     nextStep: step,

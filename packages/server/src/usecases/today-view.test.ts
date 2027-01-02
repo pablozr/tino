@@ -234,6 +234,9 @@ describe("buildTodayView", () => {
 
     await vault.writeProgress({ version: 1, lessons: finished });
     expect((await step()).nextStep).toMatchObject({ now: { kind: "choose_direction", reason: { code: "course_finished" } }, then: null });
+    // Sem prova, a trilha ainda teria um nó por firmar; com as aulas concluídas ele não é "o próximo".
+    await vault.writeCourse({ ...course.value, outline: outline.map((item, n) => ({ ...item, concepts: [{ id: `conceito-${n + 1}`, label: `Conceito ${n + 1}` }] })) });
+    expect((await step()).andamento.trail).toBeNull();
 
     await vault.writeProgress({ version: 1, lessons: { ...finished, "outro/01-primeira": { completedAt } } });
     const view = await step();

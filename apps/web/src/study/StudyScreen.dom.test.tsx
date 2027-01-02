@@ -534,6 +534,14 @@ describe("conversa do estudo ao lado", () => {
     expect(button("Conversa · respondendo")).toBeDefined();
   });
 
+  it("sugere escrever a próxima aula só enquanto falta escrever alguma", () => {
+    render();
+    expect(host.textContent).toContain("Escreva a próxima aula.");
+    render({ course: { planned: [], total: 1 } });
+    expect(host.textContent).not.toContain("Escreva a próxima aula.");
+    expect(host.textContent).toContain("Faça três perguntas sobre o que já estudei.");
+  });
+
   it("em janela estreita, alterna entre as aulas e a conversa", () => {
     render();
     const choices = host.querySelector('[role="group"][aria-label="Mostrar"]')!;

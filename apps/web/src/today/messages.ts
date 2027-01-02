@@ -130,6 +130,8 @@ const pt = {
   oneAtATime: "Espere a outra aula ficar pronta para preparar esta.",
   chooseTitle: "Escolha o que estudar",
   finishedTitle: "Você terminou",
+  finishedProof: (proven: number, total: number) =>
+    proven === total ? "Prova completa em todas as aulas." : `Prova completa em ${proven} de ${plural(total, "aula", "aulas")}. Para completar, acerte de novo nas revisões dos próximos dias.`,
   /** Entra depois do estudo terminado; o nome do outro vem ao lado. */
   otherCourse: "Continue o que você já começou:",
   firstTitle: "O que você quer aprender?",
@@ -254,6 +256,8 @@ const en: typeof pt = {
   oneAtATime: "Wait for the other lesson to be ready before preparing this one.",
   chooseTitle: "Choose what to study",
   finishedTitle: "You finished",
+  finishedProof: (proven, total) =>
+    proven === total ? "Proof complete in every lesson." : `Proof complete in ${proven} of ${plural(total, "lesson", "lessons")}. To complete it, get them right again in the reviews over the next days.`,
   otherCourse: "Continue the one you already started:",
   firstTitle: "What do you want to learn?",
   yourStudies: "Your courses",

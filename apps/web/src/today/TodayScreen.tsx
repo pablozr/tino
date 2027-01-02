@@ -61,7 +61,8 @@ export function TodayScreen() {
   const offer = shortStep.isPending || !now || now.kind === "choose_direction" || now.kind === "close_trial" ? null : (short ?? now);
   const closing = data?.weekClosing ?? null;
   const pending = data?.session?.items.some((item) => item.status === "pending") ?? false;
-  const nextReview = !pending && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : null;
+  const reviewing = now?.kind === "review" || now?.kind === "continue_review";
+  const nextReview = !pending && !reviewing && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : null;
   // Os estudos a escolher vêm da outra consulta; até ela chegar, nada de dizer que não há nenhum.
   const loading = today.isPending || (choosing && overview.isPending);
 

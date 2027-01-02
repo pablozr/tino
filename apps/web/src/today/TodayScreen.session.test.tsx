@@ -60,6 +60,13 @@ describe("Agora com a sessão do dia", () => {
       expect(render({ session: null, needsInterview: true, andamento, nextReview, nextStep })).toContain("Próxima revisão: ");
     });
 
+    it("quando o passo já é revisar, não repete a revisão embaixo", () => {
+      const review = { ...nextStep, now: { kind: "review" as const, lessons: [{ lessonRef: ref, cards: 3 }], minutes: 4, reason: { code: "cards_due" as const, due: 3, early: 0, requiredByNext: 0, sureWrong: 0, fragilePart: null } }, then: null };
+      const html = render({ session: null, needsInterview: false, andamento, nextReview, nextStep: review });
+      expect(html).toContain("Revisar 3 cartões");
+      expect(html).not.toContain("Próxima revisão");
+    });
+
     it("sem cartões, não fala de revisão", () => {
       expect(render({ session: allDone, needsInterview: false, andamento, nextReview: null, nextStep })).not.toContain("Próxima revisão");
     });
