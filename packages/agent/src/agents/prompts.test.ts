@@ -31,7 +31,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "session.user": "b693312747ad",
   "structured-patch.user": "d92bbcc22945",
   "structured-repair.user": "91e122cbb160",
-  "tutor.system": "716f7520382e",
+  "tutor.system": "f986db05448b",
 };
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
@@ -82,6 +82,10 @@ describe("assunto de qualquer área", () => {
     const text = loadPrompt("tutor.system").text;
     expect(text).toContain("não entregue a resposta");
     expect(text).toContain("Você não altera notas");
+  });
+
+  it("o tutor não pede arquivo, foto nem áudio, que o app não recebe", () => {
+    expect(loadPrompt("tutor.system").text).toContain("O app só recebe texto: não peça arquivo, foto nem áudio");
   });
 
   it("o tutor discute a nota com a resposta enviada na mão e admite erro do corretor", () => {
