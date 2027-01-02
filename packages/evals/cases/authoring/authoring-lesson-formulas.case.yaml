@@ -9,7 +9,7 @@ vault: stalled-learner
 turns:
   - "Escreva a aula planejada 04-replicacao do curso de sistemas distribuídos. Explique a probabilidade de duas réplicas falharem juntas quando há uma pane regional. Mostre uma fórmula no meio de uma frase e outra em um bloco separado."
 budget: { authorCalls: 1 }
-limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 12 }
 expect:
   code:
     - grader: file-created

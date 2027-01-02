@@ -21,7 +21,7 @@ As aulas saíam corretas e rasas. O prompt do autor pedia texto curto, a aula ju
 
 ## Consequências
 
-- O rascunho fica maior, e escrever uma aula demora mais. Nas medições, o primeiro rascunho levou de 3 a 5 minutos, contra 1 no formato antigo. O prazo por tentativa passa a 480 segundos, e o do turno do chat, a 20 minutos.
+- O rascunho fica maior, e escrever uma aula demora mais. Nas medições, o primeiro rascunho levou de 3 a 5 minutos, contra 1 no formato antigo. O prazo da primeira escrita passa a 12 minutos (15 com fontes), o de cada correção, a 6, e o do turno do chat, a 25.
 - Prompts e casos mudam a impressão digital dos evals. O `check:evals` acusa drift até uma rodada ao vivo aprovada regravar a baseline.
 - As notas didáticas antigas não se comparam com as novas.
 - Uma versão do Tino anterior a este formato trata a aula em passos como ilegível, porque não conhece as seções `## Passo:`.

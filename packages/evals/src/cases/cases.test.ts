@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_LIMITS } from "@tino/agent";
 import { addDays, buildProgressFacts } from "@tino/core";
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
@@ -16,6 +17,15 @@ describe("casos de avaliação do repositório", () => {
     expect(cases.filter((kase) => kase.smoke)).toHaveLength(6);
     expect(cases.filter((kase) => kase.language === "en")).toHaveLength(7);
     expect(planBudget(cases, 3)).toMatchObject({ nominal: 270, maximum: 363 });
+  });
+
+  it("não corta a escrita de uma aula ou de um mapa antes do prazo do próprio autor", async () => {
+    const { author, chat } = DEFAULT_LIMITS;
+    for (const kase of await loadCases()) {
+      const authorCalls = kase.mode === "map" ? 1 : (kase.budget?.authorCalls ?? 0);
+      const needed = Math.min(authorCalls * (author.timeoutMs + author.repairTimeoutMs), chat.turnTimeoutMs);
+      expect(kase.limits?.maxDurationMs ?? Infinity, kase.id).toBeGreaterThanOrEqual(needed);
+    }
   });
 
   it("abre o vault de cada caso sem problemas de leitura", async () => {
