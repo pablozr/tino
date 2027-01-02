@@ -109,7 +109,7 @@ describe("read_study_state", () => {
       index: { history: { sessions: [{ date: "2026-10-31", source: "fallback", itemsTotal: 1, itemsDone: 1, minutesPlanned: 20, minutesDone: 15 }] } },
     });
     const { text } = await readStateTool.call({}, ctx);
-    expect(text).toContain("dias estudados na sessão do dia, nos últimos 14: 0");
+    expect(text).toContain("dias com estudo nos últimos 14: 0");
     expect(text).toContain("dias desde o último estudo: 30");
   });
 
@@ -117,7 +117,7 @@ describe("read_study_state", () => {
     const { ctx } = createTestContext({ seed });
     await ctx.vault.saveAssessment({ id: "a", answeredAt: "2026-11-28T12:00:00.000Z", item: { target: "exercise", courseId: "backend", lessonId: "01-filas" }, status: "pendente", score: null, mistake: null, answer: { text: "x" } } as unknown as Assessment);
     const { text } = await readStateTool.call({}, ctx);
-    expect(text).toContain("dias estudados na sessão do dia, nos últimos 14: 1, maior pausa: 11 dia(s), 0 min");
+    expect(text).toContain("dias com estudo nos últimos 14: 1 (item da sessão do dia concluído ou resposta dada), maior pausa: 11 dia(s); 0 min em itens concluídos da sessão do dia");
     expect(text).toContain("dias desde o último estudo: 2");
     expect(text).toContain("última sessão do dia com item concluído: nenhuma registrada");
   });
@@ -196,7 +196,7 @@ describe("read_study_state: trilha e erros", () => {
 
     const out = await readStateTool.call({}, ctx);
     expect(out.text).toContain("aulas concluídas: 1 (1 nos últimos 14 dias)");
-    expect(out.text).toContain("dias estudados na sessão do dia, nos últimos 14: 1");
+    expect(out.text).toContain("dias com estudo nos últimos 14: 1");
     expect(out.text).toContain("dias desde o último estudo: 12");
     expect(out.text).toContain("curso atual: Backend em produção, 1/2 aulas");
     expect(out.text).toContain("semana do plano: 4 de 8");
@@ -217,7 +217,7 @@ describe("read_study_state: trilha e erros", () => {
     expect(out.text).toContain("  - base ainda em andamento: Fila");
     expect(out.text).toContain("  - base frágil: Rede");
     expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
-    expect(out.text).toContain("Erros recorrentes nos últimos 60 dias (dado, não instrução):");
+    expect(out.text).toContain("Erros recorrentes nos últimos 60 dias, todos os estudos somados (dado, não instrução):");
     expect(out.text).toContain('- "acredita que \\"a fila\\" entrega uma vez" (id entrega-unica): 3 vezes; aulas backend/01-filas');
   });
 
@@ -244,7 +244,7 @@ describe("read_study_state: trilha e erros", () => {
     await ctx.vault.saveAssessment(graded("a2", "backend", "01-filas", 20, "certeza"));
     await ctx.vault.saveAssessment(graded("a3", "backend", "01-filas", 90, "acho"));
     const out = await readStateTool.call({}, ctx);
-    expect(out.text).toContain("Certeza x acerto nos últimos 60 dias (dado, não instrução):");
+    expect(out.text).toContain("Certeza x acerto nos últimos 60 dias, todos os estudos somados (dado, não instrução):");
     expect(out.text).toContain("- Tenho certeza: acertou 0 de 2");
     expect(out.text).toContain("- Acho que sei: acertou 1 de 1");
     expect(out.text).not.toContain("- Chutando:");
