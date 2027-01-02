@@ -252,7 +252,7 @@ it("só habilita escritas no servidor e na rodada autorizada", async () => {
       expect((await fixture.post(access.url)).status).toBe(401);
       expect((await fixture.post(access.url, undefined, {}, plan)).status).toBe(401);
       const { json } = await fixture.post(access.url, access.token);
-      const writes = ["author_lesson", "author_course", "discover_topics", "save_interest", "update_saved", "write_profile", "write_plan"];
+      const writes = ["author_lesson", "fix_lesson", "author_course", "discover_topics", "save_interest", "update_saved", "write_profile", "write_plan"];
       expect(json).toMatchObject({ result: { tools: expect.arrayContaining(
         writes.map((name) => expect.objectContaining({ name, annotations: { readOnlyHint: false } })),
       ) } });

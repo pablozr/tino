@@ -22,7 +22,7 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(localizeAgentError("texto fora do catálogo", "en")).toBe("texto fora do catálogo");
   });
 
-  it("traduz os treze passos canônicos de ferramenta e mantém o evento do agente em português", () => {
+  it("traduz os quinze passos canônicos de ferramenta e mantém o evento do agente em português", () => {
     const lesson = { courseId: "algoritmos", lessonId: "03-filas" };
     const en = (name: string, input: unknown) => localizeToolStepLabel(describeToolStep(name, input).label, "en");
     expect(describeToolStep(`${TOOL_PREFIX}read_study_state`, {})).toEqual({ kind: "read", label: "Leu o estado do estudo" });
@@ -30,6 +30,8 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(en(`${TOOL_PREFIX}read_lesson`, lesson)).toBe("Read the lesson");
     expect(en(`${TOOL_PREFIX}search_vault`, { text: "filas" })).toBe("Searched your notes");
     expect(en(`${TOOL_PREFIX}author_lesson`, lesson)).toBe("Wrote the lesson");
+    expect(en(`${TOOL_PREFIX}fix_lesson`, lesson)).toBe("Checked the fix");
+    expect(en(`${TOOL_PREFIX}fix_lesson`, { ...lesson, accepted: true })).toBe("Fixed the lesson");
     expect(en(`${TOOL_PREFIX}author_course`, { courseId: "algoritmos" })).toBe("Created the course");
     expect(en(`${TOOL_PREFIX}discover_topics`, {})).toBe("Researched topics");
     expect(en(`${TOOL_PREFIX}save_interest`, {})).toBe("Saved the interest");

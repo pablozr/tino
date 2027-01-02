@@ -10,6 +10,8 @@ const searchInput = z.object({ text: searchQuerySchema.shape.text });
 const webSearchInput = z.object({ query: z.string().min(1) });
 const webFetchInput = z.object({ url: z.string().min(1) });
 
+const fixInput = z.object({ accepted: z.literal(true) });
+
 /** Rótulo e detalhe de uma chamada de ferramenta, como o aluno os vê na atividade do turno. */
 export function describeToolStep(name: string, input: unknown): ToolStep {
   const lesson = lessonRefSchema.safeParse(input).data;
@@ -23,6 +25,9 @@ export function describeToolStep(name: string, input: unknown): ToolStep {
       return { kind: "search", label: "Buscou nas suas notas", detail: searchInput.safeParse(input).data?.text };
     case "author_lesson":
       return { kind: "write", label: "Escreveu a aula", detail: lessonPath };
+    case "fix_lesson":
+      // Sem o aceite a ferramenta só confere: dizer "Corrigiu" aqui seria falso.
+      return fixInput.safeParse(input).success ? { kind: "write", label: "Corrigiu a aula", detail: lessonPath } : { kind: "read", label: "Conferiu a correção", detail: lessonPath };
     case "author_course": {
       const course = courseInput.safeParse(input).data;
       return { kind: "write", label: "Criou o curso", detail: course ? `cursos/${course.courseId}` : undefined };

@@ -10,6 +10,8 @@ describe("describeToolStep", () => {
     ["read_lesson", lesson, { kind: "read", label: "Leu a aula", detail: "cursos/algoritmos/03-filas.md" }],
     ["search_vault", { text: "filas" }, { kind: "search", label: "Buscou nas suas notas", detail: "filas" }],
     ["author_lesson", { ...lesson, brief: "x" }, { kind: "write", label: "Escreveu a aula", detail: "cursos/algoritmos/03-filas.md" }],
+    ["fix_lesson", { ...lesson, edits: [], accepted: false }, { kind: "read", label: "Conferiu a correção", detail: "cursos/algoritmos/03-filas.md" }],
+    ["fix_lesson", { ...lesson, edits: [], accepted: true }, { kind: "write", label: "Corrigiu a aula", detail: "cursos/algoritmos/03-filas.md" }],
     ["author_course", { courseId: "algoritmos", brief: "x" }, { kind: "write", label: "Criou o curso", detail: "cursos/algoritmos" }],
     ["discover_topics", { brief: "x" }, { kind: "web", label: "Pesquisou assuntos" }],
     ["save_interest", { text: "x" }, { kind: "write", label: "Guardou o interesse" }],

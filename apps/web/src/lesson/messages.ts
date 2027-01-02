@@ -11,6 +11,9 @@ const pt = {
   previousStep: "Passo anterior",
   nextStep: "Próximo passo",
   completeLesson: "Concluir aula",
+  writtenByAi: "Escrita por IA. Pode conter erros.",
+  reportError: "Achou um erro?",
+  errorDraft: "Achei um erro nesta aula: ",
   completeError: "Não foi possível concluir. Tente de novo.",
   sendError: "Não foi possível enviar a resposta. Tente de novo.",
   aside: {
@@ -133,6 +136,9 @@ const en: typeof pt = {
   previousStep: "Previous step",
   nextStep: "Next step",
   completeLesson: "Complete lesson",
+  writtenByAi: "Written by AI. It may contain mistakes.",
+  reportError: "Found a mistake?",
+  errorDraft: "I found a mistake in this lesson: ",
   completeError: "Couldn't complete the lesson. Try again.",
   sendError: "Couldn't send your answer. Try again.",
   aside: {
