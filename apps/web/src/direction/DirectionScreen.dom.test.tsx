@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { LanguageContext, locales } from "../language/language.ts";
-import { cancelPreparation, dismissPreparation } from "../today/preparation.ts";
+import { resetPreparation, dismissPreparation } from "../today/preparation.ts";
 import { chosenView, directionsWith, source, view } from "./direction.test-data.ts";
 import { resetDirectionRun } from "./direction-run.ts";
 import { DirectionScreen } from "./DirectionScreen.tsx";
@@ -69,7 +69,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => {
     resetDirectionRun();
-    cancelPreparation();
+    resetPreparation();
     dismissPreparation();
   });
   act(() => root.unmount());

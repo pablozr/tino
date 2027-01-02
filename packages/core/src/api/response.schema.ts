@@ -5,7 +5,7 @@ import { calibrationSchema } from "../calibration/calibration.schema.ts";
 import { conversationEntrySchema } from "../conversation/conversation.schema.ts";
 import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
-import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
+import { lessonIdSchema, lessonRefSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
@@ -239,6 +239,17 @@ export const runningTurnSchema = z.object({ message: z.string(), startedAt: isoD
 export const conversationResponseSchema = z.object({
   entries: z.array(conversationEntrySchema),
   running: runningTurnSchema.nullable().optional(),
+});
+
+/** GET /api/preparation: a aula que o servidor escreve, ou a última que falhou e o aluno ainda não dispensou. */
+export const preparationResponseSchema = z.object({
+  preparation: z.object({
+    lessonRef: lessonRefSchema,
+    title: z.string(),
+    courseTitle: z.string(),
+    state: z.enum(["writing", "failed"]),
+    error: z.string().nullable(),
+  }).nullable(),
 });
 
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */

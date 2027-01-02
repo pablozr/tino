@@ -3,7 +3,7 @@ import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTu
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
-import type { RunningTurn, ServerConfig } from "@tino/core";
+import type { LessonRef, RunningTurn, ServerConfig } from "@tino/core";
 import { cliModelReaders } from "./config/cli-models.ts";
 import { createCliUpdates } from "./config/cli-updates.ts";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
@@ -58,6 +58,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const serialize = createSerialQueue();
   // O que custa minutos e dinheiro segue sem o cliente; `stop` interrompe e espera gravar o que houver.
   const turns = createRunningWork<RunningTurn>();
+  const preparations = createRunningWork<LessonRef>();
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
     : undefined;
@@ -124,7 +125,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       languageRoutes(language),
       overviewRoutes({ vault, tutor, now }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),
-      lessonRoutes({ vault, tutor, grader, now, serialize, language }),
+      lessonRoutes({ vault, tutor, grader, now, preparations, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),
       routineRoutes({ vault, now, serialize, language }),
@@ -194,7 +195,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       mcp?.close();
       dayWatch.stop();
       unwatch();
-      await Promise.all([turns.stopAll(), tutor.close()]);
+      await Promise.all([turns.stopAll(), preparations.stopAll(), tutor.close()]);
       sse.closeAll();
       server.closeAllConnections();
       await new Promise<void>((resolve) => (server.listening ? server.close(() => resolve()) : resolve()));
