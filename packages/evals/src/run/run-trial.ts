@@ -129,7 +129,7 @@ export async function runTrial(input: {
     const { courses, issues } = await vault.listCourses();
     const progress = await vault.readProgress();
     const history = await index.history({ since: addDays(kase.today, -14) });
-    const facts = buildProgressFacts({ today: kase.today, plan, courses, progress, history, assessments: await vault.listAssessments() });
+    const facts = buildProgressFacts({ today: kase.today, plan, courses, progress, history, assessments: await vault.listAssessments(), stepAnswers: await vault.readStepAnswers() });
     const actions: AgentAction[] = events.flatMap((event) => (event.type === "action" ? [event.action] : []));
     const replyText = events.flatMap((event) => (event.type === "text" ? [event.text] : [])).join("\n\n");
     return {

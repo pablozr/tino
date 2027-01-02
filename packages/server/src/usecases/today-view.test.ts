@@ -53,6 +53,15 @@ describe("buildTodayView", () => {
     expect(view.andamento.last14.slice(10)).toEqual([true, false, false, false]);
   });
 
+  it("conta o dia em que só houve resposta a um passo da aula", async () => {
+    const { vault } = await vaults.make();
+    const at = { check: new Date(2026, 10, 28, 12).toISOString() };
+    await vault.writeStepAnswers({ version: 1, lessons: { "exemplo/02-segunda": { um: { asked: "q", check: 1, at } } } });
+    const view = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect(view.andamento.sessions14).toBe(1);
+    expect(view.andamento.last14.slice(10)).toEqual([false, true, false, false]);
+  });
+
   it("conta o dia de hoje pelo arquivo, mesmo com o índice atrasado", async () => {
     const { vault } = await vaults.make();
     await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();

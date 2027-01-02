@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
+import { emptyStepAnswers } from "../lesson/step-answers.schema.ts";
 import { directionFileSchema } from "./direction.schema.ts";
 import { directionFileSample } from "./direction.test-data.ts";
 import { trialClosing } from "./trial.rules.ts";
@@ -11,7 +12,7 @@ const chosen = { directionId: "avaliar-agentes", at: "2026-12-31T12:00:00.000Z",
 const record = { ...directionFileSample({ chosen }), name: "2026-12-31-avaliar" };
 const course = { id: courseId, lessons: [{ id: "01-a" }, { id: "02-b" }], planned: [], total: 5 } as unknown as CourseSummary;
 const answer = (course: string, day: string) => ({ item: { target: "exercise", courseId: course, lessonId: "01-a" }, answeredAt: `${day}T12:00:00.000Z` }) as Assessment;
-const base = { record, today: "2027-01-10", course, progress: { version: 1 as const, lessons: {} }, assessments: [] as Assessment[] };
+const base = { record, today: "2027-01-10", course, progress: { version: 1 as const, lessons: {} }, assessments: [] as Assessment[], stepAnswers: emptyStepAnswers() };
 
 describe("trialClosing", () => {
   it("só aparece depois do último dia do teste", () => {
@@ -29,6 +30,12 @@ describe("trialClosing", () => {
     const progress = { version: 1 as const, lessons: { [`${courseId}/01-a`]: { completedAt: "2027-01-02T15:00:00.000Z" }, "outro/01-a": { completedAt: "2027-01-03T15:00:00.000Z" } } };
     const assessments = [answer(courseId, "2027-01-02"), answer(courseId, "2027-01-05"), answer(courseId, "2026-12-20"), answer("outro", "2027-01-06")];
     expect(trialClosing({ ...base, progress, assessments })).toMatchObject({ studied: 2, lessons: 1, total: 5 });
+  });
+
+  it("dia em que só houve resposta a passo de aula do curso também conta", () => {
+    const steps = (day: string) => ({ um: { asked: "q", check: 1, at: { check: `${day}T12:00:00.000Z` } } });
+    const stepAnswers = { version: 1 as const, lessons: { [`${courseId}/01-a`]: steps("2027-01-03"), "outro/01-a": steps("2027-01-04") } };
+    expect(trialClosing({ ...base, stepAnswers, assessments: [answer(courseId, "2027-01-02")] })).toMatchObject({ studied: 2, lessons: 0 });
   });
 
   it("sem estudo ou sem curso criado, devolve zeros", () => {

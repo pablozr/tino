@@ -16,8 +16,8 @@ export async function loadStudyState(ctx: ToolContext) {
     ctx.vault.readToday(),
     ctx.vault.readStudies(),
   ]);
-  const [history, assessments] = await Promise.all([ctx.index.history({ since: null }), ctx.vault.listAssessments()]);
-  const facts = buildProgressFacts({ today, plan, courses: listed.courses, archived: new Set(studies.archived), progress, history, assessments });
+  const [history, assessments, stepAnswers] = await Promise.all([ctx.index.history({ since: null }), ctx.vault.listAssessments(), ctx.vault.readStepAnswers()]);
+  const facts = buildProgressFacts({ today, plan, courses: listed.courses, archived: new Set(studies.archived), progress, history, assessments, stepAnswers });
   return { today, profile, plan, courses: listed.courses, archived: new Set(studies.archived), progress, session, history, assessments, facts };
 }
 

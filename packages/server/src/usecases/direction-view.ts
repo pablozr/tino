@@ -18,8 +18,8 @@ export function directionRevision(record: DirectionRecord): string {
 /** O fechamento que o rumo vigente espera, se o teste dele já passou do prazo. */
 export async function readTrialClosing(vault: VaultPort, record: DirectionRecord | null, today: string): Promise<TrialClosing | null> {
   if (!record?.chosen || record.chosen.closed) return null;
-  const [{ courses }, progress, assessments] = await Promise.all([vault.listCourses(record.chosen.courseId), vault.readProgress(), vault.listAssessments()]);
-  const closing = trialClosing({ record, today, course: courses[0] ?? null, progress, assessments });
+  const [{ courses }, progress, assessments, stepAnswers] = await Promise.all([vault.listCourses(record.chosen.courseId), vault.readProgress(), vault.listAssessments(), vault.readStepAnswers()]);
+  const closing = trialClosing({ record, today, course: courses[0] ?? null, progress, assessments, stepAnswers });
   return closing && { ...closing, revision: directionRevision(record) };
 }
 
