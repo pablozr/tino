@@ -32,10 +32,11 @@ describe("missingWebPage", () => {
     expect(packaged).not.toContain("Instale de novo");
   });
 
-  it("usa texto claro sobre fundo escuro, legível no fundo da janela", () => {
+  it("segue o tema do Windows, com texto legível no claro e no escuro", () => {
     const page = html(missingWebPage("x", false));
-    expect(page).toContain("background:#0E0C0B");
-    expect(page).toContain("color:#EDE7DF");
+    expect(page).toContain("background:var(--bg);color:var(--text)");
+    expect(page).toContain(":root{color-scheme:light dark;--bg:#0E0C0B;--text:#EDE7DF;");
+    expect(page).toContain("@media (prefers-color-scheme:light){:root{--bg:#FDFDFD;--text:#171717;");
   });
 
   it("escapa a pasta antes de pôr no HTML", () => {
