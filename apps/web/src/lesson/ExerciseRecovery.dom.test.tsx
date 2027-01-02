@@ -142,3 +142,19 @@ it("correção com login vencido explica, tenta de novo depois do login e mostra
   expect(exercise.textContent).not.toContain("Entre na sua conta do Claude Code");
   expect(exercise.textContent).toContain("Explica a idempotência");
 });
+
+it("conclusão que não salvou diz o motivo e deixa o aluno na aula", async () => {
+  const reason = 'O Tino não terminou de salvar: o arquivo "progresso.json" está em uso por outro programa.';
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "storage_failed", message: reason } }, { status: 503 })));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } } });
+  client.setQueryData([...queryKeys.lesson, ref.courseId, ref.lessonId], { ...lesson, exerciseResult: { assessment: graded, rubric } });
+  client.setQueryData(queryKeys.today, today);
+  client.setQueryData(queryKeys.engines, engines);
+  client.setQueryData(queryKeys.enginePreference, { preference: null });
+  const before = location.hash;
+  act(() => root.render(<LanguageContext value="pt"><QueryClientProvider client={client}><LessonScreen courseId={ref.courseId} lessonId={ref.lessonId} fromToday={false} /></QueryClientProvider></LanguageContext>));
+  await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Concluir aula")!.click());
+  await flush();
+  expect(host.querySelector("[role='alert']")?.textContent).toBe(reason);
+  expect(location.hash).toBe(before);
+});

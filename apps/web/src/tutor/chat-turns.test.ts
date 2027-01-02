@@ -139,9 +139,12 @@ describe("chat-turns", () => {
     expect(getTurn("")).toMatchObject({ running: false, interrupted: false, lost: true, error: { kind: "network" } });
   });
 
-  it("recusada porque outra ainda roda: devolve a frase do servidor e não deixa turno na tela", async () => {
-    const message = "O orientador ainda está respondendo nesta conversa.";
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "conflict", message } }, { status: 409 })));
+  it.each([
+    [409, "conflict", "O orientador ainda está respondendo nesta conversa."],
+    [400, "invalid_input", "Este texto é longo demais: o limite é de 8.000 caracteres."],
+    [503, "storage_failed", "O Tino não terminou de salvar: o disco está cheio."],
+  ])("recusada com motivo (%i): devolve a frase do servidor e não deixa turno na tela", async (status, code, message) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code, message } }, { status })));
     expect(await sendTurn("", queryClient, "segunda aba", {}, 0)).toBe(message);
     expect(getTurn("")).toBeNull();
   });

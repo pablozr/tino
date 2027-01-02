@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ChatRequest, ConversationResponse } from "@tino/core";
-import { ApiError, apiBase, checkOk, postJson } from "../api/client.ts";
+import { apiBase, checkOk, postJson, serverReason } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { makeAnswer, type pickedNow } from "./answered-by.ts";
 import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
@@ -46,7 +46,7 @@ export async function stopTurn(key: string, queryClient: QueryClient) {
 }
 
 /**
- * Devolve a frase do servidor quando ele recusa a mensagem porque outra ainda roda nesta conversa; senão, `null`.
+ * Devolve a frase do servidor quando ele recusa a mensagem e diz o motivo (outra ainda roda, texto longo demais, não deu para salvar); senão, `null`.
  * `wanted`: a escolha do seletor no envio, só com a flag ligada; sem ela, nada de quem respondeu é guardado. */
 export async function sendTurn(
   key: string,
@@ -72,9 +72,9 @@ export async function sendTurn(
       body: JSON.stringify(request),
       signal: abort.signal,
     });
-    if (response.status === 409) await checkOk(response);
     if (!response.ok || !response.body) {
       reached = true;
+      refused = await checkOk(response).then(() => null, serverReason);
       throw new Error(`HTTP ${response.status}`);
     }
     for await (const event of readChatStream(response.body)) {
@@ -94,8 +94,7 @@ export async function sendTurn(
       const text = error instanceof Error ? error.message : String(error);
       // Quando o servidor nem respondeu, o que falha é a ligação com o próprio Tino, não com o provedor.
       const failure = reached ? ({ kind: "unknown", message: text } as const) : ({ kind: "network", message: text, tino: true } as const);
-      if (error instanceof ApiError) refused = text;
-      else setTurn(key, (current) => current && { ...current, lost: !reached, error: current.error ?? failure });
+      if (!refused) setTurn(key, (current) => current && { ...current, lost: !reached, error: current.error ?? failure });
     }
   } finally {
     controllers.delete(key);
