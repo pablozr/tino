@@ -3,11 +3,11 @@ import type { VaultIssue } from "@tino/core";
 
 /** Problemas conhecidos do vault, um por caminho (relativo à raiz); some quando o arquivo volta a ser válido. */
 export function createIssueBook() {
-  const byPath = new Map<string, { message: string; copy?: string }>();
+  const byPath = new Map<string, { message: string; source?: string }>();
   return {
-    /** Com `copy` (caminho absoluto da cópia guardada), o problema vale só enquanto ela existir. */
-    set(path: string, message: string, copy?: string): void {
-      byPath.set(path, { message, copy });
+    /** Com `source` (caminho absoluto do arquivo ruim ou da cópia dele), o problema vale só enquanto ele existir. */
+    set(path: string, message: string, source?: string): void {
+      byPath.set(path, { message, source });
     },
     clear(path: string): void {
       byPath.delete(path);
@@ -17,7 +17,7 @@ export function createIssueBook() {
       for (const issue of issues) byPath.set(issue.path, { message: issue.message });
     },
     list(): VaultIssue[] {
-      for (const [path, { copy }] of byPath) if (copy !== undefined && !existsSync(copy)) byPath.delete(path);
+      for (const [path, { source }] of byPath) if (source !== undefined && !existsSync(source)) byPath.delete(path);
       return [...byPath].map(([path, { message }]) => ({ path, message }));
     },
   };

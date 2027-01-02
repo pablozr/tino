@@ -9,11 +9,13 @@ import { relativeToRoot } from "./paths.ts";
 import { readText } from "./read-files.ts";
 import { asidePath, keptNotice } from "./set-aside.ts";
 
+// Alguns editores do Windows salvam com BOM, que o JSON.parse recusa.
+export const parseRawJson = (text: string): unknown => JSON.parse(text.replace(/^\uFEFF/, ""));
+
 export function parseJsonText<T>(text: string, schema: ZodType<T>): Result<T> {
   let raw: unknown;
   try {
-    // Alguns editores do Windows salvam com BOM, que o JSON.parse recusa.
-    raw = JSON.parse(text.replace(/^\uFEFF/, ""));
+    raw = parseRawJson(text);
   } catch {
     return { ok: false, error: { message: "JSON malformado." } };
   }
