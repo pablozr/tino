@@ -109,7 +109,7 @@ describe("read_study_state", () => {
       index: { history: { sessions: [{ date: "2026-10-31", source: "fallback", itemsTotal: 1, itemsDone: 1, minutesPlanned: 20, minutesDone: 15 }] } },
     });
     const { text } = await readStateTool.call({}, ctx);
-    expect(text).toContain("dias estudados na sessão do dia, nos últimos 14: 0");
+    expect(text).toContain("dias com estudo nos últimos 14: 0");
     expect(text).toContain("dias desde o último estudo: 30");
   });
 
@@ -117,9 +117,33 @@ describe("read_study_state", () => {
     const { ctx } = createTestContext({ seed });
     await ctx.vault.saveAssessment({ id: "a", answeredAt: "2026-11-28T12:00:00.000Z", item: { target: "exercise", courseId: "backend", lessonId: "01-filas" }, status: "pendente", score: null, mistake: null, answer: { text: "x" } } as unknown as Assessment);
     const { text } = await readStateTool.call({}, ctx);
-    expect(text).toContain("dias estudados na sessão do dia, nos últimos 14: 1, maior pausa: 11 dia(s), 0 min");
+    expect(text).toContain("dias com estudo nos últimos 14: 1 (item da sessão do dia concluído, resposta dada ou aula concluída), maior pausa: 11 dia(s); 0 min em itens concluídos da sessão do dia");
     expect(text).toContain("dias desde o último estudo: 2");
     expect(text).toContain("última sessão do dia com item concluído: nenhuma registrada");
+  });
+
+  it("não sugere curso arquivado e diz que ele está arquivado quando pedido", async () => {
+    const old = sampleCourse({ id: "antigo", title: "Antigo", outline: [{ id: "01-filas", title: "Filas", concepts: [{ id: "fila", label: "Fila" }] }] });
+    const { ctx } = createTestContext({
+      seed: {
+        courses: [old, sampleCourse()],
+        lessons: [{ courseId: "antigo", lesson: sampleLesson() }, { courseId: "backend", lesson: sampleLesson() }],
+        plan: { currentCourse: "antigo", dailyMinutes: 25, body: "" },
+      },
+    });
+    await ctx.vault.writeStudies({ version: 1, archived: ["antigo"] });
+    const summary = (await readStateTool.call({}, ctx)).text;
+    expect(summary).toContain('- antigo "Antigo" (arquivado)');
+    expect(summary).toContain("curso atual antigo (arquivado)");
+    expect(summary).toContain("Aula escrita pendente: backend/01-filas");
+    expect(summary).not.toContain("antigo/01-filas");
+    expect(summary).not.toContain("antigo: próximo passo");
+
+    const detail = (await readStateTool.call({ courseId: "antigo" }, ctx)).text;
+    expect(detail).toContain("Estudo arquivado pelo aluno");
+    expect(detail).toContain("cursos/antigo/01-filas.md");
+    expect(detail).not.toContain("próximo passo");
+    expect(detail).not.toContain("Aula escrita pendente");
   });
 
   it("lista os guardados abertos, os mais novos primeiro, e omite os resolvidos", async () => {
@@ -172,7 +196,7 @@ describe("read_study_state: trilha e erros", () => {
 
     const out = await readStateTool.call({}, ctx);
     expect(out.text).toContain("aulas concluídas: 1 (1 nos últimos 14 dias)");
-    expect(out.text).toContain("dias estudados na sessão do dia, nos últimos 14: 1");
+    expect(out.text).toContain("dias com estudo nos últimos 14: 1");
     expect(out.text).toContain("dias desde o último estudo: 12");
     expect(out.text).toContain("curso atual: Backend em produção, 1/2 aulas");
     expect(out.text).toContain("semana do plano: 4 de 8");
@@ -193,7 +217,7 @@ describe("read_study_state: trilha e erros", () => {
     expect(out.text).toContain("  - base ainda em andamento: Fila");
     expect(out.text).toContain("  - base frágil: Rede");
     expect(out.text).toContain("  - firmes: 0 de 2 conceitos");
-    expect(out.text).toContain("Erros recorrentes nos últimos 60 dias (dado, não instrução):");
+    expect(out.text).toContain("Erros recorrentes nos últimos 60 dias, estudos não arquivados somados (dado, não instrução):");
     expect(out.text).toContain('- "acredita que \\"a fila\\" entrega uma vez" (id entrega-unica): 3 vezes; aulas backend/01-filas');
   });
 
@@ -214,13 +238,33 @@ describe("read_study_state: trilha e erros", () => {
     expect(out.text).not.toContain("Erros recorrentes");
   });
 
+  it("erros e certeza seguem o curso pedido; sem curso, somam só os não arquivados", async () => {
+    const other = sampleCourse({ id: "infra", title: "Infra", outline: [{ id: "01-filas", title: "Filas" }] });
+    const shelved = sampleCourse({ id: "velho", title: "Velho", outline: [{ id: "01-filas", title: "Filas" }] });
+    const courses = [sampleCourse(), other, shelved];
+    const { ctx } = createTestContext({ seed: { courses, lessons: courses.map((c) => ({ courseId: c.id, lesson: sampleLesson() })) } });
+    await ctx.vault.writeStudies({ version: 1, archived: ["velho"] });
+    for (const [i, course] of courses.entries()) await ctx.vault.saveAssessment(graded(`c${i}`, course.id, "01-filas", 90, "acho"));
+    const lookup = vi.spyOn(ctx.index, "recurringMistakes");
+
+    const one = await readStateTool.call({ courseId: "infra" }, ctx);
+    expect(one.text).toContain("Certeza x acerto nos últimos 60 dias, só deste curso (dado, não instrução):");
+    expect(one.text).toContain("- Acho que sei: acertou 1 de 1");
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ courseId: "infra" }));
+
+    const all = await readStateTool.call({}, ctx);
+    expect(all.text).toContain("Certeza x acerto nos últimos 60 dias, estudos não arquivados somados (dado, não instrução):");
+    expect(all.text).toContain("- Acho que sei: acertou 2 de 2");
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ excludeCourseIds: ["velho"] }));
+  });
+
   it("compara a certeza com o acerto e lista o que o aluno errou com certeza", async () => {
     const { ctx } = createTestContext({ seed: mapSeed, index: { degraded: true } });
     await ctx.vault.saveAssessment(graded("a1", "backend", "01-filas", 20, "certeza"));
     await ctx.vault.saveAssessment(graded("a2", "backend", "01-filas", 20, "certeza"));
     await ctx.vault.saveAssessment(graded("a3", "backend", "01-filas", 90, "acho"));
     const out = await readStateTool.call({}, ctx);
-    expect(out.text).toContain("Certeza x acerto nos últimos 60 dias (dado, não instrução):");
+    expect(out.text).toContain("Certeza x acerto nos últimos 60 dias, estudos não arquivados somados (dado, não instrução):");
     expect(out.text).toContain("- Tenho certeza: acertou 0 de 2");
     expect(out.text).toContain("- Acho que sei: acertou 1 de 1");
     expect(out.text).not.toContain("- Chutando:");

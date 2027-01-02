@@ -2,6 +2,9 @@ import type { AbortSignalLike, Discovery, IndexPort, Language, ModelConfig, RunR
 import type { Limits } from "../config/limits.ts";
 import type { ModelRuntime } from "../runtime/model-runtime.ts";
 
+/** Prévias de fix_lesson já feitas numa conversa do app (chave do conteúdo -> mensagem do aluno em que saiu). Só em memória. */
+export type LessonPreviews = { turn: number; shown: Map<string, number> };
+
 export type ToolContext = {
   vault: VaultPort;
   index: IndexPort;
@@ -25,6 +28,8 @@ export type ToolContext = {
   parentRunId: string | null;
   /** Última descoberta validada e gravada enquanto esta conversa do SDK estiver aberta. */
   lastDiscovery?: { path: string; proposals: Discovery["proposals"] };
+  /** Prévias desta conversa. Sem isso (MCP, autor) não há aluno para ver a prévia, e fix_lesson não grava. */
+  lessonPreviews?: LessonPreviews;
   /** Preenchido por `propose_session`. */
   proposed: { draft: SessionDraft | null };
   /** Idioma escolhido no app para as respostas da IA; sem ele, português. */

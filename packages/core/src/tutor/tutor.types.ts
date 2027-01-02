@@ -48,6 +48,7 @@ export type ProgressFacts = {
   activeDaysTotal: number;
   minutesDoneLast14: number;
   lessonsCompletedTotal: number;
+  lessonsCompletedArchived: number;
   lessonsCompletedLast14: number;
   currentCourse: { id: string; title: string; done: number; total: number; idleDays: number | null } | null;
   planWeek: { week: number; total: number } | null;

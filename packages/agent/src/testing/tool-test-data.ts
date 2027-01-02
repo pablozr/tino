@@ -138,6 +138,7 @@ export function createTestContext(opts: { seed?: Parameters<typeof createMemoryV
     signal: new AbortController().signal,
     parentRunId: null,
     proposed: { draft: null },
+    lessonPreviews: { turn: 1, shown: new Map() },
   };
   return { ctx, writes, events, calls, runs };
 }

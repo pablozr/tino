@@ -8,7 +8,7 @@ import { startDeadline } from "../../run/with-deadline.ts";
 import { localizedPrompt } from "../prompt-files.ts";
 import { renderTutorContext } from "./context.prompt.ts";
 import { createTutorEventMapper } from "../../stream/map-runtime-event.ts";
-import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
+import type { AgentDeps, LessonPreviews, ToolContext } from "../../tools/tool-context.ts";
 import { scopeTools } from "../../tools/tool-sets.ts";
 import { createAsyncQueue } from "../../run/async-queue.ts";
 
@@ -30,6 +30,8 @@ export function createLiveConversation(deps: AgentDeps) {
     cumulative: ReturnType<typeof newCumulative>;
     promptVersions: Record<string, string>;
   } | null = null;
+  // Fora de `live`: a query do SDK reabre (inatividade, falha, outro modelo) sem a conversa do aluno mudar.
+  const previewsByConversation = new Map<string, LessonPreviews>();
   let openedBefore = false;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let tail: Promise<void> = Promise.resolve();
@@ -119,13 +121,19 @@ export function createLiveConversation(deps: AgentDeps) {
     current.ctx.onCall = recorder.onToolCall;
     current.ctx.signal = input.signal;
     current.ctx.parentRunId = recorder.runId;
+    // A conversa de um estudo é a dele; a geral é a do dia.
+    const conversationKey = courseId ?? today;
+    const previews = previewsByConversation.get(conversationKey) ?? { turn: 0, shown: new Map<string, number>() };
+    previewsByConversation.set(conversationKey, previews);
+    previews.turn++;
+    current.ctx.lessonPreviews = previews;
 
     const mistakes = isNew && input.context.historySummary?.length
       ? await deps.index.recurringMistakes({
           since: addDays(today, -RECURRING_MISTAKES.windowDays),
           limit: RECURRING_MISTAKES.limit,
           minCount: RECURRING_MISTAKES.minCount,
-          ...(courseId ? { courseId } : {}),
+          ...(courseId ? { courseId } : { excludeCourseIds: (await deps.vault.readStudies()).archived }),
         }).catch(() => [])
       : [];
     const lesson = input.context.lesson;
@@ -179,6 +187,8 @@ export function createLiveConversation(deps: AgentDeps) {
       if (pilot) closeLive();
     }
     deps.onRun(record);
+    // Resposta parada ou com falha pode não ter chegado ao aluno: a prévia dela não vale.
+    if (record.outcome !== "ok") for (const [key, turn] of previews.shown) if (turn === previews.turn) previews.shown.delete(key);
     const usedModel = current.reportedModel ?? pilot?.model ?? model;
     if (record.outcome === "ok" && usedModel !== "default") input.onModel?.(usedModel);
     if (live) idleTimer = setTimeout(closeLive, deps.limits.chat.idleCloseMs);

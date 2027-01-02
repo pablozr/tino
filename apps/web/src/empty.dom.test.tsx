@@ -69,7 +69,7 @@ const withCourse = () => client.setQueryData(queryKeys.overview, { courses: [{ i
 it("explica o histórico sem sessões, no fim de Rumo", () => {
   withCourse();
   render(<DirectionScreen />);
-  expect(document.body.textContent).toContain("Nenhuma sessão registrada");
+  expect(document.body.textContent).toContain("Nenhum estudo registrado");
   checkLink("Planejar uma sessão", "#/orientador");
 });
 

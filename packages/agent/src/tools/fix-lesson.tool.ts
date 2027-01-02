@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { courseIdSchema, lessonIdSchema } from "@tino/core";
 import type { Issue, Lesson } from "@tino/core";
 import { z } from "zod";
@@ -52,7 +53,7 @@ const editSchema = z.object({
 export const fixLessonTool = defineTool({
   name: "fix_lesson",
   description:
-    "Corrige um erro confirmado em uma aula escrita, trocando só os trechos citados. Chame primeiro com accepted false: nada é gravado, a troca é validada e a resposta aponta onde mais o trecho ou o número antigo aparece, gabaritos inclusive. Depois que o aluno vir antes e depois e aceitar, chame com accepted true e todos os trechos; ou tudo é gravado, ou nada. Ids não mudam. Para mudar a opção certa de um passo, troque os textos das opções. Para desfazer, chame de novo com before e after invertidos.",
+    "Corrige um erro confirmado em uma aula escrita, trocando só os trechos citados. Chame primeiro com accepted false: nada é gravado, a troca é validada e a resposta aponta onde mais o trecho ou o número antigo aparece, gabaritos inclusive. Mostre antes e depois ao aluno e espere a resposta: só depois do aceite, numa mensagem seguinte dele, chame com accepted true e os mesmos trechos; ou tudo é gravado, ou nada. Sem essa prévia, ou se a aula mudou desde ela, a gravação é recusada. Ids não mudam. Para mudar a opção certa de um passo, troque os textos das opções. Para desfazer, faça o mesmo com before e after invertidos, prévia primeiro.",
   shape: { courseId: courseIdSchema, lessonId: lessonIdSchema, edits: z.array(editSchema).min(1).max(12), accepted: z.boolean().describe("true só se o aluno já viu estes trechos e aceitou a troca.") },
   readOnly: false,
   async run({ courseId, lessonId, edits, accepted }, ctx) {
@@ -91,9 +92,21 @@ export const fixLessonTool = defineTool({
       const fields = editableFields(checked.value);
       const leftover = new Set(edits.flatMap((edit) => (typeof fields.get(edit.field) === "string" ? repeatedIn(fields, edit) : [])));
       const repeats = leftover.size > 0 ? [`O trecho ou o número antigo ainda aparece em:\n${[...leftover].join("\n")}\nConfira um a um; se for o mesmo erro, a correção precisa incluir esse trecho também.`] : [];
-      if (!accepted) return toolOk(["Nada foi gravado ainda. A troca é válida.", ...repeats].join("\n"));
+      // A chave é a versão lida mais o resultado: outra troca ou aula alterada depois da prévia não bate.
+      const key = createHash("sha256").update(JSON.stringify([courseId, read.value, checked.value])).digest("hex");
+      const previews = ctx.lessonPreviews;
+      const shownAt = previews?.shown.get(key);
+      if (!accepted) {
+        // Fica a primeira vez: repetir a prévia na mensagem do aceite não apaga o que o aluno já viu.
+        if (previews && shownAt === undefined) previews.shown.set(key, previews.turn);
+        return toolOk(["Nada foi gravado ainda. A troca é válida.", ...repeats].join("\n"));
+      }
+      if (!previews) return toolError("precondition_failed", "Nada foi gravado. Este acesso não tem conversa com o aluno e não pode gravar correções; peça para ele corrigir pelo chat do Tino.");
+      if (shownAt === undefined) return toolError("precondition_failed", "Nada foi gravado: não há prévia destes trechos para a versão atual da aula. Chame com accepted false, mostre antes e depois ao aluno e espere a resposta.");
+      if (shownAt >= previews.turn) return toolError("precondition_failed", "Nada foi gravado: o aluno ainda não viu esta prévia. Mostre antes e depois, pergunte se pode gravar e encerre a resposta; chame com accepted true só depois que ele aceitar.");
 
       await ctx.vault.writeLesson(courseId, checked.value);
+      previews.shown.delete(key);
       ctx.index.markDirty();
       ctx.emit({ type: "action", action: { verb: "changed", target: "lesson", label: checked.value.title, link: { screen: "lesson", courseId, lessonId } } });
 

@@ -31,6 +31,7 @@ export function sampleFacts(overrides: Partial<ProgressFacts> = {}): ProgressFac
     activeDaysTotal: 4,
     minutesDoneLast14: 40,
     lessonsCompletedTotal: 1,
+    lessonsCompletedArchived: 0,
     lessonsCompletedLast14: 1,
     currentCourse: { id: "sistemas-distribuidos", title: "Sistemas distribuídos", done: 1, total: 8, idleDays: 12 },
     planWeek: { week: 4, total: 8 },

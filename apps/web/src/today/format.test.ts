@@ -7,10 +7,10 @@ describe("format", () => {
     expect(formatLongDate(new Date(2026, 11, 5), "pt")).toBe("Sábado, 5 de dezembro");
   });
 
-  it("conta sessões no singular e no plural", () => {
-    expect(sessionCount(0, "pt")).toBe("0 sessões");
-    expect(sessionCount(1, "pt")).toBe("1 sessão");
-    expect(sessionCount(8, "pt")).toBe("8 sessões");
+  it("conta dias de estudo no singular e no plural", () => {
+    expect(sessionCount(0, "pt")).toBe("0 dias de estudo");
+    expect(sessionCount(1, "pt")).toBe("1 dia de estudo");
+    expect(sessionCount(8, "pt")).toBe("8 dias de estudo");
   });
 
   it("diz quando é a próxima revisão: hoje, amanhã ou o dia por extenso", () => {
@@ -24,8 +24,8 @@ describe("format", () => {
 describe("em inglês", () => {
   it("escreve datas e contagens no singular e no plural", () => {
     expect(formatLongDate(new Date(2026, 10, 30), "en")).toBe("Monday, November 30");
-    expect(sessionCount(1, "en")).toBe("1 session");
-    expect(sessionCount(8, "en")).toBe("8 sessions");
+    expect(sessionCount(1, "en")).toBe("1 study day");
+    expect(sessionCount(8, "en")).toBe("8 study days");
   });
 
   it("diz quando é a próxima revisão, com a maiúscula do dia da semana", () => {

@@ -36,17 +36,12 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   ]);
 
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
-  const days = history.sessions.filter((d) => d.date !== today);
-  if (session?.date === today) days.push(summarizeSession(session));
-  const last14 = sessionDays(studiedDates(days, assessments).map((date) => ({ date, itemsDone: 1 })), today);
+  // A última sessão só vai para o histórico quando a de hoje é montada.
+  const days = session ? [...history.sessions.filter((d) => d.date !== session.date), summarizeSession(session)] : history.sessions;
+  const studiedOn = studiedDates(days, assessments, progress);
+  const last14 = sessionDays(studiedOn.map((date) => ({ date, itemsDone: 1 })), today);
 
   const lessonsOn = Object.values(progress.lessons).flatMap(({ completedAt }) => (completedAt ? [toLocalDate(new Date(completedAt))] : []));
-  const studiedOn = [
-    // A última sessão só vai para o histórico quando a de hoje é montada.
-    ...(session ? [...history.sessions.filter((d) => d.date !== session.date), summarizeSession(session)] : history.sessions).filter((d) => d.itemsDone > 0).map((d) => d.date),
-    ...lessonsOn,
-    ...assessments.map(({ answeredAt }) => toLocalDate(new Date(answeredAt))),
-  ];
   const closing = revision === null ? null : weekClosing({ routine, today, studiedOn, lessonsOn });
 
   const current = courses.find((c) => c.id === plan?.currentCourse);
