@@ -76,6 +76,21 @@ describe("createLiveConversation", () => {
     expect(fake.calls[0]?.options.effort).toBeUndefined();
   });
 
+  it("informa a cada mensagem se o exercício da aula em foco já foi enviado", async () => {
+    const { vault } = createMemoryVault();
+    const ref = { courseId: "backend", lessonId: "01-filas" };
+    const { fake, send } = setup(Array.from({ length: 2 }, () => [assistantText("Oi"), resultMessage()]), () => {}, createMemoryIndex(), { vault });
+    const context: TutorContext = { ...normal, lesson: { ref, title: "Filas", objective: "Escolher" } };
+    await send("é a 2?", context);
+    await vault.saveAssessment({
+      id: "e1", item: { target: "exercise", ...ref }, answer: { option: 2, text: "" }, answeredAt: "2026-11-30T12:00:00.000Z", elapsedMs: null,
+      status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null,
+    });
+    await send("enviei, e agora?", context);
+    expect(fake.received[0]).toContain("Exercício desta aula: ainda não enviado no app.");
+    expect(fake.received[1]).toContain("Exercício desta aula: já enviado no app.");
+  });
+
   it("usa o idioma do app no prompt e reabre a conversa quando ele muda", async () => {
     let language: "pt" | "en" = "pt";
     const { fake, send, runs } = setup(
