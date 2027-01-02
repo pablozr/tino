@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ConversationEntry } from "../conversation/conversation.types.ts";
+import type { CourseSummary } from "../course/course.types.ts";
+import { directionFileSample, optionSample } from "../direction/direction.test-data.ts";
 import type { SavedItem } from "../saved/saved.types.ts";
 import { buildTutorContext } from "./tutor-context.rules.ts";
 
@@ -117,5 +119,43 @@ describe("buildTutorContext", () => {
     expect(context.savedOpen?.[0]?.id).toBe("2026-11-10-x");
     expect(context.savedOpen?.[7]?.id).toBe("2026-11-03-x");
     expect("savedOpen" in buildTutorContext({ profileExists: true, recent: [] })).toBe(false);
+  });
+
+  const chosen = { directionId: "avaliar-agentes", at: "2026-12-31T12:00:00.000Z", courseId: "avaliar-agentes-1" };
+  const record = { ...directionFileSample({ chosen, brief: { work: "Programo.", goal: "Decidir.", weighs: "Remoto.", weeklyMinutes: 90, region: "Recife", clue: "post colado" } }), name: "2026-12-31-avaliar" };
+
+  it("com direção escolhida não refaz a entrevista e leva o que já foi respondido, sem região nem pista", () => {
+    const context = buildTutorContext({ profileExists: false, recent: [], direction: { record, today: "2027-01-05" } });
+    const { question, task, goodSign } = optionSample("avaliar-agentes").experiment;
+    expect(context.mode).toBe("normal");
+    expect(context.direction).toEqual({
+      title: "Direção avaliar-agentes",
+      work: "Programo.",
+      goal: "Decidir.",
+      weighs: "Remoto.",
+      weeklyMinutes: 90,
+      trial: { question, task, goodSign, endsOn: "2027-01-09", state: "running" },
+    });
+  });
+
+  it("diz em que pé está o teste: no prazo, terminado ou já decidido", () => {
+    const state = (today: string, over = {}) =>
+      buildTutorContext({ profileExists: true, recent: [], direction: { record: { ...record, chosen: { ...chosen, ...over } }, today } }).direction?.trial.state;
+    expect(state("2027-01-09")).toBe("running");
+    expect(state("2027-01-10")).toBe("ended");
+    expect(state("2027-01-10", { closed: { at: "2027-01-10T12:00:00.000Z", outcome: "adjust" } })).toBe("adjust");
+  });
+
+  it("pesquisa sem escolha não conta como direção; o curso em foco entra só como resumo", () => {
+    const course = { id: "sd", title: "Sistemas", lessons: [{ id: "01-a" }], planned: [], total: 3 } as unknown as CourseSummary;
+    const context = buildTutorContext({
+      profileExists: false,
+      recent: [],
+      direction: { record: { ...record, chosen: null }, today: "2027-01-05" },
+      current: { course, progress: { version: 1, lessons: { "sd/01-a": { completedAt: "2026-12-30T10:00:00.000Z" } } } },
+    });
+    expect(context.mode).toBe("interview");
+    expect("direction" in context).toBe(false);
+    expect(context.current).toEqual({ courseId: "sd", title: "Sistemas", done: 1, total: 3 });
   });
 });

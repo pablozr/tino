@@ -1,8 +1,9 @@
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { conversationResponseSchema, type ChatStreamEvent, type ConversationEntry, type TutorContext, type TutorEvent, type TutorPort } from "@tino/core";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
+import { directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
 import { conversationRoutes } from "../routes/conversation.routes.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -144,6 +145,45 @@ describe("runChatTurn", () => {
       now,
     });
     expect(seen).toMatchObject({ mode: "interview", lesson: { title: "Segunda" }, recent: [] });
+  });
+
+  it("sem perfil, parte da direção escolhida e do curso em foco; no estudo, não leva nenhum dos dois", async () => {
+    const { vault, root } = await vaults.make();
+    await rm(join(root, "perfil.md"));
+    const { name } = await vault.addDirection(directionFileSample());
+    await vault.chooseDirection(name, { directionId: "dados", at: now().toISOString(), courseId: "dados-1" });
+    const seen: TutorContext[] = [];
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen.push(input.context);
+        yield { type: "text", text: "ok" };
+      },
+    };
+    const turn = (req: Parameters<typeof runChatTurn>[0]["req"]) => runChatTurn({ vault, tutor, req, signal: new AbortController().signal, send: () => {}, now });
+    await turn({ message: "oi" });
+    await turn({ message: "oi", context: { courseId: "exemplo" } });
+    expect(seen[0]).toMatchObject({
+      mode: "normal",
+      direction: { title: "Direção dados", goal: "Conduzir decisões de arquitetura.", trial: { endsOn: "2026-12-09", state: "running" } },
+      current: { courseId: "exemplo", done: 1, total: 3 },
+    });
+    expect(seen[1]).not.toHaveProperty("direction");
+    expect(seen[1]).not.toHaveProperty("current");
+  });
+
+  it("perfil que existe e não abre não vira entrevista", async () => {
+    const { vault, root } = await vaults.make();
+    await writeFile(join(root, "perfil.md"), "---\nupdatedAt: [\n---\nmeu perfil", "utf8");
+    let seen: TutorContext | null = null;
+    const tutor: TutorPort = {
+      ...createScriptedTutor({}),
+      async *chat(input) {
+        seen = input.context;
+      },
+    };
+    await runChatTurn({ vault, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: () => {}, now });
+    expect(seen).toMatchObject({ mode: "normal" });
   });
 
   it("leva o guardado em foco e os abertos ao contexto", async () => {

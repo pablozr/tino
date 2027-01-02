@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { OverviewResponse } from "@tino/core";
+import type { DirectionsResponse, OverviewResponse, TodayResponse } from "@tino/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
+import { chosenView, closedView, directionsWith, trialClosing } from "../direction/direction.test-data.ts";
 import { LanguageContext } from "../language/language.ts";
 import { openingText, TutorScreen } from "./TutorScreen.tsx";
 
@@ -25,10 +26,22 @@ const entries = [
   { at: "2026-12-11T10:00:01.000Z", role: "assistant" as const, text: "Vamos começar pela entrega pelo menos uma vez." },
 ];
 
-function render(data: { entries: typeof entries } | undefined, profileExists = true, draft?: string, language: "pt" | "en" = "pt") {
+const today: TodayResponse = {
+  session: null,
+  needsInterview: false,
+  andamento: { plan: null, course: null, last14: [], sessions14: 0, streakNote: null, trail: null },
+};
+const sd: OverviewResponse["courses"][number] = {
+  id: "sd", title: "Sistemas distribuídos", goal: "", lessons: [], planned: [], total: 9, done: 2, completed: [], next: null, archived: false, lastActivityAt: null,
+};
+type Known = { directions?: DirectionsResponse; courses?: OverviewResponse["courses"] };
+
+function render(data: { entries: typeof entries } | undefined, profileExists = true, draft?: string, language: "pt" | "en" = "pt", { directions = directionsWith(), courses = [] }: Known = {}) {
   const client = new QueryClient();
   if (data) client.setQueryData(queryKeys.conversation, data);
-  client.setQueryData(queryKeys.overview, { ...overview, profileExists });
+  client.setQueryData(queryKeys.overview, { ...overview, profileExists, courses });
+  client.setQueryData(queryKeys.directions, directions);
+  client.setQueryData(queryKeys.today, { ...today, andamento: { ...today.andamento, course: courses[0] ? { id: "sd", title: "Sistemas distribuídos", done: 2, total: 9 } : null } });
   return renderToStaticMarkup(
     <LanguageContext value={language}>
       <QueryClientProvider client={client}>
@@ -73,6 +86,32 @@ describe("TutorScreen", () => {
     expect(render({ entries }, false)).not.toContain("claude auth login");
     expect(openingText(false, "oauth", "pt")).not.toContain("claude auth login");
     expect(openingText(false, null, "pt")).toContain("claude auth login");
+  });
+
+  it("com direção escolhida, parte dela, do teste e do foco, mesmo sem perfil", () => {
+    const html = render({ entries: [] }, false, undefined, "pt", { directions: directionsWith({ latest: chosenView(), current: chosenView() }), courses: [sd] });
+    expect(html).toContain("Por onde seguimos?");
+    expect(html).toContain("Sua direção é “Avaliar o trabalho de agentes”. O teste vai até 20 de dez. de 2026. O estudo em foco é “Sistemas distribuídos”, com 2 de 9 aulas concluídas.");
+    expect(html).toContain("O que eu estudo hoje?");
+    // Nunca viu um login: a instrução continua.
+    expect(html).toContain("claude auth login");
+    expect(html).not.toContain("me conte o que você quer estudar");
+  });
+
+  it("com o teste vencido, diz que a decisão está em Agora; decidido, não fala mais do prazo", () => {
+    const ended = chosenView({ trialClosing: trialClosing() });
+    expect(render({ entries: [] }, true, undefined, "en", { directions: directionsWith({ latest: ended, current: ended }) })).toContain("The trial ended on Dec 20, 2026; in Now you decide");
+    const closed = closedView("continue");
+    expect(render({ entries: [] }, true, undefined, "pt", { directions: directionsWith({ latest: closed, current: closed }) })).not.toContain("teste");
+  });
+
+  it("com perfil e sem direção, cita o foco, mas não um estudo arquivado", () => {
+    expect(render({ entries: [] }, true, undefined, "pt", { courses: [sd] })).toContain("O estudo em foco é “Sistemas distribuídos”");
+    expect(render({ entries: [] }, true, undefined, "pt", { courses: [{ ...sd, archived: true }] })).toContain("Pergunte o que estudar hoje");
+  });
+
+  it("só com um estudo em foco, ainda pergunta o que a pessoa quer", () => {
+    expect(render({ entries: [] }, false, undefined, "pt", { courses: [sd] })).toContain("me conte o que você quer estudar");
   });
 
   it("começa com o rascunho vindo da rota", () => {

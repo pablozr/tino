@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Assessment, Routine } from "@tino/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -250,7 +250,7 @@ describe("buildTodayView", () => {
     });
   });
 
-  describe("teste da direção", () => {
+  describe("teste da direção e perfil ilegível", () => {
     async function withTrial(chosenOn: Date) {
       const made = await vaults.make();
       const { name } = await made.vault.addDirection(directionFileSample());
@@ -278,6 +278,14 @@ describe("buildTodayView", () => {
       const closed = await view();
       expect(closed.nextStep?.now.kind).toBe("start_lesson");
       expect(closed.weekClosing).not.toBeNull();
+    });
+
+    it("perfil que existe e não abre não pede entrevista", async () => {
+      const { vault, root } = await vaults.make();
+      await writeFile(join(root, "perfil.md"), "---\nupdatedAt: [\n---\nmeu perfil", "utf8");
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).needsInterview).toBe(false);
+      await rm(join(root, "perfil.md"));
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).needsInterview).toBe(true);
     });
   });
 

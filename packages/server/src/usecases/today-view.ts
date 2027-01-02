@@ -2,6 +2,7 @@ import { addDays, courseEvidence, courseProgress, currentDirection, learningChan
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { readTrialClosing } from "./direction-view.ts";
+import { profileExists } from "./general-focus.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 import { buildTrailView } from "./trail-view.ts";
@@ -12,9 +13,9 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
-  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }, trial] = await Promise.all([
+  const [session, hasProfile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }, trial] = await Promise.all([
     vault.readToday(),
-    vault.readProfile(),
+    profileExists(vault),
     planRead,
     vault.readProgress(),
     planRead.then(async (plan) => plan?.currentCourse ? (await vault.listCourses(plan.currentCourse)).courses : []),
@@ -69,7 +70,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
-    needsInterview: profile === null,
+    needsInterview: !hasProfile,
     andamento: {
       plan: plan ? planWeek(plan, today) : null,
       course: current ? { id: current.id, title: current.title, ...courseProgress(current, progress) } : null,

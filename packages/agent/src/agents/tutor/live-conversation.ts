@@ -99,9 +99,11 @@ export function createLiveConversation(deps: AgentDeps) {
     if (input.signal.aborted) return;
     const today = toLocalDate(deps.now());
     const courseId = input.context.study?.courseId;
+    // Trocar de direção ou fechar o teste muda a abertura: a conversa viva recomeça com ela.
+    const direction = input.context.direction && [input.context.direction.title, input.context.direction.trial.state];
     const model = input.modelChoice?.model ?? deps.models.chat;
     const effort = input.modelChoice?.effort;
-    const key = JSON.stringify([today, input.context.mode, courseId, model, effort === "default" ? undefined : effort, language]);
+    const key = JSON.stringify([today, input.context.mode, courseId, direction, model, effort === "default" ? undefined : effort, language]);
     if (live && (pilot || live.key !== key)) closeLive();
     const isNew = live === null;
     if (!live) openLive(input, key, model, effort, pilot, language);

@@ -95,7 +95,8 @@ function focusMessage(label: string) {
 }
 
 it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (profileExists) => {
-  client.setQueryData(queryKeys.overview, { profileExists, tutor: { lastApiKeySource: "oauth" } });
+  client.setQueryData(queryKeys.overview, { profileExists, courses: [], tutor: { lastApiKeySource: "oauth" } });
+  client.setQueryData(queryKeys.today, { andamento: { course: null } });
   client.setQueryData(queryKeys.conversation, { entries: [] });
   render(<TutorScreen ask={undefined} draft="Meu rascunho" saved={undefined} />);
   expect(document.body.textContent).toContain(profileExists ? "ainda não enviou" : "Antes da primeira sessão");
@@ -105,7 +106,8 @@ it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (
 
 it("um pedido pronto vai para a caixa, com o foco, sem enviar", () => {
   const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
-  client.setQueryData(queryKeys.overview, { profileExists: true, tutor: { lastApiKeySource: "oauth" } });
+  client.setQueryData(queryKeys.overview, { profileExists: true, courses: [], tutor: { lastApiKeySource: "oauth" } });
+  client.setQueryData(queryKeys.today, { andamento: { course: null } });
   client.setQueryData(queryKeys.conversation, { entries: [] });
   render(<TutorScreen ask={undefined} draft={undefined} saved={undefined} />);
   act(() => Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "O que eu estudo hoje?")?.click());
