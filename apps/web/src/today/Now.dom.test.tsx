@@ -500,6 +500,23 @@ describe("escolher o rumo", () => {
     expect(button("Inglês técnico")).toBeDefined();
   });
 
+  it.each([
+    ["pt", 2, "Prova completa em 2 de 9 aulas. Para completar, acerte de novo nas revisões dos próximos dias."],
+    ["pt", 9, "Prova completa em todas as aulas."],
+    ["en", 2, "Proof complete in 2 of 9 lessons. To complete it, get them right again in the reviews over the next days."],
+  ] as const)("curso terminado: diz o que já está provado e o que falta (%s, %i)", async (language, proven, expected) => {
+    const lessons = Array.from({ length: 9 }, (_, n) => ({
+      lessonId: `0${n + 1}-a`, title: `Aula ${n + 1}`, written: true, requires: [], dependents: 0,
+      state: n < proven ? "proven" : "incomplete",
+      proof: { days: { have: 2, need: 2, missing: 0 }, spaced: { have: n < proven ? 1 : 0, need: 1, missing: n < proven ? 0 : 1, minDays: 7 } },
+      cards: { total: 1, due: 0, waiting: 0, nextReviewAt: null }, answers: [],
+    }));
+    answer = (path) => path === "/api/courses/sd/evidence" ? Response.json({ courseId: "sd", nextLesson: null, weakBase: null, otherBases: [], lessons }) : new Response(null, { status: 404 });
+    await open(steps.finished, null, language);
+    await settle();
+    expect(host.textContent).toContain(expected);
+  });
+
   it("com a direção escolhida, não pede outra escolha até o estudo e a aula 1 chegarem", async () => {
     let created!: () => void;
     answer = () => new Promise((resolve) => { created = () => resolve(Response.json({})); });

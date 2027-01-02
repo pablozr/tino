@@ -4,12 +4,21 @@ import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { arrangeStudies } from "../layout/studies.ts";
+import { useEvidence } from "../trail/useEvidence.ts";
 import { Button } from "../ui/Button.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { FocusChoices } from "./FocusChoices.tsx";
 import { todayMessages } from "./messages.ts";
 import styles from "./TodayScreen.module.css";
+
+/** Concluir as aulas não prova que se aprendeu: diz quantas já têm prova e o que falta às outras. */
+function FinishedProof({ courseId }: { courseId: string }) {
+  const text = todayMessages[useLanguage()];
+  const lessons = useEvidence(courseId).data?.lessons;
+  if (!lessons?.length) return null;
+  return <p>{text.finishedProof(lessons.filter(({ state }) => state === "proven").length, lessons.length)}</p>;
+}
 
 /** Sem passo no estudo em foco: escolher outro estudo ou levar um pedido novo para a conversa. */
 export function ChooseDirection({
@@ -61,6 +70,7 @@ export function ChooseDirection({
       <div className={styles.reason}>
         {freeDay ? <p>{text.freeDay}.</p> : null}
         <p>{finished ? text.reasons.finished(finished.total) : courses.length > 0 ? text.reasons.noFocus : text.reasons.firstTime}</p>
+        {finished ? <FinishedProof courseId={finished.id} /> : null}
       </div>
       <FocusChoices studies={studies} />
       <form
