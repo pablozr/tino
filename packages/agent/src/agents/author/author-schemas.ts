@@ -12,6 +12,8 @@ const MIN_GIVEAWAYS = 3;
 /** Uma pergunta sozinha já se entrega a partir daqui. Em 15 aulas geradas, as diferenças pulam de 1,43 vez e 21 caracteres para 1,5 vez e 33. */
 const GLARING_RATIO = 1.5;
 const GLARING_CHARS = 30;
+/** Certa curta ("O ventilador") é mais comum e as diferenças não têm um vão claro: o corte é mais alto e, sozinho, pega 10 perguntas em 18 aulas geradas. */
+const GLARING_SHORT_RATIO = 2;
 
 const explainedRubric = rubricSchema.required({ explanation: true });
 const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
@@ -68,25 +70,41 @@ function checkLessonDraft(draft: z.infer<typeof lessonDraftBase>, ctx: z.Refinem
   }
 }
 
-/** O tamanho da mais longa e da segunda, se a primeira salta aos olhos. */
-function standout(options: string[]): { longest: number; second: number } | null {
-  const [longest = 0, second = 0] = options.map((text) => text.length).toSorted((a, b) => b - a);
-  return longest > second * STANDOUT_RATIO && longest - second > STANDOUT_CHARS ? { longest, second } : null;
+type Edge = { size: number; next: number };
+
+/** O tamanho da opção de um extremo e o da vizinha, se a diferença salta aos olhos. */
+function standout(options: string[], end: "longest" | "shortest"): Edge | null {
+  const sizes = options.map((text) => text.length).toSorted((a, b) => (end === "longest" ? b - a : a - b));
+  const [size = 0, next = 0] = sizes;
+  return differs({ size, next }, STANDOUT_RATIO, STANDOUT_CHARS + 1) ? { size, next } : null;
 }
 
-/** Os grupos de opções em que o tamanho entrega a resposta: todos, se marcar a mais longa vira atalho na aula; senão, só os gritantes. */
-export function lengthGiveaways(draft: z.infer<typeof lessonDraftBase>): Issue[] {
-  const uneven = choiceQuestions(draft).flatMap((question) => {
-    const sizes = standout(question.options);
-    return sizes ? [{ ...question, ...sizes }] : [];
+const differs = ({ size, next }: Edge, ratio: number, chars: number) => Math.max(size, next) >= Math.min(size, next) * ratio && Math.abs(size - next) >= chars;
+
+/** Os grupos em que a certa é a do extremo: todos, se marcar esse extremo vira atalho na aula; senão, só os gritantes. */
+function giveawaysAt(end: "longest" | "shortest", questions: ChoiceQuestion[], glaringRatio: number) {
+  const uneven = questions.flatMap((question) => {
+    const edge = standout(question.options, end);
+    return edge ? [{ ...question, ...edge }] : [];
   });
-  const giveaways = uneven.filter(({ options, correct, longest }) => options[correct]?.length === longest);
+  const giveaways = uneven.filter(({ options, correct, size }) => options[correct]?.length === size);
   const shortcut = giveaways.length >= MIN_GIVEAWAYS && giveaways.length / uneven.length >= GIVEAWAY_SHARE;
-  const flagged = shortcut ? giveaways : giveaways.filter(({ longest, second }) => longest >= second * GLARING_RATIO && longest - second >= GLARING_CHARS);
-  return flagged.map(({ path, longest, second }) => ({
-    path: `${path}.options`,
-    message: `a opção certa tem ${longest} caracteres e a maior errada, ${second}: dá para acertar pelo tamanho. Encurte a certa ou dê às erradas o mesmo nível de detalhe; mantenha a ordem das opções e qual delas é a certa`,
-  }));
+  return shortcut ? giveaways : giveaways.filter((edge) => differs(edge, glaringRatio, GLARING_CHARS));
+}
+
+/** As perguntas em que o tamanho entrega a resposta, por a certa ser muito mais longa ou muito mais curta que as erradas. */
+export function lengthGiveaways(draft: z.infer<typeof lessonDraftBase>): Issue[] {
+  const questions = choiceQuestions(draft);
+  return [
+    ...giveawaysAt("longest", questions, GLARING_RATIO).map(({ path, size, next }) => ({
+      path: `${path}.options`,
+      message: `a opção certa tem ${size} caracteres e a maior errada, ${next}: dá para acertar pelo tamanho. Encurte a certa ou dê às erradas o mesmo nível de detalhe; mantenha a ordem das opções e qual delas é a certa`,
+    })),
+    ...giveawaysAt("shortest", questions, GLARING_SHORT_RATIO).map(({ path, size, next }) => ({
+      path: `${path}.options`,
+      message: `a opção certa tem ${size} caracteres e a menor errada, ${next}: dá para acertar pelo tamanho. Tire das erradas a justificativa que a certa não tem ou dê à certa o mesmo nível de detalhe, sem entregar a resposta; mantenha a ordem das opções e qual delas é a certa`,
+    })),
+  ];
 }
 
 /** O formato de uma aula nova: mais exigente que o do cofre, que ainda aceita aulas antigas. O id vem do pedido e o tipo do cartão, da presença de opções. */
