@@ -32,10 +32,11 @@ import type {
   trailResponseSchema,
 } from "./response.schema.ts";
 import type { serverConfigSchema } from "./server-config.schema.ts";
-import type { answerCardRequestSchema, archiveCourseRequestSchema, chatRequestSchema, chooseDirectionRequestSchema, closeWeekRequestSchema, focusCourseRequestSchema, followUpRequestSchema, itemStatusRequestSchema, researchDirectionRequestSchema, routineRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
+import type { answerCardRequestSchema, answerStepRequestSchema, archiveCourseRequestSchema, chatRequestSchema, chooseDirectionRequestSchema, closeWeekRequestSchema, focusCourseRequestSchema, followUpRequestSchema, itemStatusRequestSchema, researchDirectionRequestSchema, routineRequestSchema, saveRequestSchema, submitExerciseRequestSchema } from "./api.schema.ts";
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type SubmitExerciseRequest = z.infer<typeof submitExerciseRequestSchema>;
+export type AnswerStepRequest = z.infer<typeof answerStepRequestSchema>;
 export type FollowUpRequest = z.infer<typeof followUpRequestSchema>;
 export type AnswerCardRequest = z.infer<typeof answerCardRequestSchema>;
 export type ItemStatusRequest = z.infer<typeof itemStatusRequestSchema>;

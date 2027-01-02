@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { directionFileName, discoveryFileName, savedFileName, emptyProgress, emptyReviewState, emptyRoutine, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
-import type { Assessment, ConversationEntry, Course, DirectionRecord, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
+import { directionFileName, discoveryFileName, savedFileName, emptyProgress, emptyReviewState, emptyRoutine, emptyStepAnswers, formatCourseMarkdown, formatLessonMarkdown, summarizeCourse, toLocalDate } from "@tino/core";
+import type { Assessment, ConversationEntry, Course, DirectionRecord, DiscoveryEntry, Lesson, Plan, Profile, Progress, ReviewState, SavedItem, StepAnswersFile, Studies, TodaySession, VaultManifestEntry, VaultPort } from "@tino/core";
 
 /** Vault em memória só para testes; os caminhos gravados ficam em `writes`. */
 export function createMemoryVault(seed: { courses?: Course[]; lessons?: { courseId: string; lesson: Lesson }[]; profile?: Profile; plan?: Plan; today?: TodaySession } = {}) {
@@ -15,6 +15,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
   let routine = emptyRoutine();
   let routineRevision = 0;
   let review: ReviewState = emptyReviewState();
+  let stepAnswers: StepAnswersFile = emptyStepAnswers();
   const assessments = new Map<string, Assessment>();
   const discoveries = new Map<string, DiscoveryEntry>();
   const saved = new Map<string, SavedItem>();
@@ -64,6 +65,8 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
     },
     readReviewState: async () => review,
     writeReviewState: async (s) => void (review = s),
+    readStepAnswers: async () => stepAnswers,
+    writeStepAnswers: async (answers) => void (stepAnswers = answers),
     listAssessments: async (range = {}) =>
       [...assessments.values()].filter((a) => {
         const date = toLocalDate(new Date(a.answeredAt));

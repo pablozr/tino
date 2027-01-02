@@ -14,6 +14,7 @@ import { createProgressRepo } from "./progress/progress.repo.ts";
 import { createReviewRepo } from "./review/review.repo.ts";
 import { createStudiesRepo } from "./course/studies.repo.ts";
 import { createRoutineRepo } from "./routine/routine.repo.ts";
+import { createStepAnswersRepo } from "./lesson/step-answers.repo.ts";
 import { createSavedRepo } from "./saved/saved.repo.ts";
 import { createSessionRepo } from "./session/session.repo.ts";
 import { createWatcher } from "./watch/watcher.ts";
@@ -27,6 +28,7 @@ export function createFileVault(options: { root: string; log?: (message: string)
     ...createSessionRepo(root, book, log),
     ...createCourseRepo(root, book, log),
     ...createProgressRepo(root, book),
+    ...createStepAnswersRepo(root, book),
     ...createStudiesRepo(root, book),
     ...createRoutineRepo(root, book),
     ...createReviewRepo(root, book),

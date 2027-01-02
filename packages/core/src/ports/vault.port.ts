@@ -6,6 +6,7 @@ import type { DirectionFile, DirectionRecord } from "../direction/direction.type
 import type { Course, CourseSummary } from "../course/course.types.ts";
 import type { Studies } from "../course/studies.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
+import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
 import type { Plan, Profile } from "../profile/profile.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
@@ -56,6 +57,9 @@ export interface VaultPort {
   writeLesson(courseId: string, l: Lesson): Promise<void>;
   readProgress(): Promise<Progress>;
   writeProgress(p: Progress): Promise<void>;
+  /** Respostas dos passos das aulas; vazio quando passos.json não existe. */
+  readStepAnswers(): Promise<StepAnswersFile>;
+  writeStepAnswers(answers: StepAnswersFile): Promise<void>;
   /** Estudos arquivados, em estudos.json; vazio quando o arquivo não existe. */
   readStudies(): Promise<Studies>;
   writeStudies(studies: Studies): Promise<void>;

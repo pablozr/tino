@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { confidenceSchema } from "../calibration/calibration.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
+import { stepMoveSchema } from "../lesson/step-answers.schema.ts";
 import { directionBriefSchema, directionNameSchema } from "../direction/direction.schema.ts";
 import { routineSchema } from "../routine/routine.schema.ts";
 import { weekChangeSchema } from "../routine/week-closing.schema.ts";
@@ -31,6 +32,9 @@ export const submitExerciseRequestSchema = z.object({
   elapsedMs: z.number().int().min(0),
   confidence: confidenceSchema,
 });
+
+/** POST /api/courses/:c/lessons/:l/steps: uma resposta a um passo. `asked` é o que estava na tela (askedIn). */
+export const answerStepRequestSchema = z.object({ stepId: z.string().min(1).max(32), asked: z.string().min(1), move: stepMoveSchema });
 
 /** POST /api/reviews/answer: a resposta de um cartão de revisão da sessão de hoje. */
 export const answerCardRequestSchema = submitExerciseRequestSchema.extend({

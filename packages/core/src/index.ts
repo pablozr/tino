@@ -11,6 +11,8 @@ export * from "./lesson/lesson.format.ts";
 export * from "./lesson/lesson.rules.ts";
 export * from "./lesson/option-order.rules.ts";
 export * from "./lesson/step-order.rules.ts";
+export * from "./lesson/step-answers.schema.ts";
+export * from "./lesson/step-answers.types.ts";
 export * from "./assessment/assessment.schema.ts";
 export * from "./assessment/assessment.types.ts";
 export * from "./assessment/assessment.rules.ts";
