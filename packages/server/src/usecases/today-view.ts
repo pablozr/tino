@@ -70,7 +70,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const now = deps.now();
   const course = focus && (await vault.readCourse(focus.course.id));
   const evidence = course?.ok
-    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, session: usable, progress, now })
+    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, session: usable, progress, stepAnswers, now })
     : null;
   const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
   const step = nextStep(stepInput);

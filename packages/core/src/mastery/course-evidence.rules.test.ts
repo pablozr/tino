@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Course, OutlineItem } from "../course/course.types.ts";
-import { sampleCards, sampleLesson } from "../lesson/lesson.test-data.ts";
+import { sampleCards, sampleLesson, sampleSteps } from "../lesson/lesson.test-data.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
+import { askedIn } from "../lesson/step-answers.schema.ts";
+import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
 import { newReviewCard } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { TodaySession } from "../session/session.types.ts";
@@ -33,7 +35,7 @@ const answer = (lessonId: string, n: number, score: number, cardId?: string): As
 type Kind = "wrong" | "due" | "proven" | "waiting";
 
 /** Aulas concluídas no estado pedido; as demais do plano ficam por fazer. */
-function build(plan: Course, states: Record<string, Kind>, options: { unwritten?: string[]; concepts?: Record<string, string[]>; session?: TodaySession; extra?: Assessment[] } = {}) {
+function build(plan: Course, states: Record<string, Kind>, options: { unwritten?: string[]; concepts?: Record<string, string[]>; session?: TodaySession; extra?: Assessment[]; answered?: StepAnswersFile["lessons"] } = {}) {
   const assessments: Assessment[] = [...(options.extra ?? [])];
   const cards: ReviewState["cards"] = {};
   for (const [id, kind] of Object.entries(states)) {
@@ -51,10 +53,10 @@ function build(plan: Course, states: Record<string, Kind>, options: { unwritten?
   }
   assessments.sort((a, b) => a.answeredAt.localeCompare(b.answeredAt));
   const lessons = new Map<string, Lesson>(
-    plan.outline.filter((o) => !options.unwritten?.includes(o.id)).map((o) => [o.id, sampleLesson({ id: o.id, title: o.title, cards: sampleCards(), concepts: options.concepts?.[o.id] })]),
+    plan.outline.filter((o) => !options.unwritten?.includes(o.id)).map((o) => [o.id, sampleLesson({ id: o.id, title: o.title, cards: sampleCards(), steps: sampleSteps(), concepts: options.concepts?.[o.id] })]),
   );
   const progress = { version: 1 as const, lessons: Object.fromEntries(Object.keys(states).map((id) => [`c/${id}`, { completedAt: day(2).toISOString() }])) };
-  const evidence = courseEvidence({ course: plan, lessons, assessments, reviewState: { version: 1, cards }, session: options.session ?? null, progress, now });
+  const evidence = courseEvidence({ course: plan, lessons, assessments, reviewState: { version: 1, cards }, session: options.session ?? null, progress, stepAnswers: { version: 1, lessons: options.answered ?? {} }, now });
   expect(courseEvidenceSchema.parse(evidence)).toEqual(evidence);
   return evidence;
 }
@@ -120,6 +122,15 @@ describe("courseEvidence", () => {
 
     it("aula nova com o exercício enviado não volta para a base", () => {
       expect(build(plan, { "01-a": "wrong" }, { extra: [answer("02-b", 20, 0)] }).weakBase).toBeNull();
+    });
+
+    it("aula nova com um passo já respondido não volta para reler a base, mas a revisão do dia continua", () => {
+      const step = sampleSteps()[0]!;
+      const answered = (asked: string) => ({ "c/02-b": { [step.id]: { asked, check: 1, at: { check: day(20).toISOString() } } } });
+      expect(build(plan, { "01-a": "wrong" }, { answered: answered(askedIn(step)) }).weakBase).toBeNull();
+      expect(build(plan, { "01-a": "due" }, { answered: answered(askedIn(step)) }).weakBase).toMatchObject({ action: "review" });
+      // A aula mudou a pergunta: a resposta não vale mais, e a aula nova volta a estar por começar.
+      expect(build(plan, { "01-a": "wrong" }, { answered: answered("outra pergunta") }).weakBase).toMatchObject({ action: "read" });
     });
 
     it("base que não abre não é sugerida para reler", () => {

@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Course } from "../course/course.types.ts";
 import type { Lesson, LessonRef } from "../lesson/lesson.types.ts";
+import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { TodaySession } from "../session/session.types.ts";
@@ -33,5 +34,6 @@ export type CourseEvidenceInput = {
   /** A sessão de hoje; `null` se ainda não foi montada. */
   session: TodaySession | null;
   progress: Progress;
+  stepAnswers: StepAnswersFile;
   now: Date;
 };

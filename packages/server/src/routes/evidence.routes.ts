@@ -14,17 +14,18 @@ export function evidenceRoutes(deps: { vault: VaultPort; now: () => Date; langua
     const courseId = parseInput(courseIdSchema, req.params.course, t.invalidInput);
     const course = await deps.vault.readCourse(courseId);
     if (!course.ok) throw new HttpError(404, "not_found", t.courseNotFound(courseId));
-    const [lessons, assessments, reviewState, progress, stored] = await Promise.all([
+    const [lessons, assessments, reviewState, progress, stepAnswers, stored] = await Promise.all([
       readOutlineLessons(deps.vault, course.value),
       deps.vault.listAssessments(),
       deps.vault.readReviewState(),
       deps.vault.readProgress(),
+      deps.vault.readStepAnswers(),
       deps.vault.readToday(),
     ]);
     const now = deps.now();
     // A mesma sessão de que o Agora parte, para os dois apontarem a mesma aula.
     const session = stored?.date === toLocalDate(now) ? answerable(stored, await readLessonCards(deps.vault, openReviewLessons(stored))) : null;
-    const body: EvidenceResponse = courseEvidence({ course: course.value, lessons, assessments, reviewState, session, progress, now });
+    const body: EvidenceResponse = courseEvidence({ course: course.value, lessons, assessments, reviewState, session, progress, stepAnswers, now });
     res.json(body);
   });
   return router;
