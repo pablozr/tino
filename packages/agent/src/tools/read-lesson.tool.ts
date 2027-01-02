@@ -63,8 +63,12 @@ export const readLessonTool = defineTool({
       case "cards":
         if (!cards?.length) return toolError("not_found", "Esta aula não tem cartões próprios. Confira a seção check para a checagem.");
         unsent = cards.map(({ id }) => id).filter((id) => !cardSent(id));
-        // O caso novo (variant) nunca sai: o aluno ainda não o respondeu.
-        content = JSON.stringify(cards.map(({ rubric, variant: _variant, ...card }) => (includeAnswers && !unsent.includes(card.id) ? { ...card, rubric } : card)));
+        content = JSON.stringify(cards.map(({ rubric, variant, ...card }) => {
+          if (!includeAnswers || unsent.includes(card.id)) return card;
+          // Cada forma só sai depois de respondida: o caso novo costuma ser a próxima revisão.
+          const variantSent = assessments.some(({ item, variant: answered }) => answered && item.target === "card" && item.courseId === courseId && item.lessonId === lessonId && item.cardId === card.id);
+          return { ...card, rubric, ...(variantSent ? { variant } : {}) };
+        }));
         break;
     }
 
