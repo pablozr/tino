@@ -3,6 +3,7 @@ import { questionKey, stepPhase } from "@tino/core/lesson/step-answers.schema.ts
 import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { scrollToAnchor } from "../ui/motion.ts";
 import exerciseStyles from "./Exercise.module.css";
@@ -154,13 +155,13 @@ function Prediction({
         <Icon name="think" />
         {t.steps.prediction}
       </div>
-      <h3 className={styles.question}>{prediction.question}</h3>
+      <h3 className={styles.question}><CodeText>{prediction.question}</CodeText></h3>
       {answer === "skipped" ? null : (
         <div role="group" aria-label={t.steps.predictionOptions} className={exerciseStyles.options}>
           {order.map((number) => (
             <button key={number} type="button" disabled={answer !== undefined} className={exerciseStyles.option} onClick={() => onPick(number)}>
               <Icon name={answer === number ? "circleDot" : "circle"} />
-              <span className={exerciseStyles.optionLabel}>{prediction.options[number - 1]?.text}</span>
+              <span className={exerciseStyles.optionLabel}><CodeText>{prediction.options[number - 1]?.text ?? ""}</CodeText></span>
               {answer === number ? <span className={exerciseStyles.tag}>{t.steps.yourGuess}</span> : null}
             </button>
           ))}

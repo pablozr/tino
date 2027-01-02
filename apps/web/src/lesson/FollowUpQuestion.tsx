@@ -2,6 +2,7 @@ import { type Ref, useId, useState } from "react";
 import { useMessages } from "../language/language.ts";
 import { keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { lessonMessages } from "./messages.ts";
 import styles from "./ReasoningSteps.module.css";
 
@@ -35,7 +36,7 @@ export function FollowUpQuestion({
   return (
     <section aria-label={t.followUp.label} className={styles.reasoning}>
       <h3 className={styles.title}>{t.followUp.title}</h3>
-      <p id={questionId} className={styles.reply}>“{question}”</p>
+      <p id={questionId} className={styles.reply}>“<CodeText>{question}</CodeText>”</p>
       <textarea ref={ref} aria-labelledby={questionId} className={styles.textarea} rows={4} value={text} readOnly={pending} onChange={(e) => setText(e.target.value)} />
       <div className={styles.actions}>
         <Button variant="primary" disabled={text.trim() === ""} aria-disabled={pending} onClick={() => !pending && onSend(text.trim())}>

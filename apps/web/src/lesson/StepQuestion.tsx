@@ -2,6 +2,7 @@ import type { LessonStep } from "@tino/core";
 import { useState } from "react";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { onRadioKeyDown, radioTabIndex } from "../ui/radioGroup.ts";
@@ -50,7 +51,7 @@ export function StepQuestion({
         <Icon name="recall" />
         {label}
       </div>
-      <h3 id={`${resultId}-pergunta`} className={styles.question}>{question.question}</h3>
+      <h3 id={`${resultId}-pergunta`} className={styles.question}><CodeText>{question.question}</CodeText></h3>
       <div
         role="radiogroup"
         aria-labelledby={`${resultId}-pergunta`}
@@ -76,7 +77,7 @@ export function StepQuestion({
               onClick={() => setChoice(number)}
             >
               <Icon name={mark ?? (marked === number ? "circleDot" : "circle")} />
-              <span className={exerciseStyles.optionLabel}>{option?.text}</span>
+              <span className={exerciseStyles.optionLabel}><CodeText>{option?.text ?? ""}</CodeText></span>
               {tag ? <span className={exerciseStyles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
             </button>
           );
