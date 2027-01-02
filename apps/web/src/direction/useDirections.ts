@@ -14,11 +14,17 @@ export function useRoutine() {
   return useQuery({ queryKey: queryKeys.routine, queryFn: () => getJson("/api/routine", routineResponseSchema) });
 }
 
-/** As perguntas abertas e a pesquisa ou escolha em andamento: a pedida nesta janela ou a que segue no servidor (`remote`). */
+/** As perguntas abertas e a pesquisa ou escolha em andamento: a pedida nesta janela ou a que segue no servidor. */
 export function useDirectionRun() {
   const { form, run: local, sent, interrupted } = useSyncExternalStore(subscribeDirectionRun, getDirectionRun, getDirectionRun);
   const { data } = useDirections();
   const saved = data?.run;
+  const queryClient = useQueryClient();
+  // A escolha que esta janela só acompanha acabou: o servidor encadeou a aula 1, e a consulta dela é de antes.
+  const choosing = saved?.kind === "choose" && saved.state === "running";
+  useEffect(() => {
+    if (choosing) return () => void queryClient.invalidateQueries({ queryKey: queryKeys.preparation });
+  }, [choosing, queryClient]);
   const outdated = local?.state === "failed" && saved?.state === "running";
   useEffect(() => {
     if (outdated) dropLostRun();
@@ -29,5 +35,5 @@ export function useDirectionRun() {
     if (settled) settleSent(latest);
   }, [settled, latest]);
   const shown = outdated ? null : local;
-  return { form, interrupted, run: shown ?? saved ?? null, remote: !shown && !!saved, queryClient: useQueryClient() };
+  return { form, interrupted, run: shown ?? saved ?? null, queryClient };
 }

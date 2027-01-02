@@ -4,11 +4,11 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
-import { createRunningWork } from "../queue/running-work.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createScriptedGrader } from "../testing/scripted-grader.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
+import { createPreparations } from "../usecases/preparations.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { lessonRoutes } from "./lesson.routes.ts";
 
@@ -37,7 +37,7 @@ async function boot(during: (input: Parameters<TutorPort["prepareLesson"]>[0]) =
   });
   const grader = createScriptedGrader({ verdict: "atendido" });
   running = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [lessonRoutes({ vault, tutor, grader, preparations: createRunningWork(), now: () => new Date(2026, 10, 30, 12), serialize })] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [lessonRoutes({ vault, tutor, grader, preparations: createPreparations({ vault, tutor }), now: () => new Date(2026, 10, 30, 12), serialize })] }),
   );
   const { port } = running;
   const prepare = (lessonId = "03-terceira", courseId = "exemplo", signal?: AbortSignal) =>

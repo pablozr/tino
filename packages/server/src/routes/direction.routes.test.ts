@@ -9,6 +9,7 @@ import { createRunningWork } from "../queue/running-work.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
+import { createPreparations } from "../usecases/preparations.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
 import { directionRoutes } from "./direction.routes.ts";
 
@@ -23,10 +24,11 @@ afterEach(async () => {
 const weak = optionSample("so-moda", { sources: [sourceSample(5, { signal: "context" }), sourceSample(6, { signal: "context" })] });
 const research: DirectionResearch = { directions: [optionSample("avaliar", { stance: "now" }), weak], ignore: [], changes: [] };
 
-async function boot(script: { now?: () => Date;  research?: TutorPort["researchDirection"]; course?: () => Promise<Awaited<ReturnType<TutorPort["createCourse"]>> | void> } = {}) {
+async function boot(script: { now?: () => Date;  research?: TutorPort["researchDirection"]; course?: () => Promise<Awaited<ReturnType<TutorPort["createCourse"]>> | void>; lesson?: () => Promise<void> } = {}) {
   const { vault, root } = await vaults.make();
   const serialize = createSerialQueue();
   const courses: { courseId: string; brief: string }[] = [];
+  const lessons: string[] = [];
   const tutor = createScriptedTutor({
     research: script.research ?? (async () => ({ ok: true, value: research })),
     course: async ({ courseId, brief }) => {
@@ -35,12 +37,22 @@ async function boot(script: { now?: () => Date;  research?: TutorPort["researchD
       if (early) return early;
       const model = await vault.readCourse("exemplo");
       if (!model.ok) throw new Error(model.error.message);
+      // Como o curso recém-criado: as duas primeiras do plano, ainda sem aula escrita.
       await serialize(() => vault.writeCourse({ ...model.value, id: courseId, title: "Avaliar" }));
       return { ok: true, value: null };
     },
+    prepare: async ({ courseId, lessonId }) => {
+      lessons.push(`${courseId}/${lessonId}`);
+      await script.lesson?.();
+      const model = await vault.readLesson({ courseId: "exemplo", lessonId: "01-primeira" });
+      if (!model.ok) throw new Error(model.error.message);
+      await serialize(() => vault.writeLesson(courseId, { ...model.value, id: lessonId }));
+      return { ok: true, value: null };
+    },
   });
+  const preparations = createPreparations({ vault, tutor });
   running = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [directionRoutes({ vault, tutor, runs: createRunningWork(), now: script.now ?? (() => new Date("2026-12-31T12:00:00.000Z")), serialize })] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [directionRoutes({ vault, tutor, runs: createRunningWork(), preparations, log: () => {}, now: script.now ?? (() => new Date("2026-12-31T12:00:00.000Z")), serialize })] }),
   );
   const { port } = running;
   const post = (path: string, body: object, signal?: AbortSignal) =>
@@ -48,7 +60,7 @@ async function boot(script: { now?: () => Date;  research?: TutorPort["researchD
   const ask = (over: object = {}, signal?: AbortSignal) => post("/api/directions/research", { brief: briefSample(), review: null, ...over }, signal);
   const view = async () => directionsResponseSchema.parse((await send(port, { path: "/api/directions" })).json);
   const files = () => readdir(join(root, "rumos")).catch(() => []);
-  return { vault, root, tutor, courses, post, ask, view, files };
+  return { vault, root, tutor, courses, lessons, preparations, post, ask, view, files };
 }
 
 const NAME = "2026-12-31-direcao-avaliar";
@@ -232,6 +244,57 @@ describe("rumo: escolher", () => {
     expect(await readFile(file, "utf8")).toBe("minhas anotações");
     expect(tutor.courseCalls).toBe(1);
     expect((await vault.listDirections())[0]?.chosen?.directionId).toBe("avaliar");
+  });
+});
+
+describe("rumo: a aula 1", () => {
+  const ref = { courseId: "avaliar-20261231120000000", lessonId: "01-primeira" };
+
+  it("começa no servidor depois da escolha, mesmo sem a tela, e não é paga duas vezes", async () => {
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const { ask, post, vault, lessons, preparations, view } = await boot({ course: async () => (started.resolve(), await finish.promise) });
+    await ask();
+    const client = new AbortController();
+    const pending = send(running!.port, { method: "POST", path: `/api/directions/${NAME}/choose`, headers: { "content-type": "application/json" }, body: JSON.stringify({ directionId: "avaliar" }), signal: client.signal });
+    await started.promise;
+    client.abort();
+    await expect(pending).rejects.toThrow();
+    finish.resolve();
+    await vi.waitFor(async () => expect((await vault.readLesson(ref)).ok).toBe(true), 10_000);
+    await vi.waitFor(() => expect(preparations.get(ref.courseId)).toBeNull());
+    // Escolher de novo, com a aula pronta, não a repete.
+    expect((await choose(post)).status).toBe(204);
+    expect((await view()).current?.steps?.firstLesson).toBeNull();
+    expect(lessons).toEqual([`${ref.courseId}/${ref.lessonId}`]);
+  });
+
+  it("já aparece em preparo quando a escolha responde, e o pedido da tela é recusado", async () => {
+    const finish = Promise.withResolvers<void>();
+    const { ask, post, lessons, preparations } = await boot({ lesson: () => finish.promise });
+    await ask();
+    expect((await choose(post)).status).toBe(204);
+    expect(preparations.get(ref.courseId)).toEqual(ref);
+    expect(await preparations.write(ref)).toBe(false);
+    expect((await choose(post)).status).toBe(204);
+    finish.resolve();
+    await vi.waitFor(() => expect(preparations.get(ref.courseId)).toBeNull());
+    expect(lessons).toHaveLength(1);
+  });
+
+  it("escolha cancelada não começa a aula", async () => {
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const { ask, post, lessons } = await boot({ course: async () => (started.resolve(), await finish.promise) });
+    await ask();
+    const pending = choose(post);
+    await started.promise;
+    const stopped = post("/api/directions/stop", {});
+    // A parada espera o trabalho sair; o autor só volta depois de ela chegar.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    finish.resolve();
+    await Promise.all([stopped, pending]);
+    expect(lessons).toEqual([]);
   });
 });
 

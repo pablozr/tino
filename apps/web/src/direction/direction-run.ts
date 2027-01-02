@@ -1,11 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ChooseDirectionRequest, DirectionBrief, DirectionsResponse, ResearchDirectionRequest } from "@tino/core";
 import { researchDirectionRequestSchema } from "@tino/core/api/api.schema.ts";
-import { directionsResponseSchema } from "@tino/core/api/response.schema.ts";
 import { z } from "zod";
-import { ApiError, getJson, postJson } from "../api/client.ts";
+import { ApiError, postJson } from "../api/client.ts";
 import { queryKeys, topicKeys } from "../api/query-keys.ts";
-import { prepareLesson } from "../today/preparation.ts";
 import { keepDraft, readDraft } from "../tutor/draftStore.ts";
 
 /** O que a pessoa está escrevendo; `minutes` e os opcionais ainda como texto do campo. */
@@ -157,7 +155,7 @@ async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSig
     failure = { error: error instanceof ApiError && error.code ? error.message : null };
   }
   // A lista nova chega antes de o aviso sair. Também depois de falhar: parte da escolha pode ter sido gravada.
-  await Promise.all([...topicKeys.courses, ...topicKeys.plan].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  await Promise.all([...topicKeys.courses, ...topicKeys.plan, queryKeys.preparation].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   if (controller !== abort) return;
   controller = null;
   const after = queryClient.getQueryState<DirectionsResponse>(queryKeys.directions);
@@ -175,16 +173,10 @@ export function startResearch(brief: DirectionBrief, review: ResearchDirectionRe
   return run({ kind: "research", brief, review }, queryClient, (signal) => postJson("/api/directions/research", body, signal));
 }
 
-/** Cria o estudo e o põe em foco; a aula 1 segue no preparo que Agora já mostra. Repetir retoma de onde parou. */
+/** Cria o estudo e o põe em foco; o servidor encadeia a aula 1, no preparo que Agora já mostra. Repetir retoma de onde parou. */
 export function startChoice(choice: { name: string; directionId: string; title: string }, queryClient: QueryClient) {
   const body: ChooseDirectionRequest = { directionId: choice.directionId };
-  return run({ kind: "choose", ...choice }, queryClient, async (signal) => {
-    await postJson(`/api/directions/${choice.name}/choose`, body, signal);
-    const { current: chosen } = await queryClient.fetchQuery({ queryKey: queryKeys.directions, staleTime: 0, queryFn: () => getJson("/api/directions", directionsResponseSchema) });
-    const lesson = chosen?.steps?.firstLesson;
-    if (signal.aborted || !chosen?.chosen || !lesson) return;
-    void prepareLesson({ lessonRef: { courseId: chosen.chosen.courseId, lessonId: lesson.lessonId }, title: lesson.title, courseTitle: choice.title }, queryClient);
-  });
+  return run({ kind: "choose", ...choice }, queryClient, (signal) => postJson(`/api/directions/${choice.name}/choose`, body, signal));
 }
 
 /** Tira da tela na hora e confere com o servidor: se o pedido não chegou, volta a aparecer. As respostas ficam para editar. */

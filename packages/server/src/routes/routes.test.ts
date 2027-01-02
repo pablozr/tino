@@ -56,6 +56,7 @@ import { reviewRoutes } from "./review.routes.ts";
 import { savedRoutes } from "./saved.routes.ts";
 import { todayRoutes } from "./today.routes.ts";
 import { trailRoutes } from "./trail.routes.ts";
+import { createPreparations } from "../usecases/preparations.ts";
 
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
@@ -130,7 +131,7 @@ async function boot(
         healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize, answering: () => false }),
-        lessonRoutes({ vault, tutor, grader, preparations: createRunningWork(), now, serialize }),
+        lessonRoutes({ vault, tutor, grader, preparations: createPreparations({ vault, tutor }), now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),

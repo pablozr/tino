@@ -429,7 +429,7 @@ describe("o resultado", () => {
     expect(await axeSerious("Rumo com resultado")).toEqual([]);
   });
 
-  it("começar cria o estudo, pede a aula 1 e propõe a semana", async () => {
+  it("começar cria o estudo, deixa a aula 1 com o servidor e propõe a semana", async () => {
     directions = directionsWith({ latest: view() });
     answer = (path) => {
       if (path.endsWith("/choose")) {
@@ -441,7 +441,7 @@ describe("o resultado", () => {
     await open();
     await click("Começar por aqui");
     expect(posts("/api/directions/2026-12-10-avaliar/choose").map((call) => call.body)).toEqual([{ directionId: "avaliar" }]);
-    expect(posts("/api/courses/avaliar-2026-12-10/lessons/01-inicio/prepare")).toHaveLength(1);
+    expect(posts("/api/courses/avaliar-2026-12-10/lessons/01-inicio/prepare")).toEqual([]);
     expect(primary()).toEqual(["Confirmar e ir para Agora"]);
     // A proposta vem logo abaixo da direção escolhida, antes das outras.
     const page = host.textContent ?? "";

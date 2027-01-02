@@ -85,7 +85,7 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
 export function DirectionSection({ data, today, routineReady, week }: { data: DirectionsResponse; today: string; routineReady: boolean; week: ReactNode }) {
   const language = useLanguage();
   const text = directionMessages[language];
-  const { form, run, interrupted, remote, queryClient } = useDirectionRun();
+  const { form, run, interrupted, queryClient } = useDirectionRun();
   const { latest, current } = data;
   // O que vai junto na revisão: o rumo escolhido ou, sem escolha, o mais novo.
   const reviewed = current ?? latest;
@@ -186,8 +186,7 @@ export function DirectionSection({ data, today, routineReady, week }: { data: Di
         {run?.state !== "running" ? null : run.kind === "research" ? (
           <><p>{text.research.running}</p><p className={styles.hint}>{text.research.stay}</p></>
         ) : (
-          // Quem pede a aula 1 é a janela que escolheu; fora dela, a tela não promete isso.
-          <><p>{text.choice.running(run.title)}</p>{remote ? null : <p className={styles.hint}>{text.choice.stay}</p>}</>
+          <><p>{text.choice.running(run.title)}</p><p className={styles.hint}>{text.choice.stay}</p></>
         )}
       </div>
       {run?.kind === "choose" && run.state === "failed" ? (

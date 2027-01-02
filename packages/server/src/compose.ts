@@ -4,7 +4,7 @@ import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTu
 import { createSqliteIndex } from "@tino/index";
 import { createBackups, createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
-import type { DirectionTask, LessonRef, RunningTurn, ServerConfig } from "@tino/core";
+import type { DirectionTask, RunningTurn, ServerConfig } from "@tino/core";
 import { cliModelReaders } from "./config/cli-models.ts";
 import { createCliUpdates } from "./config/cli-updates.ts";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
@@ -48,6 +48,7 @@ import { startDayWatch } from "./scheduler/day-watch.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { focusFirstCourse } from "./usecases/focus-course.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
+import { createPreparations } from "./usecases/preparations.ts";
 
 /** Liga vault, índice, orientador e rotas; `start` escuta só em 127.0.0.1 e `stop` desliga tudo na ordem inversa. */
 export function compose(config: ServerConfig, log: (message: string) => void) {
@@ -60,7 +61,6 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const serialize = createSerialQueue();
   // O que custa minutos e dinheiro segue sem o cliente; `stop` interrompe e espera gravar o que houver.
   const turns = createRunningWork<RunningTurn>();
-  const preparations = createRunningWork<LessonRef>();
   const directionRuns = createRunningWork<DirectionTask>();
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
@@ -110,6 +110,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     config.tutor === "fake"
       ? createFakeGrader()
       : createClaudeGrader({ cwd: config.dataDir, models: config.models, runtime, language: () => language.current(), onRun: (record) => void runLog.write(record) });
+  const preparations = createPreparations({ vault, tutor, language });
   const ensureToday = createEnsureToday({ vault, now, serialize });
   const gradePending = createGradePending({ vault, grader, now, serialize });
   const logError = (err: unknown) => log(err instanceof Error ? (err.stack ?? err.message) : String(err));
@@ -143,7 +144,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       calibrationRoutes({ vault, now, language }),
       evidenceRoutes({ vault, now, language }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError, language }),
-      directionRoutes({ vault, tutor, now, runs: directionRuns, serialize, language }),
+      directionRoutes({ vault, tutor, now, runs: directionRuns, preparations, serialize, log: logError, language }),
       boardRoutes({ vault, now, language }),
       savedRoutes({ vault, now, serialize, fetchTitle, log, language }),
       conversationRoutes({ vault, turns, now, language }),

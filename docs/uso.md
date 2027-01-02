@@ -130,7 +130,7 @@ Use **Rumo** quando não souber o que estudar. O Tino pesquisa na web o que pesa
 
 O resultado traz duas ou três direções, e só uma é para **Agora**. Cada uma mostra o que há a favor e contra, o que você já tem, o que falta, o teste e as fontes abertas na pesquisa. **Não se preocupe com** lista o que dá para ignorar. Uma direção marcada **Só observe** ainda não tem sinal suficiente e não pode ser escolhida.
 
-**Começar por aqui** cria o estudo com o plano, põe esse estudo em foco e prepara a aula 1. Nessa etapa o Claude recebe também o seu perfil, como em todo curso novo. Em seguida, logo abaixo da direção escolhida, o Tino sugere os dias de estudo: mude o que quiser e clique em **Confirmar e ir para Agora**. Se algo falhar no meio, **Continuar de onde parou** retoma sem criar outro estudo.
+**Começar por aqui** cria o estudo com o plano, põe esse estudo em foco e prepara a aula 1. Tudo isso continua se você recarregar a página. Nessa etapa o Claude recebe também o seu perfil, como em todo curso novo. Em seguida, logo abaixo da direção escolhida, o Tino sugere os dias de estudo: mude o que quiser e clique em **Confirmar e ir para Agora**. Se algo falhar no meio, **Continuar de onde parou** retoma sem criar outro estudo.
 
 A mesma tela tem outras partes:
 
