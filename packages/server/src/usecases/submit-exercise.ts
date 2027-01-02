@@ -99,7 +99,7 @@ export async function submitExercise(
     };
     await vault.saveAssessment(corrected);
     const state = await vault.readReviewState();
-    const seeded = seedCards(state, lesson, ref.courseId, score, at, current.answer.confidence);
+    const seeded = seedCards(state, lesson, ref.courseId, score, new Date(current.answeredAt), current.answer.confidence);
     if (Object.keys(seeded.cards).length !== Object.keys(state.cards).length) await vault.writeReviewState(seeded);
     await refreshProfileAssessments(vault, at);
     return corrected;

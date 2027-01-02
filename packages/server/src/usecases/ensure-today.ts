@@ -58,7 +58,7 @@ export function createEnsureToday(deps: {
         const stored = a.item.target === "card" ? cards.get(lessonRefKey(a.item))?.get(a.item.cardId) : undefined;
         return stored && cardQuestion(stored, a.variant) === undefined ? [[key, { ...card, pendingAssessmentId: null }] as const] : [];
       }
-      return [[key, applyAssessment(card, a, new Date(a.gradedAt ?? now()))] as const];
+      return [[key, applyAssessment(card, a)] as const];
     });
     return released.length === 0 ? state : { ...state, cards: { ...state.cards, ...Object.fromEntries(released) } };
   }

@@ -99,8 +99,7 @@ export async function answerCard(
     await vault.saveAssessment(assessment);
   }
 
-  const gradedAt = new Date(assessment.gradedAt ?? assessment.answeredAt);
-  const nextCard = assessment.status === "corrigida" ? applyAssessment(reviewCard, assessment, gradedAt) : { ...reviewCard, pendingAssessmentId: assessment.id };
+  const nextCard = assessment.status === "corrigida" ? applyAssessment(reviewCard, assessment) : { ...reviewCard, pendingAssessmentId: assessment.id };
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
   if (assessment.status === "corrigida") await refreshProfileAssessments(vault, now());
 
@@ -114,7 +113,7 @@ export async function answerCard(
   }
   await vault.writeToday(updated);
 
-  const live = answerable(updated, await readLessonCards(vault, openReviewLessons(updated)));
+  const live = answerable(updated, await readLessonCards(vault, openReviewLessons(updated)), (await vault.readStudies()).archived);
   const unanswered = live.items.some((i) => i.kind === "review" && i.cards.some((c) => c.status === "pending"));
   if (!unanswered) deps.gradePending().catch((err: unknown) => deps.log(`gradePending falhou: ${err instanceof Error ? err.message : String(err)}`));
   return { assessment, rubric: question.rubric };

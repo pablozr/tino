@@ -53,15 +53,13 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const waiting = ungradedCards(assessments);
   const scheduled = Object.entries(reviewState.cards).map(([key, card]) => ({ key, card, ...parseReviewCardKey(key) }));
   const cards = await readLessonCards(vault, [...waiting, ...scheduled, ...(storedSession ? openReviewLessons(storedSession) : [])]);
-  // O cartão de aula apagada ou retirado dela continua no revisao.json, mas não volta a aparecer: fica fora das contas.
-  const existing = scheduled.filter(({ courseId, lessonId, cardId }) => cards.get(lessonRefKey({ courseId, lessonId }))?.has(cardId));
+  // O cartão de aula apagada, retirado dela ou de estudo arquivado continua no revisao.json, mas o dia não o traz: fica fora das contas.
+  const existing = scheduled.filter(({ courseId, lessonId, cardId }) => !studies.archived.includes(courseId) && cards.get(lessonRefKey({ courseId, lessonId }))?.has(cardId));
   const shown = { ...reviewState, cards: Object.fromEntries(existing.map(({ key, card }) => [key, card])) };
   // O passo e as telas de revisão partem da mesma sessão: o que um propõe, a outra consegue abrir.
-  const usable = storedSession && answerable(storedSession, cards);
+  const usable = storedSession && answerable(storedSession, cards, studies.archived);
   const localized = usable && localizeSession(usable, language);
-  // Cartão de estudo arquivado não é o que "ainda falha": a pessoa o deixou de lado.
-  const active = new Map(existing.flatMap(({ key, courseId, lessonId, cardId }) =>
-    studies.archived.includes(courseId) ? [] : [[key, cards.get(lessonRefKey({ courseId, lessonId }))!.get(cardId)!] as const]));
+  const active = new Map(existing.map(({ key, courseId, lessonId, cardId }) => [key, cards.get(lessonRefKey({ courseId, lessonId }))!.get(cardId)!]));
   const promptOf = (key: string, last: Assessment) => {
     const card = active.get(key);
     return card && cardQuestion(card, last.variant)?.prompt;

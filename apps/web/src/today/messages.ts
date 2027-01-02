@@ -9,7 +9,7 @@ const enDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"
 
 /** Só o que aconteceu: dia combinado sem estudo não vira conta de falta. */
 function ptWeek({ studied, agreed, lessons, fulfilled }: Week): string {
-  if (studied === 0) return "Não houve estudo na semana passada. Nada se acumulou: esta semana começa do zero.";
+  if (studied === 0) return "Não houve estudo na semana passada. Os dias não se acumulam: esta semana começa do zero.";
   const onAgreed = agreed?.studied ?? 0;
   const days = !agreed || onAgreed === 0 ? `em ${plural(studied, "dia", "dias")}` : agreed.total === 1 ? "no dia combinado" : `em ${onAgreed} dos ${agreed.total} dias combinados`;
   const others = onAgreed > 0 ? studied - onAgreed : 0;
@@ -21,7 +21,7 @@ function ptWeek({ studied, agreed, lessons, fulfilled }: Week): string {
 }
 
 function enWeek({ studied, agreed, lessons, fulfilled }: Week): string {
-  if (studied === 0) return "There was no studying last week. Nothing piled up: this week starts fresh.";
+  if (studied === 0) return "There was no studying last week. Days do not pile up: this week starts fresh.";
   const onAgreed = agreed?.studied ?? 0;
   const days = !agreed || onAgreed === 0 ? `on ${plural(studied, "day", "days")}` : agreed.total === 1 ? "on the agreed day" : `on ${onAgreed} of the ${agreed.total} agreed days`;
   const others = onAgreed > 0 ? studied - onAgreed : 0;

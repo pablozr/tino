@@ -20,15 +20,18 @@ export function openReviewLessons(session: TodaySession): LessonRef[] {
 }
 
 /**
- * A sessão sem os cartões por responder que não existem mais (aula apagada, ilegível ou editada depois de montado o dia):
- * responder a eles dá erro, e eles prenderiam o próximo passo e a revisão. O `hoje.json` não muda; se a aula voltar, eles voltam.
+ * A sessão sem o que não dá mais para fazer depois de montado o dia: os cartões por responder que não existem mais (aula apagada,
+ * ilegível ou editada), que dão erro e prenderiam o próximo passo, e o que falta de estudo arquivado, que a pessoa deixou de lado.
+ * O `hoje.json` não muda; se a aula voltar ou o estudo for desarquivado, eles voltam.
  */
-export function answerable(session: TodaySession, cards: Map<string, Map<string, Card>>): TodaySession {
+export function answerable(session: TodaySession, cards: Map<string, Map<string, Card>>, archived: string[]): TodaySession {
   return {
     ...session,
     items: session.items.flatMap((item) => {
-      if (item.kind !== "review" || item.status !== "pending") return [item];
-      const left = item.cards.filter((card) => card.status === "answered" || cards.get(lessonRefKey(item.lessonRef))?.has(card.id));
+      if (item.status !== "pending") return [item];
+      const shelved = archived.includes(item.lessonRef.courseId);
+      if (item.kind !== "review") return shelved ? [] : [item];
+      const left = item.cards.filter((card) => card.status === "answered" || (!shelved && cards.get(lessonRefKey(item.lessonRef))?.has(card.id)));
       if (left.length === 0) return [];
       return [{ ...item, cards: left, status: left.every((card) => card.status === "answered") ? ("done" as const) : item.status }];
     }),

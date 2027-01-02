@@ -93,7 +93,7 @@ O caso completo, o limite e a alternativa.
 
 O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo estimado quando há um, e um botão. Enter também aciona o botão. **Depois disso** mostra o passo seguinte.
 
-Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Agora** e o resumo da revisão mostram quantas respostas estão sem nota. Escolha **Corrigir agora** para tentar de novo. O cartão só volta à revisão depois de ter nota. Se você apagar uma aula ou um cartão no cofre, eles saem da revisão do dia.
+Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Agora** e o resumo da revisão mostram quantas respostas estão sem nota. Escolha **Corrigir agora** para tentar de novo. O cartão só volta à revisão depois de ter nota. Se você apagar uma aula ou um cartão no cofre, eles saem da revisão do dia. O mesmo vale para os cartões de um estudo arquivado, que voltam se você o desarquivar.
 
 - **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova. Se você errou alguma dessas perguntas marcando **Tenho certeza**, o motivo diz quantas, sem dizer quais.
 - **Reler uma aula:** aparece quando a próxima aula depende de outra em que sua última resposta foi errada. O motivo cita o erro. Abrir a aula já resolve o pedido, e **Seguir para a aula…** pula a releitura. O pedido só volta se você errar de novo. Em **Estudo**, o selo **Próximo passo** fica na mesma aula. Essa marca fica só neste navegador: em outro, o pedido pode reaparecer. Se a aula tem cartões na revisão do dia, vale a revisão, e depois dela o Tino não pede a releitura no mesmo dia.

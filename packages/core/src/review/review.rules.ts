@@ -75,7 +75,9 @@ export function newReviewCard(kind: ReviewCard["kind"], now: Date): ReviewCard {
 }
 
 export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, assessmentId: string | null): ReviewCard {
-  const next = scheduler.next(toFsrs(card.fsrs), now, rating);
+  const last = card.fsrs.lastReview === null ? null : new Date(card.fsrs.lastReview);
+  // O ts-fsrs recusa uma revisão anterior à última, o que acontece se o relógio voltar: nesse caso, conta como no mesmo instante.
+  const next = scheduler.next(toFsrs(card.fsrs), last !== null && last > now ? last : now, rating);
   return {
     ...card,
     fsrs: fromFsrs(next.card),
@@ -85,13 +87,14 @@ export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, 
 }
 
 /**
- * Reagenda o cartão com a nota de uma avaliação corrigida. Se o histórico já tem essa avaliação, ou ela não traz nota,
- * só libera o cartão: a mesma nota nunca conta duas vezes.
+ * Reagenda o cartão com a nota de uma avaliação corrigida, a partir do dia da resposta: a correção pode sair dias depois, e é
+ * na resposta que a pessoa lembrou. Se o histórico já tem essa avaliação, ou ela não traz nota, só libera o cartão: a mesma nota
+ * nunca conta duas vezes.
  */
-export function applyAssessment(card: ReviewCard, assessment: Pick<Assessment, "id" | "answer" | "elapsedMs" | "score">, now: Date): ReviewCard {
-  const { id, score, elapsedMs, answer } = assessment;
+export function applyAssessment(card: ReviewCard, assessment: Pick<Assessment, "id" | "answer" | "answeredAt" | "elapsedMs" | "score">): ReviewCard {
+  const { id, score, elapsedMs, answer, answeredAt } = assessment;
   if (score === null || card.log.some((entry) => entry.assessmentId === id)) return { ...card, pendingAssessmentId: null };
-  return applyRating(card, ratingFor({ score, kind: card.kind, elapsedMs, confidence: answer.confidence }), now, id);
+  return applyRating(card, ratingFor({ score, kind: card.kind, elapsedMs, confidence: answer.confidence }), new Date(answeredAt), id);
 }
 
 /** Chance estimada de lembrar do cartão em `now`; `null` enquanto o cartão é novo e nunca foi revisado. */

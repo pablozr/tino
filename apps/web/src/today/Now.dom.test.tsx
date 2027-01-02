@@ -772,7 +772,7 @@ describe("fechamento da semana", () => {
     ["dias a mais", { studied: 4, lessons: 0 }, "Você estudou em 2 dos 3 dias combinados. Também estudou em 2 outros dias. Semana cumprida."],
     ["só fora dos combinados", { studied: 1, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Você estudou em 1 dia."],
     ["rotina sem data", { studied: 3, agreed: null, fulfilled: false }, "Você estudou em 3 dias e concluiu 1 aula."],
-    ["sem estudo", { studied: 0, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Não houve estudo na semana passada. Nada se acumulou: esta semana começa do zero."],
+    ["sem estudo", { studied: 0, agreed: { total: 3, studied: 0 }, lessons: 0, fulfilled: false }, "Não houve estudo na semana passada. Os dias não se acumulam: esta semana começa do zero."],
   ] as [string, Partial<WeekClosing>, string][])("só fatos: %s", async (_name, part, sentence) => {
     await openWeek(part);
     expect(block()?.querySelector("p")?.textContent).toBe(sentence);
