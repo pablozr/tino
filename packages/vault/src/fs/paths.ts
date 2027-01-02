@@ -115,6 +115,10 @@ export function savedFile(root: string, id: string): string {
   return inside(root, "entrada", `${id}.json`);
 }
 
+export function conversationsDir(root: string): string {
+  return inside(root, "conversas");
+}
+
 export function conversationFile(root: string, date: string): string {
   checked("data", isoDateSchema.safeParse(date).success, date);
   return inside(root, "conversas", `${date}.jsonl`);

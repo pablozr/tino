@@ -89,7 +89,7 @@ The tutor has no shell and no file system. Its tools are an in-process [MCP](htt
 | `read_lesson` | Full text of a written lesson |
 | `search_vault` | Full-text search over the indexed files |
 | `author_course`, `author_lesson` | Write a course outline or a lesson, validated against the `core` schemas before saving |
-| `write_profile`, `write_plan` | Save the student profile and the study plan |
+| `write_profile`, `write_plan` | Add to the student profile and the study plan, or replace a quoted excerpt; text that was not quoted stays |
 | `discover_topics` | Research a gap the student describes and propose 2 or 3 courses, each with sources that were actually read (runs its own web-only query; chat only) |
 | `save_interest` | Save a link or topic the student wants to come back to (chat only) |
 | `update_saved` | Retitle, assign a course, or resolve a saved item as a lesson, course or discard; only after the student agrees (chat only) |

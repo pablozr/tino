@@ -122,6 +122,7 @@ export function createMemoryVault(seed: { courses?: Course[]; lessons?: { course
       writes.push(`entrada/${item.id}.json`);
     },
     readConversation: async (): Promise<ConversationEntry[]> => [],
+    readLastConversationBefore: async () => null,
     appendConversation: async () => {},
     readCourseConversation: async (): Promise<ConversationEntry[]> => [],
     appendCourseConversation: async () => {},

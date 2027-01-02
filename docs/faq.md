@@ -42,7 +42,7 @@ Close the program that uses the port and choose **Try again**. If the server sto
 
 ## Is my data sent over the internet?
 
-Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole courses folder is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy](privacy.md)
+Only what the task needs goes to Claude or Codex: your message, up to 12 recent chat messages, in the general chat up to 6 from the last day you chatted, and the task's context. To grade a written answer, Tino sends the question, the criteria, your answer and, when there are any, the error patterns from your studies. If you answer the follow-up question about your reasoning, Tino also sends that question, the steps in your reasoning and your second answer. The whole courses folder is never sent. The logs don't contain the text of your courses, and Tino sends no telemetry by default. [Privacy](privacy.md)
 
 ## What are a course, a lesson and a session?
 

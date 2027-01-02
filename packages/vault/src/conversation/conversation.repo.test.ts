@@ -80,6 +80,20 @@ describe("conversation.repo", () => {
     expect(await repo.readConversation("2026-11-30")).toEqual([]);
   });
 
+  vaultTest("acha o último dia com conversa antes da data, sem ler hoje nem os cursos", async (roots) => {
+    const root = await roots.make();
+    const repo = createConversationRepo(root, createIssueBook());
+    expect(await repo.readLastConversationBefore("2026-11-30")).toBeNull();
+    await repo.appendCourseConversation("alfa", entry("do curso"));
+    await repo.appendConversation("2026-10-31", entry("antigo"));
+    await repo.appendConversation("2026-11-27", entry("sexta"));
+    await repo.appendConversation("2026-11-30", entry("hoje"));
+    await writeFile(join(root, "conversas", "2026-11-28.jsonl"), "");
+    await writeFile(join(root, "conversas", "2026-11-29 (cópia).jsonl"), JSON.stringify(entry("cópia")));
+    expect(await repo.readLastConversationBefore("2026-11-30")).toEqual({ date: "2026-11-27", entries: [entry("sexta")] });
+    expect(await readFile(join(root, "conversas", "2026-11-28.jsonl"), "utf8")).toBe("");
+  });
+
   vaultTest("recusa id de curso inválido ao ler e ao gravar", async (roots) => {
     const repo = createConversationRepo(await roots.make(), createIssueBook());
     await expect(repo.readCourseConversation("../x")).rejects.toThrow();

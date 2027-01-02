@@ -11,7 +11,7 @@ export function useAnswerCard(onSent?: (result: AnswerCardResponse) => void) {
   return useMutation({
     mutationFn: (body: AnswerCardRequest) => postForJson("/api/reviews/answer", body, answerCardResponseSchema),
     onSuccess: (result, answered) => {
-      onSent?.(result, answered);
+      onSent?.(result);
       // Aqui, e não na tela: quem saiu antes da confirmação também não reencontra a resposta já aceita.
       keepDraft(cardDraftKey(answered, answered.cardId), "");
       return queryClient.invalidateQueries({ queryKey: queryKeys.reviewAssessments });
