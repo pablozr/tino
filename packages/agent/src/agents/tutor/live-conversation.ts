@@ -1,4 +1,4 @@
-import { RECURRING_MISTAKES, addDays, toLocalDate } from "@tino/core";
+import { RECURRING_MISTAKES, addDays, exerciseAssessment, toLocalDate } from "@tino/core";
 import type { Language, ModelName, RunRecord, TutorErrorKind, TutorEvent, TutorPort } from "@tino/core";
 import type { RuntimeEvent, RuntimeSession } from "../../runtime/model-runtime.ts";
 import { classifyError, tutorErrorMessage } from "../../errors/classify-error.ts";
@@ -126,7 +126,12 @@ export function createLiveConversation(deps: AgentDeps) {
           ...(courseId ? { courseId } : {}),
         }).catch(() => [])
       : [];
-    const prefix = renderTutorContext(input.context, { withRecent: isNew, today, mistakes });
+    const lesson = input.context.lesson;
+    // A cada mensagem: o aluno pode enviar o exercício no meio da conversa.
+    const exerciseSent = lesson
+      ? await deps.vault.listAssessments().then((all) => exerciseAssessment(all, lesson.ref) !== undefined, () => undefined)
+      : undefined;
+    const prefix = renderTutorContext(input.context, { withRecent: isNew, today, mistakes, exerciseSent });
     current.prompts.push(prefix ? `${prefix}\n\n${input.message}` : input.message);
 
     const toEvents = createTutorEventMapper(deps.now);
