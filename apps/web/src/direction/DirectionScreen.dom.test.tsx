@@ -125,6 +125,15 @@ async function answerAll() {
 }
 
 describe("das perguntas à pesquisa", () => {
+  it("mostra o perfil como texto, sem as marcas internas", async () => {
+    directions = directionsWith({ profile: "Estuda à noite.\n\n<!-- tino:avaliacoes:inicio -->\n## Avaliações\n\n- locks: firme\n<!-- tino:avaliacoes:fim -->" });
+    await open();
+    await click("Descobrir meu rumo");
+    const shown = host.querySelector("details")!;
+    expect(shown.textContent).toContain("locks: firme");
+    expect(shown.textContent).not.toMatch(/<!--|tino:|##/);
+  });
+
   it("faz quatro perguntas, uma por vez, mostra o que vai sair e só pesquisa com clique", async () => {
     directions = directionsWith({ profile: "Ana trabalha na Acme." });
     await open();

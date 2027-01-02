@@ -166,7 +166,6 @@
   padding-left: 12px;
   border-left: 1px solid var(--border-strong);
   color: var(--text-body);
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
