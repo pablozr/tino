@@ -46,6 +46,7 @@ const pt = {
   },
   loading: "Abrindo seu rumo…",
   loadError: "Não foi possível abrir seu rumo.",
+  newerFile: (path: string) => `O arquivo ${path} foi escrito por uma versão mais nova do Tino e ficou como está. Atualize o Tino para abri-lo.`,
   brokenFile: (path: string) => `O arquivo ${path} tem um erro e ficou como está. O resto continua funcionando.`,
   focus: {
     title: "Foco atual",
@@ -169,6 +170,7 @@ const pt = {
     loading: "Abrindo sua semana…",
     loadError: "Não foi possível abrir sua semana.",
     empty: "Você ainda não marcou seus dias de estudo.",
+    newer: "O arquivo rotina.json foi escrito por uma versão mais nova do Tino e ficou como está. Atualize o Tino para ver e editar a semana.",
     broken: "O arquivo rotina.json tem um erro. Ele ficou como está; conserte o arquivo para editar a semana aqui.",
     set: "Montar a semana",
     edit: "Editar",
@@ -226,6 +228,7 @@ const en: typeof pt = {
   },
   loading: "Opening your direction…",
   loadError: "Couldn't open your direction.",
+  newerFile: (path) => `The file ${path} was written by a newer version of Tino and was left as it is. Update Tino to open it.`,
   brokenFile: (path) => `The file ${path} has an error and was left as it is. Everything else still works.`,
   focus: {
     title: "Current focus",
@@ -349,6 +352,7 @@ const en: typeof pt = {
     loading: "Opening your week…",
     loadError: "Couldn't open your week.",
     empty: "You haven't picked your study days yet.",
+    newer: "The file rotina.json was written by a newer version of Tino and was left as it is. Update Tino to see and edit your week.",
     broken: "The file rotina.json has an error. It was left as it is; fix the file to edit your week here.",
     set: "Set up the week",
     edit: "Edit",

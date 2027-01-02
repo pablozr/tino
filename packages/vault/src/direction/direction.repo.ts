@@ -2,8 +2,8 @@ import { directionFileName, directionFileSchema } from "@tino/core";
 import type { DirectionFile, DirectionRecord } from "@tino/core";
 import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
-import { parseJsonText, serializeJson } from "../fs/json-files.ts";
-import { directionFile, directionsDir, isSetAside } from "../fs/paths.ts";
+import { NewerFileError, noteNewer, parseJsonText, serializeJson } from "../fs/json-files.ts";
+import { directionFile, directionsDir, isSetAside, relativeToRoot } from "../fs/paths.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { skipBlockedPath } from "../fs/vault-path.ts";
 
@@ -13,11 +13,13 @@ class ChangedFile extends Error {}
 
 export function createDirectionRepo(root: string, book: IssueBook, log: (message: string) => void = console.warn) {
   // Sem quarentena: o arquivo inválido fica no lugar, para ser corrigido à mão.
-  async function read(name: string): Promise<{ file: DirectionFile; text: string } | null> {
-    const text = await readText(root, directionFile(root, name));
+  async function read(name: string): Promise<{ file: DirectionFile; text: string } | "newer" | null> {
+    const file = directionFile(root, name);
+    const text = await readText(root, file);
     if (text === null) return null;
     const parsed = parseJsonText(text, directionFileSchema);
     if (!parsed.ok) {
+      if (noteNewer(root, book, file, text, directionFileSchema)) return "newer";
       book.set(`rumos/${name}.json`, `Rumo inválido: ${parsed.error.message}`);
       return null;
     }
@@ -37,7 +39,7 @@ export function createDirectionRepo(root: string, book: IssueBook, log: (message
         continue;
       }
       const saved = await skipBlockedPath(() => read(name), log);
-      if (saved) found.push({ ...saved.file, name });
+      if (saved && saved !== "newer") found.push({ ...saved.file, name });
     }
     return found.sort((a, b) => Date.parse(a.researchedAt) - Date.parse(b.researchedAt));
   }
@@ -51,11 +53,13 @@ export function createDirectionRepo(root: string, book: IssueBook, log: (message
   }
 
   async function chooseDirection(name: string, chosen: DirectionFile["chosen"]): Promise<boolean> {
+    const file = directionFile(root, name);
     const saved = await read(name);
     if (!saved) return false;
+    if (saved === "newer") throw new NewerFileError(relativeToRoot(root, file));
     try {
-      await writeFileAtomic(root, directionFile(root, name), toText({ ...saved.file, chosen }), async () => {
-        if ((await read(name))?.text !== saved.text) throw new ChangedFile();
+      await writeFileAtomic(root, file, toText({ ...saved.file, chosen }), async () => {
+        if ((await readText(root, file)) !== saved.text) throw new ChangedFile();
       });
     } catch (error) {
       if (error instanceof ChangedFile) return false;

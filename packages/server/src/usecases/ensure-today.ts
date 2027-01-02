@@ -50,10 +50,12 @@ export function createEnsureToday(deps: {
     const stuck = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId !== null);
     if (stuck.length === 0) return state;
     const assessments = new Map((await vault.listAssessments()).map((a) => [a.id, a]));
+    // A nota pode estar num arquivo que só uma versão mais nova do Tino abre: soltar o cartão perderia o vínculo com ela.
+    const hidden = vault.issues().some(({ path, newer }) => newer && path.startsWith("avaliacoes/"));
     const cards = await readLessonCards(vault, stuck.map(([key]) => parseReviewCardKey(key)));
     const released = stuck.flatMap(([key, card]) => {
       const a = assessments.get(card.pendingAssessmentId ?? "");
-      if (a === undefined) return [[key, { ...card, pendingAssessmentId: null }] as const];
+      if (a === undefined) return hidden ? [] : [[key, { ...card, pendingAssessmentId: null }] as const];
       if (a.status === "pendente") {
         // A aula ainda tem o cartão, mas não o caso novo respondido: o corretor nunca vai ler essa resposta.
         const stored = a.item.target === "card" ? cards.get(lessonRefKey(a.item))?.get(a.item.cardId) : undefined;

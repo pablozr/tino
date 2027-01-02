@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 import type { ApiErrorBody, LanguagePreference } from "@tino/core";
+import { NewerFileError } from "@tino/vault";
 import type { ErrorRequestHandler } from "express";
 import { z } from "zod";
 import { serverMessages, serverMessagesFor } from "../messages.ts";
@@ -44,6 +45,7 @@ function toFailure(err: unknown, reading: boolean, log: (message: string) => voi
     return { status: 415, error: { code: "unsupported_media_type", message: t.unsupportedEncoding } };
   }
   log(err instanceof Error ? (err.stack ?? err.message) : String(err));
+  if (err instanceof NewerFileError) return { status: 503, error: { code: "storage_failed", message: t.newerFile(err.file) } };
   const storage = storageMessage(err, reading, t);
   if (storage !== null) return { status: 503, error: { code: "storage_failed", message: storage } };
   return { status: 500, error: { code: "internal", message: t.internalError } };

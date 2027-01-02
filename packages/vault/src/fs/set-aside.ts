@@ -84,13 +84,14 @@ export function withSetAsideNotices(root: string, issues: VaultIssue[]): VaultIs
       kept.set(path, [...(kept.get(path) ?? []), entry.name].sort());
     }
   }
-  const byPath = new Map(issues.map((issue) => [issue.path, issue.message]));
+  const byPath = new Map(issues.map((issue) => [issue.path, issue]));
   for (const [path, names] of kept) {
-    const current = byPath.get(path);
+    const issue = byPath.get(path);
+    const current = issue?.message;
     // Logo após a quarentena o book já traz o aviso, junto do motivo.
     if (current !== undefined && names.every((name) => current.includes(name))) continue;
     const notice = keptNotice(basename(path), names);
-    byPath.set(path, current === undefined ? notice : `${current} ${notice}`);
+    byPath.set(path, { ...issue, path, message: current === undefined ? notice : `${current} ${notice}` });
   }
-  return [...byPath].map(([path, message]) => ({ path, message }));
+  return [...byPath.values()];
 }

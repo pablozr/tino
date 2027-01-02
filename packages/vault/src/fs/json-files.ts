@@ -23,6 +23,38 @@ export function parseJsonText<T>(text: string, schema: ZodType<T>): Result<T> {
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: issueFromZod(parsed.error) };
 }
 
+/** Arquivo gravado por uma versão mais nova do Tino: aqui ele é só leitura, sem quarentena e sem gravação por cima. */
+export class NewerFileError extends Error {
+  readonly file: string;
+
+  constructor(file: string) {
+    super(`${file} foi escrito por uma versão mais nova do Tino. Atualize o Tino para abrir e gravar este arquivo.`);
+    this.file = file;
+  }
+}
+
+/** A `version` do arquivo é um número maior que a que o schema conhece. */
+export function isNewer(text: string, schema: ZodType): boolean {
+  let raw: unknown;
+  try {
+    raw = parseRawJson(text);
+  } catch {
+    return false;
+  }
+  const version = (raw as { version?: unknown } | null)?.version;
+  if (typeof version !== "number" || !Number.isInteger(version)) return false;
+  const refused = schema.safeParse(raw).error?.issues.find(({ path }) => path.length === 1 && path[0] === "version");
+  return refused?.code === "invalid_value" && refused.values.every((known) => typeof known === "number" && version > known);
+}
+
+/** Registra o aviso se o arquivo é de uma versão mais nova; `false` se o problema dele é outro. */
+export function noteNewer(root: string, book: IssueBook, file: string, text: string, schema: ZodType): boolean {
+  if (!isNewer(text, schema)) return false;
+  const rel = relativeToRoot(root, file);
+  book.setNewer(rel, new NewerFileError(rel).message, file);
+  return true;
+}
+
 /** Valida antes de gravar: o vault não escreve o que ele mesmo recusaria ler. */
 export function serializeJson<T>(schema: ZodType<T>, value: unknown, label: string, indent?: number): string {
   const parsed = schema.safeParse(value);

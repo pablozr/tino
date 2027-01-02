@@ -47,6 +47,7 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   if (smokeDir !== undefined) {
     return { ok: true as const, value: {
       ...config,
+      userDataDir: join(smokeDir, "electron"),
       dataDir: join(smokeDir, "vault"),
       hidden: true,
       smokeDir,
@@ -66,23 +67,27 @@ export function loadDesktopConfig(argv: string[], env: Record<string, string | u
   const localData = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Tino");
   const flagPreferenceDir = values["engine-preference-dir"];
   const preferenceDir = typeof flagPreferenceDir === "string" ? flagPreferenceDir : env.TINO_ENGINE_PREFERENCE_DIR ?? localData;
-  return { ok: true as const, value: { ...config, serverArgs, languageFile: join(resolve(process.cwd(), preferenceDir), "language.json") } };
+  return { ok: true as const, value: { ...config, userDataDir: stripped.userDataDir, serverArgs, languageFile: join(resolve(process.cwd(), preferenceDir), "language.json") } };
 }
 
-/** Opções que o Electron consome para isolar o perfil de teste; o servidor recusa argumento desconhecido. */
-const shellOptionsWithValue = new Set(["--user-data-dir"]);
+/**
+ * Isola o perfil de teste. O Electron só obedece à forma com `=`; com espaço ele abriria o perfil real, então a casca
+ * aplica o caminho nas duas. O servidor recusa argumento desconhecido e não recebe a opção.
+ */
+const userDataOption = "--user-data-dir";
 
 const missingUserDataDir = "Falta o caminho de --user-data-dir.";
 const emptyUserDataDir = "O caminho de --user-data-dir não pode ser vazio.";
 
-type StrippedArgs = { ok: true; args: string[] } | { ok: false; message: string };
+type StrippedArgs = { ok: true; args: string[]; userDataDir?: string } | { ok: false; message: string };
 
 function withoutShellOptions(args: string[]): StrippedArgs {
   const kept: string[] = [];
+  let userDataDir: string | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]!;
     const [name, ...value] = arg.split("=");
-    if (!shellOptionsWithValue.has(name!)) {
+    if (name !== userDataOption) {
       kept.push(arg);
       continue;
     }
@@ -90,12 +95,14 @@ function withoutShellOptions(args: string[]): StrippedArgs {
     // opção esconderia um argumento do servidor.
     if (value.length > 0) {
       if (value.join("=") === "") return { ok: false, message: emptyUserDataDir };
+      userDataDir = resolve(value.join("="));
       continue;
     }
     const path = args[index + 1];
     if (path === undefined || path.startsWith("-")) return { ok: false, message: missingUserDataDir };
     if (path === "") return { ok: false, message: emptyUserDataDir };
+    userDataDir = resolve(path);
     index += 1;
   }
-  return { ok: true, args: kept };
+  return { ok: true, args: kept, userDataDir };
 }

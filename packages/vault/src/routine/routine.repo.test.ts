@@ -52,6 +52,19 @@ describe("routine.repo", () => {
     }
   });
 
+  vaultTest("rotina de versão mais nova do Tino fica intacta e recusa a gravação com o motivo", async (roots) => {
+    const root = await roots.make();
+    const file = join(root, "rotina.json");
+    const text = JSON.stringify({ ...routine, version: 2 });
+    await writeFile(file, text);
+    const book = createIssueBook();
+    const repo = createRoutineRepo(root, book);
+    expect((await repo.readRoutine()).issue).toMatchObject({ path: "rotina.json", newer: true });
+    expect(book.list()).toMatchObject([{ path: "rotina.json", newer: true }]);
+    await expect(repo.writeRoutine(routine, null)).rejects.toThrow("versão mais nova do Tino");
+    expect(await readFile(file, "utf8")).toBe(text);
+  });
+
   vaultTest("o aviso some quando o arquivo é corrigido ou apagado", async (roots) => {
     const root = await roots.make();
     const file = join(root, "rotina.json");

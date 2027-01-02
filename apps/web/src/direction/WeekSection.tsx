@@ -158,7 +158,7 @@ export function WeekSection({ suggested, proposal, startOpen, onDismiss }: { sug
       {!data ? (
         isError ? <ErrorState message={text.loadError} onRetry={() => void refetch()} /> : <p className={styles.hint}>{text.loading}</p>
       ) : data.issue ? (
-        <p role="alert" className={styles.failure}>{text.broken}</p>
+        <p role="alert" className={styles.failure}>{data.issue.newer ? text.newer : text.broken}</p>
       ) : open ? (
         <WeekEditor
           // Mudou por fora: recomeça do que está gravado, em vez de gravar por cima.

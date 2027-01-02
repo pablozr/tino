@@ -20,6 +20,12 @@ describe("nextAnnouncement", () => {
     expect(nextAnnouncement(ready, null, "pt")).toBe(announcements.ready);
   });
 
+  it("resposta que não foi salva é dita antes de qualquer outro fim", () => {
+    const unsaved = { ...running, running: false, text: "Pronto", unsaved: true };
+    expect(nextAnnouncement(announcements.responding, unsaved, "pt")).toBe("Esta resposta não foi salva. Copie o texto: ele some quando você enviar outra mensagem ou fechar o Tino.");
+    expect(nextAnnouncement(announcements.responding, { ...unsaved, interrupted: true }, "en")).toMatch(/^This reply wasn't saved/);
+  });
+
   it("turno que some ainda respondendo foi parado", () => {
     expect(nextAnnouncement(announcements.responding, null, "pt")).toBe(announcements.stopped);
   });

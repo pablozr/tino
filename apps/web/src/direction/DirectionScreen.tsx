@@ -114,7 +114,7 @@ export function DirectionScreen({ week = false }: { week?: boolean | undefined }
     <>
       <TopBar title={text.title} large />
       <div className={styles.screen}>
-        {data?.issues.map((issue) => <p key={issue.path} role="alert" className={styles.failure}>{text.brokenFile(issue.path)}</p>)}
+        {data?.issues.map((issue) => <p key={issue.path} role="alert" className={styles.failure}>{issue.newer ? text.newerFile(issue.path) : text.brokenFile(issue.path)}</p>)}
         {others && !inline ? <FocusSection /> : null}
         {data ? (
           <DirectionSection data={data} today={localDate(new Date())} routineReady={!unplanned} week={inline ? weekSection : null} />

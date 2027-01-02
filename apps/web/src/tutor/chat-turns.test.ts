@@ -160,6 +160,34 @@ describe("chat-turns", () => {
     expect(getTurn("")).toBeNull();
   });
 
+  const question = { at: "2026-05-01T10:00:00.000Z", role: "user", text: "oi" };
+
+  it("a resposta que não foi salva continua na tela, mesmo com a pergunta gravada", async () => {
+    const chat = openChat();
+    const sending = sendTurn("", queryClient, "oi", {}, 0);
+    chat.emit({ type: "text", text: "Resposta inteira" });
+    chat.emit({ type: "done", unsaved: true, entry: { at: "2026-05-01T10:00:01.000Z", role: "assistant", text: "Resposta inteira" } });
+    chat.end();
+    queryClient.setQueryData(["conversation"], { entries: [question], running: null });
+    await sending;
+    expect(getTurn("")).toMatchObject({ running: false, unsaved: true, text: "Resposta inteira", error: null });
+  });
+
+  it.each([
+    ["não foi gravado", [], true],
+    ["foi gravado", [{ at: "2026-05-01T10:00:01.000Z", role: "assistant", text: "Começo" }], false],
+  ])("parar com texto na tela: quando o parcial %s", async (_name, reply, kept) => {
+    const chat = openChat();
+    const sending = sendTurn("", queryClient, "oi", {}, 0);
+    chat.emit({ type: "text_delta", text: "Começo" });
+    await tick();
+    queryClient.setQueryData(["conversation"], { entries: [question, ...reply], running: null });
+    void stopTurn("", queryClient);
+    await sending;
+    if (kept) expect(getTurn("")).toMatchObject({ interrupted: true, unsaved: true, draft: "Começo" });
+    else expect(getTurn("")).toBeNull();
+  });
+
   it("mantém a resposta parcial e o erro depois de done com texto vazio", async () => {
     const chat = openChat();
     const sending = sendTurn("", queryClient, "oi", {}, 0);

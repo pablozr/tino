@@ -114,6 +114,7 @@ function Assistant({
   actions,
   error,
   interrupted,
+  unsaved,
   status,
   activity,
   streaming,
@@ -124,6 +125,7 @@ function Assistant({
   actions?: ConversationEntry["actions"];
   error?: ConversationEntry["error"] | null;
   interrupted?: boolean;
+  unsaved?: boolean;
   status?: string | null;
   activity?: ReactNode;
   streaming?: boolean;
@@ -156,6 +158,7 @@ function Assistant({
       {interrupted ? <p className={styles.secondary}>{t.interrupted}</p> : loginRequired ? <LoginSteps /> : error ? (
         <p className={styles.secondary}>{replyErrorMessage(error, text !== "", language)}{"tino" in error ? null : ` ${t.sessionAvailable}`}</p>
       ) : null}
+      {unsaved ? <p className={styles.secondary}>{t.unsaved}</p> : null}
       {meta}
     </div>
   );
@@ -253,11 +256,12 @@ export function MessageList({
             actions={turn.actions}
             error={turn.error}
             interrupted={turn.interrupted}
+            unsaved={turn.unsaved}
             status={turn.status}
             streaming={turn.running && turn.draft !== ""}
             busy={turn.running}
-            meta={!turn.running && (turn.error || turn.interrupted) ? (
-              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel={t.retry} />
+            meta={!turn.running && (turn.error || turn.interrupted || turn.unsaved) ? (
+              <Meta at={new Date(turn.startedAt).toISOString()} text={turn.error?.kind === "auth" ? undefined : turnText(turn)} onRetry={onRetry} retryLabel={turn.error || turn.interrupted ? t.retry : undefined} />
             ) : undefined}
             activity={
               hasActivity ? (

@@ -71,6 +71,14 @@ const pt = {
     fullMap: "Ver o mapa completo",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/mapa-privacidade.md",
   },
+  newerFiles: {
+    title: "Atualize o Tino para ver todos os seus estudos",
+    body: (count: number) =>
+      `${count === 1 ? "Este arquivo foi escrito" : "Estes arquivos foram escritos"} por uma versão mais nova do Tino. Esta versão não mostra o que há neles, não os altera e não consegue salvar nada neles.`,
+    hint: "Atualize o Tino antes de continuar estudando.",
+    filesLabel: "Arquivos de uma versão mais nova",
+    dismiss: "Entendi",
+  },
   vaultIssues: {
     title: "Alguns arquivos dos seus estudos não puderam ser lidos",
     body: (count: number) =>
@@ -171,6 +179,14 @@ const en: typeof pt = {
     web: "Research, the titles of saved links and writing lessons on topics that change, such as laws and prices, use the web. In Direction, only the summary you check first is used for research, never your profile.",
     fullMap: "See the full map",
     fullMapUrl: "https://github.com/pablozr/tino/blob/main/docs/privacy-map.md",
+  },
+  newerFiles: {
+    title: "Update Tino to see all your courses",
+    body: (count: number) =>
+      `${count === 1 ? "This file was" : "These files were"} written by a newer version of Tino. This version doesn't show what is in ${count === 1 ? "it" : "them"}, doesn't change ${count === 1 ? "it" : "them"} and can't save anything there.`,
+    hint: "Update Tino before you keep studying.",
+    filesLabel: "Files from a newer version",
+    dismiss: "Got it",
   },
   vaultIssues: {
     title: "Some files in your courses folder could not be read",

@@ -3,7 +3,7 @@ import type { ChatRequest, ConversationResponse } from "@tino/core";
 import { apiBase, checkOk, postJson, serverReason } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { makeAnswer, type pickedNow } from "./answered-by.ts";
-import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
+import { applyChatEvent, readChatStream, startTurn, turnText } from "./chat-stream.ts";
 import { chatDraftKey, keepDraft, readDraft } from "./draftStore.ts";
 
 type Turn = ReturnType<typeof startTurn>;
@@ -117,9 +117,15 @@ export async function sendTurn(
   // O turno local só some depois que a conversa gravada chegou, para a mensagem não piscar.
   // refetchType "all": com a tela fechada a consulta está inativa e só seria marcada como velha.
   await queryClient.invalidateQueries({ queryKey: queryKeys.conversation, refetchType: "all" });
-  if (!finished || getTurn(key) !== finished) return refused;
+  if (!finished || getTurn(key) !== finished || finished.unsaved) return refused;
   // Com erro ou parado, só fica quando a pergunta não chegou a ser gravada: assim ainda dá para tentar de novo.
   const saved = queryClient.getQueryData<ConversationResponse>(key ? [...queryKeys.conversation, key] : queryKeys.conversation);
-  if ((!finished.error && !finished.interrupted) || (saved && saved.entries.length > finished.baseline)) setTurn(key, null);
+  const recorded = saved?.entries.slice(finished.baseline) ?? [];
+  // Parado, o `done` não chega: pergunta gravada sem a resposta quer dizer que o texto da tela não foi salvo.
+  if (finished.interrupted && turnText(finished).trim() !== "" && recorded.length > 0 && !recorded.some((entry) => entry.role === "assistant")) {
+    setTurn(key, { ...finished, unsaved: true });
+    return refused;
+  }
+  if ((!finished.error && !finished.interrupted) || recorded.length > 0) setTurn(key, null);
   return refused;
 }

@@ -2,7 +2,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { conversationResponseSchema, type ChatStreamEvent, type ConversationEntry, type TutorContext, type TutorEvent, type TutorPort } from "@tino/core";
 import express from "express";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
 import { conversationRoutes } from "../routes/conversation.routes.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
@@ -51,6 +51,22 @@ describe("runChatTurn", () => {
     const entries = await vault.readConversation("2026-11-30");
     expect(entries[1]).toMatchObject({ text: "Olá, mundo.", actions: [action] });
     expect(sent.at(-1)).toEqual({ type: "done", entry: entries[1] });
+  });
+
+  it("quando só a gravação da resposta falha, entrega o texto com o aviso de que não foi salvo", async () => {
+    const { vault } = await vaults.make();
+    const tutor = createScriptedTutor({ chat: [{ type: "text", text: "Resposta inteira." }] });
+    const failing = {
+      ...vault,
+      appendConversation: (date: string, entry: ConversationEntry) =>
+        entry.role === "assistant" ? Promise.reject(new Error("disco cheio")) : vault.appendConversation(date, entry),
+    };
+    const sent: ChatStreamEvent[] = [];
+    const log = vi.fn();
+    await runChatTurn({ vault: failing, tutor, req: { message: "oi" }, signal: new AbortController().signal, send: (ev) => sent.push(ev), now, log });
+    expect(sent.at(-1)).toMatchObject({ type: "done", unsaved: true, entry: { text: "Resposta inteira." } });
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("disco cheio"));
+    expect((await vault.readConversation("2026-11-30")).map((entry) => entry.role)).toEqual(["user"]);
   });
 
   it("junta blocos de texto com linha em branco", async () => {

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { VaultIssue } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -26,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function render(issues: { path: string; message: string }[], language: "pt" | "en" = "pt") {
+async function render(issues: VaultIssue[], language: "pt" | "en" = "pt") {
   await act(async () => root.render(
     <LanguageContext value={language}>
       <VaultIssuesNotice issues={issues} />
@@ -58,6 +59,22 @@ describe("VaultIssuesNotice", () => {
 
     await act(async () => buttons()[0]?.click());
     expect(openStudies).toHaveBeenCalledOnce();
+  });
+
+  it("arquivo de uma versão mais nova pede para atualizar o Tino, à parte dos quebrados e sem mandar consertar", async () => {
+    vi.stubGlobal("tinoFolders", { openStudies: async () => true });
+    const newer: VaultIssue = { ...issue("revisao.json"), newer: true };
+    await render([newer]);
+    expect(host.textContent).toContain("versão mais nova do Tino");
+    expect(host.textContent).toContain("Atualize o Tino antes de continuar");
+    expect(host.textContent).not.toMatch(/corrija|\.invalid-/);
+    expect(buttons().map((button) => button.textContent)).toEqual(["Entendi"]);
+
+    await render([newer, issue("hoje.json")], "en");
+    const [first, second] = host.querySelectorAll('[role="alert"]');
+    expect(first?.textContent).toContain("newer version of Tino");
+    expect(first?.textContent).not.toContain("hoje.json");
+    expect(second?.textContent).toContain("1 file with a problem");
   });
 
   it("em inglês, traduz tudo e o botão Continuar fecha o aviso", async () => {

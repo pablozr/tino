@@ -32,6 +32,7 @@ export function nextAnnouncement(previous: string, turn: Turn | null, language: 
     if (last.error?.kind === "auth") return t.login;
     return last.error ? replyErrorMessage(last.error, last.text !== "", language) : t.ready;
   }
+  if (turn.unsaved) return tutorMessages[language].reply.unsaved;
   if (turn.interrupted) return t.stopped;
   if (turn.error?.kind === "auth") return t.login;
   if (turn.error) return replyErrorMessage(turn.error, turnText(turn) !== "", language);
