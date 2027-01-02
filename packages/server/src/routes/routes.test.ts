@@ -377,6 +377,21 @@ describe("rotas", () => {
     expect(await saved()).toBeUndefined();
   });
 
+  it("GET da aula diz quais passos errados duas vezes já foram resolvidos", async () => {
+    const port = await boot();
+    const step = sampleSteps()[1]!;
+    const ref = { courseId: "exemplo", lessonId: "03-passos" };
+    await writeFile(join(vaultRoot, "cursos/exemplo/03-passos.md"), formatLessonMarkdown(sampleLesson({ id: ref.lessonId, steps: [step] })));
+    const vault = createFileVault({ root: vaultRoot });
+    const at = "2026-11-20T12:00:00.000Z";
+    await vault.writeStepAnswers({ version: 1, lessons: { "exemplo/03-passos": { [step.id]: { asked: askedIn(step), check: 2, second: 2, at: { check: at, second: at } } } } });
+    const settled = async () => lessonResponseSchema.parse((await send(port, { path: "/api/courses/exemplo/lessons/03-passos" })).json).settledSteps;
+    expect(await settled()).toBeUndefined();
+    const later = "2026-11-22T12:00:00.000Z";
+    await vault.saveAssessment({ id: "a", item: { target: "exercise", ...ref }, answer: { option: 2, text: "" }, answeredAt: later, elapsedMs: null, status: "corrigida", score: 100, option: null, criteria: [], gradedBy: { by: "core" }, gradedAt: later });
+    expect(await settled()).toEqual([step.id]);
+  });
+
   it("a aula manda a ordem das opções, a mesma ao recarregar, e a correção segue o número original", async () => {
     const port = await boot();
     const path = "/api/courses/exemplo/lessons/01-primeira";

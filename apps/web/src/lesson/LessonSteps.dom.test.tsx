@@ -177,15 +177,17 @@ describe("aula em passos", () => {
     expect(document.activeElement?.id).toBe("parte-dois");
   });
 
-  it("no fim, lista as partes que ficaram para rever, cada uma levando até ela", async () => {
+  it("antes do exercício, lista as partes que ficaram para rever, cada uma levando até ela", async () => {
     click("Prefiro ler direto");
     answer("A 2");
     answer("B 3");
     click("Continuar");
     answer("C 3");
-    const line = () => [...article().querySelectorAll("p")].find((p) => p.textContent?.startsWith("Para rever:"));
+    const line = () => [...article().querySelectorAll("p")].find((p) => /^(Antes do exercício, vale rever|Para rever):/.test(p.textContent ?? ""));
     expect(line()).toBeUndefined();
     click("Continuar");
+    expect(line()?.textContent).toBe("Antes do exercício, vale rever:Primeiro passo");
+    expect(line()!.compareDocumentPosition(article().querySelector("#exercicio")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const result = {
       assessment: {
         id: "sd/05-leitura#exercise@2026-12-16T10:00:00.000Z", item: { target: "exercise" as const, ...ref }, answer: { text: "resposta", confidence: "certeza" as const },
@@ -199,6 +201,17 @@ describe("aula em passos", () => {
     act(() => line()!.querySelector("button")!.click());
     expect(document.activeElement?.id).toBe("parte-um");
     expect(host.textContent).not.toContain("05-leitura.md");
+  });
+
+  it("parte que o aluno já mostrou ter entendido deixa de aparecer para rever", () => {
+    const answers = { um: { prediction: "skipped" as const, check: 2, second: 3 }, dois: { check: 3 } };
+    reopen({ ...response, stepAnswers: answers });
+    expect(text()).toContain("vale rever");
+    reopen({ ...response, stepAnswers: answers, settledSteps: ["um"] });
+    expect(text()).toContain("Exercício final?");
+    expect(text()).not.toContain("vale rever");
+    expect(text()).not.toContain("Para rever");
+    expect(aside("Primeiro passo").textContent).toContain("concluída");
   });
 
   it("depois do último passo vêm o exemplo e o exercício", () => {

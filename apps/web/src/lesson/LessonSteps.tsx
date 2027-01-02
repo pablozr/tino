@@ -1,5 +1,5 @@
 import type { LessonResponse, LessonStep } from "@tino/core";
-import { isFragile, questionKey, stepPhase } from "@tino/core/lesson/step-answers.schema.ts";
+import { questionKey, stepPhase } from "@tino/core/lesson/step-answers.schema.ts";
 import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
@@ -22,6 +22,7 @@ export function LessonSteps({
   courseId,
   lessonId,
   steps,
+  fragile: fragileSteps,
   orders,
   open,
   progress,
@@ -30,6 +31,8 @@ export function LessonSteps({
   courseId: string;
   lessonId: string;
   steps: LessonStep[];
+  /** Os errados duas vezes que o aluno ainda não mostrou ter entendido. */
+  fragile: LessonStep[];
   orders: LessonResponse["stepOrders"];
   open: number;
   progress: StepProgress;
@@ -41,7 +44,7 @@ export function LessonSteps({
     const anchor = stepAnchor(step.id);
     const next = steps[index + 1];
     const phase = stepPhase(step, answers);
-    const fragile = isFragile(step, answers);
+    const fragile = fragileSteps.includes(step);
     const order = orders?.[step.id];
     return (
       <section key={step.id} id={anchor} aria-labelledby={`${anchor}-titulo`} className={styles.step}>
@@ -114,14 +117,13 @@ export function LessonSteps({
   });
 }
 
-/** No fim da aula: as partes que ficaram para rever, cada uma levando até ela. */
-export function FragileSteps({ steps, progress }: { steps: LessonStep[]; progress: StepProgress }) {
+/** Junto do exercício: as partes que ficaram para rever, cada uma levando até ela. */
+export function FragileSteps({ fragile, answered }: { fragile: LessonStep[]; answered: boolean }) {
   const t = useMessages(lessonMessages);
-  const fragile = steps.filter((step) => isFragile(step, progress[step.id] ?? {}));
   if (fragile.length === 0) return null;
   return (
     <p className={styles.review}>
-      <span>{t.steps.toRevisit}</span>
+      <span>{answered ? t.steps.toRevisit : t.steps.revisitFirst}</span>
       {fragile.map((step) => (
         <button key={step.id} type="button" className={styles.reviewLink} onClick={() => scrollToAnchor(stepAnchor(step.id))}>
           {step.title}
