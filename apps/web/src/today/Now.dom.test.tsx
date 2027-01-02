@@ -751,7 +751,7 @@ describe("dia livre", () => {
   });
 
   it("com outra aula sendo escrita, diz que esta espera, e o botão não pede nada", async () => {
-    preparation = { lessonRef: { courseId: "redes", lessonId: "02-tcp" }, title: "TCP", courseTitle: "Redes", state: "writing", error: null };
+    preparation = { lessonRef: { courseId: "redes", lessonId: "02-tcp" }, title: "TCP", courseTitle: "Redes", state: "writing", researching: false, error: null };
     await openFree(steps.prepare, steps.prepare);
     expect(host.textContent).toContain("Espere a outra aula ficar pronta");
     expect(button("Preparar a aula")?.getAttribute("aria-disabled")).toBe("true");
