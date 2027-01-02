@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { Result } from "@tino/core";
 import { DEFAULT_MODELS } from "../config/models.config.ts";
@@ -157,14 +157,14 @@ describe("reparo por campo", () => {
   type Draft = z.infer<typeof draftSchema>;
   const bad: Draft = { title: "Filas", steps: [{ text: "um", options: ["a", "b"] }, { text: "dois", options: ["longa demais", "c"] }] };
   const fixed: Draft = { ...bad, steps: [bad.steps[0]!, { text: "dois", options: ["curta", "c"] }] };
-  const start = (fake: ReturnType<typeof createFakeQuery>, extra: { runtime?: ModelRuntime; signal?: AbortSignal; timeoutMs?: number; validate?: (value: Draft) => Result<Draft, { path?: string; message: string }[]> } = {}) => {
+  const start = (fake: ReturnType<typeof createFakeQuery>, extra: { runtime?: ModelRuntime; signal?: AbortSignal; timeoutMs?: number; validate?: (value: Draft) => Result<Draft, { path?: string; message: string }[]>; advise?: (value: Draft) => { path?: string; message: string }[] } = {}) => {
     const runs: unknown[] = [];
     const promise = runStructuredQuery<Draft>({
       runtime: extra.runtime ?? createClaudeRuntime(fake.queryFn),
       schema: draftSchema, model: DEFAULT_MODELS.author, env: {}, cwd: ".",
       system: { name: "author-test", text: "sistema", version: "v1" }, prompt: "escreva",
       limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, repairTimeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 2, repairAttempts: 1 },
-      web: true, patch: true, validate: extra.validate ?? ((value) => ({ ok: true, value })),
+      web: true, patch: true, validate: extra.validate ?? ((value) => ({ ok: true, value })), advise: extra.advise,
       kind: "author", signal: extra.signal ?? new AbortController().signal, now: () => new Date("2026-11-30T12:00:00Z"), parentRunId: null,
       onRun: (r) => void runs.push(r),
     });
@@ -223,6 +223,37 @@ describe("reparo por campo", () => {
     const fake = createFakeQuery([[resultMessage({ structured: fixed })], [resultMessage({ structured: whole })]]);
     expect(await start(fake, { validate }).promise).toEqual({ ok: true, value: whole });
     expect(fake.calls).toHaveLength(1);
+  });
+
+  describe("com ressalva", () => {
+    const advise = (value: Draft) => (value.title === "Filas" ? [{ path: "title", message: "título fraco" }] : []);
+
+    it("pede o campo da ressalva junto com os recusados", async () => {
+      const validate = (value: Draft): Result<Draft, { path?: string; message: string }[]> => (value.steps[0]!.text === "um" ? { ok: false, error: [{ path: "steps[0].text", message: "ruim" }] } : { ok: true, value });
+      const fake = createFakeQuery([[resultMessage({ structured: fixed })], [resultMessage({ structured: { campo_1: "Filas e avisos", campo_2: "1" } })]]);
+      expect(await start(fake, { validate, advise }).promise).toEqual({ ok: true, value: { title: "Filas e avisos", steps: [{ ...fixed.steps[0]!, text: "1" }, fixed.steps[1]] } });
+    });
+
+    it.each([
+      ["a correção falha", [resultMessage({ subtype: "error_max_budget_usd" })]],
+      ["a correção não resolve", [resultMessage({ structured: { campo_1: "Filas" } })]],
+    ])("aceita a resposta com aviso no log, sem reenvio inteiro, quando %s", async (_name, patchTurn) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const fake = createFakeQuery([[resultMessage({ structured: fixed })], patchTurn]);
+      expect(await start(fake, { advise }).promise).toEqual({ ok: true, value: fixed });
+      expect(fake.received).toHaveLength(2);
+      expect(warn.mock.calls).toEqual([["author: resposta aceita com ressalva em title"]]);
+      warn.mockRestore();
+    });
+
+    it("cancelar durante a correção não entrega a resposta", async () => {
+      const abort = new AbortController();
+      const fake = createFakeQuery([[resultMessage({ structured: fixed })], [{ hang: true }]]);
+      const { promise } = start(fake, { advise, signal: abort.signal });
+      await vi.waitFor(() => expect(fake.calls).toHaveLength(2));
+      abort.abort();
+      expect(await promise).toMatchObject({ ok: false });
+    });
   });
 
   it("a correção que trava usa só parte do prazo do reparo", async () => {

@@ -11,7 +11,7 @@ import type { ToolContext } from "../../tools/tool-context.ts";
 import { toolError, toolOk } from "../../tools/tool-result.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
-import { courseDraftSchema, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
+import { courseDraftSchema, lengthGiveaways, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
 import { lessonSummaries } from "./lesson-summaries.ts";
 import { openMistakeLines } from "./open-mistake-lines.ts";
 import { spreadAnswerPositions } from "./option-position.ts";
@@ -24,7 +24,7 @@ import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLe
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; patch?: boolean; effort?: RuntimeEffort; language: Language },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; advise?: (draft: D) => Issue[]; patch?: boolean; effort?: RuntimeEffort; language: Language },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = localizedPrompt(opts.system, opts.language);
   const user = loadPrompt(opts.user);
@@ -46,6 +46,7 @@ async function draftWithRepair<D, R>(
     web: sources !== undefined,
     effort: opts.effort,
     validate: opts.validate,
+    advise: opts.advise,
     patch: opts.patch ?? false,
     kind: "author",
     signal: ctx.signal,
@@ -115,6 +116,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     profile: profile?.body ?? NO_PROFILE,
     language,
     patch: true,
+    advise: lengthGiveaways,
     ...(sourcesPrompt ? { sources: { text: renderTemplate(sourcesPrompt.text, { today: toLocalDate(ctx.now()) }), version: sourcesPrompt.version } } : {}),
     validate: (draft, { fetchedUrls }) => {
       const built = buildLesson(lessonId, target.value.writtenIds, draft);

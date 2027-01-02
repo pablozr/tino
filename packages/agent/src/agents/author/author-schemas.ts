@@ -1,12 +1,14 @@
 import { cardSchema, cardVariantSchema, checkOutlineConcepts, courseSchema, lessonSchema, lessonSourceSchema, outlineConceptsSchema, outlineItemSchema, rubricSchema } from "@tino/core";
+import type { Issue } from "@tino/core";
 import { z } from "zod";
 
 const CONCEPTS_PER_LESSON = 2;
-/** Poucos casos não viram pista na aula. */
-const MAX_LONGER_SHARE = 0.25;
-/** A certa só denuncia a resposta quando passa da maior errada nas duas medidas. */
-const LONGER_RATIO = 1.4;
-const LONGER_CHARS = 15;
+/** Uma opção salta aos olhos quando passa da segunda mais longa nas duas medidas. */
+const STANDOUT_RATIO = 1.2;
+const STANDOUT_CHARS = 10;
+/** "Marque a que salta aos olhos" vira atalho quando acerta nesta fração das vezes; menos casos que o mínimo podem ser acaso. */
+const GIVEAWAY_SHARE = 2 / 3;
+const MIN_GIVEAWAYS = 3;
 
 const explainedRubric = rubricSchema.required({ explanation: true });
 const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
@@ -18,7 +20,7 @@ const lessonDraftBase = lessonSchema.omit({ id: true, sources: true }).extend({
   cards: z.array(z.object({ ...cardDraftShape, rubric: explainedRubric, variant: z.object({ ...cardVariantSchema.shape, rubric: explainedRubric }) })).min(3).max(5),
 });
 
-type ChoiceQuestion = { path: (string | number)[]; options: string[]; correct: number };
+type ChoiceQuestion = { path: string; options: string[]; correct: number };
 
 /** Toda pergunta da aula com uma opção certa; `correct` começa em 0. */
 function choiceQuestions({ steps, exercise, cards }: z.infer<typeof lessonDraftBase>): ChoiceQuestion[] {
@@ -27,12 +29,12 @@ function choiceQuestions({ steps, exercise, cards }: z.infer<typeof lessonDraftB
     options && rubric.expectedOption !== undefined ? [{ path, options, correct: rubric.expectedOption - 1 }] : [];
   return [
     ...steps.flatMap((step, i) => [
-      ...(step.prediction ? marked(["steps", i, "prediction"], step.prediction.options) : []),
-      ...marked(["steps", i, "check"], step.check.options),
-      ...marked(["steps", i, "secondCase"], step.secondCase.options),
+      ...(step.prediction ? marked(`steps[${i}].prediction`, step.prediction.options) : []),
+      ...marked(`steps[${i}].check`, step.check.options),
+      ...marked(`steps[${i}].secondCase`, step.secondCase.options),
     ]),
-    ...numbered(["exercise"], exercise),
-    ...cards.flatMap((card, i) => [...numbered(["cards", i], card), ...numbered(["cards", i, "variant"], card.variant)]),
+    ...numbered("exercise", exercise),
+    ...cards.flatMap((card, i) => [...numbered(`cards[${i}]`, card), ...numbered(`cards[${i}].variant`, card.variant)]),
   ];
 }
 
@@ -54,17 +56,26 @@ function checkLessonDraft(draft: z.infer<typeof lessonDraftBase>, ctx: z.Refinem
   if (draft.exercise.options && !draft.exercise.answerLabel) {
     ctx.addIssue({ code: "custom", path: ["exercise", "answerLabel"], message: "exercício com options exige answerLabel pedindo o porquê da escolha" });
   }
-  const questions = choiceQuestions(draft);
-  const longer = questions.filter(({ options, correct }) => {
-    const right = options[correct]?.length ?? 0;
-    const longestWrong = Math.max(...options.filter((_, i) => i !== correct).map((text) => text.length));
-    return right > longestWrong * LONGER_RATIO && right - longestWrong > LONGER_CHARS;
+}
+
+/** O tamanho da mais longa e da segunda, se a primeira salta aos olhos. */
+function standout(options: string[]): { longest: number; second: number } | null {
+  const [longest = 0, second = 0] = options.map((text) => text.length).toSorted((a, b) => b - a);
+  return longest > second * STANDOUT_RATIO && longest - second > STANDOUT_CHARS ? { longest, second } : null;
+}
+
+/** Os grupos de opções em que o tamanho entrega a resposta; vazio quando marcar a mais longa não ajuda nesta aula. */
+export function lengthGiveaways(draft: z.infer<typeof lessonDraftBase>): Issue[] {
+  const uneven = choiceQuestions(draft).flatMap((question) => {
+    const sizes = standout(question.options);
+    return sizes ? [{ ...question, ...sizes }] : [];
   });
-  if (longer.length / questions.length > MAX_LONGER_SHARE) {
-    for (const { path } of longer) {
-      ctx.addIssue({ code: "custom", path: [...path, "options"], message: "a opção certa é visivelmente a mais longa; encurte-a ou dê às erradas o mesmo nível de detalhe" });
-    }
-  }
+  const giveaways = uneven.filter(({ options, correct, longest }) => options[correct]?.length === longest);
+  if (giveaways.length < MIN_GIVEAWAYS || giveaways.length / uneven.length < GIVEAWAY_SHARE) return [];
+  return giveaways.map(({ path, longest, second }) => ({
+    path: `${path}.options`,
+    message: `a opção certa tem ${longest} caracteres e a maior errada, ${second}: dá para acertar pelo tamanho. Encurte a certa ou dê às erradas o mesmo nível de detalhe; mantenha a ordem das opções e qual delas é a certa`,
+  }));
 }
 
 /** O formato de uma aula nova: mais exigente que o do cofre, que ainda aceita aulas antigas. O id vem do pedido e o tipo do cartão, da presença de opções. */

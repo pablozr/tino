@@ -49,6 +49,7 @@ const problemLine = (problem: string | Issue) => (typeof problem === "string" ? 
  * Com `patch`, o primeiro reparo pede antes só os campos apontados, numa chamada à parte, porque o schema de saída é fixo por
  * conversa. O resultado passa pela mesma validação; se não servir, vale o reenvio inteiro na conversa original.
  * No fim do prazo, a última saída que o modelo enviou ainda vale: passa pela mesma validação e, com `patch`, pela correção por campo.
+ * `advise` aponta defeitos que valem uma correção por campo, mas não perder a resposta: se ela não servir, a resposta fica como veio.
  * Em falha, `message` descreve o problema.
  */
 type StructuredQueryInput<T, R> = {
@@ -63,6 +64,7 @@ type StructuredQueryInput<T, R> = {
   web: boolean;
   effort?: RuntimeEffort;
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, (string | Issue)[]>;
+  advise?: (value: T) => Issue[];
   patch?: boolean;
   kind: RunRecord["kind"];
   signal: AbortSignalLike;
@@ -152,11 +154,17 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
       let problems: (string | Issue)[];
       if (parsed.success) {
         const checked = input.validate(parsed.data, { fetchedUrls, pages });
+        const advice = input.advise?.(parsed.data) ?? [];
         if (checked.ok) {
           input.onRun(recorder.finish(timedOut ? { outcome: "error", errorKind: "timeout" } : { outcome: "ok", errorKind: null }));
+          if (advice.length > 0 && input.patch && attempt === 0) {
+            const patched = await patchDraft(input, draft, advice, { fetchedUrls, pages });
+            if (patched && (patched.ok || input.signal.aborted)) return patched;
+          }
+          if (advice.length > 0) console.warn(`${input.kind}: resposta aceita com ressalva em ${advice.map(({ path }) => path).join(", ")}`);
           return { ok: true, value: checked.value };
         }
-        problems = checked.error;
+        problems = [...checked.error, ...advice];
       } else {
         problems = issuesFromZod(parsed.error);
       }
@@ -188,6 +196,7 @@ async function patchDraft<T, R>(input: StructuredQueryInput<T, R>, draft: unknow
     draft: JSON.stringify(draft),
     fields: fields.map(({ key, messages }) => `- ${key}: ${messages.join("; ")}`).join("\n"),
   });
+  const merge = (values: Record<string, unknown>) => input.schema.safeParse(applyPatch(draft, fields, values));
   const request = typeof input.prompt === "string" ? [{ type: "text" as const, text: input.prompt }] : input.prompt;
   return runStructuredQuery<Record<string, unknown>, R>({
     ...input,
@@ -198,8 +207,12 @@ async function patchDraft<T, R>(input: StructuredQueryInput<T, R>, draft: unknow
     web: false,
     patch: false,
     validate: (values) => {
-      const parsed = input.schema.safeParse(applyPatch(draft, fields, values));
+      const parsed = merge(values);
       return parsed.success ? input.validate(parsed.data, seen) : { ok: false, error: issuesFromZod(parsed.error) };
+    },
+    advise: (values) => {
+      const parsed = merge(values);
+      return parsed.success ? (input.advise?.(parsed.data) ?? []) : [];
     },
   });
 }
