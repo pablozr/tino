@@ -16,7 +16,7 @@ export async function loadStudyState(ctx: ToolContext) {
     ctx.vault.readStudies(),
   ]);
   const [history, assessments] = await Promise.all([ctx.index.history({ since: null }), ctx.vault.listAssessments()]);
-  const facts = buildProgressFacts({ today, plan, courses: listed.courses, progress, history, assessments });
+  const facts = buildProgressFacts({ today, plan, courses: listed.courses, archived: new Set(studies.archived), progress, history, assessments });
   return { today, profile, plan, courses: listed.courses, archived: new Set(studies.archived), progress, session, history, assessments, facts };
 }
 
@@ -81,7 +81,8 @@ export const readStateTool = defineTool({
       for (const c of courses) lines.push(`- ${c.id} ${JSON.stringify(c.title)}${mark(c.id)}`);
     }
     lines.push("", "Progresso:");
-    lines.push(`- aulas concluídas: ${facts.lessonsCompletedTotal} (${facts.lessonsCompletedLast14} nos últimos 14 dias)`);
+    const shelved = facts.lessonsCompletedArchived > 0 ? `; fora deste total, ${facts.lessonsCompletedArchived} em estudos arquivados` : "";
+    lines.push(`- aulas concluídas: ${facts.lessonsCompletedTotal} (${facts.lessonsCompletedLast14} nos últimos 14 dias)${shelved}`);
     lines.push(`- dias com estudo nos últimos 14: ${facts.sessionsLast14} (item da sessão do dia concluído, resposta dada ou aula concluída), maior pausa: ${facts.longestGapLast14} dia(s); ${facts.minutesDoneLast14} min em itens concluídos da sessão do dia`);
     const lastLessonDays = facts.lastCompleted ? daysBetween(toLocalDate(new Date(facts.lastCompleted.completedAt)), state.today) : null;
     lines.push(`- dias desde o último estudo: ${facts.daysSinceLastSession ?? "nenhum estudo registrado"}`);

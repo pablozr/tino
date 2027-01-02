@@ -32,6 +32,7 @@ describe("buildProgressFacts", () => {
       activeDaysTotal: 0,
       minutesDoneLast14: 0,
       lessonsCompletedTotal: 0,
+      lessonsCompletedArchived: 0,
       lessonsCompletedLast14: 0,
       currentCourse: null,
       planWeek: null,
@@ -95,6 +96,15 @@ describe("buildProgressFacts", () => {
     const progress = markLessonDone(emptyProgress(), { courseId: "alfa", lessonId: "01-a" }, noon(addDays(today, -3)));
     const facts = buildProgressFacts({ today, plan: null, courses, progress, history: { sessions: [] }, assessments: [] });
     expect(facts).toMatchObject({ daysSinceLastSession: 3, sessionsLast14: 1, longestGapLast14: 10, activeDaysTotal: 1, minutesDoneLast14: 0 });
+  });
+
+  it("conta só aulas que existem no roteiro, com os estudos arquivados à parte", () => {
+    const progress = ["alfa/01-a", "alfa/09-removida", "alfa/04-d", "beta/01-x", "sumido/01-a"].reduce(
+      (acc, key) => markLessonDone(acc, { courseId: key.split("/")[0]!, lessonId: key.split("/")[1]! }, noon(today)),
+      emptyProgress(),
+    );
+    const facts = buildProgressFacts({ today, plan: null, courses: [...courses, sampleSummary("beta", ["01-x"])], archived: new Set(["beta"]), progress, history: { sessions: [] }, assessments: [] });
+    expect(facts).toMatchObject({ lessonsCompletedTotal: 1, lessonsCompletedLast14: 1, lessonsCompletedArchived: 1 });
   });
 
   it("usa o id da aula como título quando a aula não está nos cursos", () => {
