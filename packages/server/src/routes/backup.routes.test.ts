@@ -18,7 +18,7 @@ afterEach(async () => {
   await temp.cleanup();
 });
 
-async function setup(override: Partial<ReturnType<typeof createBackups>> = {}) {
+async function setup(override: Partial<ReturnType<typeof createBackups>> = {}, ensure: (root: string) => Promise<void> = () => Promise.resolve()) {
   const root = await temp.makePreferenceDir();
   const dir = join(await temp.makePreferenceDir(), "backups");
   await mkdir(root, { recursive: true });
@@ -29,7 +29,7 @@ async function setup(override: Partial<ReturnType<typeof createBackups>> = {}) {
   await writeFile(join(root, "perfil.md"), "estragado");
   running = await startTestServer((port) => createApp({
     port, devOrigins: false, webDist: null, log: (message) => logs.push(message),
-    routers: [backupRoutes({ backups: { ...backups, ...override }, serialize: createSerialQueue(), log: (error) => logs.push(String(error)) })],
+    routers: [backupRoutes({ backups: { ...backups, ...override }, serialize: createSerialQueue(), ensureToday: { ensure: () => ensure(root) }, log: (error) => logs.push(String(error)) })],
   }));
   const { port } = running;
   return {
@@ -53,6 +53,17 @@ describe("rotas de cópias", () => {
     expect((await app.restore("2027-01-01")).status).toBe(204);
     expect(await readFile(join(app.root, "perfil.md"), "utf8")).toBe("bom");
     expect(backupsResponseSchema.parse((await app.list()).json).backups.map((backup) => backup.kind)).toEqual(["pre_restore", "daily"]);
+  });
+
+  it("monta o dia com os estudos restaurados, e a falha disso não desfaz a restauração", async () => {
+    const seen: string[] = [];
+    const app = await setup({}, async (root) => {
+      seen.push(await readFile(join(root, "perfil.md"), "utf8"));
+      throw new Error("dia não montado");
+    });
+    expect((await app.restore("2027-01-01")).status).toBe(204);
+    expect(seen).toEqual(["bom"]);
+    expect(app.logs.join()).toContain("dia não montado");
   });
 
   it("recusa id fora do formato, cópia inexistente e pedido sem JSON", async () => {

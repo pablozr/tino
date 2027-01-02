@@ -131,7 +131,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
     log,
     language,
     routers: config.mcpDesktop ? [] : [
-      backupRoutes({ backups, serialize, log: logError, language }),
+      backupRoutes({ backups, serialize, ensureToday, log: logError, language }),
       healthRoutes({ tutor, index, models: config.models, startedAt, vaultHash: vaultHash(config.dataDir) }),
       engineRoutes(catalog, engineStorage, undefined, resolvePilotHome, language, config.tutor === "claude" ? createCliUpdates(log) : undefined),
       languageRoutes(language),

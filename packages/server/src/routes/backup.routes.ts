@@ -11,11 +11,12 @@ import type { createSerialQueue } from "../queue/serial-queue.ts";
 interface BackupDeps {
   backups: ReturnType<typeof createBackups>;
   serialize: ReturnType<typeof createSerialQueue>;
+  ensureToday: { ensure(): Promise<void> };
   log: (error: unknown) => void;
   language?: LanguagePreference;
 }
 
-export function backupRoutes({ backups, serialize, log, language }: BackupDeps): Router {
+export function backupRoutes({ backups, serialize, ensureToday, log, language }: BackupDeps): Router {
   const router = Router();
   router.get("/api/backups", async (_req, res) => {
     res.set("Cache-Control", "no-store").json({ backups: await backups.list(), error: backups.error(), pendingBefore: backups.pendingBefore() });
@@ -32,6 +33,9 @@ export function backupRoutes({ backups, serialize, log, language }: BackupDeps):
       throw new HttpError(409, "conflict", error.reason === "link" ? t.restoreLink(error.file) : t.restoreBlocked(error.file));
     });
     if (!found) throw new HttpError(404, "not_found", t.backupNotFound);
+    // A cópia do dia é feita antes de montar a sessão: sem isto, Agora oferece uma revisão que não abre.
+    // Fora da fila, que `ensure` também usa. Os estudos já voltaram: uma falha aqui não desfaz isso.
+    await ensureToday.ensure().catch(log);
     res.status(204).end();
   });
   return router;
