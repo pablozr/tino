@@ -134,7 +134,7 @@ async function boot(
         lessonRoutes({ vault, tutor, grader, preparations: createPreparations({ vault, tutor }), now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
-        trailRoutes({ vault, tutor, serialize, now }),
+        trailRoutes({ vault, tutor, builds: createRunningWork(), serialize, now }),
         mistakesRoutes({ vault, index, now }),
         calibrationRoutes({ vault, now }),
         evidenceRoutes({ vault, now }),

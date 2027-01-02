@@ -150,7 +150,10 @@ export const todayResponseSchema = z.object({
 export const gradeReviewsResponseSchema = z.object({ remaining: z.number().int().min(0) });
 
 /** GET /api/courses/:c/trail */
-export const trailResponseSchema = trailSchema;
+export const trailResponseSchema = trailSchema.extend({
+  /** A montagem do mapa que o servidor faz agora, ou a última que falhou. */
+  build: z.object({ state: z.enum(["running", "failed"]), error: z.string().nullable() }).optional(),
+});
 
 /** GET /api/courses/:c/mistakes */
 export const mistakesResponseSchema = z.object({ mistakes: z.array(recurringMistakeSchema) });

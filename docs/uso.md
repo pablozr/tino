@@ -147,6 +147,8 @@ Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou 
 
 No **Estudo**, o caminho das aulas fica no centro e a conversa do curso ao lado. O botão **Conversa** recolhe e reabre a conversa; em janela estreita, **Aulas** e **Conversa** alternam o que aparece. Quando a aula aberta no caminho ainda não foi escrita, **Pedir aula** põe a mensagem pronta nessa conversa; envie para o orientador escrever a aula.
 
+Se o estudo não tem mapa de conceitos, **Montar o mapa** pede um ao orientador. A montagem continua se você mudar de tela ou recarregar a página. **Cancelar** para, e fechar o Tino também. Se falhar, a tela mostra o motivo e **Tentar de novo**.
+
 Cada aula do caminho diz em palavras o que as suas respostas já provaram:
 
 - **Sem prova**: ainda não há resposta.

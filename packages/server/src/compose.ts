@@ -62,6 +62,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   // O que custa minutos e dinheiro segue sem o cliente; `stop` interrompe e espera gravar o que houver.
   const turns = createRunningWork<RunningTurn>();
   const directionRuns = createRunningWork<DirectionTask>();
+  const mapBuilds = createRunningWork<true>();
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
     : undefined;
@@ -139,7 +140,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),
       routineRoutes({ vault, now, serialize, language }),
-      trailRoutes({ vault, tutor, serialize, now, language }),
+      trailRoutes({ vault, tutor, builds: mapBuilds, serialize, now, language }),
       mistakesRoutes({ vault, index, now, language }),
       calibrationRoutes({ vault, now, language }),
       evidenceRoutes({ vault, now, language }),
@@ -222,7 +223,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       mcp?.close();
       dayWatch.stop();
       unwatch();
-      await Promise.all([turns.stopAll(), preparations.stopAll(), directionRuns.stopAll(), tutor.close()]);
+      await Promise.all([turns.stopAll(), preparations.stopAll(), directionRuns.stopAll(), mapBuilds.stopAll(), tutor.close()]);
       // Espera a fila (cópia, restauração, gravações), mas main.ts encerra o processo em SHUTDOWN_LIMIT_MS, pronta ou não.
       // Cortada ali, a cópia não vale e a restauração segue as regras da próxima abertura (ADR 0028).
       await serialize(async () => {});
