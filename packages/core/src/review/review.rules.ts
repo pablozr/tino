@@ -75,7 +75,9 @@ export function newReviewCard(kind: ReviewCard["kind"], now: Date): ReviewCard {
 }
 
 export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, assessmentId: string | null): ReviewCard {
-  const next = scheduler.next(toFsrs(card.fsrs), now, rating);
+  const last = card.fsrs.lastReview === null ? null : new Date(card.fsrs.lastReview);
+  // O ts-fsrs recusa uma revisão anterior à última, o que acontece se o relógio voltar: nesse caso, conta como no mesmo instante.
+  const next = scheduler.next(toFsrs(card.fsrs), last !== null && last > now ? last : now, rating);
   return {
     ...card,
     fsrs: fromFsrs(next.card),

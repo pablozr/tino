@@ -56,6 +56,13 @@ describe("applyRating", () => {
     expect(new Date(good.fsrs.due).getTime() - now.getTime()).toBeGreaterThanOrEqual(86_400_000);
   });
 
+  it("com o relógio atrasado em relação à última revisão, ainda reagenda", () => {
+    const reviewed = applyRating(newReviewCard("texto", now), 3, now, null);
+    const next = applyRating(reviewed, 3, later(-1), "a2");
+    expect(next.fsrs).toMatchObject({ reps: 2, lastReview: now.toISOString() });
+    expect(new Date(next.fsrs.due).getTime()).toBeGreaterThan(now.getTime());
+  });
+
   it("o estado sobrevive à serialização em JSON e ao schema", () => {
     const state: ReviewState = { version: 1, cards: { "sistemas-distribuidos/03-filas#chave": applyRating(newReviewCard("texto", now), 3, now, null) } };
     const roundTrip = reviewStateSchema.parse(JSON.parse(JSON.stringify(state)));
