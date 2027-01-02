@@ -13,13 +13,14 @@ export function overviewRoutes(deps: {
   const { vault, tutor, now } = deps;
   const router = Router();
   router.get("/api/overview", async (_req, res) => {
-    const [hasProfile, { courses }, progress, today, saved, studies] = await Promise.all([
+    const [hasProfile, { courses }, progress, today, saved, studies, assessments] = await Promise.all([
       profileExists(vault),
       vault.listCourses(),
       vault.readProgress(),
       vault.readToday(),
       vault.listSaved(),
       vault.readStudies(),
+      vault.listAssessments(),
       // Só para que um rotina.json inválido entre em vault.issues().
       vault.readRoutine(),
     ]);
@@ -42,7 +43,7 @@ export function overviewRoutes(deps: {
           completed,
           next: next ? { id: next.id, title: next.title } : null,
           archived: studies.archived.includes(course.id),
-          lastActivityAt: lastCourseActivity(course.id, conversations[i]?.at(-1)?.at, progress),
+          lastActivityAt: lastCourseActivity(course.id, conversations[i]?.at(-1)?.at, progress, assessments),
         };
       }),
       todayRemaining: session ? remainingItems(session) : 0,

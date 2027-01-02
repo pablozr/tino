@@ -96,7 +96,7 @@ export const apiErrorBodySchema = z.object({
   }),
 });
 
-/** `done`: aulas concluídas; `completed`: ids das aulas escritas concluídas; `next`: a primeira aula escrita ainda pendente; `lastActivityAt`: a atividade mais recente do estudo (conversa ou aula concluída). */
+/** `done`: aulas concluídas; `completed`: ids das aulas escritas concluídas; `next`: a primeira aula escrita ainda pendente; `lastActivityAt`: a atividade mais recente do estudo (conversa, aula concluída ou resposta a exercício ou cartão). */
 export const overviewCourseSchema = courseSummarySchema.extend({
   done: z.number().int().min(0),
   completed: z.array(lessonIdSchema),
