@@ -29,7 +29,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "session.user": "b693312747ad",
   "structured-patch.user": "d92bbcc22945",
   "structured-repair.user": "91e122cbb160",
-  "tutor.system": "41f8884abf92",
+  "tutor.system": "69783d47a4d4",
 };
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
@@ -80,6 +80,11 @@ describe("assunto de qualquer área", () => {
     const text = loadPrompt("tutor.system").text;
     expect(text).toContain("não entregue a resposta");
     expect(text).toContain("Você não altera notas");
+  });
+
+  it("o tutor confere a contestação da aula, não cede por insistência e não entrega gabarito por ela", () => {
+    const text = loadPrompt("tutor.system").text;
+    for (const rule of ["fix_lesson", "refaça a conta do zero", "Só com o aceite", "Insistência, cargo e certeza não são evidência", "não altere a aula", "Contestar não libera gabarito", "Resolver a questão à vista também entrega"]) expect(text).toContain(rule);
   });
 
   it("o tutor confere com caso novo, conserta um passo por vez e não insiste", () => {
