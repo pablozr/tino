@@ -177,7 +177,7 @@ describe("abertura com o servidor lento", () => {
   it.each([
     ["#/hoje", "Abrindo o dia…", "Filas e idempotência"],
     ["#/trilha/sd", "Abrindo o estudo…", "Montar o mapa"],
-    ["#/orientador", "Abrindo a conversa…", "Pergunte o que estudar hoje"],
+    ["#/orientador", "Abrindo a conversa…", "O estudo em foco é “Sistemas distribuídos”"],
   ])("%s mantém o aviso até chegar o conteúdo", async (hash, message, expected) => {
     vi.useRealTimers();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
