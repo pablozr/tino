@@ -155,6 +155,17 @@ describe("regras da aula forte", () => {
     expect(paths(70)).toEqual([[], [], []]);
   });
 
+  it("aponta a certa muito mais curta que as erradas, sozinha ou quando a mais curta vira atalho na aula", () => {
+    const [card, ...others] = lessonDraft.cards;
+    const choice = (...sizes: number[]) => ({ ...card!, options: sizes.map((size) => "x".repeat(size)), rubric: { ...card!.rubric, expectedOption: 2 } });
+    const paths = (...cards: (typeof card)[]) => lengthGiveaways({ ...lessonDraft, cards: [...cards.map((c) => c!), ...others] }).map((issue) => issue.path);
+    expect(paths(choice(49, 10, 50))).toEqual(["cards[0].options"]);
+    expect(paths(choice(49, 30, 50))).toEqual([]);
+    expect(paths(choice(5, 3, 5))).toEqual([]);
+    expect(paths(choice(10, 50, 49))).toEqual([]);
+    expect(paths(choice(49, 30, 50), choice(49, 30, 50), choice(49, 30, 50))).toEqual(["cards[0].options", "cards[1].options", "cards[2].options"]);
+  });
+
   it("recusa título de nível 2 no texto, que deixaria a aula ilegível no cofre", () => {
     const broken = buildLesson("02-cache", [], { ...lessonDraft, steps: [{ ...step!, text: "Texto.\n\n## Outro título\n\nMais." }] });
     expect(!broken.ok && broken.error[0]?.message).toContain("## Outro título");
