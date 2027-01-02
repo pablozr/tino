@@ -511,7 +511,7 @@ describe("fim do teste", () => {
     expect(posts(closePath).map((call) => call.body)).toEqual([{ revision: "r1", outcome: "switch" }]);
     expect(others()?.open).toBe(true);
     expect(host.textContent).toContain("Você decidiu trocar");
-    expect(host.textContent!.indexOf("As outras direções desta pesquisa")).toBeLessThan(host.textContent!.indexOf("Dias de estudo"));
+    expect(host.textContent!.indexOf("As outras direções desta pesquisa")).toBeLessThan(host.textContent!.indexOf("Montar a semana"));
     expect(document.activeElement).toBe(section()?.querySelector("h2"));
   });
 
@@ -532,6 +532,24 @@ describe("fim do teste", () => {
     expect(posts(closePath).map((call) => call.body)).toEqual([{ revision: "r1", outcome: "continue" }]);
   });
 
+  it("com o teste por fechar, ou a direção deixada, nada pede para seguir nela", async () => {
+    const steps = { course: true, focus: false, firstLesson: { lessonId: "01-intro", title: "Introdução" } };
+    const ahead = ["Escrever a aula 1", "Pôr este em foco", "Ir para Agora"];
+    routine = { ...noRoutine(), routine: { version: 1, days: [{ weekday: 1, cue: null, time: null, minutes: 30 }], slack: 0, closedWeek: null } };
+    const ended = { ...chosenView({ trialClosing: trialClosing() }), steps };
+    directions = directionsWith({ latest: ended, current: ended });
+    await open();
+    expect(ahead.filter(button)).toEqual([]);
+    expect(host.textContent).not.toContain("A aula 1 ainda não foi escrita.");
+    for (const outcome of ["switch", "adjust", "continue"] as const) {
+      const closed = { ...closedView(outcome), steps };
+      directions = directionsWith({ latest: closed, current: closed });
+      await act(async () => root.render(null));
+      await open();
+      expect(ahead.filter(button)).toEqual(outcome === "continue" ? ahead : []);
+    }
+  });
+
   it("a semana só é proposta depois da decisão", async () => {
     await open();
     expect(host.textContent).not.toContain("Confirmar e ir para Agora");
@@ -543,6 +561,13 @@ describe("fim do teste", () => {
     };
     await click("Continuar");
     expect(primary()).toEqual(["Confirmar e ir para Agora"]);
+  });
+
+  it.each(["switch", "adjust"] as const)("com a direção deixada (%s), a semana espera a nova", async (outcome) => {
+    directions = directionsWith({ latest: closedView(outcome), current: closedView(outcome) });
+    await open();
+    expect(host.textContent).not.toContain("Confirmar e ir para Agora");
+    expect(button("Montar a semana")).toBeDefined();
   });
 
   it("recusado, mostra a frase do servidor e mantém as saídas", async () => {
