@@ -18,7 +18,10 @@ export async function reviewAssessments(deps: { vault: VaultPort; language?: Lan
   const lessonCard = new Map(lesson.ok ? lessonCards(lesson.value).map((card) => [card.id, card]) : []);
   const rubricOf = ({ id, prompt, options }: ReviewItem["cards"][number]) => {
     const stored = lessonCard.get(id);
-    return stored && cardQuestion(stored, isVariantQuestion(stored, { prompt, options }) === true)?.rubric;
+    if (stored === undefined) return undefined;
+    // A aula pode ter mudado no meio do dia: aí quem diz a forma é a resposta gravada.
+    const variant = isVariantQuestion(stored, { prompt, options }) ?? lastCardAssessment(recent, ref, id)?.variant === true;
+    return cardQuestion(stored, variant)?.rubric;
   };
   const assessments = item.cards.flatMap((card) => {
     const last = lastCardAssessment(recent, ref, card.id);
@@ -39,7 +42,7 @@ export async function reviewAssessments(deps: { vault: VaultPort; language?: Lan
   }
   // Até o dia seguinte: a sessão pode atravessar a meia-noite.
   const prompts = new Map(item.cards.map((card) => [reviewCardKey(ref, card.id), card.prompt]));
-  const changes = learningChanges({ assessments: all, prompts, from: session.date, to: addDays(session.date, 1) });
+  const changes = learningChanges({ assessments: all, promptOf: (key) => prompts.get(key), from: session.date, to: addDays(session.date, 1) });
   // Só dos respondidos: antes da resposta a régua não sai do servidor.
   const answered = item.cards.flatMap((card) => {
     const rubric = card.status === "answered" ? rubricOf(card) : undefined;

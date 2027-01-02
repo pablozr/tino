@@ -1,5 +1,6 @@
-import { CARD_MINUTES, MAX_REVIEW_CARDS, addDays, applyAssessment, buildFallbackSession, dueCards, lastCardAssessment, lessonCards, lessonRefKey, lessonsForDay, materializeDraft, nextCardQuestion, parseReviewCardKey, pickNextLesson, seedCards, studyDay, toLocalDate } from "@tino/core";
+import { CARD_MINUTES, MAX_REVIEW_CARDS, addDays, applyAssessment, buildFallbackSession, cardQuestion, dueCards, lastCardAssessment, lessonCards, lessonRefKey, lessonsForDay, materializeDraft, nextCardQuestion, parseReviewCardKey, pickNextLesson, seedCards, studyDay, toLocalDate } from "@tino/core";
 import type { ReviewItem, ReviewState, TodaySession, VaultPort } from "@tino/core";
+import { readLessonCards } from "./read-lesson-cards.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
 
@@ -48,10 +49,15 @@ export function createEnsureToday(deps: {
     const stuck = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId !== null);
     if (stuck.length === 0) return state;
     const assessments = new Map((await vault.listAssessments()).map((a) => [a.id, a]));
+    const cards = await readLessonCards(vault, stuck.map(([key]) => parseReviewCardKey(key)));
     const released = stuck.flatMap(([key, card]) => {
       const a = assessments.get(card.pendingAssessmentId ?? "");
       if (a === undefined) return [[key, { ...card, pendingAssessmentId: null }] as const];
-      if (a.status === "pendente") return [];
+      if (a.status === "pendente") {
+        // A aula ainda tem o cartão, mas não o caso novo respondido: o corretor nunca vai ler essa resposta.
+        const stored = a.item.target === "card" ? cards.get(lessonRefKey(a.item))?.get(a.item.cardId) : undefined;
+        return stored && cardQuestion(stored, a.variant) === undefined ? [[key, { ...card, pendingAssessmentId: null }] as const] : [];
+      }
       return [[key, applyAssessment(card, a, new Date(a.gradedAt ?? now()))] as const];
     });
     return released.length === 0 ? state : { ...state, cards: { ...state.cards, ...Object.fromEntries(released) } };

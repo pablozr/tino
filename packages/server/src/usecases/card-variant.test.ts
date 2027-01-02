@@ -4,12 +4,14 @@ import type { AnswerCardRequest, Card, ReviewItem, VaultPort } from "@tino/core"
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createMemoryVault } from "../../../agent/src/testing/memory-vault.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
+import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedGrader } from "../testing/scripted-grader.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { answerCard } from "./answer-card.ts";
 import { createEnsureToday } from "./ensure-today.ts";
 import { createGradePending } from "./grade-pending.ts";
 import { reviewAssessments } from "./review-assessments.ts";
+import { buildTodayView } from "./today-view.ts";
 
 const vaults = createTempVaults();
 afterAll(() => vaults.cleanup());
@@ -143,6 +145,33 @@ it("texto do caso novo não é corrigido pela original se o caso novo sair da au
   const grader = createScriptedGrader({ verdict: "atendido" });
   await createGradePending({ vault, grader, now: day(1), serialize: createSerialQueue() })();
   expect(grader.calls).toEqual([]);
+
+  // A resposta fica guardada, mas não prende o cartão nem conta como correção por vir.
+  expect((await vault.readReviewState()).cards["exemplo/01-primeira#txt"]?.pendingAssessmentId).toBeTruthy();
+  expect((await buildTodayView({ vault, index: createFakeIndex(), now: day(1) })).ungraded).toBe(0);
+  expect((await open(vault, day(2)))["txt"]).toMatchObject({ prompt: "Explique o original.", status: "pending" });
+  expect(await vault.listAssessments()).toHaveLength(2);
+});
+
+it("resposta pendente que o corretor ainda consegue ler continua à espera dele", async () => {
+  const { vault } = await setup();
+  await open(vault, day(0));
+  await send(vault, day(0), { cardId: "txt", text: "resposta" });
+  await open(vault, day(1));
+  expect((await vault.readReviewState()).cards["exemplo/01-primeira#txt"]?.pendingAssessmentId).toBeTruthy();
+});
+
+it("o fechamento da semana cita a pergunta que ele errou, não a original", async () => {
+  const { vault } = await setup();
+  const at = (d: number) => () => new Date(2026, 10, d, 12);
+  await vault.writeRoutine({ version: 1, days: [{ weekday: 2, cue: "Depois do jantar", time: "19:30", minutes: 40 }], slack: 0, closedWeek: null }, null);
+  await open(vault, at(20));
+  await send(vault, at(20), { cardId: "sel", option: 1, question: original });
+  const { sel } = await open(vault, at(24));
+  expect(sel).toMatchObject(novo);
+  await send(vault, at(24), { cardId: "sel", option: 2, question: novo });
+  const { weekClosing } = await buildTodayView({ vault, index: createFakeIndex(), now: at(30) });
+  expect(weekClosing?.failing).toMatchObject({ cardId: "sel", prompt: "Caso novo?" });
 });
 
 it("aba velha, ou sem dizer a pergunta, é recusada sem gravar nada", async () => {
@@ -197,4 +226,5 @@ it("caso novo com o texto corrigido no meio do dia segue com a régua dele", asy
   await open(vault, day(1));
   await edit("sel", (card) => ({ ...card, variant: { ...card.variant!, prompt: "Caso novo, e agora?" } }));
   expect(await send(vault, day(1), { cardId: "sel", option: 1, question: novo })).toMatchObject({ assessment: { score: 100, variant: true }, rubric: { expectedOption: 1 } });
+  expect((await reviewAssessments({ vault }, ref)).rubrics?.["sel"]).toMatchObject({ criteria: ["Critério novo"] });
 });

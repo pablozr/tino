@@ -28,9 +28,9 @@ function first(candidates: Candidate[]): CardChange | undefined {
  * O que mudou entre os dias locais `from` e `to`, pela última resposta de cada cartão no período:
  * - `firmed`: errava num dia anterior e, no período, passou a acertar sem chute;
  * - `failing`: errou no período, já tinha errado num dia anterior e não acertou depois.
- * `prompts` traz os cartões que ainda existem, por `reviewCardKey`; os outros ficam de fora.
+ * `promptOf` diz a pergunta que a resposta respondeu, pela `reviewCardKey`; cartão sem ela (já não existe) fica de fora.
  */
-export function learningChanges(input: { assessments: Assessment[]; prompts: ReadonlyMap<string, string>; from: string; to: string }): LearningChanges {
+export function learningChanges(input: { assessments: Assessment[]; promptOf: (key: string, last: Assessment) => string | undefined; from: string; to: string }): LearningChanges {
   const byId = new Map<string, Assessment>();
   // A mesma avaliação pode chegar pendente e corrigida: vale a corrigida.
   for (const a of input.assessments) if (byId.get(a.id)?.status !== "corrigida") byId.set(a.id, a);
@@ -45,10 +45,11 @@ export function learningChanges(input: { assessments: Assessment[]; prompts: Rea
   const firmed: Candidate[] = [];
   const failing: Candidate[] = [];
   for (const [key, all] of byCard) {
-    const prompt = input.prompts.get(key);
     const until = all.filter((a) => day(a) <= input.to);
     const last = until.at(-1);
-    if (prompt === undefined || last === undefined || last.item.target !== "card" || day(last) < input.from) continue;
+    if (last === undefined || last.item.target !== "card" || day(last) < input.from) continue;
+    const prompt = input.promptOf(key, last);
+    if (prompt === undefined) continue;
 
     const proofs = until.filter((a) => proof(a) !== null);
     const errors = proofs.filter((a) => proof(a) === "wrong");

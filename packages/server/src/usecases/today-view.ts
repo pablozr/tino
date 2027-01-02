@@ -1,5 +1,5 @@
-import { addDays, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart, reviewCardKey } from "@tino/core";
-import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
+import { addDays, cardQuestion, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
+import type { Assessment, IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
@@ -55,8 +55,12 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const usable = storedSession && answerable(storedSession, cards);
   const localized = usable && localizeSession(usable, language);
   // Cartão de estudo arquivado não é o que "ainda falha": a pessoa o deixou de lado.
-  const prompts = new Map(existing.flatMap(({ courseId, lessonId, cardId }) =>
-    studies.archived.includes(courseId) ? [] : [[reviewCardKey({ courseId, lessonId }, cardId), cards.get(lessonRefKey({ courseId, lessonId }))!.get(cardId)!] as const]));
+  const active = new Map(existing.flatMap(({ key, courseId, lessonId, cardId }) =>
+    studies.archived.includes(courseId) ? [] : [[key, cards.get(lessonRefKey({ courseId, lessonId }))!.get(cardId)!] as const]));
+  const promptOf = (key: string, last: Assessment) => {
+    const card = active.get(key);
+    return card && cardQuestion(card, last.variant)?.prompt;
+  };
   const now = deps.now();
   const course = focus && (await vault.readCourse(focus.course.id));
   const evidence = course?.ok
@@ -80,7 +84,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     nextStep: nextStep(stepInput),
     studyDay: day,
     weekClosing: closing && revision !== null
-      ? { ...closing, revision, ...learningChanges({ assessments, prompts, from: closing.week, to: addDays(closing.week, 6) }) }
+      ? { ...closing, revision, ...learningChanges({ assessments, promptOf, from: closing.week, to: addDays(closing.week, 6) }) }
       : null,
     ungraded: gradable(waiting, cards),
     ...(minutes === undefined ? {} : { shortStep: shortStep(stepInput, minutes) }),

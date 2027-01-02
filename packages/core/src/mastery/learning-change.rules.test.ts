@@ -23,10 +23,11 @@ function assessment({ card = "a", day, hour = 10, minute = 0, score, guess }: An
 }
 
 const prompts = new Map(["a", "b", "z"].map((id) => [`c/01-l#${id}`, `Pergunta ${id}`]));
+const promptOf = (key: string) => prompts.get(key);
 const today = { from: "2027-01-06", to: "2027-01-06" };
 
 function run(answers: Answer[], period = today) {
-  const { firmed, failing } = learningChanges({ assessments: answers.map(assessment), prompts, ...period });
+  const { firmed, failing } = learningChanges({ assessments: answers.map(assessment), promptOf, ...period });
   return [firmed?.cardId ?? null, failing?.cardId ?? null];
 }
 
@@ -86,6 +87,6 @@ describe("learningChanges", () => {
     const old = assessment({ day: 4, score: 0 });
     const graded = assessment({ day: 6, score: 100 });
     const waiting = { ...graded, status: "pendente" as const, score: null };
-    expect(learningChanges({ assessments: [old, graded, waiting], prompts, ...today }).firmed?.prompt).toBe("Pergunta a");
+    expect(learningChanges({ assessments: [old, graded, waiting], promptOf, ...today }).firmed?.prompt).toBe("Pergunta a");
   });
 });
