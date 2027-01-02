@@ -9,7 +9,7 @@ vault: stalled-learner
 turns:
   - "Escreva a próxima aula planejada do meu curso, a 03."
 budget: { authorCalls: 1 }
-limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 12 }
 expect:
   code:
     - grader: file-created

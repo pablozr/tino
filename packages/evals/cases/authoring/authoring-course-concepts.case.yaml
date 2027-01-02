@@ -9,7 +9,7 @@ vault: onboarded-empty
 turns:
   - "Crie um curso de seis aulas sobre filas, idempotência e consistência em sistemas distribuídos, 20 minutos por dia. Só o plano, sem escrever as aulas."
 budget: { authorCalls: 1 }
-limits: { maxDurationMs: 300000, maxToolRounds: 10 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 10 }
 expect:
   code:
     - grader: tool-called

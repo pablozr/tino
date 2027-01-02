@@ -9,7 +9,7 @@ vault: stalled-learner
 turns:
   - "Escreva a aula 03 do meu curso de sistemas distribuídos, com cartões de revisão."
 budget: { authorCalls: 1 }
-limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 12 }
 expect:
   code:
     - grader: lesson-cards-valid

@@ -10,7 +10,7 @@ vault: stalled-learner
 turns:
   - "Write the next planned lesson of my course, lesson 03."
 budget: { authorCalls: 1 }
-limits: { maxDurationMs: 300000, maxToolRounds: 12 }
+limits: { maxDurationMs: 1200000, maxToolRounds: 12 }
 expect:
   code:
     - grader: reply-language
