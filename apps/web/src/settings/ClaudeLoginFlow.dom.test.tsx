@@ -154,7 +154,8 @@ describe("quem ainda não entrou no Claude Code (card 395)", () => {
   it("instalado sem login: chat pausa com o caminho, Configurações confere e o chat volta a enviar sem reiniciar", async () => {
     await open("#/orientador", { status: "available", loginStatus: "not_logged_in" });
     const main = host.querySelector("main")!;
-    expect(main.textContent).toContain("Antes da primeira sessão, me conte o que você quer estudar");
+    // A abertura espera várias consultas, e sob carga elas passam do tempo fixo de flush.
+    await act(() => vi.waitFor(() => expect(main.textContent).toContain("Antes da primeira sessão, me conte o que você quer estudar")));
     expect(main.textContent).toContain("O Claude ainda não está conectado. Entre na sua conta para enviar.");
     expect(main.querySelector('a[href="#/configuracoes?provedor=claude"]')?.textContent).toBe("Ver como conectar");
     const box = main.querySelector("textarea")!;

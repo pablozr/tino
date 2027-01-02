@@ -532,6 +532,19 @@ describe("fim do teste", () => {
     expect(posts(closePath).map((call) => call.body)).toEqual([{ revision: "r1", outcome: "continue" }]);
   });
 
+  it("a semana só é proposta depois da decisão", async () => {
+    await open();
+    expect(host.textContent).not.toContain("Confirmar e ir para Agora");
+    expect(primary()).toEqual([]);
+    expect(button("Montar a semana")).toBeDefined();
+    answer = () => {
+      directions = directionsWith({ latest: closedView("continue"), current: closedView("continue") });
+      return new Response(null, { status: 204 });
+    };
+    await click("Continuar");
+    expect(primary()).toEqual(["Confirmar e ir para Agora"]);
+  });
+
   it("recusado, mostra a frase do servidor e mantém as saídas", async () => {
     await open();
     answer = () => Response.json({ error: { code: "conflict", message: "O rumo mudou." } }, { status: 409 });

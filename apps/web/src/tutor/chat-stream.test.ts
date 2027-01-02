@@ -99,6 +99,13 @@ describe("visibleTurn", () => {
     expect(visibleTurn(null, { entries: [before], running })?.baseline).toBe(1);
   });
 
+  it("nova tentativa vista de outra aba: a pergunta gravada antes do turno não aparece duas vezes", () => {
+    const old = { ...question, at: "2026-05-04T09:30:00.000Z" };
+    expect(visibleTurn(null, { entries: [before, old], running })?.baseline).toBe(1);
+    const reply = { at: "2026-05-04T10:00:05.000Z", role: "assistant" as const, text: "pronto" };
+    expect(visibleTurn(null, { entries: [before, old, reply], running })?.baseline).toBe(1);
+  });
+
   it("o turno desta janela vale enquanto chega; sem nada rodando, não há turno", () => {
     const local = startTurn("crie uma aula", 1, 0);
     expect(visibleTurn(local, { entries: [before, question], running })).toBe(local);

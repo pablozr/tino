@@ -33,7 +33,7 @@ function knownText(directions: DirectionsResponse | undefined, today: TodayRespo
   const t = tutorMessages[language].screen;
   const current = directions?.current;
   const direction = current?.directions.find(({ id }) => id === current.chosen?.directionId);
-  // Sem foco, `andamento.course` ainda pode trazer o estudo arquivado que estava nele.
+  // Até a releitura que segue o arquivar, `andamento.course` ainda traz o estudo arquivado.
   const inFocus = today?.andamento.course;
   const focus = overview.courses.some((course) => course.id === inFocus?.id && !course.archived) ? inFocus : null;
   // Só com um estudo, sem perfil nem direção, o orientador ainda precisa conhecer a pessoa.

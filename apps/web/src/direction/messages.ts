@@ -21,6 +21,7 @@ const pt = {
   today: {
     researching: "Pesquisando seu rumo…",
     stopped: "A pesquisa do seu rumo parou antes do fim.",
+    halfway: "O estudo do teste não terminou de ser criado.",
     resume: "Retomar",
     ready: "Suas direções estão prontas.",
     choose: "Escolher",
@@ -202,6 +203,7 @@ const en: typeof pt = {
   today: {
     researching: "Researching your direction…",
     stopped: "The research for your direction stopped before the end.",
+    halfway: "The course for the trial wasn't fully created.",
     resume: "Resume",
     ready: "Your directions are ready.",
     choose: "Choose",

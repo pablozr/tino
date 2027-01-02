@@ -37,8 +37,7 @@ export function TodayScreen() {
   const [, rereadMark] = useReducer((count: number) => count + 1, 0);
   const courses = overview.data?.courses ?? [];
   const choosing = now?.kind === "choose_direction";
-  // Sem foco, `andamento.course` ainda pode trazer o estudo arquivado que estava nele.
-  const focus = choosing && now.reason.code === "no_focus" ? null : (data?.andamento.course ?? null);
+  const focus = data?.andamento.course ?? null;
   const ownPreparation = preparation !== null && now !== undefined && "lessonRef" in now && sameLesson(preparation.lessonRef, now.lessonRef);
   const freeDay = data?.studyDay?.free === true;
   // Fechar o teste leva segundos e cabe em dia livre. Com a aula sendo escrita, a tela acompanha a escrita, seja que dia for.

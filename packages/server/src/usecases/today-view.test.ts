@@ -174,9 +174,12 @@ describe("buildTodayView", () => {
 
     it("sem plano ou com o foco arquivado, pede para escolher o rumo", async () => {
       const { vault, root } = await vaults.make();
+      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).andamento.course?.id).toBe("exemplo");
       await vault.writeStudies({ version: 1, archived: ["exemplo"] });
       const choose = { now: { kind: "choose_direction", minutes: null, reason: { code: "no_focus" } }, then: null };
-      expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextStep).toEqual(choose);
+      const archived = await buildTodayView({ vault, index: createFakeIndex(), now });
+      expect(archived.nextStep).toEqual(choose);
+      expect(archived.andamento).toMatchObject({ course: null, trail: null });
       await vault.writeStudies({ version: 1, archived: [] });
       await rm(join(root, "plano.md"));
       expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextStep).toEqual(choose);

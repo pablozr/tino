@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
 import { localDate } from "../today/format.ts";
-import { closedView, directionsWith, view } from "./direction.test-data.ts";
-import { reloadDirectionRun, resetDirectionRun, startResearch } from "./direction-run.ts";
+import { chosenView, closedView, directionsWith, trialClosing, view } from "./direction.test-data.ts";
+import { reloadDirectionRun, resetDirectionRun, startChoice, startResearch } from "./direction-run.ts";
 import { TodayDirectionLine } from "./TodayDirectionLine.tsx";
 
 let root: Root;
@@ -61,11 +61,35 @@ describe("linha do Rumo em Agora", () => {
     expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo");
   });
 
+  it("avisa o estudo sendo criado, e leva a retomar o que parou antes de existir", async () => {
+    const client = await render({ directions: directionsWith({ latest: view() }) });
+    await act(async () => void startChoice({ name: view().name, directionId: "avaliar", title: "Avaliar agentes" }, client));
+    expect(host.textContent).toBe("Criando o estudo e o plano de “Avaliar agentes”.");
+    await act(async () => resetDirectionRun());
+    const halfway = chosenView({ steps: { course: false, focus: false, firstLesson: null } });
+    await render({ directions: directionsWith({ latest: halfway, current: halfway }), done: 1 });
+    expect(host.textContent).toBe("O estudo do teste não terminou de ser criado. Retomar");
+    expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo");
+  });
+
+  it("escolha que falhou também se retoma", async () => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 500 }));
+    const client = await render({ directions: directionsWith({ latest: view() }) });
+    await act(async () => startChoice({ name: view().name, directionId: "avaliar", title: "Avaliar agentes" }, client));
+    expect(host.textContent).toBe("O estudo do teste não terminou de ser criado. Retomar");
+  });
+
   it("oferece os dias de estudo depois da primeira aula, até haver rotina", async () => {
     await render({ done: 1 });
     expect(host.textContent).toBe("Combinar os dias de estudo");
     expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo?semana");
     await render({ done: 1, days: 1 });
+    expect(host.textContent).toBe("");
+  });
+
+  it("com o teste por fechar, a semana espera a decisão", async () => {
+    const ended = chosenView({ trialClosing: trialClosing() });
+    await render({ directions: directionsWith({ latest: ended, current: ended }), done: 1 });
     expect(host.textContent).toBe("");
   });
 });
