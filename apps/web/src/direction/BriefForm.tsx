@@ -8,7 +8,7 @@ import { takeFocus } from "../ui/focus.ts";
 import { Markdown } from "../ui/Markdown.tsx";
 import { closeForm, type getDirectionRun, updateForm } from "./direction-run.ts";
 import styles from "./DirectionScreen.module.css";
-import { fullDate } from "./format.ts";
+import { fullDate, hoursAndMinutes, parseMinutes } from "./format.ts";
 import { directionMessages } from "./messages.ts";
 
 type BriefDraft = NonNullable<ReturnType<typeof getDirectionRun>["form"]>["draft"];
@@ -17,7 +17,7 @@ const questions: Field[] = ["work", "goal", "weighs", "weeklyMinutes"];
 const maxLength: Partial<Record<Field, number>> = { work: 600, goal: 400, weighs: 400, region: 80, clue: 3000 };
 
 function toBrief(draft: BriefDraft) {
-  return { ...draft, weeklyMinutes: draft.weeklyMinutes.trim() === "" ? null : Number(draft.weeklyMinutes), region: draft.region.trim() || null, clue: draft.clue.trim() || null };
+  return { ...draft, weeklyMinutes: parseMinutes(draft.weeklyMinutes), region: draft.region.trim() || null, clue: draft.clue.trim() || null };
 }
 
 /** O problema de cada campo, pelo mesmo schema que o servidor usa. */
@@ -32,8 +32,10 @@ function problems(draft: BriefDraft): Partial<Record<Field, "empty" | "minutes" 
 
 /** `compact`: na conferência, sem repetir a explicação que a pergunta já deu. */
 function BriefField({ name, draft, error, focused = false, compact = false }: { name: Field; draft: BriefDraft; error: string | undefined; focused?: boolean; compact?: boolean }) {
-  const text = directionMessages[useLanguage()].fields[name];
+  const language = useLanguage();
+  const text = directionMessages[language].fields[name];
   const id = useId();
+  const minutes = name === "weeklyMinutes" && !problems(draft)[name] ? parseMinutes(draft[name]) : null;
   const field = {
     id,
     name,
@@ -48,10 +50,11 @@ function BriefField({ name, draft, error, focused = false, compact = false }: { 
     <div className={styles.field}>
       <label htmlFor={id}>{text.label}</label>
       {name === "weeklyMinutes" || name === "region" ? (
-        <input {...field} autoComplete="off" inputMode={name === "weeklyMinutes" ? "numeric" : undefined} className={name === "weeklyMinutes" ? styles.short : undefined} />
+        <input {...field} autoComplete="off" className={name === "weeklyMinutes" ? styles.short : undefined} />
       ) : (
         <textarea {...field} rows={compact ? 2 : name === "clue" ? 4 : 3} />
       )}
+      {name === "weeklyMinutes" ? <p role="status" className={styles.hint}>{minutes === null ? null : directionMessages[language].understood(hoursAndMinutes(minutes))}</p> : null}
       {compact ? null : <p id={`${id}-hint`} className={styles.hint}>{text.hint}</p>}
       {error ? <p id={`${id}-error`} role="alert" className={styles.failure}>{error}</p> : null}
     </div>

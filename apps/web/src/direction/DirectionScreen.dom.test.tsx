@@ -11,6 +11,7 @@ import { resetPreparation } from "../today/preparation.ts";
 import { chosenView, closedView, directionsWith, source, trialClosing, view } from "./direction.test-data.ts";
 import { reloadDirectionRun, resetDirectionRun } from "./direction-run.ts";
 import { DirectionScreen } from "./DirectionScreen.tsx";
+import { parseMinutes } from "./format.ts";
 
 const course = (id: string, title: string): OverviewResponse["courses"][number] => ({
   id, title, goal: "", lessons: [], planned: [], total: 5, done: 1, completed: [], next: null, archived: false, lastActivityAt: null,
@@ -111,7 +112,7 @@ async function type(label: string, value: string) {
   });
 }
 const posts = (path: string) => calls.filter((call) => call.path === path);
-async function answerAll() {
+async function answerAll(time = "90") {
   await click("Descobrir meu rumo");
   await type("O que você faz", "Programo sistemas.");
   await click("Continuar");
@@ -119,9 +120,17 @@ async function answerAll() {
   await click("Continuar");
   await type("O que pesa mais", "Trabalho remoto.");
   await click("Continuar");
-  await type("Quanto tempo cabe", "90");
+  await type("Quanto tempo cabe", time);
   await click("Continuar");
 }
+
+it.each([
+  ["90", 90], ["90 min", 90], ["90 minutos", 90], ["4 horas", 240], ["4h", 240], ["1,5 hora", 90], ["1.5 hours", 90],
+  ["1h30", 90], ["1 h 30 min", 90], ["1 hora e 30 minutos", 90], ["2 hours and 15 minutes", 135],
+  ["", null], ["4 ou 5 horas", null], ["1:30", null], ["1h75", null], ["4 dias", null], ["1,5", null], ["-4h", null],
+])("lê o tempo escrito (%s)", (text, minutes) => {
+  expect(parseMinutes(text)).toBe(minutes);
+});
 
 describe("das perguntas à pesquisa", () => {
   it("mostra o perfil como texto, sem as marcas internas", async () => {
@@ -166,6 +175,21 @@ describe("das perguntas à pesquisa", () => {
       { review: null, brief: { work: "Programo sistemas de pagamento.", goal: "Decidir arquitetura.", weighs: "Trabalho remoto.", weeklyMinutes: 90, region: null, clue: "Um post que só abre com login." } },
     ]);
     expect(host.querySelector("[role='status']")?.textContent).toContain("Pesquisando");
+  });
+
+  it("aceita horas, mostra como entendeu e pesquisa em minutos", async () => {
+    await open();
+    await answerAll("4 horas");
+    expect(host.textContent).toContain("Entendi: 4 h por semana.");
+    await type("Quanto tempo cabe", "4");
+    expect(host.textContent).not.toContain("Entendi");
+    await click("Pesquisar");
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("“90 min” ou “4 horas”");
+    expect(calls).toEqual([]);
+    await type("Quanto tempo cabe", "1h30");
+    expect(host.textContent).toContain("Entendi: 1 h 30 min por semana.");
+    await click("Pesquisar");
+    expect(posts("/api/directions/research")[0]?.body).toMatchObject({ brief: { weeklyMinutes: 90 } });
   });
 
   it("recusa e-mail no texto que sai", async () => {
