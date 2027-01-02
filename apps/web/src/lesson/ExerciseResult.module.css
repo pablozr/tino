@@ -48,6 +48,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+}
+
+.points b,
 .tally b {
   font-weight: 500;
   color: var(--text-body);
