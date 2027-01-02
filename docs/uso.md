@@ -115,7 +115,7 @@ Sem rotina, nada disso aparece.
 
 O **foco** é o estudo de onde vem a próxima aula. Para trocar, abra outro estudo e clique em **Definir como foco**.
 
-No alto, uma linha avisa o que está pendente em **Rumo**: **Pesquisando seu rumo…**, **Suas direções estão prontas** com **Escolher** ou, sem rotina e depois da primeira aula concluída, **Combinar os dias de estudo**.
+No alto, no máximo uma linha lembra o que ficou aberto, nesta ordem: a pesquisa do seu rumo em andamento ou parada antes do fim, as direções prontas para escolher, a decisão de ajustar ou trocar que você ainda não concluiu, um pedido que ficou sem conclusão na **Conversa** nos últimos 7 dias e, sem rotina e depois da primeira aula concluída, **Combinar os dias de estudo**. **Dispensar** tira o pedido da Conversa dessa linha.
 
 Os links guardados, o andamento do plano e os últimos 14 dias ficam em **Rumo**, na barra lateral.
 
@@ -126,7 +126,7 @@ Use **Rumo** quando não souber o que estudar. O Tino pesquisa na web o que pesa
 1. Clique em **Descobrir meu rumo** e responda a quatro perguntas, uma por vez. Na primeira vez, sem estudo, rotina nem itens guardados, Rumo mostra só a **Direção**, já na primeira pergunta.
 2. Confira o texto em **Vou pesquisar com isto**. Só ele e a data de hoje entram na pesquisa; seu perfil, não. O Tino barra e-mail, mas não reconhece nomes: tire nomes de pessoas e de empresas.
 3. Se um post deixou você em dúvida, cole o texto dele. O Tino não abre posts que exigem login e trata o texto colado como pista, não como prova.
-4. Clique em **Pesquisar**. A pesquisa usa a cota da sua conta do Claude e pode levar alguns minutos. Você pode mudar de tela ou **Cancelar**. Recarregar ou fechar a página cancela a pesquisa: ao voltar, o texto está preenchido e **Pesquisar de novo** repete, só quando você clica.
+4. Clique em **Pesquisar**. A pesquisa usa a cota da sua conta do Claude e pode levar alguns minutos. Você pode mudar de tela ou **Cancelar**. Recarregar a página ou fechar o Tino cancela a pesquisa: ao voltar, o texto está preenchido e **Pesquisar de novo** repete, só quando você clica.
 
 O resultado traz duas ou três direções, e só uma é para **Agora**. Cada uma mostra o que há a favor e contra, o que você já tem, o que falta, o teste e as fontes abertas na pesquisa. **Não se preocupe com** lista o que dá para ignorar. Uma direção marcada **Só observe** ainda não tem sinal suficiente e não pode ser escolhida.
 

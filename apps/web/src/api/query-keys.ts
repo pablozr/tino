@@ -41,7 +41,7 @@ export const topicKeys: Record<VaultTopic, string[][]> = {
   plan: [queryKeys.today, queryKeys.directions],
   routine: [queryKeys.overview, queryKeys.today, queryKeys.routine, queryKeys.directions],
   directions: [queryKeys.directions, queryKeys.today],
-  conversation: [queryKeys.conversation, queryKeys.overview],
+  conversation: [queryKeys.conversation, queryKeys.overview, queryKeys.today],
   discoveries: [],
   assessments: [
     queryKeys.today,

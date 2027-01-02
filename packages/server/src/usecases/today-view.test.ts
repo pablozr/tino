@@ -250,7 +250,7 @@ describe("buildTodayView", () => {
     });
   });
 
-  describe("teste da direção e perfil ilegível", () => {
+  describe("teste da direção e conversa aberta", () => {
     async function withTrial(chosenOn: Date) {
       const made = await vaults.make();
       const { name } = await made.vault.addDirection(directionFileSample());
@@ -278,6 +278,18 @@ describe("buildTodayView", () => {
       const closed = await view();
       expect(closed.nextStep?.now.kind).toBe("start_lesson");
       expect(closed.weekClosing).not.toBeNull();
+    });
+
+    it("traz o pedido que ficou aberto na última conversa geral", async () => {
+      const { vault } = await vaults.make();
+      const view = async () => (await buildTodayView({ vault, index: createFakeIndex(), now })).openRequest;
+      expect(await view()).toBeNull();
+      await vault.appendConversation("2026-11-28", { at: "2026-11-28T12:00:00.000Z", role: "user", text: "Quero aprender inflação" });
+      await vault.appendConversation("2026-11-28", { at: "2026-11-28T12:01:00.000Z", role: "assistant", text: "Para quê?" });
+      expect(await view()).toEqual({ date: "2026-11-28", text: "Quero aprender inflação" });
+      await vault.appendConversation("2026-11-30", { at: now().toISOString(), role: "user", text: "O que é fila?" });
+      await vault.appendConversation("2026-11-30", { at: now().toISOString(), role: "assistant", text: "Uma lista de espera." });
+      expect(await view()).toBeNull();
     });
 
     it("perfil que existe e não abre não pede entrevista", async () => {

@@ -139,6 +139,8 @@ export const todayResponseSchema = z.object({
   weekClosing: weekClosingSchema.nullable().optional(),
   /** Respostas de texto da revisão sem nota que o corretor ainda consegue corrigir. */
   ungraded: z.number().int().min(0).optional(),
+  /** O pedido que a última conversa geral deixou no meio, e o dia dela; `null` sem nenhum. */
+  openRequest: z.object({ date: isoDateSchema, text: z.string().min(1) }).nullable().optional(),
   /** Só com `?minutes=`: o que cabe nesse tempo. */
   shortStep: shortStepSchema.optional(),
 });

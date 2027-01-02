@@ -18,7 +18,19 @@ function enTrial({ studied, lessons, total }: Trial, date: string): string {
 
 const pt = {
   title: "Rumo",
-  today: { researching: "Pesquisando seu rumo…", ready: "Suas direções estão prontas.", choose: "Escolher", routine: "Combinar os dias de estudo" },
+  today: {
+    researching: "Pesquisando seu rumo…",
+    stopped: "A pesquisa do seu rumo parou antes do fim.",
+    resume: "Retomar",
+    ready: "Suas direções estão prontas.",
+    choose: "Escolher",
+    decided: { adjust: "Você decidiu ajustar sua direção.", switch: "Você decidiu trocar de direção." },
+    goOn: "Seguir em Rumo",
+    /** O pedido entra ao lado, entre aspas. */
+    request: "Na Conversa, ficou em aberto:",
+    dismiss: "Dispensar",
+    routine: "Combinar os dias de estudo",
+  },
   closing: {
     /** O título da direção entra ao lado, no próprio idioma. */
     title: "Fechar o teste:",
@@ -187,7 +199,18 @@ const pt = {
 
 const en: typeof pt = {
   title: "Direction",
-  today: { researching: "Researching your direction…", ready: "Your directions are ready.", choose: "Choose", routine: "Set your study days" },
+  today: {
+    researching: "Researching your direction…",
+    stopped: "The research for your direction stopped before the end.",
+    resume: "Resume",
+    ready: "Your directions are ready.",
+    choose: "Choose",
+    decided: { adjust: "You decided to adjust your direction.", switch: "You decided to switch directions." },
+    goOn: "Go on in Direction",
+    request: "Left open in the Chat:",
+    dismiss: "Dismiss",
+    routine: "Set your study days",
+  },
   closing: {
     title: "Wrap up the trial:",
     summary: enTrial,

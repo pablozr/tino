@@ -92,7 +92,7 @@ export function TodayScreen() {
         {loading ? <p role="status" className={styles.secondary}>{text.loading}</p> : null}
         {choosing && overview.isError ? <ErrorState message={text.studiesError} onRetry={() => void overview.refetch()} /> : null}
         {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
-        {loading ? null : <TodayDirectionLine />}
+        {loading ? null : <TodayDirectionLine onDismiss={() => heading.current?.focus()} />}
         {now && !loading ? (
           now.kind === "choose_direction" ? (
             <ChooseDirection

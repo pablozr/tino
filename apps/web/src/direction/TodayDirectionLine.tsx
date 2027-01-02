@@ -1,24 +1,64 @@
+import { type ReactNode, useReducer } from "react";
 import { routeHref } from "../app/routes.ts";
+import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { useOverview } from "../layout/useOverview.ts";
 import styles from "../today/TodayScreen.module.css";
+import { localDate } from "../today/format.ts";
+import { useToday } from "../today/useToday.ts";
+import { Button } from "../ui/Button.tsx";
+import { dismissRequest, isDismissed } from "./dismissed-request.ts";
 import { directionMessages } from "./messages.ts";
 import { useDirectionRun, useDirections, useRoutine } from "./useDirections.ts";
 
-/** Uma linha em Agora para não perder o fio do Rumo: a pesquisa, a escolha pendente ou os dias de estudo. */
-export function TodayDirectionLine() {
+type Route = Parameters<typeof routeHref>[0];
+
+const REQUEST_LENGTH = 80;
+
+/** Em uma linha só: um pedido longo ou com parágrafos viraria um bloco em Agora. */
+function shortRequest(text: string): string {
+  const line = text.replace(/\s+/g, " ");
+  return line.length > REQUEST_LENGTH ? `${line.slice(0, REQUEST_LENGTH).trimEnd()}…` : line;
+}
+
+function Line({ children, to, action }: { children?: ReactNode; to: Route; action: string }) {
+  return <p className={styles.secondary}>{children}{children ? " " : null}<a className={styles.whyLink} href={routeHref(to)}>{action}</a></p>;
+}
+
+/** No máximo uma linha em Agora com o que ficou aberto, do mais perto de terminar ao que pode esperar. */
+export function TodayDirectionLine({ onDismiss }: {
+  /** O botão usado some junto com a linha: quem mostra a tela decide para onde vai o foco. */
+  onDismiss?: () => void;
+}) {
   const text = useMessages(directionMessages).today;
-  const { run } = useDirectionRun();
+  const { run, interrupted } = useDirectionRun();
   const directions = useDirections().data;
   const routine = useRoutine().data;
+  const request = useToday().today.data?.openRequest;
   const courses = useOverview().data?.courses ?? [];
-  if (run?.kind === "research" && run.state === "running") {
-    return <p className={styles.secondary}><a className={styles.whyLink} href={routeHref({ screen: "direction" })}>{text.researching}</a></p>;
+  const [, rereadDismissed] = useReducer((count: number) => count + 1, 0);
+  const rumo: Route = { screen: "direction" };
+
+  if (run?.kind === "research" && run.state === "running") return <Line to={rumo} action={text.researching} />;
+  if (interrupted || run?.kind === "research") return <Line to={rumo} action={text.resume}>{text.stopped}</Line>;
+  if (directions?.latest && !run) {
+    const { latest, current } = directions;
+    const decided = current?.chosen?.closed?.outcome ?? "continue";
+    // Quem decidiu ajustar e já pesquisou de novo tem direções novas para escolher.
+    if (!current || (decided !== "continue" && latest.name !== current.name)) return <Line to={rumo} action={text.choose}>{text.ready}</Line>;
+    if (decided !== "continue") return <Line to={rumo} action={text.goOn}>{text.decided[decided]}</Line>;
   }
-  if (directions?.latest && !directions.current && !run) {
-    return <p className={styles.secondary}>{text.ready} <a className={styles.whyLink} href={routeHref({ screen: "direction" })}>{text.choose}</a></p>;
+  if (request && !isDismissed(request)) {
+    const line = shortRequest(request.text);
+    return (
+      <p className={styles.secondary}>
+        {text.request} “<span lang={contentLang(line)}>{line}</span>”.{" "}
+        {/* A conversa de hoje abre onde parou; a de outro dia não, e o pedido volta para a caixa de mensagem. */}
+        <a className={styles.whyLink} href={routeHref({ screen: "tutor", ...(request.date === localDate(new Date()) ? {} : { draft: request.text }) })}>{text.resume}</a>{" "}
+        <Button onClick={() => { dismissRequest(request); rereadDismissed(); onDismiss?.(); }}>{text.dismiss}</Button>
+      </p>
+    );
   }
   const noRoutine = routine !== undefined && routine.issue === null && routine.routine.days.length === 0;
-  if (!noRoutine || !courses.some((course) => course.done > 0)) return null;
-  return <p className={styles.secondary}><a className={styles.whyLink} href={routeHref({ screen: "direction", week: true })}>{text.routine}</a></p>;
+  return noRoutine && courses.some((course) => course.done > 0) ? <Line to={{ screen: "direction", week: true }} action={text.routine} /> : null;
 }

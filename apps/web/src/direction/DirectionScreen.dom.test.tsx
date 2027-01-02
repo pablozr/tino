@@ -224,7 +224,7 @@ describe("recarregar no meio da pesquisa", () => {
     await click("Cancelar");
     await reload();
     expect(host.textContent).not.toContain("interrompida");
-    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
   });
 
   it("pesquisa terminada não deixa aviso", async () => {
@@ -236,15 +236,15 @@ describe("recarregar no meio da pesquisa", () => {
   });
 
   it.each(["{", JSON.stringify({ brief: { work: 1 }, review: null })])("conteúdo inválido no armazenamento é ignorado: %s", async (stored) => {
-    sessionStorage.setItem("tino.rumo-pesquisa", stored);
+    localStorage.setItem("tino.rumo-pesquisa", stored);
     await reload();
     expect(host.textContent).not.toContain("interrompida");
     expect(button("Descobrir meu rumo")).toBeDefined();
-    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
   });
 
   it("sem armazenamento a pesquisa funciona igual", async () => {
-    vi.stubGlobal("sessionStorage", undefined);
+    vi.stubGlobal("localStorage", undefined);
     answer = () => new Promise(() => {});
     await open();
     await answerAll();

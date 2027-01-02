@@ -51,6 +51,16 @@
   line-height: 1.6;
 }
 
+/* O botão no meio da frase alinha pelo texto, também quando cai na linha de baixo. */
+.secondary a + button {
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.secondary a:has(+ button) {
+  margin-right: 12px;
+}
+
 .reason .failure,
 .failure {
   margin: 0;

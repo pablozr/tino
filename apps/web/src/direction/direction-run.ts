@@ -20,11 +20,11 @@ type Run = Task & {
 export const consentStep = 4;
 const storageKey = "tino.rumo-pesquisa";
 
-/** Guarda o pedido enquanto a pesquisa não termina; `null` apaga. Sem armazenamento, a tela só não lembra. */
+/** Guarda o pedido até a pesquisa terminar, mesmo com o Tino fechado; `null` apaga. Sem armazenamento, a tela só não lembra. */
 function remember(task: ResearchDirectionRequest | null) {
   try {
-    if (task) sessionStorage.setItem(storageKey, JSON.stringify(task));
-    else sessionStorage.removeItem(storageKey);
+    if (task) localStorage.setItem(storageKey, JSON.stringify(task));
+    else localStorage.removeItem(storageKey);
   } catch {
     // Ausente, bloqueado ou cheio.
   }
@@ -35,10 +35,10 @@ function toDraft(from: DirectionBrief | null, weeklyMinutes: number | null): Bri
   return { work: from?.work ?? "", goal: from?.goal ?? "", weighs: from?.weighs ?? "", weeklyMinutes: minutes === null ? "" : String(minutes), region: from?.region ?? "", clue: from?.clue ?? "" };
 }
 
-/** Recarregar cancela a pesquisa no servidor: o texto volta para a conferência, e só um clique pesquisa de novo. */
+/** Recarregar ou fechar cancela a pesquisa no servidor: o texto volta para a conferência, e só um clique pesquisa de novo. */
 function restore(): { form: Form | null; run: Run | null; interrupted: boolean } {
   try {
-    const stored = researchDirectionRequestSchema.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
+    const stored = researchDirectionRequestSchema.safeParse(JSON.parse(localStorage.getItem(storageKey) ?? "null"));
     if (stored.success) {
       const { brief, review } = stored.data;
       return { form: { step: consentStep, review: review !== null, draft: toDraft(brief, null) }, run: null, interrupted: true };
