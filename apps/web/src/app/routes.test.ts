@@ -36,9 +36,9 @@ describe("parseRoute", () => {
   });
 
   it("lê os parâmetros do orientador", () => {
-    expect(parseRoute("#/orientador?ask=ordem&draft=oi%20tudo")).toEqual({
+    expect(parseRoute("#/orientador?ask=guardado&draft=oi%20tudo")).toEqual({
       screen: "tutor",
-      ask: "ordem",
+      ask: "guardado",
       draft: "oi tudo",
     });
     expect(parseRoute("#/orientador")).toEqual({ screen: "tutor" });
@@ -92,12 +92,12 @@ describe("routeHref", () => {
     expect(routeHref({ screen: "today" })).toBe("#/hoje");
     expect(routeHref({ screen: "direction" })).toBe("#/rumo");
     expect(routeHref({ screen: "lesson", courseId: "sd", lessonId: "02-filas", from: "today" })).toBe("#/aula/sd/02-filas?from=today");
-    expect(routeHref({ screen: "tutor", ask: "ordem" })).toBe("#/orientador?ask=ordem");
+    expect(routeHref({ screen: "tutor", ask: "guardado" })).toBe("#/orientador?ask=guardado");
     expect(routeHref({ screen: "tutor" })).toBe("#/orientador");
   });
 
   it("volta ao mesmo destino ao ler o que escreveu", () => {
-    for (const hash of ["#/hoje", "#/rumo", "#/configuracoes", "#/configuracoes?provedor=codex", "#/aula/sd/02-filas?from=today", "#/orientador?ask=ordem", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
+    for (const hash of ["#/hoje", "#/rumo", "#/configuracoes", "#/configuracoes?provedor=codex", "#/aula/sd/02-filas?from=today", "#/orientador?ask=guardado", "#/estudo/sd", "#/estudo/sd?lesson=02-filas"]) {
       expect(routeHref(parseRoute(hash))).toBe(hash);
     }
   });
