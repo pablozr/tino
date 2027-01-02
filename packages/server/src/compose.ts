@@ -3,7 +3,7 @@ import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTu
 import { createSqliteIndex } from "@tino/index";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
-import type { LessonRef, RunningTurn, ServerConfig } from "@tino/core";
+import type { DirectionTask, LessonRef, RunningTurn, ServerConfig } from "@tino/core";
 import { cliModelReaders } from "./config/cli-models.ts";
 import { createCliUpdates } from "./config/cli-updates.ts";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
@@ -43,7 +43,6 @@ import { createRunningWork } from "./queue/running-work.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { fetchPageTitle } from "./saved/fetch-page-title.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
-import type { DirectionTask } from "./usecases/direction-view.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { focusFirstCourse } from "./usecases/focus-course.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";

@@ -5,12 +5,12 @@ import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
-import type { RunningWork } from "../queue/running-work.ts";
+import type { createRunningWork } from "../queue/running-work.ts";
 import { answerFollowUp } from "../usecases/answer-follow-up.ts";
 import { prepareLesson } from "../usecases/prepare-lesson.ts";
 import { submitExercise } from "../usecases/submit-exercise.ts";
 
-export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader: GraderPort; now: () => Date; preparations: RunningWork<LessonRef>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
+export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader: GraderPort; now: () => Date; preparations: ReturnType<typeof createRunningWork<LessonRef>>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
   const { vault, preparations } = deps;
   const router = Router();
   // A última falha de cada curso, para quem saiu da tela encontrá-la ao voltar. Some ao tentar de novo ou dispensar.

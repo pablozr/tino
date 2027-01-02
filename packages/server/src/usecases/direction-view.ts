@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import { addDays, currentDirection, directionStrength, suggestedRoutineDays, toLocalDate } from "@tino/core";
-import type { DirectionRecord, DirectionRun, DirectionsResponse, ResearchDirectionRequest, DirectionView, VaultPort } from "@tino/core";
+import type { DirectionRecord, DirectionRun, DirectionsResponse, DirectionTask, DirectionView, VaultPort } from "@tino/core";
 
 const PROFILE_CHARS = 1500;
-
-/** O que o Rumo está fazendo, do jeito que foi pedido. */
-export type DirectionTask = ({ kind: "research" } & ResearchDirectionRequest) | { kind: "choose"; name: string; directionId: string };
 
 function toRun({ task, error }: { task: DirectionTask; error: string | null }, records: DirectionRecord[]): DirectionRun {
   const state = { state: error === null ? "running" as const : "failed" as const, error };

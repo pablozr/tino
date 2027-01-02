@@ -6,9 +6,9 @@ import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { localizeConversationEntry } from "../conversation-messages.ts";
 import { currentLanguage, serverMessagesFor } from "../messages.ts";
-import type { RunningWork } from "../queue/running-work.ts";
+import type { createRunningWork } from "../queue/running-work.ts";
 
-export function conversationRoutes(deps: { vault: VaultPort; turns: RunningWork<RunningTurn>; now: () => Date; language?: LanguagePreference }): Router {
+export function conversationRoutes(deps: { vault: VaultPort; turns: ReturnType<typeof createRunningWork<RunningTurn>>; now: () => Date; language?: LanguagePreference }): Router {
   const router = Router();
   const respond = async (key: string, read: () => Promise<ConversationEntry[]>): Promise<ConversationResponse> => {
     const language = await currentLanguage(deps.language);

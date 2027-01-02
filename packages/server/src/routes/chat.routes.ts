@@ -8,14 +8,14 @@ import { HttpError } from "../http/http-error.ts";
 import { openNdjson } from "../http/ndjson.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
-import type { RunningWork } from "../queue/running-work.ts";
+import type { createRunningWork } from "../queue/running-work.ts";
 import { runChatTurn } from "../usecases/chat-turn.ts";
 
 export function chatRoutes(deps: {
   vault: VaultPort;
   tutor: TutorPort;
   /** Um turno por conversa: a chave é o id do curso, ou vazia na conversa geral. */
-  turns: RunningWork<RunningTurn>;
+  turns: ReturnType<typeof createRunningWork<RunningTurn>>;
   now: () => Date;
   log: (message: string) => void;
   chatPreference?: { store: ReturnType<typeof enginePreferenceStore>; catalog: ReturnType<typeof createEngineCatalog> };

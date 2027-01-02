@@ -74,6 +74,8 @@ export type RoutineResponse = z.infer<typeof routineResponseSchema>;
 export type SavedResponse = z.infer<typeof savedResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
 export type RunningTurn = z.infer<typeof runningTurnSchema>;
+/** O que o Rumo está fazendo no servidor, do jeito que foi pedido. */
+export type DirectionTask = ({ kind: "research" } & ResearchDirectionRequest) | { kind: "choose"; name: string; directionId: string };
 export type PreparationResponse = z.infer<typeof preparationResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;

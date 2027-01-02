@@ -44,5 +44,3 @@ export function createRunningWork<Info>() {
     },
   };
 }
-
-export type RunningWork<Info> = ReturnType<typeof createRunningWork<Info>>;

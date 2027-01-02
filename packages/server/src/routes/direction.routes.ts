@@ -1,15 +1,15 @@
 import { chooseDirectionRequestSchema, directionNameSchema, researchDirectionRequestSchema } from "@tino/core";
-import type { LanguagePreference, TutorPort, VaultPort } from "@tino/core";
+import type { DirectionTask, LanguagePreference, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
-import type { RunningWork } from "../queue/running-work.ts";
+import type { createRunningWork } from "../queue/running-work.ts";
 import { chooseDirection } from "../usecases/choose-direction.ts";
-import { buildDirectionsView, type DirectionTask } from "../usecases/direction-view.ts";
+import { buildDirectionsView } from "../usecases/direction-view.ts";
 import { researchDirection } from "../usecases/research-direction.ts";
 
-export function directionRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; runs: RunningWork<DirectionTask>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
+export function directionRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; runs: ReturnType<typeof createRunningWork<DirectionTask>>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
   const router = Router();
   // A última falha, para quem saiu da tela encontrá-la ao voltar. Some ao tentar de novo ou dispensar.
   let failure: { task: DirectionTask; error: string } | null = null;
