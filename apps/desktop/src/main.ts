@@ -26,6 +26,7 @@ import { answerRendererWarning, checkRendererWindow, rendererSmokeDirectory } fr
 import { revealWindow } from "./window/reveal-window";
 import { urlForServerState } from "./window/server-flag";
 import { serverStartup } from "./window/server-startup";
+import { beforeApiRequest } from "./window/write-requests";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
 if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
@@ -203,10 +204,11 @@ function run(settings: { dataDir: string; port: number; webUrl: string | null; h
       });
       const requests = win.webContents.session.webRequest;
       const filter = { urls: [`http://127.0.0.1:${settings.port}/api/*`] };
-      requests.onBeforeRequest(filter, (details, callback) => {
-        if (details.method !== "GET" && details.method !== "HEAD" && details.method !== "OPTIONS") writing.add(details.id);
-        callback({ cancel: quitting });
-      });
+      requests.onBeforeRequest(filter, beforeApiRequest({
+        writing,
+        isQuitting: () => quitting,
+        flushStorage: () => win.webContents.session.flushStorageData(),
+      }));
       requests.onCompleted(filter, ({ id }) => finishRequest(id));
       requests.onErrorOccurred(filter, ({ id }) => finishRequest(id));
       if (updateSmoke) win.webContents.on("did-finish-load", finishUpdateSmoke);
