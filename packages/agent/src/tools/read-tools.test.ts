@@ -122,6 +122,30 @@ describe("read_study_state", () => {
     expect(text).toContain("última sessão do dia com item concluído: nenhuma registrada");
   });
 
+  it("não sugere curso arquivado e diz que ele está arquivado quando pedido", async () => {
+    const old = sampleCourse({ id: "antigo", title: "Antigo", outline: [{ id: "01-filas", title: "Filas", concepts: [{ id: "fila", label: "Fila" }] }] });
+    const { ctx } = createTestContext({
+      seed: {
+        courses: [old, sampleCourse()],
+        lessons: [{ courseId: "antigo", lesson: sampleLesson() }, { courseId: "backend", lesson: sampleLesson() }],
+        plan: { currentCourse: "antigo", dailyMinutes: 25, body: "" },
+      },
+    });
+    await ctx.vault.writeStudies({ version: 1, archived: ["antigo"] });
+    const summary = (await readStateTool.call({}, ctx)).text;
+    expect(summary).toContain('- antigo "Antigo" (arquivado)');
+    expect(summary).toContain("curso atual antigo (arquivado)");
+    expect(summary).toContain("Aula escrita pendente: backend/01-filas");
+    expect(summary).not.toContain("antigo/01-filas");
+    expect(summary).not.toContain("antigo: próximo passo");
+
+    const detail = (await readStateTool.call({ courseId: "antigo" }, ctx)).text;
+    expect(detail).toContain("Estudo arquivado pelo aluno");
+    expect(detail).toContain("cursos/antigo/01-filas.md");
+    expect(detail).not.toContain("próximo passo");
+    expect(detail).not.toContain("Aula escrita pendente");
+  });
+
   it("lista os guardados abertos, os mais novos primeiro, e omite os resolvidos", async () => {
     const { ctx } = createTestContext({ seed });
     const draft = { kind: "note" as const, url: null, courseId: null, status: "open" as const, resolvedAt: null, ref: null };
