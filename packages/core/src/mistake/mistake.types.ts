@@ -1,4 +1,6 @@
 import type { z } from "zod";
+import type { LessonStep } from "../lesson/lesson.types.ts";
+import type { StoredStepAnswers } from "../lesson/step-answers.types.ts";
 import type { assessmentMistakeSchema, mistakePatternSchema, misconceptionSchema } from "./mistake.schema.ts";
 import type { recurringMistakeSchema, recurringMistakesQuerySchema } from "./recurring-mistake.schema.ts";
 
@@ -16,6 +18,16 @@ export type OpenMistake = MistakePattern & {
   /** Texto da opção escolhida; `null` quando a pergunta não tem opções. */
   option: string | null;
   text: string;
+};
+
+/** Passo de aula em que o aluno errou a checagem e o segundo caso. */
+export type FragileStep = {
+  courseId: string;
+  lessonId: string;
+  step: LessonStep;
+  answers: StoredStepAnswers;
+  /** Quando respondeu o segundo caso. */
+  at: string;
 };
 
 export type RecurringMistake = z.infer<typeof recurringMistakeSchema>;
