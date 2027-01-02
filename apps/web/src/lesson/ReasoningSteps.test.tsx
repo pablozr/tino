@@ -26,10 +26,12 @@ describe("ReasoningSteps", () => {
     const html = renderToStaticMarkup(<ReasoningSteps followUp={reply(null)} />);
     expect(html).toContain("Sua segunda resposta");
     expect(html).toContain("sem veredito do avaliador");
+    expect(html).toContain("A nota considera só a primeira resposta.");
   });
 
   it("avisa quando a pergunta foi pulada", () => {
     const html = renderToStaticMarkup(<ReasoningSteps followUp={{ ...base, skipped: true }} />);
     expect(html).toContain("Você pulou a pergunta: E se a fila repetir a mensagem?");
+    expect(html).not.toContain("A nota considera");
   });
 });
