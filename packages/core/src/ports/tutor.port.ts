@@ -34,6 +34,8 @@ export interface TutorPort {
     lessonId: string;
     brief: string;
     signal: AbortSignalLike;
+    /** `true` quando a escrita começa pesquisando na web; `false` quando é sem pesquisa ou ela falhou. */
+    onResearch?: (researching: boolean) => void;
   }): Promise<Result<null, { kind: TutorErrorKind; message: string }>>;
   /** Escreve e grava o curso com o plano, sem passar pelo chat. Curso que já existe conta como pronto. Usa a fila de escrita por conta própria. */
   createCourse(input: { courseId: string; brief: string; signal: AbortSignalLike }): Promise<Result<null, { kind: TutorErrorKind; message: string }>>;

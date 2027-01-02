@@ -1,17 +1,19 @@
-import type { AbortSignalLike, Result, TutorErrorKind } from "@tino/core";
+import type { AbortSignalLike, Result, TutorErrorKind, TutorPort } from "@tino/core";
 import { tutorErrorMessage } from "../../errors/classify-error.ts";
-import { agentMessages } from "../../messages.ts";
+import { agentMessages, researchingLessonStatus } from "../../messages.ts";
 import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import { authorCourse, authorLesson } from "../author/run-authoring.ts";
 
 /** Chama o autor sem abrir o chat. Ele grava tudo de uma vez ou nada; o que já existe também serve a quem pediu. */
-async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: ToolContext) => Promise<ToolOutcome>): Promise<Result<null, { kind: TutorErrorKind; message: string }>> {
+async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: ToolContext) => Promise<ToolOutcome>, onStatus?: (text: string) => void): Promise<Result<null, { kind: TutorErrorKind; message: string }>> {
   let kind = "unknown" as TutorErrorKind;
   const outcome = await write({
     ...deps,
     counters: new Map(),
-    emit: () => {},
+    emit: (event) => {
+      if (event.type === "status") onStatus?.(event.text);
+    },
     onCall: () => {},
     // O resultado do autor é um texto para o modelo; o tipo da falha só sai no registro da execução.
     onRun: (record) => {
@@ -28,8 +30,8 @@ async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: 
   return { ok: false, error: { kind, message: kind === "timeout" ? agentMessages.pt.authorTimeout : tutorErrorMessage(kind) } };
 }
 
-export function prepareLesson(deps: AgentDeps, { signal, ...lesson }: { courseId: string; lessonId: string; brief: string; signal: AbortSignalLike }) {
-  return askAuthor(deps, signal, (ctx) => authorLesson(ctx, lesson));
+export function prepareLesson(deps: AgentDeps, { signal, onResearch, ...lesson }: Parameters<TutorPort["prepareLesson"]>[0]) {
+  return askAuthor(deps, signal, (ctx) => authorLesson(ctx, lesson), (text) => onResearch?.(text === researchingLessonStatus(lesson.lessonId)));
 }
 
 export function createCourse(deps: AgentDeps, { signal, ...course }: { courseId: string; brief: string; signal: AbortSignalLike }) {

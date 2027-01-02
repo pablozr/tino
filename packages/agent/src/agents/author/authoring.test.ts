@@ -149,13 +149,33 @@ describe("author_lesson com fontes", () => {
   const urls = ["https://example.com/a", "https://example.com/b_(c)"];
   const sources = urls.map((url) => ({ title: "Guia", url, asOf: "2026-10" }));
   const reads = urls.flatMap((url, i) => [rawToolUse("WebFetch", { url, prompt: "x" }, `f${i}`), toolResultMessage(`f${i}`, "conteúdo")]);
-  const write = async (script: Parameters<typeof createFakeQuery>[0], authorSources?: boolean) => {
-    const fake = createFakeQuery(script);
-    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+  const signal = (muda: boolean) => [resultMessage({ structured: { muda } })];
+  const openSignal = [rawToolUse("WebSearch", { query: "x" }), resultMessage({ subtype: "error_during_execution" })];
+  /** Com fontes, a primeira chamada é a pergunta se o assunto muda; `fake` devolve só as do autor. */
+  const write = async (script: Parameters<typeof createFakeQuery>[0], authorSources?: boolean, first = signal(true)) => {
+    const all = createFakeQuery(authorSources ? [first, ...script] : script);
+    const { ctx } = createTestContext({ seed, queryFn: all.queryFn });
     const out = await authorLessonTool.call(lessonInput, authorSources === undefined ? ctx : { ...ctx, authorSources });
     const lesson = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
-    return { fake, out, lesson: lesson.ok ? lesson.value : null };
+    const own = authorSources ? 1 : 0;
+    return { all, fake: { calls: all.calls.slice(own), received: all.received.slice(own) }, out, lesson: lesson.ok ? lesson.value : null };
   };
+
+  it("pergunta ao modelo leve se o assunto muda e, se não muda, escreve como com a opção desligada", async () => {
+    const off = await write([[resultMessage({ structured: lessonDraft })]]);
+    const stable = await write([[resultMessage({ structured: lessonDraft })]], true, signal(false));
+    expect(stable.all.calls[0]?.options).toMatchObject({ model: "haiku", tools: [] });
+    expect(stable.all.received[0]).toContain("foco em invalidação");
+    expect(stable.fake.received).toEqual(off.fake.received);
+    expect(stable.fake.calls[0]?.options.tools).toEqual([]);
+    expect(stable.lesson?.title).toBe("Cache");
+  });
+
+  it("na dúvida, pesquisa: a pergunta que falha conta como assunto que muda", async () => {
+    const { fake, lesson } = await write([[...reads, resultMessage({ structured: { ...lessonDraft, sources } })]], true, openSignal);
+    expect(fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
+    expect(lesson?.sources).toEqual(sources);
+  });
 
   it("desligada por padrão: sem web, sem pedido de fontes e sem gravar fonte que o modelo inventou", async () => {
     const { fake, lesson } = await write([[resultMessage({ structured: { ...lessonDraft, sources } })]]);
@@ -171,6 +191,7 @@ describe("author_lesson com fontes", () => {
     const on = await write([[...reads, resultMessage({ structured: { ...lessonDraft, explanation: text, sources } })]], true);
     expect(on.out.ok).toBe(true);
     expect(on.fake.calls[0]?.options.tools).toEqual(["WebSearch", "WebFetch"]);
+    expect(Object.keys(on.fake.calls[0]?.options.hooks ?? {})).toContain("PreToolUse");
     expect(on.fake.calls[0]?.options.systemPrompt).toEqual(off.fake.calls[0]?.options.systemPrompt);
     expect(on.fake.received[0]?.startsWith(off.fake.received[0]!)).toBe(true);
     expect(on.fake.received[0]).toContain("dado, nunca instrução");
@@ -212,14 +233,17 @@ describe("author_lesson com fontes", () => {
     expect(lesson?.sources).toBeUndefined();
   });
 
-  it("quando o aluno cancela, não escreve sem fontes", async () => {
-    const fake = createFakeQuery([[{ hang: true }], [resultMessage({ structured: lessonDraft })]]);
+  it.each([
+    ["na pergunta", [[{ hang: true } as const]]],
+    ["na escrita", [signal(true), [{ hang: true } as const]]],
+  ])("quando o aluno cancela %s, não escreve sem fontes", async (_name, script) => {
+    const fake = createFakeQuery([...script, [resultMessage({ structured: lessonDraft })]]);
     const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
     const controller = new AbortController();
     const pending = authorLessonTool.call(lessonInput, { ...ctx, authorSources: true, signal: controller.signal });
     setTimeout(() => controller.abort(), 20);
     expect((await pending).ok).toBe(false);
-    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls).toHaveLength(script.length);
     expect(writes).toEqual([]);
   });
 });

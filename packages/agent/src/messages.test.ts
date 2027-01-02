@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tutorErrorMessage } from "./errors/classify-error.ts";
-import { agentMessages, buildingCourseStatus, localizeAgentAction, localizeAgentError, localizeChatStatus, localizeToolStepLabel, researchingStatus, writingLessonStatus } from "./messages.ts";
+import { agentMessages, buildingCourseStatus, localizeAgentAction, localizeAgentError, localizeChatStatus, localizeToolStepLabel, researchingLessonStatus, researchingStatus, writingLessonStatus } from "./messages.ts";
 import { TOOL_PREFIX } from "./runtime/claude/agent-options.ts";
 import { normalizeClaudeEvent } from "./runtime/claude/normalize-event.ts";
 import { assistantToolUse } from "./runtime/claude/sdk-messages.test-data.ts";
@@ -58,6 +58,7 @@ describe("mensagens visíveis da IA em inglês", () => {
     expect(researchingStatus("en")).toBe("Researching. This takes 1 to 4 minutes.");
 
     expect(localizeChatStatus(writingLessonStatus("03-filas"), "pt")).toBe(writingLessonStatus("03-filas"));
+    expect(localizeChatStatus(researchingLessonStatus("03-filas"), "en")).toBe("Researching sources and writing the lesson 03-filas. This takes 3 to 6 minutes.");
     expect(localizeChatStatus(buildingCourseStatus(), "pt")).toBe(buildingCourseStatus());
     expect(localizeChatStatus(researchingStatus(), "pt")).toBe(researchingStatus());
     expect(localizeChatStatus("Pensando.", "pt")).toBe("Pensando.");

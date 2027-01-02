@@ -31,6 +31,7 @@ const pt = {
   },
   status: {
     writingLesson: { before: "Escrevendo a aula ", after: ". Isso leva de 3 a 6 minutos." },
+    researchingLesson: { before: "Pesquisando fontes e escrevendo a aula ", after: ". Isso leva de 3 a 6 minutos." },
     buildingCourse: "Montando o curso. Isso leva de 30 segundos a 2 minutos.",
     researching: "Pesquisando. Isso leva de 1 a 4 minutos.",
   },
@@ -74,6 +75,7 @@ const en: typeof pt = {
   },
   status: {
     writingLesson: { before: "Writing the lesson ", after: ". This takes 3 to 6 minutes." },
+    researchingLesson: { before: "Researching sources and writing the lesson ", after: ". This takes 3 to 6 minutes." },
     buildingCourse: "Building the course. This takes 30 seconds to 2 minutes.",
     researching: "Researching. This takes 1 to 4 minutes.",
   },
@@ -114,6 +116,12 @@ export function writingLessonStatus(lessonId: string, language: Language = "pt")
   return `${before}${lessonId}${after}`;
 }
 
+/** Aula sobre assunto que muda: o autor pesquisa na web enquanto escreve. */
+export function researchingLessonStatus(lessonId: string, language: Language = "pt"): string {
+  const { before, after } = agentMessages[language].status.researchingLesson;
+  return `${before}${lessonId}${after}`;
+}
+
 export function buildingCourseStatus(language: Language = "pt"): string {
   return agentMessages[language].status.buildingCourse;
 }
@@ -128,10 +136,11 @@ export function researchingStatus(language: Language = "pt"): string {
  */
 export function localizeChatStatus(text: string, language: Language): string {
   if (language === "pt") return text;
-  const lesson = agentMessages.pt.status.writingLesson;
-  if (text.startsWith(lesson.before) && text.endsWith(lesson.after)) {
-    const lessonId = text.slice(lesson.before.length, text.length - lesson.after.length);
-    if (lessonId) return writingLessonStatus(lessonId, language);
+  for (const [key, build] of [["writingLesson", writingLessonStatus], ["researchingLesson", researchingLessonStatus]] as const) {
+    const { before, after } = agentMessages.pt.status[key];
+    if (!text.startsWith(before) || !text.endsWith(after)) continue;
+    const lessonId = text.slice(before.length, text.length - after.length);
+    if (lessonId) return build(lessonId, language);
   }
   if (text === agentMessages.pt.status.buildingCourse) return buildingCourseStatus(language);
   if (text === agentMessages.pt.status.researching) return researchingStatus(language);
