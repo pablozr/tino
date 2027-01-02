@@ -34,7 +34,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
 const PT_COURSE_LANGUAGE_VERSIONS = {
-  "author-lesson.system": "062f638d709d",
+  "author-lesson.system": "124308685cf9",
   "author-map.system": "aeaa64722264",
 } as const;
 
