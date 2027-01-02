@@ -70,7 +70,9 @@ export function Exercise({
   const followUp = graded?.followUp;
   // A pergunta sobre o raciocínio em aberto esconde a correção até o aluno responder ou pular.
   const question = graded?.status === "corrigida" && followUp?.reply === undefined && followUp?.skipped !== true ? (followUp?.question ?? null) : null;
-  const reveal = graded !== undefined && question === null;
+  // A resposta é gravada antes de corrigida: até a correção chegar, nada se revela, porque ela ainda pode trazer a pergunta.
+  const grading = graded?.status === "pendente" && submitExercise.isPending;
+  const reveal = graded !== undefined && question === null && !grading;
   const picked = graded?.answer.option ?? option;
   const shownText = graded ? graded.answer.text : text;
   const order = optionOrder ?? (options ?? []).map((_, index) => index + 1);
@@ -176,9 +178,7 @@ export function Exercise({
             <div className={styles.pendingHelp}>
               {loginHelp ? <LoginSteps /> : null}
               {pending ? (
-                <Button variant="outline" disabled={submitExercise.isPending} onClick={retryGrade}>
-                  {submitExercise.isPending ? t.result.retrying : t.result.retry}
-                </Button>
+                <Button variant="outline" onClick={retryGrade}>{t.result.retry}</Button>
               ) : followUp?.reply ? (
                 <Button variant="outline" disabled={answerFollowUp.isPending} onClick={() => retryFollowUp(followUp.reply?.text ?? "")}>
                   {answerFollowUp.isPending ? t.result.retrying : t.result.retry}
@@ -272,6 +272,7 @@ export function Exercise({
           {canSend ? null : <p id={hintId} className={styles.note}>{sendHint}</p>}
         </div>
       )}
+      {grading ? <p role="status" className={styles.note}>{t.result.retrying}</p> : null}
       {submitExercise.isError ? <p className={styles.note}>{t.sendError}</p> : null}
     </section>
   );
