@@ -24,7 +24,7 @@ A auditoria de 11/12 contou 143 teclas e 3 perdas de foco no começo. Depois dos
 ## Zoom
 
 - Na janela do app, **Ctrl +** (ou **Ctrl =**) aumenta o zoom, **Ctrl -** diminui e **Ctrl 0** volta a 100%. Cada toque muda meio nível.
-- Com o zoom em 200%, o seletor de provedor, modelo e esforço, na **Conversa** e no **Estudo**, cabe na janela e rola por dentro. Rolar com a roda do mouse além do fim ou do começo do painel não move o conteúdo atrás nem o painel.
+- Com o zoom em 200%, o seletor de provedor, modelo e esforço, em **Conversar** e no **Estudo**, cabe na janela e rola por dentro. Rolar com a roda do mouse além do fim ou do começo do painel não move o conteúdo atrás nem o painel.
 - Quando um aviso novo no topo muda a altura da tela, o painel se ajusta e mantém a opção com foco à vista.
 - Limites: o comportamento a 200% foi medido no Electron isolado, em janela de 1024x700. Não foi testado no app instalado, com leitor de tela nem acima de 200%. A correção da roda do mouse também foi medida só no Electron; os testes de página não fazem layout nem rolagem.
 

@@ -16,7 +16,7 @@ Entre com a conta da sua assinatura e volte para o Tino. Se você já entrou ant
 
 Em **Configurações → Provedores**, escolha **Conferir login**. Na conversa, o seletor salva sua preferência de provedor, modelo e esforço. Ela vale a partir da próxima mensagem; sem escolha, a conversa usa o modelo configurado do Claude. Para usar o Codex, ative também o piloto, que vale só para a conversa e vem desligado. Veja [Provedores e modelos](../README.md#providers-and-models) (em inglês).
 
-![A tela Conversa explica o login do Claude Code e pede o assunto e o tempo por dia](design/prints/primeiros-passos/01-entrar-no-claude.png)
+![A tela Conversar explica o login do Claude Code e pede o assunto e o tempo por dia](design/prints/primeiros-passos/01-entrar-no-claude.png)
 
 ## 2. Conte o que quer estudar e quanto tempo tem por dia
 

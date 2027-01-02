@@ -1,4 +1,4 @@
-import { addDays, cardQuestion, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
+import { addDays, cardQuestion, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studiedDates, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
 import type { Assessment, IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
@@ -28,7 +28,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
   const days = history.sessions.filter((d) => d.date !== today);
   if (session?.date === today) days.push(summarizeSession(session));
-  const last14 = sessionDays(days, today);
+  const last14 = sessionDays(studiedDates(days, assessments).map((date) => ({ date, itemsDone: 1 })), today);
 
   const lessonsOn = Object.values(progress.lessons).flatMap(({ completedAt }) => (completedAt ? [toLocalDate(new Date(completedAt))] : []));
   const studiedOn = [

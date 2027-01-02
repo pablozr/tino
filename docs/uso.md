@@ -164,7 +164,7 @@ Embaixo do caminho, **Como estou indo** reúne os erros frequentes, a lembrança
 
 ## Não perder o que você escreveu
 
-O que você digitou e ainda não enviou continua na tela se você recarregar a página: a mensagem na **Conversa**, a resposta do exercício e a da checagem da aula. O texto fica só nesta aba do navegador. Fechar a aba ou o app apaga o rascunho.
+O que você digitou e ainda não enviou continua na tela se você recarregar a página: a mensagem em **Conversar**, a resposta do exercício e a da checagem da aula. O texto fica só nesta aba do navegador. Fechar a aba ou o app apaga o rascunho.
 
 Recarregar a página não interrompe a resposta: ela continua aparecendo na conversa. Se o Tino fechar antes de o orientador responder, a pergunta continua na conversa com **Ficou sem resposta.** e **Tentar de novo**. Nada é enviado sozinho.
 

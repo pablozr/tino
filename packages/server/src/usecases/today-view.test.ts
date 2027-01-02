@@ -32,6 +32,17 @@ describe("buildTodayView", () => {
     expect(listCourses).toHaveBeenCalledExactlyOnceWith("exemplo");
   });
 
+  it("conta o dia em que só houve respostas, uma vez", async () => {
+    const { vault } = await vaults.make();
+    const item = { target: "exercise", courseId: "exemplo", lessonId: "outra" };
+    const answered = (day: number) => ({ answeredAt: new Date(2026, 10, day, 12).toISOString(), item }) as Assessment;
+    vi.spyOn(vault, "listAssessments").mockResolvedValue([answered(29), answered(29), answered(27)]);
+    const index = createFakeIndex([{ date: "2026-11-29", source: "agent", itemsTotal: 2, itemsDone: 2, minutesPlanned: 13, minutesDone: 13 }]);
+    const view = await buildTodayView({ vault, index, now });
+    expect(view.andamento.sessions14).toBe(2);
+    expect(view.andamento.last14.slice(10)).toEqual([true, false, true, false]);
+  });
+
   it("conta o dia de hoje pelo arquivo, mesmo com o índice atrasado", async () => {
     const { vault } = await vaults.make();
     await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();

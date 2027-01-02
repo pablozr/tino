@@ -32,6 +32,11 @@ export function sessionDays(days: { date: string; itemsDone: number }[], today: 
   return lastNDates(today, n).map((date) => studied.has(date));
 }
 
+/** Dias locais com estudo, sem repetir: sessão com item concluído ou resposta dada a exercício ou revisão. */
+export function studiedDates(sessions: { date: string; itemsDone: number }[], assessments: { answeredAt: string }[]): string[] {
+  return [...new Set([...sessions.filter((s) => s.itemsDone > 0).map((s) => s.date), ...assessments.map((a) => toLocalDate(new Date(a.answeredAt)))])];
+}
+
 /** Maior sequência de dias seguidos sem estudo. */
 export function longestGap(days: boolean[]): number {
   let longest = 0;

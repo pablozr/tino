@@ -113,6 +113,15 @@ describe("read_study_state", () => {
     expect(text).toContain("dias desde o último estudo: 30");
   });
 
+  it("quem só respondeu exercícios não aparece como sem estudo", async () => {
+    const { ctx } = createTestContext({ seed });
+    await ctx.vault.saveAssessment({ id: "a", answeredAt: "2026-11-28T12:00:00.000Z", item: { target: "exercise", courseId: "backend", lessonId: "01-filas" }, status: "pendente", score: null, mistake: null, answer: { text: "x" } } as unknown as Assessment);
+    const { text } = await readStateTool.call({}, ctx);
+    expect(text).toContain("dias estudados na sessão do dia, nos últimos 14: 1, maior pausa: 11 dia(s), 0 min");
+    expect(text).toContain("dias desde o último estudo: 2");
+    expect(text).toContain("última sessão do dia com item concluído: nenhuma registrada");
+  });
+
   it("lista os guardados abertos, os mais novos primeiro, e omite os resolvidos", async () => {
     const { ctx } = createTestContext({ seed });
     const draft = { kind: "note" as const, url: null, courseId: null, status: "open" as const, resolvedAt: null, ref: null };

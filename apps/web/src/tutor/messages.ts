@@ -7,7 +7,7 @@ const pt = {
   copyFailed: "Não deu para copiar. Selecione o texto e copie à mão.",
   retry: "Tentar de novo",
   screen: {
-    title: "Conversa",
+    title: "Conversar",
     opening: "Abrindo a conversa…",
     openError: "Não foi possível abrir a conversa.",
     // As duas perguntas são enviadas ao orientador como mensagem do aluno.

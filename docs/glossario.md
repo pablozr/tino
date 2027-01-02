@@ -14,7 +14,7 @@ Os termos que aparecem na interface, em linguagem simples. A mesma palavra quer 
 | **Mapa** | Os conceitos de cada aula e do que cada um precisa. | No **Estudo**, ao abrir uma aula do caminho. |
 | **Prova** | O que as suas respostas mostram que você sabe de uma aula: sem prova, prova incompleta, provado, hora de rever ou errou na última. Concluir a aula não é prova. | No **Estudo**, embaixo do nome de cada aula. |
 | **Plano** | O roteiro do estudo por semanas, escrito pelo orientador. | No resumo **Andamento**, na tela Rumo. |
-| **Orientador** | O agente que conversa com você, faz a entrevista inicial, monta o plano, escreve aulas e monta o mapa. | Na tela **Conversa** e nos avisos das outras telas. |
+| **Orientador** | O agente que conversa com você, faz a entrevista inicial, monta o plano, escreve aulas e monta o mapa. | Na tela **Conversar** e nos avisos das outras telas. |
 | **Provedor** | O serviço de IA que responde no Tino: Claude ou, no piloto da conversa, Codex. Por padrão, a conversa usa o Claude configurado. Conectar é entrar na sua conta; o Tino não pede nem guarda senha. | Em **Configurações**, na seção **Provedores**, e no seletor da conversa. |
 | **Modelo** | A versão do provedor escolhida para responder, como um Sonnet ou um GPT. A escolha fica salva no seletor; sem escolha, a conversa responde com o Claude configurado. | No seletor **Provedor, modelo e esforço**, na caixa de mensagem. |
 | **Esforço** | Quanto o modelo pode pensar antes de responder: padrão, baixo, médio ou alto, conforme o modelo. | No mesmo seletor, em **Esforço**. |

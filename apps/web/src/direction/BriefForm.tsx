@@ -5,6 +5,7 @@ import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { takeFocus } from "../ui/focus.ts";
+import { Markdown } from "../ui/Markdown.tsx";
 import { closeForm, type getDirectionRun, updateForm } from "./direction-run.ts";
 import styles from "./DirectionScreen.module.css";
 import { fullDate } from "./format.ts";
@@ -80,7 +81,7 @@ export function BriefQuestion({ step, draft, profile }: { step: number; draft: B
         <details open={step === 0} className={styles.details}>
           <summary>{text.questions.profile}</summary>
           <p className={styles.hint}>{text.questions.profileHint}</p>
-          <p className={styles.profile} lang={contentLang(profile)}>{profile}</p>
+          <div className={styles.profile} lang={contentLang(profile)}><Markdown>{profile}</Markdown></div>
         </details>
       ) : null}
       <div className={styles.actions}>

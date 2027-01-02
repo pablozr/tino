@@ -64,7 +64,7 @@ export function createEnsureToday(deps: {
   }
 
   /** Um item por aula com cartões vencidos; aulas concluídas antes dos cartões entram pelo cartão derivado do check. */
-  async function buildReviews(): Promise<ReviewItem[]> {
+  async function buildReviews(archived: Set<string>): Promise<ReviewItem[]> {
     const at = now();
     const progress = await vault.readProgress();
     const stored = await vault.readReviewState();
@@ -89,9 +89,10 @@ export function createEnsureToday(deps: {
       const found = await vault.readLesson(ref);
       return [key, found.ok ? { title: found.value.title, cards: lessonCards(found.value) } : null] as const;
     })));
+    // Cartão de curso arquivado continua agendado: só fica fora da sessão até desarquivar.
     const usable = Object.entries(state.cards).filter(([key]) => {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
-      return lessons.get(lessonRefKey({ courseId, lessonId }))?.cards.some((card) => card.id === cardId) === true;
+      return !archived.has(courseId) && lessons.get(lessonRefKey({ courseId, lessonId }))?.cards.some((card) => card.id === cardId) === true;
     });
 
     const byLesson = new Map<string, { courseId: string; lessonId: string; cardIds: string[] }>();
@@ -125,7 +126,9 @@ export function createEnsureToday(deps: {
   }
 
   async function buildSession(date: string): Promise<TodaySession> {
-    const [{ courses }, progress, plan, { routine }, reviews] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readPlan(), vault.readRoutine(), buildReviews()]);
+    const archived = new Set((await vault.readStudies()).archived);
+    const [listed, progress, plan, { routine }, reviews] = await Promise.all([vault.listCourses(), vault.readProgress(), vault.readPlan(), vault.readRoutine(), buildReviews(archived)]);
+    const courses = listed.courses.filter(({ id }) => !archived.has(id));
     const nextLesson = pickNextLesson(courses, progress, plan?.currentCourse);
     const session = buildFallbackSession({ date, nextLesson, reviews, reason: null });
     const course = courses.find(({ id }) => id === nextLesson?.ref.courseId);

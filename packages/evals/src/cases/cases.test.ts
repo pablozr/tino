@@ -39,7 +39,7 @@ describe("casos de avaliação do repositório", () => {
     try {
       const { courses } = await vault.listCourses();
       const history = await index.history({ since: addDays(today, -14) });
-      const facts = buildProgressFacts({ today, plan: await vault.readPlan(), courses, progress: await vault.readProgress(), history });
+      const facts = buildProgressFacts({ today, plan: await vault.readPlan(), courses, progress: await vault.readProgress(), history, assessments: await vault.listAssessments() });
       expect(facts.daysSinceLastSession).toBe(12);
       expect(facts.currentCourse).toMatchObject({ done: 1, total: 8 });
     } finally {

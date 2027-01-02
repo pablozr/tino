@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
+import { layoutMessages } from "../layout/messages.ts";
+import { tutorMessages } from "./messages.ts";
 import { openingText, TutorScreen } from "./TutorScreen.tsx";
 
 // O useChat lê os turnos com useSyncExternalStore sem snapshot de servidor, que o HTML estático exige.
@@ -103,4 +105,8 @@ describe("TutorScreen", () => {
     expect(openingText(true, null, "en")).toContain("Ask what to study today");
     expect(openingText(false, "oauth", "en")).not.toContain("claude auth login");
   });
+});
+
+it.each(["pt", "en"] as const)("o título da tela é o nome dela no menu (%s)", (language) => {
+  expect(tutorMessages[language].screen.title).toBe(layoutMessages[language].screens.tutor);
 });
