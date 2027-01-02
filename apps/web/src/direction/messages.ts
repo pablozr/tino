@@ -6,13 +6,13 @@ type Trial = Pick<TrialClosing, "studied" | "lessons" | "total">;
 /** Só o que aconteceu: teste sem estudo não vira falta. */
 function ptTrial({ studied, lessons, total }: Trial, date: string): string {
   const ended = `O prazo terminou em ${date}.`;
-  if (studied === 0) return `${ended} Não houve estudo neste teste, e nada se acumulou: dá para decidir daqui.`;
+  if (studied === 0) return `${ended} Não houve estudo neste teste. Dá para decidir daqui.`;
   return `${ended} Você estudou em ${plural(studied, "dia", "dias")}${lessons > 0 ? ` e concluiu ${lessons} de ${plural(total, "aula", "aulas")}` : ""}.`;
 }
 
 function enTrial({ studied, lessons, total }: Trial, date: string): string {
   const ended = `The trial period ended on ${date}.`;
-  if (studied === 0) return `${ended} There was no studying in this trial, and nothing piled up: you can decide from here.`;
+  if (studied === 0) return `${ended} There was no studying in this trial. You can decide from here.`;
   return `${ended} You studied on ${plural(studied, "day", "days")}${lessons > 0 ? ` and finished ${lessons} of ${plural(total, "lesson", "lessons")}` : ""}.`;
 }
 
