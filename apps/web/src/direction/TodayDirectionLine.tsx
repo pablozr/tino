@@ -62,6 +62,7 @@ export function TodayDirectionLine({ onDismiss }: {
       </p>
     );
   }
-  const noRoutine = routine !== undefined && routine.issue === null && routine.routine.days.length === 0;
+  // Com o teste por fechar, a própria tela já pede uma decisão: a semana espera por ela.
+  const noRoutine = routine !== undefined && routine.issue === null && routine.routine.days.length === 0 && !directions?.current?.trialClosing;
   return noRoutine && courses.some((course) => course.done > 0) ? <Line to={{ screen: "direction", week: true }} action={text.routine} /> : null;
 }

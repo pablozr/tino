@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
 import { localDate } from "../today/format.ts";
-import { chosenView, closedView, directionsWith, view } from "./direction.test-data.ts";
+import { chosenView, closedView, directionsWith, trialClosing, view } from "./direction.test-data.ts";
 import { reloadDirectionRun, resetDirectionRun, startChoice, startResearch } from "./direction-run.ts";
 import { TodayDirectionLine } from "./TodayDirectionLine.tsx";
 
@@ -84,6 +84,12 @@ describe("linha do Rumo em Agora", () => {
     expect(host.textContent).toBe("Combinar os dias de estudo");
     expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo?semana");
     await render({ done: 1, days: 1 });
+    expect(host.textContent).toBe("");
+  });
+
+  it("com o teste por fechar, a semana espera a decisão", async () => {
+    const ended = chosenView({ trialClosing: trialClosing() });
+    await render({ directions: directionsWith({ latest: ended, current: ended }), done: 1 });
     expect(host.textContent).toBe("");
   });
 });

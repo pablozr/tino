@@ -91,7 +91,9 @@ export function DirectionScreen({ week = false }: { week?: boolean | undefined }
   const started = data?.current?.steps?.course === true && !form && !run;
   // Depois de "Agora não" a semana fica onde estava, fechada.
   const inline = started && noRoutine;
-  const proposal = inline && !dismissed;
+  const unplanned = inline && !dismissed;
+  // Com o teste por fechar, a decisão vem primeiro e a semana espera fechada.
+  const proposal = unplanned && !data?.current?.trialClosing;
 
   // O que a pessoa já criou nunca some. Sem nada disso e sem pesquisa, só a Direção, já perguntando.
   const own = Boolean(
@@ -116,7 +118,7 @@ export function DirectionScreen({ week = false }: { week?: boolean | undefined }
         {data?.issues.map((issue) => <p key={issue.path} role="alert" className={styles.failure}>{text.brokenFile(issue.path)}</p>)}
         {others && !inline ? <FocusSection /> : null}
         {data ? (
-          <DirectionSection data={data} today={localDate(new Date())} routineReady={!proposal} week={inline ? weekSection : null} />
+          <DirectionSection data={data} today={localDate(new Date())} routineReady={!unplanned} week={inline ? weekSection : null} />
         ) : isError ? (
           <ErrorState message={text.loadError} onRetry={() => void refetch()} />
         ) : (
