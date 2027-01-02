@@ -162,7 +162,7 @@ function renderApp(hash: string, cold = false) {
 describe("acessibilidade automática das telas principais (card 257)", () => {
   it.each([
     ["Agora", "#/hoje", "Filas e idempotência"],
-    ["Conversa", "#/orientador", "Vamos começar pela entrega pelo menos uma vez."],
+    ["Conversar", "#/orientador", "Vamos começar pela entrega pelo menos uma vez."],
     ["Estudo", "#/estudo/sd?lesson=02-filas", "Sistemas distribuídos"],
     ["Rumo", "#/rumo", "Arquitetura hexagonal"],
   ])("%s", async (scene, hash, expected) => {

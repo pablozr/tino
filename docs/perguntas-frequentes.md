@@ -14,7 +14,7 @@ Não. O Tino é gratuito e de código aberto, com licença MIT. Ele não tem con
 
 ## O Tino funciona sem internet?
 
-Em parte. Sem conexão, o Tino abre, a tela **Agora** mostra a sessão do dia, as aulas já salvas continuam abrindo e você pode continuar escrevendo na **Conversa**; o rascunho fica na caixa e você mesmo envia quando a conexão voltar. O orientador, a correção de respostas escritas, a pesquisa e o download de atualizações precisam de internet. A conferência de uma alternativa marcada é feita no próprio computador. Seus estudos continuam no computador. [Solução de problemas](solucao-de-problemas.md#o-tino-está-sem-internet) e [A atualização falhou](solucao-de-problemas.md#a-atualização-falhou)
+Em parte. Sem conexão, o Tino abre, a tela **Agora** mostra a sessão do dia, as aulas já salvas continuam abrindo e você pode continuar escrevendo em **Conversar**; o rascunho fica na caixa e você mesmo envia quando a conexão voltar. O orientador, a correção de respostas escritas, a pesquisa e o download de atualizações precisam de internet. A conferência de uma alternativa marcada é feita no próprio computador. Seus estudos continuam no computador. [Solução de problemas](solucao-de-problemas.md#o-tino-está-sem-internet) e [A atualização falhou](solucao-de-problemas.md#a-atualização-falhou)
 
 ## Onde ficam meus estudos?
 
