@@ -17,6 +17,7 @@ describe("mensagens visíveis da IA em inglês", () => {
       expect(localizeAgentError(tutorErrorMessage(kind), "en")).not.toBe(tutorErrorMessage(kind));
       expect(localizeAgentError(tutorErrorMessage(kind), "en").length).toBeGreaterThan(20);
     }
+    expect(localizeAgentError(agentMessages.pt.authorTimeout, "en")).toBe(agentMessages.en.authorTimeout);
     expect(localizeAgentError(agentMessages.pt.codexStart, "en")).toBe(agentMessages.en.codexStart);
     expect(localizeAgentError(agentMessages.pt.codexFailed, "en")).toBe(agentMessages.en.codexFailed);
     expect(localizeAgentError("texto fora do catálogo", "en")).toBe("texto fora do catálogo");

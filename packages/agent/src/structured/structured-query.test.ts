@@ -20,7 +20,7 @@ function run(fake: ReturnType<typeof createFakeQuery>, extra: { signal?: AbortSi
     cwd: ".",
     system: { name: "author-test", text: "sistema", version: "v1" },
     prompt: "escreva",
-    limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 1, repairAttempts: extra.repairAttempts ?? 0 },
+    limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, repairTimeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 1, repairAttempts: extra.repairAttempts ?? 0 },
     web: extra.web ?? false,
     validate: extra.validate ?? ((value) => ({ ok: true, value })),
     kind: "author",
@@ -163,7 +163,7 @@ describe("reparo por campo", () => {
       runtime: extra.runtime ?? createClaudeRuntime(fake.queryFn),
       schema: draftSchema, model: DEFAULT_MODELS.author, env: {}, cwd: ".",
       system: { name: "author-test", text: "sistema", version: "v1" }, prompt: "escreva",
-      limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 2, repairAttempts: 1 },
+      limits: { maxTurns: 4, timeoutMs: extra.timeoutMs ?? 5000, repairTimeoutMs: extra.timeoutMs ?? 5000, maxBudgetUsd: 2, repairAttempts: 1 },
       web: true, patch: true, validate: extra.validate ?? ((value) => ({ ok: true, value })),
       kind: "author", signal: extra.signal ?? new AbortController().signal, now: () => new Date("2026-11-30T12:00:00Z"), parentRunId: null,
       onRun: (r) => void runs.push(r),
@@ -230,6 +230,32 @@ describe("reparo por campo", () => {
     const { promise, runs } = start(fake, { timeoutMs: 400 });
     expect(await promise).toEqual({ ok: true, value: fixed });
     expect(runs).toEqual([expect.objectContaining({ errorKind: "invalid" }), expect.objectContaining({ errorKind: "timeout" }), expect.objectContaining({ outcome: "ok" })]);
+  });
+
+  it("no fim do prazo aproveita o rascunho que o modelo já tinha enviado", async () => {
+    const fake = createFakeQuery([[rawToolUse("StructuredOutput", bad, "s1"), toolResultMessage("s1", "fora do formato", true), rawToolUse("StructuredOutput", fixed, "s2"), { hang: true }]]);
+    const { promise, runs } = start(fake, { timeoutMs: 50 });
+    expect(await promise).toEqual({ ok: true, value: fixed });
+    expect(fake.calls).toHaveLength(1);
+    expect(runs).toEqual([expect.objectContaining({ outcome: "error", errorKind: "timeout" })]);
+  });
+
+  it("no fim do prazo conserta por campo o rascunho recusado, sem pedir a resposta inteira de novo", async () => {
+    const late = [rawToolUse("StructuredOutput", bad, "s1"), toolResultMessage("s1", "fora do formato", true), { hang: true as const }];
+    const saved = createFakeQuery([[...late], [resultMessage({ structured: { campo_1: "curta" } })]]);
+    expect(await start(saved, { timeoutMs: 50 }).promise).toEqual({ ok: true, value: fixed });
+
+    const lost = createFakeQuery([[...late], [resultMessage({ structured: { campo_1: "ainda longa" } })]]);
+    expect(await start(lost, { timeoutMs: 50 }).promise).toMatchObject({ ok: false, error: { kind: "timeout" } });
+    expect(lost.received).toHaveLength(2);
+  });
+
+  it("cancelar com um rascunho já enviado não entrega nada", async () => {
+    const fake = createFakeQuery([[rawToolUse("StructuredOutput", fixed, "s1"), { hang: true }]]);
+    const controller = new AbortController();
+    const { promise } = start(fake, { signal: controller.signal });
+    setTimeout(() => controller.abort(), 20);
+    expect(await promise).toMatchObject({ ok: false, error: { message: "Cancelado." } });
   });
 
   it("cancelar durante a correção não abre o reenvio inteiro", async () => {

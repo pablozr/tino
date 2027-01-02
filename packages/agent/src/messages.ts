@@ -9,6 +9,7 @@ const pt = {
     timeout: "A resposta do orientador demorou mais do que o Tino podia esperar. Tente de novo. Se continuar, divida o pedido em partes menores.",
     unknown: "Ocorreu um erro inesperado ao pedir a resposta do orientador. Tente de novo. Se continuar, feche e reabra o Tino.",
   } satisfies Record<TutorErrorKind, string>,
+  authorTimeout: "A escrita passou do tempo limite e foi interrompida. Nada foi gravado. Tente de novo: o Tino recomeça do zero, e o tempo varia de uma vez para outra.",
   codexStart: "Não foi possível iniciar o motor escolhido. Confira a preferência do chat e a instalação do piloto Codex.",
   codexFailed: "O Codex não respondeu. Confira o login da assinatura e a instalação do piloto.",
   steps: {
@@ -49,6 +50,7 @@ const en: typeof pt = {
     timeout: "The tutor's response took longer than Tino could wait. Try again. If it keeps happening, split the request into smaller parts.",
     unknown: "Something unexpected went wrong while asking the tutor for a response. Try again. If it keeps happening, close and reopen Tino.",
   },
+  authorTimeout: "Writing took longer than the time limit and was stopped. Nothing was saved. Try again: Tino starts over, and the time varies from one attempt to the next.",
   codexStart: "Tino could not start the selected engine. Check the chat preference and that the Codex pilot is installed.",
   codexFailed: "Codex did not respond. Check your subscription sign-in and that the Codex pilot is installed.",
   steps: {
@@ -88,6 +90,7 @@ export function localizeAgentError(message: string, language: Language): string 
   for (const kind of Object.keys(agentMessages.pt.errors) as TutorErrorKind[]) {
     if (agentMessages.pt.errors[kind] === message) return agentMessages[language].errors[kind];
   }
+  if (message === agentMessages.pt.authorTimeout) return agentMessages[language].authorTimeout;
   if (message === agentMessages.pt.codexStart) return agentMessages[language].codexStart;
   if (message === agentMessages.pt.codexFailed) return agentMessages[language].codexFailed;
   return message;

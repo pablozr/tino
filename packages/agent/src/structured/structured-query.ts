@@ -36,7 +36,9 @@ const isRedirectNotice = (text: string) => text.trimStart().startsWith("REDIRECT
 
 /** Partes do teto de custo da chamada e do prazo do reparo reservadas à correção por campo; o que sobra do prazo fica para o reenvio inteiro. */
 const PATCH_BUDGET_SHARE = 0.15;
-const PATCH_TIME_SHARE = 0.25;
+const PATCH_TIME_SHARE = 1 / 3;
+
+const TIMED_OUT = "A chamada ao modelo passou do tempo limite.";
 
 const problemLine = (problem: string | Issue) => (typeof problem === "string" ? problem : problem.path ? `- ${problem.path}: ${problem.message}` : `- ${problem.message}`);
 
@@ -46,6 +48,7 @@ const problemLine = (problem: string | Issue) => (typeof problem === "string" ? 
  * sem refazer o contexto. `validate` recebe as URLs que o WebFetch leu com sucesso, já normalizadas, e o texto que cada uma devolveu.
  * Com `patch`, o primeiro reparo pede antes só os campos apontados, numa chamada à parte, porque o schema de saída é fixo por
  * conversa. O resultado passa pela mesma validação; se não servir, vale o reenvio inteiro na conversa original.
+ * No fim do prazo, a última saída que o modelo enviou ainda vale: passa pela mesma validação e, com `patch`, pela correção por campo.
  * Em falha, `message` descreve o problema.
  */
 type StructuredQueryInput<T, R> = {
@@ -56,7 +59,7 @@ type StructuredQueryInput<T, R> = {
   cwd: string;
   system: Prompt;
   prompt: RuntimePrompt;
-  limits: { maxTurns: number; timeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
+  limits: { maxTurns: number; timeoutMs: number; repairTimeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean;
   effort?: RuntimeEffort;
   validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, (string | Issue)[]>;
@@ -103,6 +106,8 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
         return { ok: false as const, error: { kind, message } };
       };
       const deadline = startDeadline({ ms: timeoutMs, signal: input.signal, stop: () => void query.interrupt() });
+      // O Claude Code recusa a saída fora do formato e o modelo a refaz inteira: o prazo pode vencer com um rascunho quase pronto.
+      let lastDraft: unknown;
       let turn: Awaited<ReturnType<typeof consumeTurn>>;
       try {
         turn = await consumeTurn(iter, {
@@ -110,7 +115,9 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
           onMessage(message) {
             if (message.kind === "assistant") {
               for (const block of message.blocks) {
-                if (block.kind !== "tool-call" || block.name !== "WebFetch") continue;
+                if (block.kind !== "tool-call") continue;
+                if (block.name === "StructuredOutput") lastDraft = block.input;
+                if (block.name !== "WebFetch") continue;
                 const fetched = fetchInputSchema.safeParse(block.input);
                 if (fetched.success) pendingFetches.set(block.id, fetched.data.url);
               }
@@ -134,17 +141,19 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
       }
       const { result, assistantError } = turn;
       if (input.signal.aborted) return fail("unknown", "Cancelado.", "aborted");
-      if (deadline.timedOut()) return fail("timeout", "A chamada ao modelo passou do tempo limite.");
-      if (!result) return fail("unknown", "O modelo não devolveu resultado.");
-      if (result.kind === "error") {
+      const timedOut = deadline.timedOut();
+      if (timedOut && lastDraft === undefined) return fail("timeout", TIMED_OUT);
+      if (!timedOut && !result) return fail("unknown", "O modelo não devolveu resultado.");
+      if (!timedOut && result?.kind === "error") {
         return fail(classifyError({ assistantError, subtype: result.subtype, message: result.message }), result.message);
       }
-      const parsed = input.schema.safeParse(result.structured);
+      const draft = result?.kind === "end" ? result.structured : lastDraft;
+      const parsed = input.schema.safeParse(draft);
       let problems: (string | Issue)[];
       if (parsed.success) {
         const checked = input.validate(parsed.data, { fetchedUrls, pages });
         if (checked.ok) {
-          input.onRun(recorder.finish({ outcome: "ok", errorKind: null }));
+          input.onRun(recorder.finish(timedOut ? { outcome: "error", errorKind: "timeout" } : { outcome: "ok", errorKind: null }));
           return { ok: true, value: checked.value };
         }
         problems = checked.error;
@@ -152,15 +161,16 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
         problems = issuesFromZod(parsed.error);
       }
       const lines = problems.map(problemLine).join("\n");
-      const failed = fail("invalid", lines);
+      const failed = timedOut ? fail("timeout", TIMED_OUT) : fail("invalid", lines);
       if (attempt >= input.limits.repairAttempts) return failed;
-      timeoutMs = input.limits.timeoutMs;
+      timeoutMs = input.limits.repairTimeoutMs;
       if (input.patch && attempt === 0) {
         const startedAt = performance.now();
-        const patched = await patchDraft(input, result.structured, problems, { fetchedUrls, pages });
+        const patched = await patchDraft(input, draft, problems, { fetchedUrls, pages });
         if (patched?.ok || input.signal.aborted) return patched ?? failed;
         timeoutMs -= performance.now() - startedAt;
       }
+      if (timedOut) return failed;
       push(renderTemplate(loadPrompt("structured-repair.user").text, { problems: lines }));
     }
   } finally {
@@ -184,7 +194,7 @@ async function patchDraft<T, R>(input: StructuredQueryInput<T, R>, draft: unknow
     schema: patchSchema(fields),
     system: { ...input.system, version: `${input.system.version}+${user.version}` },
     prompt: [...request, { type: "text", text: `\n\n${text}` }],
-    limits: { ...input.limits, timeoutMs: input.limits.timeoutMs * PATCH_TIME_SHARE, maxBudgetUsd: input.limits.maxBudgetUsd * PATCH_BUDGET_SHARE, repairAttempts: 0 },
+    limits: { ...input.limits, timeoutMs: input.limits.repairTimeoutMs * PATCH_TIME_SHARE, maxBudgetUsd: input.limits.maxBudgetUsd * PATCH_BUDGET_SHARE, repairAttempts: 0 },
     web: false,
     patch: false,
     validate: (values) => {
