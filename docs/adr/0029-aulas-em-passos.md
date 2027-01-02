@@ -26,4 +26,5 @@ As aulas saíam corretas e rasas. O prompt do autor pedia texto curto, a aula ju
 - As notas didáticas antigas não se comparam com as novas.
 - Uma versão do Tino anterior a este formato trata a aula em passos como ilegível, porque não conhece as seções `## Passo:`.
 - As respostas dos passos vão para a tela junto com a aula, porque não valem nota.
+- O que o aluno marca em cada passo fica em `passos.json`, arquivo opcional da pasta de dados: a primeira resposta, a data e as perguntas que ela respondeu. Não é avaliação, por isso não entra em `avaliacoes/`, não vira nota e não agenda revisão. A aula retoma dele em qualquer janela, e o tutor só vê o gabarito de um passo depois da resposta.
 - Com fontes ligadas, a aula gasta mais cota e o tema da aula aparece nas buscas. O mapa de privacidade precisa dizer isso antes de a opção virar padrão.
