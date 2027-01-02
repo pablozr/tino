@@ -152,6 +152,8 @@ export function FreeDay({ step, courses, headingRef, secondary }: { step: WorkSt
   const queryClient = useQueryClient();
   const started = useLessonPart(step?.kind === "start_lesson" ? step.lessonRef : null)?.started === true;
   const reviewing = step?.kind === "review" || step?.kind === "continue_review";
+  // Uma aula por vez, como no passo de dia combinado.
+  const blocked = usePreparation()?.state === "writing" && step?.kind === "prepare_lesson";
   return (
     <section aria-label={text.title} className={styles.now}>
       <h2 ref={headingRef} tabIndex={-1} className={styles.title}>{text.freeDay}</h2>
@@ -162,11 +164,14 @@ export function FreeDay({ step, courses, headingRef, secondary }: { step: WorkSt
               {reviewing ? text.freeReview : step.kind === "revisit_lesson" ? text.freeRevisit : text.freeLesson} <StepPhrase step={step} courses={courses} />
               {step.minutes !== null && !started ? <span className={styles.count}> · {step.minutes} min</span> : null}
             </p>
+            {blocked ? <p>{text.oneAtATime}</p> : null}
           </div>
           <div className={styles.actions}>
             <Button
               variant="outline"
+              aria-disabled={blocked || undefined}
               onClick={() => {
+                if (blocked) return;
                 if (step.kind === "prepare_lesson") void prepareLesson(step, queryClient);
                 else location.hash = stepHref(step);
               }}

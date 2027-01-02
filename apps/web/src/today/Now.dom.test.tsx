@@ -723,6 +723,15 @@ describe("dia livre", () => {
     expect(host.textContent).toContain("Revisar 6 cartões de Filas · 25 min");
   });
 
+  it("com outra aula sendo escrita, diz que esta espera, e o botão não pede nada", async () => {
+    preparation = { lessonRef: { courseId: "redes", lessonId: "02-tcp" }, title: "TCP", courseTitle: "Redes", state: "writing", error: null };
+    await openFree(steps.prepare, steps.prepare);
+    expect(host.textContent).toContain("Espere a outra aula ficar pronta");
+    expect(button("Preparar a aula")?.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => button("Preparar a aula")!.click());
+    expect(calls.filter(({ method }) => method === "POST")).toEqual([]);
+  });
+
   it("ao escolher o rumo, só acrescenta a frase", async () => {
     await openFree(steps.noFocus);
     expect(title()).toBe("Escolha o que estudar");
