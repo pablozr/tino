@@ -175,6 +175,26 @@ test("contraste do kbd no botão principal: no alto contraste do Windows mantém
   assert.equal(get(forcedKbd, "border"), "1px solid HighlightText");
 });
 
+test("botão bloqueado: nenhuma variante parece ativa, e o rótulo continua legível nos dois temas", () => {
+  const light = new Map([...palette, ...tokens(/:root\[data-theme="light"\]\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "")]);
+  for (const [theme, colors] of [["escuro", palette], ["claro", light]] as const) {
+    for (const variant of [".ghost", ".outline", ".primary"]) {
+      const normal = { ...rule(base, ".button"), ...(variant === ".ghost" ? {} : rule(base, variant)) };
+      for (const state of [":disabled", '[aria-disabled="true"]']) {
+        const blocked = { ...normal, ...groupedRule(base, `.button${state}`), ...groupedRule(base, `${variant}${state}`) };
+        assert.notEqual(get(blocked, "color"), get(normal, "color"), `${variant}${state} tem a cor do botão ativo`);
+        for (const page of ["--bg", "--inset", "--card", "--pop"]) {
+          const under = color(`var(${page})`, colors);
+          const ratio = contrast(color(get(blocked, "color"), colors), composite(color(get(blocked, "background"), colors), under));
+          assert.ok(ratio >= 4.5, `${variant}${state}, tema ${theme}, sobre ${page}: ${ratio}:1`);
+        }
+      }
+    }
+  }
+  // Mesma especificidade: só vence o :hover da variante quem vem depois dele.
+  assert.ok(base.indexOf(`.button[aria-disabled="true"]`) > base.indexOf(".primary:hover {"));
+});
+
 test("botão com aria-disabled true tem estilo de pendente em alto contraste (card 400)", () => {
   const forcedButton = mediaBlock(buttonCss, "@media (forced-colors: active)");
   const outsideButton = buttonCss.replace(forcedButton, "");

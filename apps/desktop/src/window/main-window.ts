@@ -4,7 +4,7 @@ import { isInsideApp, isOpenableExternally } from "./navigation-policy";
 import { readWindowState, saveWindowState } from "./window-state";
 import { attachZoomKeys } from "./zoom-keys";
 
-function overlayColors() {
+function themeColors() {
   if (nativeTheme.shouldUseHighContrastColors) {
     return { color: systemPreferences.getColor("window"), symbolColor: systemPreferences.getColor("window-text") };
   }
@@ -32,16 +32,20 @@ export function createMainWindow(deps: {
   const file = join(app.getPath("userData"), "window-state.json");
   const state = readWindowState(file, screen.getAllDisplays().map((d) => d.workArea), screen.getPrimaryDisplay().workArea);
   const win = new BrowserWindow({
-    ...(integrated ? { titleBarStyle: "hidden", titleBarOverlay: { height: 32, ...overlayColors() } } : {}),
+    ...(integrated ? { titleBarStyle: "hidden", titleBarOverlay: { height: 32, ...themeColors() } } : {}),
     // Ícone da janela e da barra de tarefas (card 278); sem ele, o Windows mostra o do Electron.
     ...(deps.icon ? { icon: deps.icon } : {}),
     ...state.bounds,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: themeColors().color,
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, preload: deps.preload },
   });
   if (integrated) {
-    const syncColors = () => win.setTitleBarOverlay(overlayColors());
+    const syncColors = () => {
+      const colors = themeColors();
+      win.setTitleBarOverlay(colors);
+      win.setBackgroundColor(colors.color);
+    };
     nativeTheme.on("updated", syncColors);
     win.once("closed", () => nativeTheme.off("updated", syncColors));
   }

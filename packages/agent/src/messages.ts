@@ -1,4 +1,4 @@
-import type { AgentAction, Language, TutorErrorKind } from "@tino/core";
+import type { AgentAction, CriterionVerdict, FollowUpVerdict, Language, TutorErrorKind } from "@tino/core";
 
 const pt = {
   errors: {
@@ -43,6 +43,8 @@ const pt = {
     studyPlan: "Plano de estudo",
     profile: "Perfil",
   },
+  verdict: { atendido: "atendido", parcial: "parcial", nao_atendido: "não atendido" } satisfies Record<CriterionVerdict, string>,
+  followUpVerdict: { fechou: "fechou o buraco", ainda_nao: "ainda não fechou", none: "sem veredito do avaliador" } satisfies Record<FollowUpVerdict | "none", string>,
 };
 
 const en: typeof pt = {
@@ -88,6 +90,8 @@ const en: typeof pt = {
     studyPlan: "Study plan",
     profile: "Profile",
   },
+  verdict: { atendido: "met", parcial: "partial", nao_atendido: "not met" },
+  followUpVerdict: { fechou: "closed the gap", ainda_nao: "hasn't closed the gap yet", none: "no verdict from the grader" },
 };
 
 export const agentMessages = { pt, en } satisfies Record<Language, typeof pt>;
