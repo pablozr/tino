@@ -359,10 +359,10 @@ describe("read_lesson", () => {
     });
     const exercise = { target: "exercise" as const, ...ref };
     const steps = [{ quote: "A mesma mensagem volta.", gap: "Falta o motivo." }];
-    const read = async (section: string, assessments: Assessment[], offset = 0) => {
+    const read = async (section: string, assessments: Assessment[], args: { offset?: number; includeAnswers?: boolean } = {}) => {
       const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson }] } });
       for (const assessment of assessments) await ctx.vault.saveAssessment(assessment);
-      return (await readLessonTool.call({ ...ref, section, offset }, ctx)).text;
+      return (await readLessonTool.call({ ...ref, section, ...args }, ctx)).text;
     };
 
     it("traz resposta, opção, origem da nota, critérios e segunda resposta do exercício, como dado", async () => {
@@ -374,7 +374,7 @@ describe("read_lesson", () => {
         criterios: [{ criterio: "Cita reentrega", veredito: "parcial", trechoCitado: "A mesma mensagem volta.", justificativa: "Não diz por que ela volta." }],
         segundaResposta: { pergunta: "Por que ela volta?", resposta: "O aviso se perdeu.", veredito: "fechou" },
       });
-      expect(await read("exercise", [graded(exercise)], 5)).not.toContain("Resposta enviada");
+      expect(await read("exercise", [graded(exercise)], { offset: 5 })).not.toContain("Resposta enviada");
     });
 
     it("não antecipa a correção que a tela ainda esconde", async () => {
@@ -386,6 +386,16 @@ describe("read_lesson", () => {
         expect(out).not.toContain('"nota"');
       }
       expect(await read("exercise", [graded(exercise, { followUp: { steps, question: "Por que ela volta?", skipped: true } })])).toContain('"nota":75');
+    });
+
+    it("com a pergunta sobre o raciocínio em aberto, o gabarito pedido também espera", async () => {
+      const question = "Por que ela volta?";
+      const reply = { text: "O aviso se perdeu.", answeredAt: "2026-11-30T12:01:00.000Z", verdict: null };
+      expect(await read("exercise", [graded(exercise, { followUp: { steps, question } })], { includeAnswers: true })).not.toMatch(/expectedOption|criteria/);
+      for (const followUp of [{ steps, question, reply }, { steps, question, skipped: true as const }, { steps, question: null }, undefined]) {
+        expect(await read("exercise", [graded(exercise, followUp && { followUp })], { includeAnswers: true })).toContain('"criteria"');
+      }
+      expect(await read("exercise", [graded(exercise, { status: "pendente" })], { includeAnswers: true })).toContain('"criteria"');
     });
 
     it("mostra a última correção de cada cartão, com a pergunta respondida, e esconde os outros", async () => {
