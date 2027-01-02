@@ -14,7 +14,7 @@ const savedKind = (item: SavedItem) => (item.url ? `link ${new URL(item.url).hos
 const savedCourse = (item: SavedItem) => (item.courseId ? `curso ${item.courseId}` : "sem curso");
 
 /** Parte dinâmica da mensagem do aluno: foco atual e, na abertura, estudo, guardados e histórico da conversa. */
-export function renderTutorContext(context: TutorContext, opts: { withRecent: boolean; today: string; mistakes?: RecurringMistake[] }): string {
+export function renderTutorContext(context: TutorContext, opts: { withRecent: boolean; today: string; mistakes?: RecurringMistake[]; exerciseSent?: boolean | undefined }): string {
   const lines: string[] = [];
   if (opts.withRecent && context.study) {
     const { courseId, title, goal, lessons, planned } = context.study;
@@ -25,6 +25,7 @@ export function renderTutorContext(context: TutorContext, opts: { withRecent: bo
   if (context.lesson) {
     const { ref, title, objective } = context.lesson;
     lines.push(`Aula em foco: "${title}" (${ref.courseId}/${ref.lessonId}). Objetivo: ${objective}`);
+    if (opts.exerciseSent !== undefined) lines.push(`Exercício desta aula: ${opts.exerciseSent ? "já" : "ainda não"} enviado no app.`);
   }
   if (context.savedFocus) {
     const item = context.savedFocus;

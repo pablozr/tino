@@ -233,6 +233,10 @@ describe("read_study_state: trilha e erros", () => {
 describe("read_lesson", () => {
   const ref = { courseId: "backend", lessonId: "01-filas" };
   const lesson = sampleLesson({ cards: sampleCards });
+  const sent = (item: Assessment["item"]): Assessment => ({
+    id: `${item.target}-enviado`, item, answer: { option: 1, text: "" }, answeredAt: "2026-11-30T12:00:00.000Z", elapsedMs: null,
+    status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null,
+  });
 
   it("devolve o início da explicação, com referência e sem outras seções", async () => {
     const { ctx } = createTestContext({ seed });
@@ -254,16 +258,43 @@ describe("read_lesson", () => {
   });
 
   it.each([
-    { section: "exercise", prompt: lesson.exercise.prompt, answer: lesson.exercise.rubric.criteria[0] },
-    { section: "check", prompt: lesson.check!.question, answer: lesson.check!.answer },
-    { section: "cards", prompt: sampleCards[0]!.prompt, answer: sampleCards[0]!.rubric.criteria[0] },
-  ])("só inclui o gabarito de $section quando pedido", async ({ section, prompt, answer }) => {
-    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson }] } });
-    const out = await readLessonTool.call({ ...ref, section }, ctx);
-    expect(out.text).toContain(prompt);
-    expect(out.text).not.toContain(answer);
-    expect(out.text).not.toContain("expectedOption");
+    { section: "exercise", lesson, item: { target: "exercise" as const, ...ref }, prompt: lesson.exercise.prompt, answer: lesson.exercise.rubric.criteria[0] },
+    { section: "check", lesson: sampleLesson(), item: { target: "card" as const, ...ref, cardId: "check" }, prompt: lesson.check!.question, answer: lesson.check!.answer },
+    { section: "cards", lesson, item: { target: "card" as const, ...ref, cardId: "idempotencia" }, prompt: sampleCards[0]!.prompt, answer: sampleCards[0]!.rubric.criteria[0] },
+  ])("só inclui o gabarito de $section quando pedido e depois do envio", async ({ section, lesson: written, item, prompt, answer }) => {
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: written }] } });
+    for (const includeAnswers of [false, true]) {
+      const open = (await readLessonTool.call({ ...ref, section, includeAnswers }, ctx)).text;
+      expect(open).toContain(prompt);
+      expect(open).toContain("ainda não enviado");
+      expect(open).not.toContain(answer);
+      expect(open).not.toContain("expectedOption");
+    }
+    await ctx.vault.saveAssessment(sent(item));
+    expect((await readLessonTool.call({ ...ref, section }, ctx)).text).not.toContain(answer);
     expect((await readLessonTool.call({ ...ref, section, includeAnswers: true }, ctx)).text).toContain(answer);
+  });
+
+  it("libera só o gabarito do cartão enviado e diz quais faltam", async () => {
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson }] } });
+    await ctx.vault.saveAssessment(sent({ target: "card", ...ref, cardId: "entrega" }));
+    const out = await readLessonTool.call({ ...ref, section: "cards", includeAnswers: true }, ctx);
+    expect(out.text).toContain("Cita pelo menos uma entrega");
+    expect(out.text).not.toContain("Cita o id da mensagem");
+    expect(out.text).toContain("ainda não enviado: idempotencia, efeito");
+  });
+
+  it("não fala em envio na checagem de aula com cartões próprios, que não é enviada", async () => {
+    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson }] } });
+    const out = await readLessonTool.call({ ...ref, section: "check", includeAnswers: true }, ctx);
+    expect(out.text).toContain(lesson.check!.answer);
+    expect(out.text).not.toContain("Situação no app");
+  });
+
+  it("diz que o exercício já foi enviado", async () => {
+    const { ctx } = createTestContext({ seed });
+    await ctx.vault.saveAssessment(sent({ target: "exercise", ...ref }));
+    expect((await readLessonTool.call({ ...ref, section: "exercise" }, ctx)).text).toContain("Situação no app: já enviado");
   });
 
   it("mostra os passos sem dizer qual opção é a certa, até o gabarito ser pedido", async () => {
@@ -287,13 +318,17 @@ describe("read_lesson", () => {
     expect(await readLessonTool.call({ ...ref, section: "steps" }, createTestContext({ seed }).ctx)).toMatchObject({ ok: false, code: "not_found" });
   });
 
-  it("esconde também o gabarito do segundo caso do cartão", async () => {
+  it("nunca entrega o segundo caso do cartão, que o aluno ainda não respondeu", async () => {
     const [card, ...others] = sampleCards;
     const variant = { prompt: "Outro caso", options: ["Uma", "Duas"], rubric: { expectedOption: 1, criteria: ["critério do segundo caso"] } };
     const cards = [{ ...card!, variant }, ...others];
     const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: sampleLesson({ cards }) }] } });
-    expect((await readLessonTool.call({ ...ref, section: "cards" }, ctx)).text).not.toContain("critério do segundo caso");
-    expect((await readLessonTool.call({ ...ref, section: "cards", includeAnswers: true }, ctx)).text).toContain("critério do segundo caso");
+    await ctx.vault.saveAssessment(sent({ target: "card", ...ref, cardId: card!.id }));
+    for (const includeAnswers of [false, true]) {
+      const out = (await readLessonTool.call({ ...ref, section: "cards", includeAnswers }, ctx)).text;
+      expect(out).not.toContain("Outro caso");
+      expect(out).not.toContain("critério do segundo caso");
+    }
   });
 
   it("recupera uma explicação longa na ordem, sem perder texto no limite do trecho", async () => {
