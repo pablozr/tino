@@ -9,7 +9,7 @@ import { generalFocus, profileExists } from "./general-focus.ts";
 
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
- * antes de o `done` sair. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
+ * antes de o `done` sair; se só essa gravação falhar, o `done` diz que ela não foi salva. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
  * sem ele, a conversa geral do dia. O `signal` aborta quando o aluno para a resposta ou o servidor desliga, não quando o cliente some.
  */
 export async function runChatTurn(deps: {
@@ -22,6 +22,7 @@ export async function runChatTurn(deps: {
   modelChoice?: Parameters<TutorPort["chat"]>[0]["modelChoice"];
   reportModel?: boolean;
   language?: LanguagePreference;
+  log?: (message: string) => void;
 }): Promise<void> {
   const { vault, tutor, req, signal, send, now } = deps;
   const language = await currentLanguage(deps.language);
@@ -122,9 +123,17 @@ export async function runChatTurn(deps: {
     ...(actions.length > 0 ? { actions } : {}),
     ...(error ? { error } : {}),
   };
-  await append(entry);
+  let unsaved = false;
+  try {
+    await append(entry);
+  } catch (err) {
+    // Parada, ninguém mais recebe o `done`: quem chamou registra a falha.
+    if (signal.aborted) throw err;
+    deps.log?.(err instanceof Error ? (err.stack ?? err.message) : String(err));
+    unsaved = true;
+  }
   if (!signal.aborted) {
     const responder = codex ?? (model ? { engine: "claude" as const, model: claudeCatalogId(model) } : undefined);
-    send({ type: "done", entry: localizeConversationEntry(entry, language), ...(!error ? responder : undefined) });
+    send({ type: "done", entry: localizeConversationEntry(entry, language), ...(!error ? responder : undefined), ...(unsaved ? { unsaved } : {}) });
   }
 }

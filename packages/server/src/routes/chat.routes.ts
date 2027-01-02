@@ -52,7 +52,7 @@ export function chatRoutes(deps: {
         const modelChoice = choice && model.success ? { model: model.data, effort: choice.effort } : undefined;
         await runChatTurn({
           vault, tutor, req: request, signal, send, now,
-          modelChoice, reportModel: chatPreference !== undefined, language: deps.language,
+          modelChoice, reportModel: chatPreference !== undefined, language: deps.language, log,
         });
         stream ??= openNdjson(res);
       } catch (err) {

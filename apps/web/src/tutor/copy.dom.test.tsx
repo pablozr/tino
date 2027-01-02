@@ -39,6 +39,14 @@ const scenarios: Scenario[] = [
     keeps: "Resposta completa da IA",
   },
   {
+    name: "resposta que não foi salva",
+    node: () => <MessageList entries={[]} turn={{ ...startTurn("x", 0, 0), running: false, text: "Resposta sem gravar", unsaved: true }} opening={null} />,
+    action: { pt: "Copiar", en: "Copy" },
+    done: { pt: "Copiado", en: "Copied" },
+    clipboard: "Resposta sem gravar",
+    keeps: "Resposta sem gravar",
+  },
+  {
     name: "passos de login",
     node: () => <MessageList entries={[]} turn={signedOut} opening={null} />,
     action: { pt: "Copiar o comando", en: "Copy the command" },

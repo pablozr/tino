@@ -43,6 +43,8 @@ export function startTurn(user: string, baseline: number, nowMs: number) {
     error: null as (NonNullable<ConversationEntry["error"]> & { tino?: true }) | null,
     /** A conexão caiu sem o fim da resposta: o turno pode continuar no servidor. */
     lost: false,
+    /** O texto só existe nesta tela: a gravação dele falhou. */
+    unsaved: false,
   };
 }
 
@@ -99,6 +101,6 @@ export function applyChatEvent(turn: Turn, event: ChatStreamEvent, nowMs: number
     case "error":
       return { ...turn, error: { kind: event.kind, message: event.message } };
     case "done":
-      return { ...turn, running: false, status: null, error: event.entry.error ?? turn.error };
+      return { ...turn, running: false, status: null, error: event.entry.error ?? turn.error, unsaved: event.unsaved === true && turnText(turn) !== "" };
   }
 }

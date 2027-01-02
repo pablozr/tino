@@ -294,7 +294,14 @@ export const preparationResponseSchema = z.object({
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [
   ...tutorEventSchema.options,
-  z.object({ type: z.literal("done"), entry: conversationEntrySchema, engine: selectorEngineIdSchema.optional(), model: z.string().min(1).optional() }),
+  z.object({
+    type: z.literal("done"),
+    entry: conversationEntrySchema,
+    engine: selectorEngineIdSchema.optional(),
+    model: z.string().min(1).optional(),
+    /** A resposta terminou, mas não pôde ser gravada: só existe em quem recebeu este evento. */
+    unsaved: z.literal(true).optional(),
+  }),
 ]);
 
 /** Eventos de GET /api/events (SSE). */
