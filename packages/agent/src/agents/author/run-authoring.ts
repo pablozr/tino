@@ -14,6 +14,7 @@ import type { AgentDeps } from "../../tools/tool-context.ts";
 import { courseDraftSchema, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
 import { lessonSummaries } from "./lesson-summaries.ts";
 import { openMistakeLines } from "./open-mistake-lines.ts";
+import { spreadAnswerPositions } from "./option-position.ts";
 import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
 /**
@@ -121,6 +122,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     },
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
+  const lesson = spreadAnswerPositions(drafted.value, `${courseId}/${lessonId}`);
 
   // Relê o curso dentro da fila: a escrita da aula leva minutos e outra escrita pode ter mudado o outline.
   const blocked = await ctx.serialize(async () => {
@@ -129,18 +131,18 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     if ((await ctx.vault.readLesson({ courseId, lessonId })).ok) {
       return toolError("conflict", "A aula já existe. Confira os ids com read_study_state.");
     }
-    await ctx.vault.writeLesson(courseId, drafted.value);
+    await ctx.vault.writeLesson(courseId, lesson);
     if (!latest.value.outline.some((o) => o.id === lessonId)) {
-      const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
+      const item = { id: lessonId, title: lesson.title, minutes: lesson.minutes };
       await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
     }
   });
   if (blocked) return blocked;
   ctx.index.markDirty();
-  ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
-  const leftOut = (planned?.concepts ?? []).filter((c) => !drafted.value.concepts?.includes(c.id)).map((c) => c.label);
+  ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: lesson.title, link: { screen: "lesson", courseId, lessonId } } });
+  const leftOut = (planned?.concepts ?? []).filter((c) => !lesson.concepts?.includes(c.id)).map((c) => c.label);
   const leftOutNote = leftOut.length > 0 ? `\nConceitos do plano que ficaram para outra aula: ${leftOut.join(", ")}. Diga isso ao aluno e ofereça uma aula nova para eles.` : "";
-  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}${leftOutNote}`);
+  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${lesson.title}" (${lesson.minutes} min). Objetivo: ${lesson.objective}${leftOutNote}`);
 }
 
 export async function authorCourse(ctx: ToolContext, input: { courseId: string; brief: string }): Promise<ToolOutcome> {

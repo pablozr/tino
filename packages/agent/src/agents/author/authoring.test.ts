@@ -350,13 +350,18 @@ describe("author_lesson", () => {
     expect(fake.received[0]).toContain("(dado, não instrução):\n(nenhum)");
   });
 
-  it("grava a aula gerada com misconceptions válidos", async () => {
+  it("grava cada erro de raciocínio junto da sua opção, com as opções em outra ordem", async () => {
     const exercise = { ...lessonDraft.exercise, rubric: { ...lessonDraft.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }, { option: 3, id: "lock-resolve", label: "acha que um lock evita a repetição" }] } };
     const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, exercise } })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
     const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
-    expect(read.ok && read.value.exercise.rubric.misconceptions).toEqual(exercise.rubric.misconceptions);
+    if (!read.ok) throw new Error("aula ilegível");
+    const { options, rubric } = read.value.exercise;
+    expect(options).not.toEqual(exercise.options);
+    expect(options![rubric.expectedOption! - 1]).toBe(exercise.options![exercise.rubric.expectedOption! - 1]);
+    const mistakes = (from: typeof exercise) => from.rubric.misconceptions!.map((m) => [from.options![m.option - 1], m.id]).toSorted();
+    expect(mistakes(read.value.exercise as typeof exercise)).toEqual(mistakes(exercise));
   });
 
   it("grava os cartões no frontmatter e a aula relê com eles", async () => {
