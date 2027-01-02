@@ -247,14 +247,17 @@ describe("read_lesson", () => {
     expect(await readLessonTool.call({ ...ref, section: "steps" }, createTestContext({ seed }).ctx)).toMatchObject({ ok: false, code: "not_found" });
   });
 
-  it("esconde também o gabarito do segundo caso do cartão", async () => {
+  it("nunca entrega o segundo caso do cartão, que o aluno ainda não respondeu", async () => {
     const [card, ...others] = sampleCards;
     const variant = { prompt: "Outro caso", options: ["Uma", "Duas"], rubric: { expectedOption: 1, criteria: ["critério do segundo caso"] } };
     const cards = [{ ...card!, variant }, ...others];
     const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: sampleLesson({ cards }) }] } });
     await ctx.vault.saveAssessment(sent({ target: "card", ...ref, cardId: card!.id }));
-    expect((await readLessonTool.call({ ...ref, section: "cards" }, ctx)).text).not.toContain("critério do segundo caso");
-    expect((await readLessonTool.call({ ...ref, section: "cards", includeAnswers: true }, ctx)).text).toContain("critério do segundo caso");
+    for (const includeAnswers of [false, true]) {
+      const out = (await readLessonTool.call({ ...ref, section: "cards", includeAnswers }, ctx)).text;
+      expect(out).not.toContain("Outro caso");
+      expect(out).not.toContain("critério do segundo caso");
+    }
   });
 
   it("recupera uma explicação longa na ordem, sem perder texto no limite do trecho", async () => {
