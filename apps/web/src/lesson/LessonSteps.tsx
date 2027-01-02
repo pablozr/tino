@@ -1,4 +1,5 @@
 import type { LessonResponse, LessonStep } from "@tino/core";
+import { isFragile, questionKey, stepPhase } from "@tino/core/lesson/step-answers.schema.ts";
 import { routeHref } from "../app/routes.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
@@ -9,12 +10,11 @@ import { LessonBody } from "./LessonBody.tsx";
 import styles from "./LessonSteps.module.css";
 import { lessonMessages } from "./messages.ts";
 import { stepAnchor } from "./outline.ts";
-import { isFragile, questionKey, stepPhase } from "./step-progress.ts";
 import { naturalOrder, StepQuestion } from "./StepQuestion.tsx";
 import type { useStepProgress } from "./useStepProgress.ts";
 
 type Move = ReturnType<typeof useStepProgress>["move"];
-type StepProgress = ReturnType<typeof useStepProgress>["saved"];
+type StepProgress = ReturnType<typeof useStepProgress>["progress"];
 type StepAnswers = StepProgress[string];
 
 /** Os passos abertos da aula, um abaixo do outro: o que já passou continua na página para reler. */

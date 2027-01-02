@@ -1,17 +1,7 @@
 import type { LessonStep } from "@tino/core";
+import { askedIn, currentProgress, isFragile, stepPhase } from "@tino/core/lesson/step-answers.schema.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  advance,
-  askedIn,
-  currentProgress,
-  isFragile,
-  openSteps,
-  readProgress,
-  releaseAll,
-  saveProgress,
-  stepPhase,
-  stepsDone,
-} from "./step-progress.ts";
+import { advance, openSteps, readProgress, releaseAll, saveProgress, stepsDone } from "./step-progress.ts";
 
 type StepAnswers = Parameters<typeof advance>[1];
 type StepMove = Parameters<typeof advance>[2];

@@ -1,60 +1,52 @@
-import type { LessonRef, LessonStep } from "@tino/core";
+import type { LessonRef, LessonStep, StepAnswers, StepMove } from "@tino/core";
+import { answerStep, askedIn, currentProgress, stepAnswersSchema, stepPhase } from "@tino/core/lesson/step-answers.schema.ts";
 import { z } from "zod";
 
-const option = z.number().int().min(1).max(3);
-
-// As opções são guardadas pelo número original (1 a 3), nunca pela posição embaralhada na tela.
-const stepAnswersSchema = z.object({
-  prediction: z.union([option, z.literal("skipped")]).optional(),
-  check: option.optional(),
-  second: option.optional(),
+/** A cópia deste navegador: as respostas, que também vão para o cofre, e o que é só da tela. */
+const localAnswersSchema = stepAnswersSchema.extend({
+  /** O aluno clicou em continuar. */
   done: z.literal(true).optional(),
   /** As perguntas respondidas: se a aula mudar, a resposta antiga não vale para a pergunta nova. */
   asked: z.string().optional(),
 });
-const progressSchema = z.record(z.string(), stepAnswersSchema);
+const progressSchema = z.record(z.string(), localAnswersSchema);
 
-type StepAnswers = z.infer<typeof stepAnswersSchema>;
+type LocalAnswers = z.infer<typeof localAnswersSchema>;
 type StepProgress = z.infer<typeof progressSchema>;
-type StepMove = { kind: "predict" | "check" | "second"; option: number } | { kind: "skipPrediction" } | { kind: "continue" };
-type StepPhase = "prediction" | "check" | "secondCase" | "answered";
-
-/** O que identifica uma pergunta: enunciado, opções e qual é a certa. Corrigir o porquê ou o conserto não faz dela outra pergunta. */
-export const questionKey = ({ question, options }: LessonStep["check"] | NonNullable<LessonStep["prediction"]>) => JSON.stringify([question, options.map(({ text, correct }) => [text, correct])]);
-
-/** O que o passo pergunta, para saber depois se a resposta guardada ainda é dele. */
-export const askedIn = ({ prediction, check, secondCase }: LessonStep) => [prediction && questionKey(prediction), questionKey(check), questionKey(secondCase)].join();
-
-const isRight = (question: LessonStep["check"], picked: number | undefined) => picked !== undefined && question.options[picked - 1]?.correct === true;
-
-/** As respostas que ainda valem para as perguntas que a aula faz agora. */
-export function currentProgress(steps: LessonStep[], progress: StepProgress): StepProgress {
-  return Object.fromEntries(steps.flatMap((step) => {
-    const answers = progress[step.id];
-    return answers && answers.asked === askedIn(step) ? [[step.id, answers]] : [];
-  }));
-}
-
-export function stepPhase(step: LessonStep, answers: StepAnswers): StepPhase {
-  if (step.prediction && answers.prediction === undefined) return "prediction";
-  if (answers.check === undefined) return "check";
-  return isRight(step.check, answers.check) || answers.second !== undefined ? "answered" : "secondCase";
-}
-
-/** Errou a checagem e o segundo caso: segue em frente, mas o passo fica marcado para rever. */
-export function isFragile(step: LessonStep, answers: StepAnswers): boolean {
-  return answers.second !== undefined && !isRight(step.check, answers.check) && !isRight(step.secondCase, answers.second);
-}
 
 /** Aplica um lance do aluno. Lance fora de hora não muda nada: a primeira resposta vale. */
-export function advance(step: LessonStep, answers: StepAnswers, move: StepMove): StepAnswers {
-  const phase = stepPhase(step, answers);
-  if (move.kind === "predict" && phase === "prediction") return { ...answers, prediction: move.option };
-  if (move.kind === "skipPrediction" && phase === "prediction") return { ...answers, prediction: "skipped" };
-  if (move.kind === "check" && phase === "check") return { ...answers, check: move.option };
-  if (move.kind === "second" && phase === "secondCase") return { ...answers, second: move.option };
-  if (move.kind === "continue" && phase === "answered") return { ...answers, done: true };
-  return answers;
+export function advance(step: LessonStep, answers: LocalAnswers, move: StepMove | { kind: "continue" }): LocalAnswers {
+  if (move.kind !== "continue") return answerStep(step, answers, move);
+  return stepPhase(step, answers) === "answered" ? { ...answers, done: true } : answers;
+}
+
+const movesOf = ({ prediction, check, second }: StepAnswers): StepMove[] => [
+  ...(prediction === undefined ? [] : [prediction === "skipped" ? { kind: "skipPrediction" as const } : { kind: "predict" as const, option: prediction }]),
+  ...(check === undefined ? [] : [{ kind: "check" as const, option: check }]),
+  ...(second === undefined ? [] : [{ kind: "second" as const, option: second }]),
+];
+
+/**
+ * Junta o que o servidor guardou com a cópia deste navegador. O servidor vence; o que só existe aqui entra por cima e sai em
+ * `pending`, na ordem em que deve ser enviado. Passo respondido noutro navegador já conta como concluído.
+ */
+export function mergeProgress(steps: LessonStep[], local: StepProgress, server: Record<string, StepAnswers> = {}) {
+  const progress: StepProgress = {};
+  const pending: { step: LessonStep; move: StepMove }[] = [];
+  const mine = currentProgress(steps, local);
+  steps.forEach((step, index) => {
+    const here = mine[step.id];
+    if (!here && !server[step.id]) return;
+    let answers: LocalAnswers = { ...server[step.id], asked: askedIn(step) };
+    for (const move of movesOf(here ?? {})) {
+      const after = answerStep(step, answers, move);
+      if (after !== answers) pending.push({ step, move });
+      answers = after;
+    }
+    const movedOn = !here || here.done || steps.slice(index + 1).some(({ id }) => server[id]);
+    progress[step.id] = movedOn ? advance(step, answers, { kind: "continue" }) : answers;
+  });
+  return { progress, pending };
 }
 
 export function stepsDone(steps: LessonStep[], progress: StepProgress): boolean {

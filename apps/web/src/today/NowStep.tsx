@@ -60,7 +60,7 @@ export function NowStep({
   // Uma aula por vez: com outra sendo escrita, esta espera.
   const blocked = shown.kind === "prepare_lesson" && preparation?.state === "writing" && !writing;
 
-  const part = useLessonPart(shown.kind === "start_lesson" ? shown.lessonRef : null, short);
+  const part = useLessonPart(shown.kind === "start_lesson" ? shown.lessonRef : null);
   const started = part?.started === true;
 
   function act() {

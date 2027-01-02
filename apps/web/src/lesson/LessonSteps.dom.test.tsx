@@ -2,6 +2,7 @@
 // A aula em passos: o que aparece a cada resposta, para onde vai o foco e o que volta ao reabrir.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { LessonResponse } from "@tino/core";
+import { askedIn } from "@tino/core/lesson/step-answers.schema.ts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -360,5 +361,82 @@ describe("aula em passos", () => {
     expect(await axeSerious("erro com conserto", 10)).toEqual([]);
     answer("B 1");
     expect(await axeSerious("passo para rever", 10)).toEqual([]);
+  });
+});
+
+describe("respostas no cofre", () => {
+  type Sent = { stepId: string; asked: string; move: { kind: string; option?: number } };
+  const [um] = response.lesson.steps!;
+  let sent: Sent[];
+  const settle = () => act(async () => { for (let i = 0; i < 20; i++) await new Promise((done) => setTimeout(done, 0)); });
+  /** Um servidor que guarda a primeira resposta de cada pergunta, como o de verdade. */
+  const server = (stored: Record<string, Record<string, unknown>> = {}) => {
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      if (init?.method !== "POST") return new Response("{}", { status: 500 });
+      const body = JSON.parse(String(init.body)) as Sent;
+      sent.push(body);
+      const field = { predict: "prediction", skipPrediction: "prediction" }[body.move.kind] ?? body.move.kind;
+      stored[body.stepId] = { [field]: body.move.option ?? "skipped", ...stored[body.stepId] };
+      return Response.json(stored[body.stepId]);
+    });
+  };
+  const moves = () => sent.map(({ stepId, move }) => [stepId, move.kind, move.option]);
+  beforeEach(() => {
+    sent = [];
+  });
+
+  it("cada clique vale na hora e segue para o servidor, com a pergunta que estava na tela", async () => {
+    server();
+    click("Palpite 1");
+    answer("A 2");
+    expect(text()).toContain("Pergunta B?");
+    await settle();
+    expect(moves()).toEqual([["um", "predict", 1], ["um", "check", 2]]);
+    expect(sent[0]!.asked).toBe(askedIn(um!));
+  });
+
+  it("outro navegador, sem nada guardado, retoma do que o servidor sabe", () => {
+    reopen({ ...response, stepAnswers: { um: { prediction: 1, check: 2, second: 1 } } });
+    expect(text()).toContain("Segundo passo");
+    expect(text()).toContain("Pergunta C?");
+    expect(button("Continuar")).toBeUndefined();
+    expect(text()).not.toContain("O fechamento.");
+  });
+
+  it("o que já estava só neste navegador é enviado uma vez, em ordem", async () => {
+    click("Palpite 1");
+    answer("A 2");
+    answer("B 1");
+    await settle();
+    server();
+    reopen();
+    await settle();
+    expect(moves()).toEqual([["um", "predict", 1], ["um", "check", 2], ["um", "second", 1]]);
+    reopen({ ...response, stepAnswers: { um: { prediction: 1, check: 2, second: 1 } } });
+    await settle();
+    expect(sent).toHaveLength(3);
+  });
+
+  it("gravação que falha não trava nem perde a resposta: o próximo lance leva as duas", async () => {
+    click("Palpite 1");
+    await settle();
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+    expect(text()).toContain("Explicação do primeiro.");
+    server();
+    answer("A 1");
+    await settle();
+    expect(moves()).toEqual([["um", "predict", 1], ["um", "check", 1]]);
+  });
+
+  it("em conflito, vale o servidor", async () => {
+    click("Palpite 1");
+    answer("A 1");
+    await settle();
+    server();
+    reopen({ ...response, stepAnswers: { um: { prediction: 2, check: 2 } } });
+    await settle();
+    expect(text()).toContain("Conserto A 2");
+    expect(text()).toContain("Pergunta B?");
+    expect(sent).toEqual([]);
   });
 });
