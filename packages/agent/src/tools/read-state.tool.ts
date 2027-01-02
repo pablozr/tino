@@ -82,12 +82,10 @@ export const readStateTool = defineTool({
     }
     lines.push("", "Progresso:");
     lines.push(`- aulas concluídas: ${facts.lessonsCompletedTotal} (${facts.lessonsCompletedLast14} nos últimos 14 dias)`);
-    lines.push(`- dias com estudo nos últimos 14: ${facts.sessionsLast14} (item da sessão do dia concluído ou resposta dada), maior pausa: ${facts.longestGapLast14} dia(s); ${facts.minutesDoneLast14} min em itens concluídos da sessão do dia`);
-    // Concluir uma aula fora da sessão do dia também é estudo: as duas fontes aparecem separadas.
+    lines.push(`- dias com estudo nos últimos 14: ${facts.sessionsLast14} (item da sessão do dia concluído, resposta dada ou aula concluída), maior pausa: ${facts.longestGapLast14} dia(s); ${facts.minutesDoneLast14} min em itens concluídos da sessão do dia`);
     const lastLessonDays = facts.lastCompleted ? daysBetween(toLocalDate(new Date(facts.lastCompleted.completedAt)), state.today) : null;
-    const studyDays = [facts.daysSinceLastSession, lastLessonDays].filter((days) => days !== null);
-    lines.push(`- dias desde o último estudo: ${studyDays.length > 0 ? Math.min(...studyDays) : "nenhum estudo registrado"}`);
-    // Esta linha fala só da sessão do dia; os fatos acima contam também as respostas.
+    lines.push(`- dias desde o último estudo: ${facts.daysSinceLastSession ?? "nenhum estudo registrado"}`);
+    // Esta linha fala só da sessão do dia; os fatos acima contam também respostas e aulas.
     const lastSession = history.sessions.reduce<string | null>((latest, s) => (s.itemsDone > 0 && (latest === null || s.date > latest) ? s.date : latest), null);
     lines.push(`- última sessão do dia com item concluído: ${lastSession === null ? "nenhuma registrada" : agoLabel(daysBetween(lastSession, state.today))}`);
     lines.push(`- última aula concluída: ${facts.lastCompleted && lastLessonDays !== null ? `${JSON.stringify(facts.lastCompleted.title)}, ${agoLabel(lastLessonDays)}` : "nenhuma"}`);

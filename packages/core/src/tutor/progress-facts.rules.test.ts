@@ -91,6 +91,12 @@ describe("buildProgressFacts", () => {
     expect(facts).toMatchObject({ hasData: true, daysSinceLastSession: 2, sessionsLast14: 2, longestGapLast14: 8, activeDaysTotal: 2, minutesDoneLast14: 15 });
   });
 
+  it("aula concluída fora da sessão e sem resposta também é dia com estudo, sem minutos", () => {
+    const progress = markLessonDone(emptyProgress(), { courseId: "alfa", lessonId: "01-a" }, noon(addDays(today, -3)));
+    const facts = buildProgressFacts({ today, plan: null, courses, progress, history: { sessions: [] }, assessments: [] });
+    expect(facts).toMatchObject({ daysSinceLastSession: 3, sessionsLast14: 1, longestGapLast14: 10, activeDaysTotal: 1, minutesDoneLast14: 0 });
+  });
+
   it("usa o id da aula como título quando a aula não está nos cursos", () => {
     const progress = markLessonDone(emptyProgress(), { courseId: "beta", lessonId: "01-x" }, noon(today));
     const facts = buildProgressFacts({ today, plan: null, courses, progress, history: { sessions: [] }, assessments: [] });

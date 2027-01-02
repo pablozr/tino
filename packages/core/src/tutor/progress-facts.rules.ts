@@ -10,7 +10,7 @@ import type { ProgressFacts } from "./tutor.types.ts";
 const DEFAULT_DAILY_MINUTES = 25;
 const WINDOW = 14;
 
-/** Números prontos para o orientador falar de progresso sem calcular nada. "Sessão" é um dia com item concluído ou com resposta dada. */
+/** Números prontos para o orientador falar de progresso sem calcular nada. "Sessão" é um dia com estudo, como `studiedDates` define. */
 export function buildProgressFacts(input: {
   today: string;
   plan: Plan | null;
@@ -21,7 +21,7 @@ export function buildProgressFacts(input: {
 }): ProgressFacts {
   const { today, plan, courses, progress, history, assessments } = input;
   const window = new Set(lastNDates(today, WINDOW));
-  const studied = studiedDates(history.sessions, assessments);
+  const studied = studiedDates(history.sessions, assessments, progress);
   const days = sessionDays(studied.map((date) => ({ date, itemsDone: 1 })), today, WINDOW);
   const lastStudied = studied.reduce<string | null>((latest, date) => (latest === null || date > latest ? date : latest), null);
 
