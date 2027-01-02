@@ -1,4 +1,4 @@
-import { open, readdir, readFile, rename } from "node:fs/promises";
+import { open, readdir, readFile, realpath, rename } from "node:fs/promises";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
@@ -16,7 +16,8 @@ let root: string;
 let app: Awaited<ReturnType<typeof openFakeApp>>;
 
 beforeEach(async () => {
-  ({ root } = await vaults.make());
+  // O cofre grava pelo caminho completo; o temporário pode vir com nome curto do Windows (RUNNER~1).
+  root = await realpath((await vaults.make()).root);
   app = await openFakeApp(vaults, root);
   await app.call("POST", "today/ensure");
 });

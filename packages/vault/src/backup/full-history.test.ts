@@ -1,5 +1,5 @@
 import * as fs from "node:fs/promises";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, vi } from "vitest";
 import { directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
@@ -63,7 +63,8 @@ const readAll = async (root: string) => {
 
 describe("ida e volta do histórico completo", { timeout: 60_000 }, () => {
   const setup = async (base: string) => {
-    const root = join(base, "estudos");
+    // O cofre grava pelo caminho completo; o temporário pode vir com nome curto do Windows (RUNNER~1).
+    const root = join(await realpath(base), "estudos");
     await mkdir(root);
     const day = { now: new Date(2026, 11, 1, 10) };
     return { root, day, backups: createBackups({ root, dir: join(base, "backups"), now: () => day.now, log: () => {} }) };
