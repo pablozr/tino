@@ -1,6 +1,7 @@
-import { addDays, courseEvidence, courseProgress, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart, reviewCardKey } from "@tino/core";
+import { addDays, courseEvidence, courseProgress, currentDirection, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart, reviewCardKey } from "@tino/core";
 import type { IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
+import { readTrialClosing } from "./direction-view.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 import { buildTrailView } from "./trail-view.ts";
@@ -11,7 +12,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
-  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }] = await Promise.all([
+  const [session, profile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }, trial] = await Promise.all([
     vault.readToday(),
     vault.readProfile(),
     planRead,
@@ -23,6 +24,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     vault.listAssessments(),
     vault.readStudies(),
     vault.readRoutine(),
+    vault.listDirections().then((records) => readTrialClosing(vault, currentDirection(records), today)),
   ]);
 
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
@@ -62,7 +64,8 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const evidence = course?.ok
     ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, session: usable, progress, now })
     : null;
-  const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [] };
+  const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
+  const step = nextStep(stepInput);
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
     session: localized ? { ...localized, notice: localizeNotice(localized.notice, language) } : null,
@@ -77,9 +80,10 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       trail: current && trail && trail.mapped !== "none" && nextNode ? { courseId: current.id, courseTitle: current.title, label: nextNode.label } : null,
     },
     nextReview: nextReviewDay(shown, today, session?.date === today),
-    nextStep: nextStep(stepInput),
+    nextStep: step,
     studyDay: day,
-    weekClosing: closing && revision !== null
+    // Duas perguntas de fechamento ao mesmo tempo seriam cobrança: a da semana espera a do teste.
+    weekClosing: closing && revision !== null && step?.now.kind !== "close_trial"
       ? { ...closing, revision, ...learningChanges({ assessments, prompts, from: closing.week, to: addDays(closing.week, 6) }) }
       : null,
     ungraded: gradable(waiting, cards),

@@ -4,8 +4,8 @@ import type { todayMessages } from "./messages.ts";
 import { sameLesson } from "./preparation.ts";
 
 type Messages = (typeof todayMessages)["pt"];
-/** O passo que tem título e botão próprios; escolher o rumo tem tela à parte. */
-type WorkStep = Exclude<NextStepItem, { kind: "choose_direction" }> | ShortReview;
+/** O passo que tem título e botão próprios; escolher o rumo e fechar o teste têm tela à parte. */
+type WorkStep = Exclude<NextStepItem, { kind: "choose_direction" | "close_trial" }> | ShortReview;
 /** A parte da revisão que cabe no tempo pedido, com os cartões escolhidos. */
 type ShortReview = Pick<Extract<NextStepItem, { kind: "review" }>, "kind" | "lessons" | "minutes"> & {
   cards: ReviewCardRef[];

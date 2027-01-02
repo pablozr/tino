@@ -123,6 +123,7 @@
 }
 
 .week h2,
+.week h3,
 .week p {
   margin: 0;
 }
@@ -135,7 +136,8 @@
   font-weight: 600;
 }
 
-.week h2 {
+.week h2,
+.week h3 {
   font-size: 15px;
   font-weight: 600;
 }

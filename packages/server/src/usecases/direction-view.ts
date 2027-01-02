@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { addDays, currentDirection, directionStrength, suggestedRoutineDays, toLocalDate } from "@tino/core";
-import type { DirectionRecord, DirectionsResponse, DirectionView, VaultPort } from "@tino/core";
+import { chosenTrial, currentDirection, directionStrength, suggestedRoutineDays, toLocalDate, trialClosing } from "@tino/core";
+import type { DirectionRecord, DirectionsResponse, DirectionView, TrialClosing, VaultPort } from "@tino/core";
 
 const PROFILE_CHARS = 1500;
 
@@ -8,24 +8,34 @@ export function directionRevision(record: DirectionRecord): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex");
 }
 
-async function toView(vault: VaultPort, record: DirectionRecord): Promise<DirectionView> {
+/** O fechamento que o rumo vigente espera, se o teste dele já passou do prazo. */
+export async function readTrialClosing(vault: VaultPort, record: DirectionRecord | null, today: string): Promise<TrialClosing | null> {
+  if (!record?.chosen || record.chosen.closed) return null;
+  const [{ courses }, progress, assessments] = await Promise.all([vault.listCourses(record.chosen.courseId), vault.readProgress(), vault.listAssessments()]);
+  const closing = trialClosing({ record, today, course: courses[0] ?? null, progress, assessments });
+  return closing && { ...closing, revision: directionRevision(record) };
+}
+
+async function toView(vault: VaultPort, record: DirectionRecord, today: string): Promise<DirectionView> {
   const revision = directionRevision(record);
   const strengths = Object.fromEntries(record.directions.map((direction) => [direction.id, directionStrength(direction, record.date)]));
-  const direction = record.directions.find(({ id }) => id === record.chosen?.directionId);
-  if (!record.chosen || !direction) return { ...record, revision, strengths, trialEnd: null, steps: null };
-  const [{ courses }, plan] = await Promise.all([vault.listCourses(record.chosen.courseId), vault.readPlan()]);
+  const trial = chosenTrial(record);
+  if (!record.chosen || !trial) return { ...record, revision, strengths, trialEnd: null, steps: null };
+  const [{ courses }, plan, closing] = await Promise.all([vault.listCourses(record.chosen.courseId), vault.readPlan(), readTrialClosing(vault, record, today)]);
   const course = courses[0];
   const first = course?.lessons.length === 0 ? course.planned[0] : undefined;
   return {
     ...record,
     revision,
     strengths,
-    trialEnd: addDays(toLocalDate(new Date(record.chosen.at)), direction.experiment.days - 1),
+    trialEnd: trial.endsOn,
+    trialClosing: closing,
     steps: { course: course !== undefined, focus: plan?.currentCourse === record.chosen.courseId, firstLesson: first ? { lessonId: first.id, title: first.title } : null },
   };
 }
 
-export async function buildDirectionsView(vault: VaultPort): Promise<DirectionsResponse> {
+export async function buildDirectionsView(vault: VaultPort, now: () => Date): Promise<DirectionsResponse> {
+  const today = toLocalDate(now());
   const records = await vault.listDirections();
   const issues = vault.issues().filter(({ path }) => path.startsWith("rumos/"));
   const latest = records.at(-1) ?? null;
@@ -34,8 +44,8 @@ export async function buildDirectionsView(vault: VaultPort): Promise<DirectionsR
   const [profile, { routine }, latestView, currentView] = await Promise.all([
     vault.readProfile(),
     vault.readRoutine(),
-    latest && toView(vault, latest),
-    current && toView(vault, current),
+    latest && toView(vault, latest, today),
+    current && toView(vault, current, today),
   ]);
   const minutes = routine.days.reduce((sum, day) => sum + day.minutes, 0);
   return {

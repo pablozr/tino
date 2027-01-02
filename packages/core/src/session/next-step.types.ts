@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
+import type { TrialClosing } from "../direction/trial.types.ts";
 import type { WeakBase } from "../mastery/evidence.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
@@ -27,4 +28,6 @@ export type NextStepInput = {
   weakBase: WeakBase | null;
   /** As outras bases para reler, por importância. */
   otherBases: WeakBase[];
+  /** O teste da direção que espera fechamento. */
+  trial: TrialClosing | null;
 };

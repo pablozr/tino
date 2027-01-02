@@ -40,6 +40,10 @@ describe("keysForTopics", () => {
     expect(keysForTopics(["routine"])).toContainEqual(queryKeys.today);
   });
 
+  it("reabre Agora quando o rumo muda: o fechamento do teste vem dele", () => {
+    expect(keysForTopics(["directions"])).toContainEqual(queryKeys.today);
+  });
+
   it("returns no keys for no topics", () => {
     expect(keysForTopics([])).toEqual([]);
   });

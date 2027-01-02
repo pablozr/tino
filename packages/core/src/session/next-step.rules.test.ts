@@ -66,10 +66,12 @@ const card = (cardId: string, score: number, confidence: Confidence, hour = 10):
   graded({ ...exercise(ref("01-a")), id: `${cardId}@${hour}`, item: { target: "card", ...ref("01-a"), cardId }, answeredAt: `2026-11-30T${hour}:00:00.000Z` }, score, confidence);
 
 function run(input: Partial<NextStepInput>) {
-  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], ...input });
+  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input });
   expect(nextStepSchema.parse(result)).toEqual(result);
   return result;
 }
+
+const trial = { name: "2026-11-01-avaliar", revision: "r", title: "Avaliar", question: "Gosto disso?", goodSign: "Achei um problema.", endedOn: "2026-11-20", studied: 2, lessons: 1, total: 5 };
 
 const weak = (action: WeakBase["action"]): WeakBase => ({
   lessonId: "01-a",
@@ -143,6 +145,20 @@ describe("nextStep", () => {
       reason: { due: 1, early: 1 },
     });
     expect(run({ ...input, session: session(reviewItem(ref("01-a"), ["answered", "answered"], "done")) }).now.kind).toBe("start_lesson");
+  });
+
+  it("o teste vencido vem antes da aula começada, da revisão vencida e da base fraca", () => {
+    const due = reviewState(dueIn(-1, [ref("01-a"), "c1", "texto"]));
+    const two = focus(["01-a", "02-b"]);
+    expect(run({ trial, focus: two, assessments: [exercise(ref("01-a"))] })).toMatchObject({ now: { kind: "close_trial", trial }, then: { kind: "continue_lesson" } });
+    expect(run({ trial, focus: two, progress: done("alfa/01-a"), reviewState: due })).toMatchObject({ now: { kind: "close_trial" }, then: { kind: "review" } });
+    expect(run({ trial, focus: two, progress: done("alfa/01-a"), weakBase: weak("read") }).now).toMatchObject({ kind: "close_trial" });
+    expect(run({ trial })).toMatchObject({ now: { kind: "close_trial" }, then: { kind: "choose_direction" } });
+  });
+
+  it("o teste vencido espera a revisão já começada", () => {
+    const cards = reviewState(dueIn(-1, [ref("01-a"), "c1", "texto"], [ref("01-a"), "c2", "texto"]));
+    expect(run({ trial, reviewState: cards, session: session(reviewItem(ref("01-a"), ["answered", "pending"])) })).toMatchObject({ now: { kind: "continue_review" }, then: { kind: "close_trial" } });
   });
 
   it("2. cartão da sessão que vence ainda hoje, mais tarde, já conta", () => {
@@ -244,7 +260,7 @@ describe("nextStep", () => {
 
 describe("shortStep", () => {
   function short(minutes: number, input: Partial<NextStepInput>) {
-    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], ...input }, minutes);
+    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input }, minutes);
     expect(shortStepSchema.parse(result)).toEqual(result);
     return result;
   }
@@ -279,6 +295,10 @@ describe("shortStep", () => {
     const input = { session: session(reviewItem(ref("01-a"), ["pending"])), reviewState: reviewState(dueIn(2, [ref("01-a"), "c1", "texto"])), focus: focus(["02-b"]) };
     expect(short(10, input)).toEqual({ kind: "review", minutes: 2, cards: [{ lessonRef: ref("01-a"), cardId: "c1" }], remaining: 0 });
     expect(run(input).now.kind).toBe("start_lesson");
+  });
+
+  it("o teste vencido não toma o passo de quem só tem 10 minutos", () => {
+    expect(short(10, { focus: focus(["01-a"]), trial })).toEqual(short(10, { focus: focus(["01-a"]) }));
   });
 
   it("sem cartões, a base em que o aluno errou também vem antes da aula nova", () => {

@@ -1,8 +1,36 @@
+import type { TrialClosing } from "@tino/core";
 import { plural } from "../layout/studies.ts";
+
+type Trial = Pick<TrialClosing, "studied" | "lessons" | "total">;
+
+/** Só o que aconteceu: teste sem estudo não vira falta. */
+function ptTrial({ studied, lessons, total }: Trial, date: string): string {
+  const ended = `O prazo terminou em ${date}.`;
+  if (studied === 0) return `${ended} Não houve estudo neste teste, e nada se acumulou: dá para decidir daqui.`;
+  return `${ended} Você estudou em ${plural(studied, "dia", "dias")}${lessons > 0 ? ` e concluiu ${lessons} de ${plural(total, "aula", "aulas")}` : ""}.`;
+}
+
+function enTrial({ studied, lessons, total }: Trial, date: string): string {
+  const ended = `The trial period ended on ${date}.`;
+  if (studied === 0) return `${ended} There was no studying in this trial, and nothing piled up: you can decide from here.`;
+  return `${ended} You studied on ${plural(studied, "day", "days")}${lessons > 0 ? ` and finished ${lessons} of ${plural(total, "lesson", "lessons")}` : ""}.`;
+}
 
 const pt = {
   title: "Rumo",
   today: { researching: "Pesquisando seu rumo…", ready: "Suas direções estão prontas.", choose: "Escolher", routine: "Combinar os dias de estudo" },
+  closing: {
+    /** O título da direção entra ao lado, no próprio idioma. */
+    title: "Fechar o teste:",
+    summary: ptTrial,
+    question: "A pergunta do teste:",
+    ask: "Deu certo para você?",
+    continue: "Continuar",
+    adjust: "Ajustar",
+    switch: "Trocar de direção",
+    hint: "Ajustar reabre as perguntas com suas respostas. Trocar mostra as outras direções da pesquisa. O que você estudou fica guardado.",
+    error: "Não deu para gravar sua decisão. Tente de novo.",
+  },
   loading: "Abrindo seu rumo…",
   loadError: "Não foi possível abrir seu rumo.",
   brokenFile: (path: string) => `O arquivo ${path} tem um erro e ficou como está. O resto continua funcionando.`,
@@ -105,7 +133,14 @@ const pt = {
   },
   chosen: {
     until: (date: string) => `Teste até ${date}.`,
-    ended: (date: string) => `O teste terminou em ${date}. Veja o que mudou antes de decidir se continua.`,
+    ended: (date: string) => `O teste terminou em ${date}.`,
+    decided: {
+      continue: "Você decidiu continuar.",
+      adjust: "Você decidiu ajustar: revise suas respostas e pesquise de novo.",
+      switch: "Você decidiu trocar: escolha outra direção abaixo ou responda de novo.",
+    },
+    adjust: "Revisar as respostas",
+    keep: "Continuar com esta",
     noCourse: "O estudo deste teste ainda não foi criado.",
     resume: "Continuar de onde parou",
     notFocus: "Outro estudo está em foco.",
@@ -153,6 +188,17 @@ const pt = {
 const en: typeof pt = {
   title: "Direction",
   today: { researching: "Researching your direction…", ready: "Your directions are ready.", choose: "Choose", routine: "Set your study days" },
+  closing: {
+    title: "Wrap up the trial:",
+    summary: enTrial,
+    question: "The trial's question:",
+    ask: "Did it work for you?",
+    continue: "Keep going",
+    adjust: "Adjust",
+    switch: "Switch directions",
+    hint: "Adjust reopens the questions with your answers. Switch shows the other directions from the research. What you studied is kept.",
+    error: "Couldn't save your decision. Try again.",
+  },
   loading: "Opening your direction…",
   loadError: "Couldn't open your direction.",
   brokenFile: (path) => `The file ${path} has an error and was left as it is. Everything else still works.`,
@@ -255,7 +301,14 @@ const en: typeof pt = {
   },
   chosen: {
     until: (date) => `Trial until ${date}.`,
-    ended: (date) => `The trial ended on ${date}. See what changed before deciding whether to go on.`,
+    ended: (date) => `The trial ended on ${date}.`,
+    decided: {
+      continue: "You decided to keep going.",
+      adjust: "You decided to adjust: go over your answers and research again.",
+      switch: "You decided to switch: choose another direction below or answer again.",
+    },
+    adjust: "Go over the answers",
+    keep: "Keep this one",
     noCourse: "The course for this trial hasn't been created yet.",
     resume: "Pick up where it stopped",
     notFocus: "Another course is in focus.",

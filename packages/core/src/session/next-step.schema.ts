@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { trialClosingSchema } from "../direction/trial.schema.ts";
 import { lessonRefSchema } from "../lesson/lesson.schema.ts";
 import { isoDateTimeSchema } from "../shared/id.schema.ts";
 
@@ -44,6 +45,8 @@ const revisitLesson = z.object({
 /** `reason` leva código e números; a frase é da interface. */
 export const nextStepItemSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("continue_review"), ...reviewStep, reason: z.object({ code: z.literal("review_started"), answered: count, total: count }) }),
+  /** O teste da direção passou do prazo: a pessoa diz se continua, ajusta ou troca. */
+  z.object({ kind: z.literal("close_trial"), minutes: z.null(), trial: trialClosingSchema, reason: z.object({ code: z.literal("trial_ended") }) }),
   continueLesson,
   z.object({
     kind: z.literal("review"),

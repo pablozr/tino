@@ -50,6 +50,9 @@ async function boot(script: { now?: () => Date;  research?: TutorPort["researchD
   return { vault, root, tutor, courses, post, ask, view, files };
 }
 
+const NAME = "2026-12-31-direcao-avaliar";
+const choose = (post: Awaited<ReturnType<typeof boot>>["post"], directionId = "avaliar", name = NAME) => post(`/api/directions/${name}/choose`, { directionId });
+
 describe("rumo: pesquisa", () => {
   it("cofre sem rumos responde vazio, com o perfil e a rotina para a pessoa não repetir", async () => {
     const { view, vault, files } = await boot();
@@ -147,9 +150,6 @@ describe("rumo: pesquisa", () => {
 });
 
 describe("rumo: escolher", () => {
-  const NAME = "2026-12-31-direcao-avaliar";
-  const choose = (post: Awaited<ReturnType<typeof boot>>["post"], directionId = "avaliar", name = NAME) => post(`/api/directions/${name}/choose`, { directionId });
-
   it("cria o curso do teste, põe em foco e diz qual é a aula 1 por escrever", async () => {
     const { ask, post, view, vault, courses } = await boot();
     await ask();
@@ -212,5 +212,42 @@ describe("rumo: escolher", () => {
     expect(await readFile(file, "utf8")).toBe("minhas anotações");
     expect(tutor.courseCalls).toBe(1);
     expect((await vault.listDirections())[0]?.chosen?.directionId).toBe("avaliar");
+  });
+});
+
+describe("rumo: fechar o teste", () => {
+  async function ended() {
+    let today = "2026-12-31";
+    const app = await boot({ now: () => new Date(`${today}T12:00:00.000Z`) });
+    await app.ask();
+    await choose(app.post);
+    today = "2027-01-10";
+    const close = async (over: object = {}) =>
+      (await app.post(`/api/directions/${NAME}/close-trial`, { revision: (await app.view()).current?.revision, outcome: "adjust", ...over })).status;
+    return { ...app, close };
+  }
+
+  it("pergunta só depois do prazo e para de perguntar quando respondido, sem mexer no resto da escolha", async () => {
+    const { close, view } = await ended();
+    const before = (await view()).current;
+    expect(before?.trialClosing).toMatchObject({ name: NAME, revision: before?.revision, endedOn: "2027-01-09", studied: 0, lessons: 0 });
+    expect(await close()).toBe(204);
+    const { current } = await view();
+    expect(current?.trialClosing).toBeNull();
+    expect(current?.chosen).toEqual({ ...before?.chosen, closed: { at: "2027-01-10T12:00:00.000Z", outcome: "adjust" } });
+    // Mudou de ideia: a resposta nova vale.
+    expect(await close({ outcome: "continue" })).toBe(204);
+    expect((await view()).current?.chosen?.closed?.outcome).toBe("continue");
+  });
+
+  it("recusa versão antiga, resposta desconhecida e rumo sem escolha", async () => {
+    const { close, view, post, ask } = await ended();
+    expect(await close({ revision: "velha" })).toBe(409);
+    expect(await close({ outcome: "quit" })).toBe(400);
+    expect((await post("/api/directions/2026-01-01-nada/close-trial", { revision: "x", outcome: "continue" })).status).toBe(404);
+    await ask();
+    const latest = (await view()).latest!;
+    expect((await post(`/api/directions/${latest.name}/close-trial`, { revision: latest.revision, outcome: "continue" })).status).toBe(404);
+    expect((await view()).current?.chosen).not.toHaveProperty("closed");
   });
 });

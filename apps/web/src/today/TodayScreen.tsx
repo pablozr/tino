@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TodayDirectionLine } from "../direction/TodayDirectionLine.tsx";
+import { TrialClosing } from "../direction/TrialClosing.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -40,8 +41,9 @@ export function TodayScreen() {
   const focus = choosing && now.reason.code === "no_focus" ? null : (data?.andamento.course ?? null);
   const ownPreparation = preparation !== null && now !== undefined && "lessonRef" in now && sameLesson(preparation.lessonRef, now.lessonRef);
   const freeDay = data?.studyDay?.free === true;
-  // Com a aula sendo escrita, a tela acompanha a escrita, seja que dia for.
-  const resting = freeDay && !choosing && !ownPreparation;
+  // Fechar o teste leva segundos e cabe em dia livre. Com a aula sendo escrita, a tela acompanha a escrita, seja que dia for.
+  const closingTrial = now?.kind === "close_trial";
+  const resting = freeDay && !choosing && !closingTrial && !ownPreparation;
   const pendingCards = data?.session?.items.some((item) => item.kind === "review" && item.status === "pending") ?? false;
   // Reler não tem tempo estimado; o passo curto só muda algo se houver cartões para adiantar.
   const long = now?.kind === "revisit_lesson" ? pendingCards : (now?.minutes ?? 0) > 10;
@@ -52,8 +54,8 @@ export function TodayScreen() {
   const shortened = hurried && canShorten ? short : null;
   // Em dia livre ou com pouco tempo, mostrar o que viria depois seria cobrar mais.
   // Pulada a releitura, a aula nova subiu para agora; repeti-la embaixo confundiria.
-  const then = resting || shortened || !planned?.then || now !== planned.now ? null : settleRevisit(planned.then);
-  const offer = shortStep.isPending || !now || now.kind === "choose_direction" ? null : (short ?? now);
+  const then = resting || (freeDay && closingTrial) || shortened || !planned?.then || now !== planned.now ? null : settleRevisit(planned.then);
+  const offer = shortStep.isPending || !now || now.kind === "choose_direction" || now.kind === "close_trial" ? null : (short ?? now);
   const closing = data?.weekClosing ?? null;
   const pending = data?.session?.items.some((item) => item.status === "pending") ?? false;
   const nextReview = !pending && data?.nextReview ? nextReviewText(data.nextReview, new Date(), language) : null;
@@ -99,6 +101,8 @@ export function TodayScreen() {
               headingRef={heading}
               freeDay={freeDay}
             />
+          ) : now.kind === "close_trial" ? (
+            <TrialClosing closing={now.trial} headingRef={heading} />
           ) : resting ? (
             <FreeDay step={offer} courses={courses} headingRef={heading} secondary={offer?.kind === "revisit_lesson" ? <SkipRevisit step={offer} onSkip={rereadMark} /> : null} />
           ) : (

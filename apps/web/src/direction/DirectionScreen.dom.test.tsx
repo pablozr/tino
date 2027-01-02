@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { LanguageContext, locales } from "../language/language.ts";
 import { cancelPreparation, dismissPreparation } from "../today/preparation.ts";
-import { chosenView, directionsWith, source, view } from "./direction.test-data.ts";
+import { chosenView, closedView, directionsWith, source, trialClosing, view } from "./direction.test-data.ts";
 import { reloadDirectionRun, resetDirectionRun } from "./direction-run.ts";
 import { DirectionScreen } from "./DirectionScreen.tsx";
 
@@ -359,6 +359,59 @@ describe("o resultado", () => {
     expect(primary()).toEqual(["Continuar de onde parou"]);
     await click("Continuar de onde parou");
     expect(posts("/api/directions/2026-12-10-avaliar/choose").map((call) => call.body)).toEqual([{ directionId: "avaliar" }]);
+  });
+});
+
+describe("fim do teste", () => {
+  const closePath = "/api/directions/2026-12-10-avaliar/close-trial";
+  const others = () => [...host.querySelectorAll("details")].find((item) => item.textContent?.startsWith("As outras direções"));
+  const section = () => [...host.querySelectorAll("section")].find((item) => item.querySelector(":scope > header h2")?.textContent === "Direção");
+
+  beforeEach(() => {
+    const ended = chosenView({ trialClosing: trialClosing() });
+    directions = directionsWith({ latest: ended, current: ended });
+  });
+
+  it("trocar grava a decisão e abre as outras direções, com o foco no título", async () => {
+    await open();
+    expect(host.textContent).toContain("Você estudou em 3 dias e concluiu 2 de 5 aulas.");
+    expect(others()?.open).toBe(false);
+    answer = () => {
+      directions = directionsWith({ latest: closedView("switch"), current: closedView("switch") });
+      return new Response(null, { status: 204 });
+    };
+    await click("Trocar de direção");
+    expect(posts(closePath).map((call) => call.body)).toEqual([{ revision: "r1", outcome: "switch" }]);
+    expect(others()?.open).toBe(true);
+    expect(host.textContent).toContain("Você decidiu trocar");
+    expect(host.textContent!.indexOf("As outras direções desta pesquisa")).toBeLessThan(host.textContent!.indexOf("Dias de estudo"));
+    expect(document.activeElement).toBe(section()?.querySelector("h2"));
+  });
+
+  it("ajustar reabre as perguntas já respondidas, e a direção atual vai junto na pesquisa", async () => {
+    await open();
+    await click("Ajustar");
+    expect((field("O que você faz") as HTMLTextAreaElement).value).toBe("Programo sistemas há cinco anos.");
+    for (let step = 0; step < 4; step++) await click("Continuar");
+    await click("Pesquisar");
+    expect(posts("/api/directions/research").map((call) => call.body)).toMatchObject([{ review: { name: "2026-12-10-avaliar" } }]);
+  });
+
+  it("quem decidiu trocar ou ajustar pode voltar atrás", async () => {
+    directions = directionsWith({ latest: closedView("adjust"), current: closedView("adjust") });
+    await open();
+    expect(button("Revisar as respostas")).toBeDefined();
+    await click("Continuar com esta");
+    expect(posts(closePath).map((call) => call.body)).toEqual([{ revision: "r1", outcome: "continue" }]);
+  });
+
+  it("recusado, mostra a frase do servidor e mantém as saídas", async () => {
+    await open();
+    answer = () => Response.json({ error: { code: "conflict", message: "O rumo mudou." } }, { status: 409 });
+    await click("Trocar de direção");
+    expect(host.querySelector("[role='alert']")?.textContent).toBe("O rumo mudou.");
+    expect(button("Ajustar")).toBeDefined();
+    expect(await axeSerious("Rumo com o teste por fechar")).toEqual([]);
   });
 });
 

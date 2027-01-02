@@ -2,6 +2,7 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Assessment, Routine } from "@tino/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
@@ -246,6 +247,37 @@ describe("buildTodayView", () => {
       await vault.writeToday({ ...stored, items: stored.items.map((item) => ({ ...item, status: "done" as const })) });
       await vault.writeRoutine(routine, null);
       expect((await buildTodayView({ vault, index: createFakeIndex(), now })).weekClosing).toMatchObject({ agreed: { total: 2, studied: 1 } });
+    });
+  });
+
+  describe("teste da direção", () => {
+    async function withTrial(chosenOn: Date) {
+      const made = await vaults.make();
+      const { name } = await made.vault.addDirection(directionFileSample());
+      await made.vault.chooseDirection(name, { directionId: "dados", at: chosenOn.toISOString(), courseId: "exemplo" });
+      return { ...made, name, view: () => buildTodayView({ vault: made.vault, index: createFakeIndex(), now }) };
+    }
+
+    it("dentro do prazo não pergunta; depois dele, fechar o teste é o passo, com o que foi feito", async () => {
+      // 10 dias: de 21/11 a 30/11 inclusive, e hoje é 30/11.
+      expect((await (await withTrial(new Date(2026, 10, 21, 12))).view()).nextStep?.now.kind).toBe("start_lesson");
+      const { vault, view } = await withTrial(new Date(2026, 10, 20, 12));
+      await vault.writeProgress({ version: 1, lessons: { "exemplo/01-primeira": { completedAt: new Date(2026, 10, 24, 12).toISOString() } } });
+      const { nextStep } = await view();
+      expect(nextStep?.now).toMatchObject({ kind: "close_trial", trial: { title: "Direção dados", endedOn: "2026-11-29", studied: 1, lessons: 1, total: 3 } });
+      expect(nextStep?.then?.kind).toBe("start_lesson");
+    });
+
+    it("o fechamento da semana espera o do teste", async () => {
+      const { vault, name, view } = await withTrial(new Date(2026, 10, 10, 12));
+      await vault.writeRoutine({ version: 1, days: [{ weekday: 2, cue: null, time: null, minutes: 20 }], slack: 0, closedWeek: null }, null);
+      await vault.writeProgress({ version: 1, lessons: { "exemplo/01-primeira": { completedAt: new Date(2026, 10, 24, 12).toISOString() } } });
+      expect((await view()).weekClosing).toBeNull();
+      const { chosen } = (await vault.listDirections())[0]!;
+      await vault.chooseDirection(name, { ...chosen!, closed: { at: now().toISOString(), outcome: "continue" } });
+      const closed = await view();
+      expect(closed.nextStep?.now.kind).toBe("start_lesson");
+      expect(closed.weekClosing).not.toBeNull();
     });
   });
 

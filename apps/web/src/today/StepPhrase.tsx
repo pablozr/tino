@@ -1,4 +1,5 @@
 import type { LessonRef, NextStepItem, OverviewCourse } from "@tino/core";
+import { directionMessages } from "../direction/messages.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { useLessonPart } from "../lesson/useLessonPart.ts";
@@ -22,9 +23,11 @@ export function LessonPhrase({ lead, lesson }: { lead: (number: string) => strin
 
 /** O que fazer, em uma frase: "Revisar 6 cartões de Filas", "Começar a aula 03: Consenso", "Continuar a aula 03, parte 2 de 4: Consenso". */
 export function StepPhrase({ step, courses }: { step: NextStepItem | Parameters<typeof reasonText>[0]; courses: OverviewCourse[] }) {
-  const text = todayMessages[useLanguage()];
+  const language = useLanguage();
+  const text = todayMessages[language];
   const part = useLessonPart(step.kind === "start_lesson" ? step.lessonRef : null);
   if (step.kind === "choose_direction") return text.chooseNext;
+  if (step.kind === "close_trial") return <>{directionMessages[language].closing.title} <span lang={contentLang(step.trial.title)}>{step.trial.title}</span></>;
   if (step.kind === "start_lesson" && part?.started) {
     return <LessonPhrase lead={part.finished ? text.lessonStep.continue_lesson : (number) => text.continuePart(number, part.at, part.total)} lesson={step} />;
   }
