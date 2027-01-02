@@ -33,9 +33,10 @@ type Entry = ReturnType<typeof lessonOutline>[number];
 
 const stateIcons = { done: "check", fragile: "partial", open: "circleProgress", locked: "circle" } as const;
 
-// O passo mostra o que o aluno já fez; as outras seções, até onde a leitura chegou.
-function entryIcon(entry: Entry, index: number, active: number) {
+// O passo e o exercício mostram o que o aluno já fez; as outras seções, até onde a leitura chegou.
+function entryIcon(entry: Entry, index: number, active: number, answered: boolean) {
   if (entry.state) return stateIcons[entry.state];
+  if (entry.anchor === "exercicio") return answered ? "check" : index === active ? "circleProgress" : "circle";
   return index < active ? "check" : index === active ? "circleProgress" : "circle";
 }
 
@@ -43,10 +44,13 @@ export function LessonAside({
   outline,
   courseId,
   lessonId,
+  answered,
 }: {
   outline: ReturnType<typeof lessonOutline>;
   courseId: string;
   lessonId: string;
+  /** A resposta do exercício já foi enviada. */
+  answered: boolean;
 }) {
   const t = useMessages(lessonMessages);
   const active = useActiveIndex(outline.filter((entry) => entry.state !== "locked").map((entry) => entry.anchor));
@@ -62,7 +66,7 @@ export function LessonAside({
           aria-current={index === active ? "location" : undefined}
           onClick={() => scrollToAnchor(entry.anchor)}
         >
-          <Icon name={entryIcon(entry, index, active)} />
+          <Icon name={entryIcon(entry, index, active, answered)} />
           <span className={styles.label}>{entry.label}</span>
           <StateNote state={entry.state} />
         </button>

@@ -23,7 +23,7 @@ const pt = {
   notWritten: "O orientador ainda não escreveu esta aula.",
   needs: (missing: string) => `Precisa de: ${missing}`,
   concepts: "Conceitos",
-  unlinked: (concept: string, lesson: string) => `O plano pedia “${concept}”, da aula “${lesson}”, antes desta. Os conceitos mudaram quando a aula foi escrita, então a trilha não liga as duas por aqui.`,
+  unlinked: (concept: string, lesson: string) => `O plano pedia “${concept}”, da aula “${lesson}”, antes desta. A aula foi escrita com outros conceitos, e por isso esse não aparece no caminho. Se travar, volte a “${lesson}”.`,
   states: { none: "Sem prova", incomplete: "Prova incompleta", proven: "Provado", review_due: "Hora de rever", wrong_last: "Errou na última" },
   proof: {
     noAnswers: "Ainda não há respostas nesta aula.",
@@ -98,7 +98,7 @@ const en: typeof pt = {
   notWritten: "The tutor hasn't written this lesson yet.",
   needs: (missing) => `Needs: ${missing}`,
   concepts: "Concepts",
-  unlinked: (concept, lesson) => `The plan required “${concept}”, from the lesson “${lesson}”, before this one. The concepts changed when the lesson was written, so the path does not link the two through it.`,
+  unlinked: (concept, lesson) => `The plan required “${concept}”, from the lesson “${lesson}”, before this one. The lesson was written with other concepts, so that one is not shown on the path. If you get stuck, go back to “${lesson}”.`,
   states: { none: "No evidence", incomplete: "Incomplete evidence", proven: "Proven", review_due: "Time to review", wrong_last: "Wrong last time" },
   proof: {
     noAnswers: "There are no answers for this lesson yet.",

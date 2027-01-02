@@ -253,6 +253,37 @@ describe("recarregar no meio da pesquisa", () => {
   });
 });
 
+describe("recarregar antes de pesquisar", () => {
+  it("mantém as respostas no meio das perguntas, sem aviso de interrupção", async () => {
+    await open();
+    await click("Descobrir meu rumo");
+    await type("O que você faz", "Programo sistemas.");
+    await click("Continuar");
+    await type("O que precisa estar diferente", "Decidir arquitetura.");
+    expect(sessionStorage.getItem("tino.draft:rumo")).toContain("Decidir arquitetura.");
+    await reload();
+    expect(host.textContent).toContain("Pergunta 2 de 4");
+    expect((field("O que precisa estar diferente") as HTMLTextAreaElement).value).toBe("Decidir arquitetura.");
+    expect(host.textContent).not.toContain("interrompida");
+  });
+
+  it("mantém a conferência e o que foi editado nela, sem pesquisar sozinho", async () => {
+    await open();
+    await answerAll();
+    await type("O que você faz", "Programo sistemas de pagamento.");
+    await reload();
+    expect((field("O que você faz") as HTMLTextAreaElement).value).toBe("Programo sistemas de pagamento.");
+    expect(calls).toEqual([]);
+  });
+
+  it("apaga o rascunho quando a pesquisa termina", async () => {
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    expect(sessionStorage.length).toBe(0);
+  });
+});
+
 describe("primeira vez", () => {
   const nothing = () => {
     studies = { ...overview, courses: [] };
@@ -287,7 +318,7 @@ describe("o resultado", () => {
     directions = directionsWith({ latest: view() });
     await open();
     const text = host.textContent ?? "";
-    for (const part of ["Avaliar o trabalho de agentes", "A favor", "Contra", "Você já tem", "Falta", "10 dias", "Você acha um problema sozinho.", "Pode esperar", "Não se preocupe com", "Trocar de linguagem", "data não informada", "Opinião", "Vende cursos do assunto.", "Vale um teste de duas semanas", "Só observe"]) {
+    for (const part of ["Avaliar o trabalho de agentes", "A favor", "Contra", "Você já tem", "Falta", "10 dias", "Você acha um problema sozinho.", "Pode esperar", "Não se preocupe com", "Trocar de linguagem", "data não informada", "Opinião", "Vende cursos do assunto.", "Vale um teste curto", "Só observe"]) {
       expect(text).toContain(part);
     }
     const link = host.querySelector<HTMLAnchorElement>('a[href="https://example.org/fonte-1"]');

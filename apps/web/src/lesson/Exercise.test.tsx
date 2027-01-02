@@ -154,7 +154,7 @@ describe("Exercise", () => {
     const answered = render(decidir, { assessment: graded, rubric }, "en");
     expect(answered).toContain("Expected answer");
     expect(answered).toContain("Your choice");
-    expect(answered).toContain("Graded · wrong option, text 50");
+    expect(answered).toContain("Graded · you picked the wrong option; the explanation is partly right");
     expect(answered).toContain("graded by a separate grader");
     expect(answered).not.toContain("Resposta esperada");
   });
@@ -187,7 +187,7 @@ describe("Exercise: sem explicação", () => {
 
   it("opção errada já zera: só diz que não há explicação", () => {
     const html = render(noLabel, { assessment: { ...blank, score: 0, option: { chosen: 2, expected: 1, correct: false } }, rubric });
-    expect(html).toContain("opção errada, sem explicação");
+    expect(html).toContain("você errou a opção; sem explicação");
     expect(html).not.toContain("explicação não dada");
   });
 

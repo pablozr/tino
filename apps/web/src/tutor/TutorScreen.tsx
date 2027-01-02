@@ -43,10 +43,6 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
     void send(question, context, entries.length);
   }
 
-  useEffect(() => {
-    if (ask === "ordem") askOnce(t.orderQuestion);
-  });
-
   // O texto do endereço entra no rascunho da caixa: no endereço, ele voltaria a cada recarga, mesmo já enviado.
   useEffect(() => {
     if (!draft) return;

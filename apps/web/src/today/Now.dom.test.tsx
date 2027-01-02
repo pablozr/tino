@@ -365,7 +365,7 @@ describe("escolher o rumo", () => {
     await open(steps.noFocus);
     await type("  filas & mensageria ");
     await submit();
-    expect(new URLSearchParams(location.hash.split("?")[1]).get("draft")).toBe("Quero aprender filas & mensageria");
+    expect(new URLSearchParams(location.hash.split("?")[1]).get("draft")).toBe("Quero aprender: filas & mensageria");
     expect(calls).toEqual([]);
   });
 

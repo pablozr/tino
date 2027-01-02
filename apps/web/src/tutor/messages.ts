@@ -11,7 +11,6 @@ const pt = {
     opening: "Abrindo a conversa…",
     openError: "Não foi possível abrir a conversa.",
     // As duas perguntas são enviadas ao orientador como mensagem do aluno.
-    orderQuestion: "Por que essa ordem na sessão de hoje?",
     savedQuestion: "Quero decidir o que fazer com este guardado.",
     openingTitle: "O que vamos estudar?",
     // Vão para a caixa de mensagem sem enviar; a última termina aberta para o aluno completar.
@@ -151,7 +150,6 @@ const en: typeof pt = {
     title: "Chat",
     opening: "Opening the chat…",
     openError: "Couldn't open the chat.",
-    orderQuestion: "Why is today's session in this order?",
     savedQuestion: "I want to decide what to do with this saved item.",
     openingTitle: "What shall we study?",
     suggestions: ["What should I study today?", "What is still weak in my memory?", "I want to start a new subject: "],
