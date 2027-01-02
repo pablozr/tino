@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { BackupsSection } from "./BackupsSection.tsx";
+import { settingsMessages } from "./messages.ts";
 
 let client: QueryClient;
 let host: HTMLElement;
@@ -72,6 +73,7 @@ it("lista as cópias, avisa o limite e só restaura depois de confirmar", async 
 
   await click("Restaurar");
   expect(document.activeElement).toBe(button("Cancelar"));
+  expect(host.textContent).toContain("Os arquivos criados depois desta cópia não são apagados");
   await click("Cancelar");
   expect(posts).toEqual([]);
   expect(document.activeElement).toBe(button("Restaurar"));
@@ -83,6 +85,10 @@ it("lista as cópias, avisa o limite e só restaura depois de confirmar", async 
   expect(posts).toHaveLength(1);
   expect(posts[0]).toContain("/api/backups/antes-de-restaurar-2027-01-02-093000-000/restore");
   expect(client.getQueryState(queryKeys.today)?.isInvalidated).toBe(true);
+});
+
+it("em inglês, a confirmação também diz que os arquivos criados depois ficam", () => {
+  expect(settingsMessages.en.backups.confirm).toContain("Files created after this copy are not deleted");
 });
 
 it("com duas cópias da mesma hora, marca só a que tem o estado de antes", async () => {
