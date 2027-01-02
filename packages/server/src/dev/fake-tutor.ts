@@ -112,8 +112,11 @@ export function createFakeTutor(deps: { vault: VaultPort; serialize: <T>(task: (
       const applied = applyConceptMap(course, lessons, { outline: outline.filter((o) => targets.has(o.id)) });
       return applied.ok ? applied : { ok: false, error: { kind: "invalid", message: applied.error.map((i) => i.message).join(" ") } };
     },
-    async prepareLesson({ courseId, lessonId, brief, signal }) {
-      for (let i = 0; i < 20 && !signal.aborted; i++) await pause();
+    // "[pesquisa]" no título da aula mostra o progresso de quem pesquisa na web.
+    async prepareLesson({ courseId, lessonId, brief, signal, onResearch }) {
+      const researching = brief.includes("[pesquisa]");
+      onResearch?.(researching);
+      for (let i = 0; i < (researching ? 80 : 20) && !signal.aborted; i++) await pause();
       if (signal.aborted) return { ok: false, error: { kind: "unknown", message: "Preparo interrompido." } };
       await serialize(async () => {
         if (!(await vault.readLesson({ courseId, lessonId })).ok) await vault.writeLesson(courseId, demoLesson(lessonId, brief));

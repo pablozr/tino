@@ -102,6 +102,28 @@ describe("POST /api/courses/:course/lessons/:lesson/prepare", () => {
     expect(tutor.prepareCalls).toBe(1);
   });
 
+  it("diz se a escrita em andamento pesquisa na web, e esquece quando ela acaba", async () => {
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    let report: ((researching: boolean) => void) | undefined;
+    const { prepare, preparation } = await boot(async ({ onResearch }) => {
+      report = onResearch;
+      onResearch?.(true);
+      started.resolve();
+      await finish.promise;
+      return { ok: false, error: { kind: "timeout", message: "demorou" } };
+    });
+    const pending = prepare();
+    await started.promise;
+    expect(await preparation()).toMatchObject({ state: "writing", researching: true });
+    report?.(false);
+    expect(await preparation()).toMatchObject({ state: "writing", researching: false });
+    report?.(true);
+    finish.resolve();
+    await pending;
+    expect(await preparation()).toMatchObject({ state: "failed", researching: false });
+  });
+
   it("guarda a falha para quem saiu, até dispensar ou tentar de novo", async () => {
     let failures = 2;
     const { prepare, dismiss, preparation } = await boot(async () => (failures-- > 0 ? { ok: false, error: { kind: "timeout", message: "demorou" } } : undefined));

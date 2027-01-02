@@ -310,7 +310,26 @@ describe("preparar a aula", () => {
     expect(primary()[0]?.textContent).toContain("Preparar a aula");
   });
 
-  const onServer = (over: Partial<NonNullable<PreparationResponse["preparation"]>> = {}) => ({ ...lesson, state: "writing" as const, error: null, ...over });
+  const onServer = (over: Partial<NonNullable<PreparationResponse["preparation"]>> = {}) => ({ ...lesson, state: "writing" as const, researching: false, error: null, ...over });
+
+  it("diz que está pesquisando quando a escrita pedida aqui usa a web, e volta a só escrever se ela falha", async () => {
+    vi.useFakeTimers();
+    try {
+      await open(steps.prepare);
+      await act(() => vi.advanceTimersByTimeAsync(10));
+      answer = () => new Promise(() => {});
+      await act(async () => primary()[0]!.click());
+      expect(host.textContent).toContain("Escrevendo a aula.");
+      preparation = onServer({ researching: true });
+      await act(() => vi.advanceTimersByTimeAsync(2_100));
+      expect(host.querySelector("[role='status']")?.textContent).toBe("Pesquisando fontes e escrevendo a aula. Leva alguns minutos.");
+      preparation = onServer();
+      await act(() => vi.advanceTimersByTimeAsync(2_100));
+      expect(host.querySelector("[role='status']")?.textContent).toBe("Escrevendo a aula. Leva alguns minutos.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("depois de recarregar, mostra a escrita que segue no servidor e a aula pronta, sem novo pedido", async () => {
     vi.useFakeTimers();

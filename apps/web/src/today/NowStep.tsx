@@ -23,13 +23,16 @@ export function usePreparation() {
   const local = useSyncExternalStore(subscribePreparation, getPreparation, getPreparation);
   const saved = useQuery({
     ...preparationQuery,
-    refetchInterval: ({ state }) => (state.data?.preparation?.state === "writing" ? runningPollMs : false),
+    // A escrita pedida aqui também consulta: só o servidor sabe se ela pesquisa na web.
+    refetchInterval: ({ state }) => (local?.state === "writing" || state.data?.preparation?.state === "writing" ? runningPollMs : false),
   }).data?.preparation;
   const outdated = local !== null && local.state !== "writing" && saved?.state === "writing";
   useEffect(() => {
     if (outdated) dismissPreparation();
   }, [outdated]);
-  return (outdated ? null : local) ?? saved ?? null;
+  const shown = (outdated ? null : local) ?? saved;
+  if (!shown) return null;
+  return { ...shown, researching: shown.state === "writing" && saved?.researching === true && sameLesson(saved.lessonRef, shown.lessonRef) };
 }
 
 /** A única coisa a fazer agora: o que é, quanto leva, por quê e um botão, que o Enter também aciona. */
@@ -86,7 +89,7 @@ export function NowStep({
       {own && !failed ? (
         <div className={styles.reason}>
           {/* O mesmo elemento do começo ao fim: o leitor de tela ouve a troca de "escrevendo" para "pronta". */}
-          <p role="status">{ready ? text.lessonReady : text.writingStatus}</p>
+          <p role="status">{ready ? text.lessonReady : own.researching ? text.researchingStatus : text.writingStatus}</p>
           {writing ? <p>{text.writingStay}</p> : null}
         </div>
       ) : (

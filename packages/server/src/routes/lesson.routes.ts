@@ -90,7 +90,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
     const planned = course?.planned.find((item) => item.id === lessonRef?.lessonId);
     const body: PreparationResponse = {
       preparation: lessonRef && course && planned
-        ? { lessonRef, title: planned.title, courseTitle: course.title, state: writing ? "writing" : "failed", error: writing ? null : (failure?.error ?? null) }
+        ? { lessonRef, title: planned.title, courseTitle: course.title, state: writing ? "writing" : "failed", researching: writing !== undefined && preparations.isResearching(writing.courseId), error: writing ? null : (failure?.error ?? null) }
         : null,
     };
     res.json(body);
