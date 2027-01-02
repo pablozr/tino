@@ -62,6 +62,9 @@ const pt = {
     early: (early: number) => ` e ${early} ${early === 1 ? "entra adiantado" : "entram adiantados"}`,
     required: (required: number, all: number) =>
       required === all ? `; a próxima aula depende ${all === 1 ? "dele" : "deles"}` : `; a próxima aula depende de ${required} deles`,
+    /** Nada vence: o cartão vem só porque uma parte da aula ficou para rever. */
+    onlyEarly: (early: number) => `${plural(early, "cartão entra adiantado", "cartões entram adiantados")}`,
+    fragilePart: (title: string) => `; a parte “${title}” ficou para rever`,
     sureWrong: (count: number) => `; inclui ${plural(count, "resposta", "respostas")} em que você tinha certeza e errou`,
     weakBase: "A próxima aula depende desta, e você errou aqui na última vez.",
     /** O nome do erro entra ao lado, entre aspas. */
@@ -183,6 +186,8 @@ const en: typeof pt = {
     early: (early) => ` and ${early} ${early === 1 ? "comes" : "come"} in early`,
     required: (required, all) =>
       required === all ? `; the next lesson depends on ${all === 1 ? "it" : "them"}` : `; the next lesson depends on ${required} of them`,
+    onlyEarly: (early) => `${plural(early, "card comes", "cards come")} in early`,
+    fragilePart: (title) => `; the part “${title}” is marked to revisit`,
     sureWrong: (count) => `; includes ${plural(count, "answer", "answers")} you were sure about and got wrong`,
     weakBase: "The next lesson depends on this one, and you got it wrong last time.",
     weakBaseMistake: "The next lesson depends on this one, and you got this wrong here:",

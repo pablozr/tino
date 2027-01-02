@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { Confidence } from "../calibration/calibration.types.ts";
 import { sampleSummary } from "../course/course.test-data.ts";
+import { sampleSteps } from "../lesson/lesson.test-data.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
+import { askedIn } from "../lesson/step-answers.schema.ts";
+import type { FragileStep } from "../mistake/mistake.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { WeakBase } from "../mastery/evidence.types.ts";
 import { emptyReviewState, newReviewCard, reviewCardKey } from "../review/review.rules.ts";
@@ -66,7 +69,7 @@ const card = (cardId: string, score: number, confidence: Confidence, hour = 10):
   graded({ ...exercise(ref("01-a")), id: `${cardId}@${hour}`, item: { target: "card", ...ref("01-a"), cardId }, answeredAt: `2026-11-30T${hour}:00:00.000Z` }, score, confidence);
 
 function run(input: Partial<NextStepInput>) {
-  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input });
+  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), fragile: [], focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input });
   expect(nextStepSchema.parse(result)).toEqual(result);
   return result;
 }
@@ -130,7 +133,7 @@ describe("nextStep", () => {
       kind: "review",
       lessons: [{ lessonRef: ref("01-a"), cards: 2 }],
       minutes: 3,
-      reason: { code: "cards_due", due: 2, early: 0, requiredByNext: 0, sureWrong: 0 },
+      reason: { code: "cards_due", due: 2, early: 0, requiredByNext: 0, sureWrong: 0, fragilePart: null },
     });
     expect(then).toMatchObject({ kind: "start_lesson", lessonRef: ref("02-b") });
   });
@@ -180,7 +183,27 @@ describe("nextStep", () => {
       progress: done("alfa/01-a", "alfa/02-b"),
       reviewState: reviewState(dueIn(-1, [ref("01-a"), "um", "texto"], [ref("02-b"), "dois", "texto"])),
     });
-    expect(step.reason).toEqual({ code: "cards_due", due: 2, early: 0, requiredByNext: 1, sureWrong: 0 });
+    expect(step.reason).toEqual({ code: "cards_due", due: 2, early: 0, requiredByNext: 1, sureWrong: 0, fragilePart: null });
+  });
+
+  describe("2. aula com uma parte para rever", () => {
+    const [step, other] = sampleSteps().map((item, n): FragileStep => ({ ...ref("01-a"), step: item, answers: { check: 1, second: 1, asked: askedIn(item), at: {} }, at: `2026-11-2${9 - n}T10:00:00.000Z` }));
+    const studied = { focus: focus(["01-a", "02-b"]), progress: done("alfa/01-a"), fragile: [step!, other!] };
+    const early = reviewState(dueIn(6, [ref("01-a"), "c1", "texto"]));
+
+    it("o cartão dela na sessão é proposto antes de vencer, e o motivo cita a parte mais recente", () => {
+      const input = { ...studied, reviewState: early, session: session(reviewItem(ref("01-a"), ["pending"])) };
+      const { now: first, then } = run(input);
+      expect(first).toMatchObject({ kind: "review", lessons: [{ lessonRef: ref("01-a"), cards: 1 }], reason: { due: 0, early: 1, fragilePart: step!.step.title } });
+      expect(then).toMatchObject({ kind: "start_lesson", lessonRef: ref("02-b") });
+      expect(run({ ...input, fragile: [] }).now.kind).toBe("start_lesson");
+    });
+
+    it("depois de respondido, ou se só há parte para rever em outra aula, segue para a aula nova", () => {
+      expect(run({ ...studied, reviewState: early, session: session(reviewItem(ref("01-a"), ["answered"], "done")) }).now.kind).toBe("start_lesson");
+      const elsewhere = [{ ...step!, lessonId: "09-z" }];
+      expect(run({ ...studied, fragile: elsewhere, reviewState: early, session: session(reviewItem(ref("01-a"), ["pending"])) }).now.kind).toBe("start_lesson");
+    });
   });
 
   describe("2. base em que o aluno errou", () => {
@@ -260,7 +283,7 @@ describe("nextStep", () => {
 
 describe("shortStep", () => {
   function short(minutes: number, input: Partial<NextStepInput>) {
-    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input }, minutes);
+    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), fragile: [], focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input }, minutes);
     expect(shortStepSchema.parse(result)).toEqual(result);
     return result;
   }

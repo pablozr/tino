@@ -54,7 +54,7 @@ function build(plan: Course, states: Record<string, Kind>, options: { unwritten?
     plan.outline.filter((o) => !options.unwritten?.includes(o.id)).map((o) => [o.id, sampleLesson({ id: o.id, title: o.title, cards: sampleCards(), concepts: options.concepts?.[o.id] })]),
   );
   const progress = { version: 1 as const, lessons: Object.fromEntries(Object.keys(states).map((id) => [`c/${id}`, { completedAt: day(2).toISOString() }])) };
-  const evidence = courseEvidence({ course: plan, lessons, assessments, reviewState: { version: 1, cards }, session: options.session ?? null, progress, now });
+  const evidence = courseEvidence({ course: plan, lessons, assessments, reviewState: { version: 1, cards }, fragile: [], session: options.session ?? null, progress, now });
   expect(courseEvidenceSchema.parse(evidence)).toEqual(evidence);
   return evidence;
 }

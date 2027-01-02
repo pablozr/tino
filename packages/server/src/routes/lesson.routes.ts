@@ -1,5 +1,5 @@
 import type { LanguagePreference } from "@tino/core";
-import { answerStepRequestSchema, currentProgress, exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, resumedMistake, revealRubric, stepAnswersSchema, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { answerStepRequestSchema, currentProgress, exerciseAssessment, fragileSteps, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, resumedMistake, revealRubric, stepAnswersSchema, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonRef, LessonResponse, PreparationResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
@@ -26,6 +26,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
     const stepAnswers = Object.entries(currentProgress(lesson.value.steps ?? [], steps.lessons[lessonRefKey(ref)] ?? {})).map(([id, stored]) => [id, stepAnswersSchema.parse(stored)] as const);
     const lessons = course.ok ? [...(await readOutlineLessons(vault, course.value)).values()] : [];
     const resumed = resumedMistake({ ...ref, lessons, assessments, now: deps.now() });
+    const settled = fragileSteps({ courseId: ref.courseId, lesson: lesson.value, stepAnswers: steps, assessments }).filter((step) => step.settled).map(({ step }) => step.id);
     const body: LessonResponse = {
       courseId: ref.courseId,
       courseTitle: course.ok ? course.value.title : ref.courseId,
@@ -36,6 +37,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
       exerciseResult: answered === undefined ? null : { assessment: answered, rubric: revealRubric(lesson.value) },
       ...(lesson.value.steps && { stepOrders: stepOptionOrders(lesson.value.steps, lessonRefKey(ref)) }),
       ...(stepAnswers.length > 0 && { stepAnswers: Object.fromEntries(stepAnswers) }),
+      ...(settled.length > 0 && { settledSteps: settled }),
       // Calculada aqui porque a régua pode citar a ordem, e a tela não pode vê-la antes da resposta.
       ...(exercise.options && { optionOrder: optionOrder({ ...exercise, options: exercise.options }, `${lessonRefKey(ref)}#exercise`) }),
       ...(resumed && { resumes: { lessonId: resumed.lessonId, ...(answered && { label: resumed.label }) } }),

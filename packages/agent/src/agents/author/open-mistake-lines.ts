@@ -1,5 +1,5 @@
-import { OPEN_MISTAKES_LIMIT, conceptLabel, openMistakes } from "@tino/core";
-import type { Assessment, Course, Lesson } from "@tino/core";
+import { OPEN_MISTAKES_LIMIT, conceptLabel, openFragileSteps, openMistakes } from "@tino/core";
+import type { Assessment, Course, FragileStep, Lesson, StepAnswersFile, StepCheck } from "@tino/core";
 
 const ANSWER_MAX = 200;
 
@@ -9,8 +9,20 @@ const quote = (text: string) => {
   return JSON.stringify(line.length > ANSWER_MAX ? `${line.slice(0, ANSWER_MAX)}…` : line);
 };
 
-/** Os erros do curso que o aluno ainda não corrigiu, para o autor retomar. */
-export function openMistakeLines(course: Course, lessons: Lesson[], assessments: Assessment[], now: Date): string {
+const answeredWrong = ({ question, options }: StepCheck, picked: number | undefined) =>
+  `${quote(question)}; escolheu ${quote(options[(picked ?? 0) - 1]?.text ?? "")}; a certa era ${quote(options.find((option) => option.correct)?.text ?? "")}`;
+
+// O passo não tem id de erro: a linha diz isso, para o autor não inventar um em misconceptions.
+const fragileStepLines = ({ lessonId, step, answers }: FragileStep) =>
+  [
+    `- (passo de aula, sem id de erro) ${quote(step.title)}: errou a checagem e o segundo caso`,
+    `  Onde: aula ${lessonId}`,
+    `  Checagem: ${answeredWrong(step.check, answers.check)}`,
+    `  Segundo caso: ${answeredWrong(step.secondCase, answers.second)}`,
+  ].join("\n");
+
+/** Os erros do curso que o aluno ainda não corrigiu e, depois deles, os passos que ele errou duas vezes, para o autor retomar. */
+export function openMistakeLines(course: Course, lessons: Lesson[], assessments: Assessment[], stepAnswers: StepAnswersFile, now: Date): string {
   const labels = new Map(course.outline.flatMap((o) => (o.concepts ?? []).map((c) => [c.id, c.label] as const)));
   const lines = openMistakes({ courseId: course.id, lessons, assessments, now }).slice(0, OPEN_MISTAKES_LIMIT).map((m) => {
     const lesson = lessons.find((l) => l.id === m.lessonId);
@@ -23,5 +35,6 @@ export function openMistakeLines(course: Course, lessons: Lesson[], assessments:
       `  Resposta: ${answer.join(" e ") || "em branco"}`,
     ].join("\n");
   });
-  return lines.join("\n") || "(nenhum)";
+  const fragile = openFragileSteps({ courseId: course.id, lessons, stepAnswers, assessments, now }).slice(0, OPEN_MISTAKES_LIMIT).map(fragileStepLines);
+  return [...lines, ...fragile].join("\n") || "(nenhum)";
 }

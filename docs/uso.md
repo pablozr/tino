@@ -95,7 +95,7 @@ O Tino abre em **Agora**. A tela mostra uma coisa para fazer, o motivo, o tempo 
 
 Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Agora** e o resumo da revisão mostram quantas respostas estão sem nota. Escolha **Corrigir agora** para tentar de novo. O cartão só volta à revisão depois de ter nota. Se você apagar uma aula ou um cartão no cofre, eles saem da revisão do dia. O mesmo vale para os cartões de um estudo arquivado, que voltam se você o desarquivar.
 
-- **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova. Se você errou alguma dessas perguntas marcando **Tenho certeza**, o motivo diz quantas, sem dizer quais.
+- **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova. Se você errou alguma dessas perguntas marcando **Tenho certeza**, o motivo diz quantas, sem dizer quais. Se em uma aula você errou os dois casos de uma parte, um cartão dessa aula entra no dia seguinte mesmo sem vencer, e o motivo cita a parte. Valem no máximo três aulas por dia, um cartão de cada.
 - **Reler uma aula:** aparece quando a próxima aula depende de outra em que sua última resposta foi errada. O motivo cita o erro. Abrir a aula já resolve o pedido, e **Seguir para a aula…** pula a releitura. O pedido só volta se você errar de novo. Em **Estudo**, o selo **Próximo passo** fica na mesma aula. Essa marca fica só neste navegador: em outro, o pedido pode reaparecer. Se a aula tem cartões na revisão do dia, vale a revisão, e depois dela o Tino não pede a releitura no mesmo dia.
 - **Continuar a aula:** se você parou no meio de uma aula em partes, a tela diz em qual, como **Continuar a aula 02, parte 2 de 2**. A aula abre no topo, e **Ir para a parte 2** leva ao ponto em que você parou.
 - **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua, mesmo se você recarregar a página. **Cancelar** para a escrita, e fechar o Tino também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
@@ -173,7 +173,9 @@ Recarregar a página não interrompe a resposta: ela continua aparecendo na conv
 
 O que você marca em cada passo fica na pasta de dados. A aula continua de onde você parou em qualquer navegador ou no aplicativo, e o Tino sabe em que passo você errou quando você conversa com ele. Vale a primeira resposta, e nada disso conta como nota.
 
-No fim de uma aula em passos, **Para rever** lista as partes em que você errou os dois casos. Clique no nome para voltar à parte.
+Se você errou os dois casos de uma parte, o Tino sugere rever essa parte antes do exercício. Clique no nome para voltar a ela. A parte também traz um cartão da mesma aula para a revisão do dia seguinte e vai para quem escreve a próxima aula do estudo, junto dos erros abertos.
+
+A parte sai da lista quando você acerta, sem marcar que chutou, o exercício ou um cartão daquela aula em outro dia. Acertar no mesmo dia não basta, porque a explicação acabou de ser lida. Depois de 60 dias ela deixa de voltar. Ela não muda sua nota nem o mapa.
 
 O arquivo de cada aula fica na pasta do estudo, em `cursos/<estudo>/NN-titulo.md`.
 

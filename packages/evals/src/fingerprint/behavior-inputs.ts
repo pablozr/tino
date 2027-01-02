@@ -34,6 +34,7 @@ export const BEHAVIOR_INPUTS = [
   core("lesson", "lesson.schema.ts"),
   core("mistake", "mistake.schema.ts"),
   core("mistake", "open-mistakes.rules.ts"),
+  core("mistake", "fragile-steps.rules.ts"),
   core("course", "course.schema.ts"),
   core("saved", "saved.schema.ts"),
   core("session", "session.schema.ts"),
@@ -60,6 +61,7 @@ export const AUTHOR_INPUTS = [
   core("lesson", "lesson.schema.ts"),
   core("mistake", "mistake.schema.ts"),
   core("mistake", "open-mistakes.rules.ts"),
+  core("mistake", "fragile-steps.rules.ts"),
   core("course", "course.schema.ts"),
 ];
 

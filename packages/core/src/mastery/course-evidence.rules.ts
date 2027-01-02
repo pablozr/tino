@@ -73,7 +73,7 @@ function weakness(
  * A prova de cada aula do plano e a base fraca da próxima, entre as aulas de que ela depende. A que está na revisão de hoje
  * vem antes, como no próximo passo; depois erro antes de vencido, a que sustenta mais aulas e, no empate, a primeira do plano.
  */
-export function courseEvidence({ course, lessons, assessments, reviewState, session, progress, now }: CourseEvidenceInput): CourseEvidence {
+export function courseEvidence({ course, lessons, assessments, reviewState, fragile, session, progress, now }: CourseEvidenceInput): CourseEvidence {
   const direct = directRequires(course, lessons);
   const required = new Map([...direct.keys()].map((id) => [id, allRequires(direct, id)]));
   const evidence = course.outline.map(({ id, title }) => ({
@@ -89,8 +89,8 @@ export function courseEvidence({ course, lessons, assessments, reviewState, sess
   // A próxima com o exercício enviado só falta concluir: nenhuma base passa na frente dela.
   const started = next !== null && exerciseAssessment(assessments, { courseId: course.id, lessonId: next.lessonId }) !== undefined;
   const bases = next === null || started ? undefined : required.get(next.lessonId);
-  const inReview = new Set(reviewCards({ now, session, reviewState }).map(({ ref }) => lessonRefKey(ref)));
-  const open = new Set(openCards({ now, session, reviewState }).map(({ ref }) => lessonRefKey(ref)));
+  const inReview = new Set(reviewCards({ now, session, reviewState, fragile }).map(({ ref }) => lessonRefKey(ref)));
+  const open = new Set(openCards({ now, session, reviewState, fragile }).map(({ ref }) => lessonRefKey(ref)));
   const weak = evidence
     .flatMap((lesson) => {
       if (!bases?.has(lesson.lessonId)) return [];

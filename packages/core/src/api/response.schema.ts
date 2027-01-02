@@ -193,6 +193,8 @@ export const lessonResponseSchema = z.object({
     .optional(),
   /** Por passo: o que já foi respondido às perguntas que a aula faz agora. Só vem se houver alguma. */
   stepAnswers: z.record(z.string(), stepAnswersSchema).optional(),
+  /** Ids dos passos errados duas vezes que o aluno já mostrou ter entendido (fragileSteps). Só vem se houver algum. */
+  settledSteps: z.array(z.string()).optional(),
   /** Ordem em que as opções do exercício aparecem, pelo número original de cada uma (optionOrder). */
   optionOrder: z.array(z.number().int().min(1)).optional(),
   /** O erro de uma aula anterior que esta retoma. O nome dele entrega a opção errada, então só vem depois da resposta. */

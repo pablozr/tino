@@ -218,6 +218,44 @@ describe("dueCards", () => {
   });
 });
 
+describe("aulas com uma parte para rever", () => {
+  const at = new Date(2026, 11, 10, 12);
+  const due = (day: number, lastReviewDay?: number) => {
+    const card = newReviewCard("texto", at);
+    return { ...card, fsrs: { ...card.fsrs, due: new Date(2026, 11, day, 9).toISOString(), lastReview: lastReviewDay === undefined ? null : new Date(2026, 11, lastReviewDay, 9).toISOString() } };
+  };
+  const pick = (cards: ReviewState["cards"], revisit: string[], limit?: number) => dueCards({ version: 1, cards }, at, new Set(["c/01-base"]), limit, revisit);
+
+  it("o cartão mais próximo da aula vem primeiro, mesmo sem vencer; os outros dela esperam a data", () => {
+    const cards = { "c/01-base#a": due(1), "c/02-fragil#longe": due(25), "c/02-fragil#perto": due(20) };
+    expect(pick(cards, ["c/02-fragil"])).toEqual(["c/02-fragil#perto", "c/01-base#a"]);
+    expect(pick(cards, [])).toEqual(["c/01-base#a"]);
+  });
+
+  it("no máximo 3 aulas, as primeiras da lista, dentro do teto do dia", () => {
+    const ids = ["02-b", "03-c", "04-d", "05-e"];
+    const cards = { "c/01-base#a": due(1), ...Object.fromEntries(ids.map((id) => [`c/${id}#x`, due(20)])) };
+    const keys = ids.map((id) => `c/${id}`);
+    expect(pick(cards, keys).sort()).toEqual(["c/01-base#a", "c/02-b#x", "c/03-c#x", "c/04-d#x"]);
+    expect(pick(cards, keys, 2)).toHaveLength(2);
+  });
+
+  it("dois passos da mesma aula pedem um cartão só", () => {
+    expect(pick({ "c/02-fragil#a": due(20), "c/02-fragil#b": due(21) }, ["c/02-fragil", "c/02-fragil"])).toEqual(["c/02-fragil#a"]);
+  });
+
+  it("cartão já respondido hoje não é cobrado de novo", () => {
+    expect(pick({ "c/02-fragil#a": due(20, 10) }, ["c/02-fragil"])).toEqual([]);
+    expect(pick({ "c/02-fragil#a": due(20, 9) }, ["c/02-fragil"])).toEqual(["c/02-fragil#a"]);
+  });
+
+  it("a próxima revisão passa a ser amanhã, e não o vencimento do cartão", () => {
+    const state: ReviewState = { version: 1, cards: { "c/02-fragil#a": due(20, 10), "c/03-c#x": due(22) } };
+    expect(nextReviewDay(state, "2026-12-10", true)).toEqual({ date: "2026-12-20", cards: 1 });
+    expect(nextReviewDay(state, "2026-12-10", true, ["c/02-fragil"])).toEqual({ date: "2026-12-11", cards: 1 });
+  });
+});
+
 describe("delayedRecall", () => {
   const card = (...log: [days: number, rating: 1 | 2 | 3 | 4][]) => ({
     ...newReviewCard("texto", now),

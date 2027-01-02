@@ -82,6 +82,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const released = data.exerciseResult !== null || data.completedAt !== null;
   const current = stepProgress.progress;
   const progress = released ? releaseAll(steps, current) : current;
+  const fragile = steps.filter((item) => isFragile(item, progress[item.id] ?? {}) && !data.settledSteps?.includes(item.id));
   const open = openSteps(steps, progress);
   const finished = stepsDone(steps, progress);
   const started = !released && Object.keys(current).length > 0;
@@ -94,8 +95,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
     lesson.check !== undefined,
     t,
     steps.map((item, index) => {
-      const answers = progress[item.id] ?? {};
-      return { id: item.id, title: item.title, state: index >= open ? "locked" : isFragile(item, answers) ? "fragile" : answers.done ? "done" : "open" };
+      return { id: item.id, title: item.title, state: index >= open ? "locked" : fragile.includes(item) ? "fragile" : progress[item.id]?.done ? "done" : "open" };
     }),
   );
   const readingRest = finished ? undefined : { "--reading-rest": `${100 - (100 * open) / (steps.length + 1)}%` };
@@ -162,16 +162,16 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
               ) : null}
             </header>
             <LessonBody explanation={lesson.explanation} outline={outline} />
-            <LessonSteps courseId={courseId} lessonId={lessonId} steps={steps} orders={data.stepOrders} open={open} progress={progress} onMove={stepProgress.move} />
+            <LessonSteps courseId={courseId} lessonId={lessonId} steps={steps} fragile={fragile} orders={data.stepOrders} open={open} progress={progress} onMove={stepProgress.move} />
             {finished ? (
               <>
                 <ExampleCallout example={lesson.example} />
+                <FragileSteps fragile={fragile} answered={data.exerciseResult !== null} />
                 <Exercise courseId={courseId} lessonId={lessonId} exercise={lesson.exercise} optionOrder={data.optionOrder} result={data.exerciseResult} />
                 {lesson.check ? <CheckBlock courseId={courseId} lessonId={lessonId} check={lesson.check} /> : null}
                 <LessonSources sources={lesson.sources} />
               </>
             ) : null}
-            {revealed ? <FragileSteps steps={steps} progress={progress} /> : null}
             {revealed ? (
               <div className={styles.finish}>
                 <Button

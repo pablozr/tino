@@ -30,8 +30,8 @@ export function reasonText({ reason }: WorkStep, text: Messages): string {
     case "review_started":
       return text.reasons.started(reason.answered, reason.total);
     case "cards_due": {
-      const { due, early, requiredByNext, sureWrong } = reason;
-      return `${text.reasons.due(due)}${early ? text.reasons.early(early) : ""}${requiredByNext ? text.reasons.required(requiredByNext, due + early) : ""}${sureWrong ? text.reasons.sureWrong(sureWrong) : ""}.`;
+      const { due, early, requiredByNext, sureWrong, fragilePart } = reason;
+      return `${due ? text.reasons.due(due) : text.reasons.onlyEarly(early)}${due && early ? text.reasons.early(early) : ""}${requiredByNext ? text.reasons.required(requiredByNext, due + early) : ""}${sureWrong ? text.reasons.sureWrong(sureWrong) : ""}${fragilePart === null ? "" : text.reasons.fragilePart(fragilePart)}.`;
     }
     case "weak_base":
       return reason.mistake === null ? text.reasons.weakBase : `${text.reasons.weakBaseMistake} “${reason.mistake}”.`;

@@ -117,12 +117,16 @@ export function seedCards(state: ReviewState, lesson: Lesson, courseId: string, 
 
 /**
  * Dia local da próxima revisão e quantos cartões vencem até esse dia, no máximo os de uma sessão, contando só os cartões sem correção pendente. Só lê, não reagenda.
- * Com a sessão de hoje já montada, o que vence hoje só entra amanhã.
+ * Com a sessão de hoje já montada, o que vence hoje só entra amanhã. O cartão de `revisitLessonKeys` não espera o vencimento.
  */
-export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boolean): { date: string; cards: number } | null {
-  const days = Object.values(state.cards)
-    .filter((card) => card.pendingAssessmentId === null)
-    .map((card) => toLocalDate(new Date(card.fsrs.due)));
+export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boolean, revisitLessonKeys: readonly string[] = []): { date: string; cards: number } | null {
+  const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null);
+  const revisit = revisitCards(open, revisitLessonKeys);
+  const tomorrow = addDays(today, 1);
+  const days = open.map(([key, card]) => {
+    const day = toLocalDate(new Date(card.fsrs.due));
+    return revisit.has(key) && day > tomorrow ? tomorrow : day;
+  });
   if (days.length === 0) return null;
   const soonest = todayBuilt ? addDays(today, 1) : today;
   const earliest = days.reduce((min, day) => (day < min ? day : min));
@@ -132,31 +136,43 @@ export function nextReviewDay(state: ReviewState, today: string, todayBuilt: boo
 
 const EARLY_MAX_CARDS = 3;
 const EARLY_WINDOW_DAYS = 2;
+const REVISIT_MAX_LESSONS = 3;
+
+const byDue = ([, a]: [string, ReviewCard], [, b]: [string, ReviewCard]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0);
+const lessonKeyOf = ([key]: [string, ReviewCard]) => lessonRefKey(parseReviewCardKey(key));
+
+/** O cartão que vence primeiro de cada aula com passo frágil, até 3 aulas, na ordem de `lessonKeys`. */
+function revisitCards(open: [string, ReviewCard][], lessonKeys: readonly string[]): Set<string> {
+  const first = [...new Set(lessonKeys)].flatMap((lessonKey) => open.filter((entry) => lessonKeyOf(entry) === lessonKey).sort(byDue).slice(0, 1));
+  return new Set(first.slice(0, REVISIT_MAX_LESSONS).map(([key]) => key));
+}
 
 /**
  * Chaves dos cartões sem correção pendente: primeiro os vencidos, os das aulas-base do próximo passo na frente e depois
  * os mais atrasados; sobrando espaço, até 3 cartões dessas aulas que vencem em até 2 dias entram antecipados.
+ * Antes de todos vem um cartão de cada aula de `revisitLessonKeys` (as que têm passo frágil), mesmo que ainda não vença.
  * O cartão já avaliado hoje não volta hoje, nem se a sessão do dia for montada de novo.
  */
-export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = MAX_REVIEW_CARDS): string[] {
+export function dueCards(state: ReviewState, now: Date, baseLessonKeys: ReadonlySet<string>, limit = MAX_REVIEW_CARDS, revisitLessonKeys: readonly string[] = []): string[] {
   const today = toLocalDate(now);
   const ratedToday = (card: ReviewCard) => card.fsrs.lastReview !== null && toLocalDate(new Date(card.fsrs.lastReview)) === today;
   const open = Object.entries(state.cards).filter(([, card]) => card.pendingAssessmentId === null && !ratedToday(card));
-  const byDue = ([, a]: [string, ReviewCard], [, b]: [string, ReviewCard]) => (a.fsrs.due < b.fsrs.due ? -1 : a.fsrs.due > b.fsrs.due ? 1 : 0);
-  const isBase = ([key]: [string, ReviewCard]) => baseLessonKeys.has(lessonRefKey(parseReviewCardKey(key)));
+  const isBase = (entry: [string, ReviewCard]) => baseLessonKeys.has(lessonKeyOf(entry));
+  const revisit = revisitCards(open, revisitLessonKeys);
+  const isRevisit = ([key]: [string, ReviewCard]) => revisit.has(key);
   // Por dia local, como em `nextReviewDay`: a sessão da manhã já leva o que vence à noite.
   const dueDay = ([, card]: [string, ReviewCard]) => toLocalDate(new Date(card.fsrs.due));
   const lastEarlyDay = addDays(today, EARLY_WINDOW_DAYS);
 
   const due = open
-    .filter((entry) => dueDay(entry) <= today)
-    .sort((a, b) => Number(isBase(b)) - Number(isBase(a)) || byDue(a, b))
+    .filter((entry) => isRevisit(entry) || dueDay(entry) <= today)
+    .sort((a, b) => Number(isRevisit(b)) - Number(isRevisit(a)) || Number(isBase(b)) - Number(isBase(a)) || byDue(a, b))
     .slice(0, limit)
     .map(([key]) => key);
 
   const room = Math.min(EARLY_MAX_CARDS, limit - due.length);
   const early = open
-    .filter((entry) => dueDay(entry) > today && dueDay(entry) <= lastEarlyDay)
+    .filter((entry) => !isRevisit(entry) && dueDay(entry) > today && dueDay(entry) <= lastEarlyDay)
     .filter(isBase)
     .sort(byDue)
     .slice(0, Math.max(0, room))
