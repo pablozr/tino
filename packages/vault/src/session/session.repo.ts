@@ -2,11 +2,12 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { todaySessionSchema } from "@tino/core";
 import type { TodaySession } from "@tino/core";
-import { renameWithRetry, writeFileAtomic } from "../fs/atomic-write.ts";
+import { renameWithRetry } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
-import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
+import { parseJsonText, quarantine } from "../fs/json-files.ts";
 import { listEntries, readText } from "../fs/read-files.ts";
 import { relativeToRoot, sessionFile, sessionsDir, todayFile } from "../fs/paths.ts";
+import { writeState } from "../fs/state-file.ts";
 import { skipBlockedPath, vaultPathInfo } from "../fs/vault-path.ts";
 
 const SESSION_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
@@ -28,8 +29,7 @@ export function createSessionRepo(root: string, book: IssueBook, log: (message: 
   }
 
   async function writeToday(session: TodaySession): Promise<void> {
-    await writeFileAtomic(root, today, `${serializeJson(todaySessionSchema, session, "hoje.json", 2)}\n`);
-    book.clear(todayRel);
+    await writeState(root, book, { file: today, schema: todaySessionSchema }, session);
   }
 
   async function archiveToday(): Promise<void> {

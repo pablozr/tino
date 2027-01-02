@@ -20,6 +20,15 @@ describe("session.repo", () => {
     expect(await readdir(root)).toEqual(["hoje.json"]);
   });
 
+  vaultTest("gravar por cima de um hoje.json estragado à mão guarda uma cópia antes", async (roots) => {
+    const { root, repo } = await setup(roots.make);
+    await writeFile(join(root, "hoje.json"), '{"date":');
+    await repo.writeToday(sampleSession());
+    expect(await repo.readToday()).toEqual(sampleSession());
+    const kept = (await readdir(root)).filter((name) => name.includes(".invalid-"));
+    expect(await Promise.all(kept.map((name) => readFile(join(root, name), "utf8")))).toEqual(['{"date":']);
+  });
+
   vaultTest("recusa gravar uma sessão inválida", async (roots) => {
     const { root, repo } = await setup(roots.make);
     await expect(repo.writeToday({ ...sampleSession(), date: "30/11/2026" })).rejects.toThrow();

@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { conversationEntrySchema, isoDateSchema } from "@tino/core";
 import type { ConversationEntry } from "@tino/core";
+import { retryBusy } from "../fs/atomic-write.ts";
 import { exclusive } from "../fs/exclusive.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
 import { parseJsonText, serializeJson } from "../fs/json-files.ts";
@@ -34,7 +35,7 @@ export function createConversationRepo(root: string, book: IssueBook, log: (mess
     await exclusive(async () => {
       vaultPathInfo(root, file, "file");
       await mkdir(dirname(file), { recursive: true });
-      const handle = await openVaultFile(root, file, constants.O_APPEND | constants.O_RDWR | constants.O_CREAT);
+      const handle = await retryBusy(() => openVaultFile(root, file, constants.O_APPEND | constants.O_RDWR | constants.O_CREAT));
       try {
         // Uma gravação cortada deixa a última linha sem fim; sem a quebra, a entrada nova se perde junto com ela.
         const { size } = await handle.stat();

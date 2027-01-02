@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import { issueFromZod } from "@tino/core";
 import type { Result } from "@tino/core";
 import type { ZodType } from "zod";
-import { renameWithRetry } from "./atomic-write.ts";
+import { isBusy, renameWithRetry } from "./atomic-write.ts";
 import { exclusive } from "./exclusive.ts";
 import type { IssueBook } from "./issue-book.ts";
 import { relativeToRoot } from "./paths.ts";
@@ -40,7 +40,10 @@ export async function quarantine(root: string, book: IssueBook, file: string, te
       await renameWithRetry(root, file, target);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-      throw error;
+      if (!isBusy(error)) throw error;
+      // Preso por outro programa, ele fica onde está: a tela segue, e a gravação seguinte copia o arquivo antes de trocar.
+      book.set(relativeToRoot(root, file), `${reason} O arquivo está em uso por outro programa e continua no lugar.`, file);
+      return;
     }
     book.set(relativeToRoot(root, file), `${reason} ${keptNotice(basename(file), [basename(target)])}`, target);
   });
