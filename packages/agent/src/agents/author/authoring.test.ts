@@ -7,7 +7,7 @@ import { createTestContext, sampleCards, sampleCourse, sampleDraft, sampleLesson
 import { authorCourseTool } from "../../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";
 import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
-import { courseDraftSchema, lessonDraftSchema } from "./author-schemas.ts";
+import { courseDraftSchema, lengthGiveaways, lessonDraftSchema } from "./author-schemas.ts";
 import { buildLesson } from "./persist.ts";
 
 const lessonDraft = sampleDraft({ title: "Cache" });
@@ -27,6 +27,18 @@ const assessment: Assessment = {
   gradedAt: "2026-11-29T12:00:00.000Z",
 };
 const lessonInput = { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" };
+
+const LONG = "Nova entrega, porque não veio o aviso";
+/** Uma pergunta por item, duas por passo: `true` deixa a certa bem mais longa que as outras; `false`, uma errada. */
+function unevenDraft(longer: boolean[]) {
+  const [step] = lessonDraft.steps;
+  const question = (certain: boolean | undefined) => ({
+    ...step!.check,
+    options: step!.check.options.map((option) => (certain !== undefined && option === step!.check.options.find((o) => o.correct === certain) ? { ...option, text: LONG } : option)),
+  });
+  const steps = Array.from({ length: Math.ceil(longer.length / 2) }, (_, i) => ({ ...step!, id: `passo-${i}`, check: question(longer[i * 2]), secondCase: question(longer[i * 2 + 1]) }));
+  return { ...lessonDraft, steps };
+}
 
 describe("schemas de rascunho", () => {
   it("aceitam um rascunho completo e viram JSON schema", () => {
@@ -101,15 +113,16 @@ describe("regras da aula forte", () => {
     expect(paths({ ...lessonDraft, cards: [{ ...first!, variant }, ...others] })).toEqual(["cards.0.variant.rubric.misconceptions"]);
   });
 
-  it("recusa a certa mais longa só quando isso vira pista na aula", () => {
-    const long = (options: NonNullable<typeof step>["check"]["options"]) => options.map((option) => ({ ...option, text: option.correct ? "A fila entrega de novo, porque não recebeu o aviso e não sabe da queda" : option.text.slice(0, 20) }));
-    const check = { ...step!.check, options: long(step!.check.options) };
-    const once = { ...step!, check };
-    const twice = { ...once, secondCase: { ...step!.secondCase, options: long(step!.secondCase.options) } };
-    expect(problems({ ...lessonDraft, steps: [once] })).toBe("");
-    const issues = lessonDraftSchema.safeParse({ ...lessonDraft, steps: [twice] }).error?.issues ?? [];
-    expect(issues.map((issue) => issue.path.join("."))).toEqual(["steps.0.check.options", "steps.0.secondCase.options"]);
-    expect(issues[0]?.message).toContain("mais longa");
+  it("aponta as certas que se entregam pelo tamanho só quando marcar a mais longa vira atalho na aula", () => {
+    const paths = (longer: boolean[]) => lengthGiveaways(unevenDraft(longer)).map((issue) => issue.path);
+    const places = ["steps[0].check.options", "steps[0].secondCase.options", "steps[1].check.options", "steps[1].secondCase.options"];
+    expect(paths([true, true, true])).toEqual(places.slice(0, 3));
+    expect(paths([true, true, true, true])).toEqual(places);
+    expect(paths([true, true])).toEqual([]);
+    expect(paths([true, true, true, false])).toEqual(places.slice(0, 3));
+    expect(paths([true, true, true, false, false])).toEqual([]);
+    expect(lengthGiveaways(unevenDraft([true, true, true]))[0]?.message).toContain(`a opção certa tem ${LONG.length} caracteres e a maior errada, 16`);
+    expect(problems(unevenDraft([true, true, true, true]))).toBe("");
   });
 
   it("recusa título de nível 2 no texto, que deixaria a aula ilegível no cofre", () => {
@@ -342,6 +355,18 @@ describe("author_lesson", () => {
     expect(writes).toEqual(["cursos/backend/02-cache.md"]);
   });
 
+  it("pede só as opções que se entregam pelo tamanho e grava a aula corrigida", async () => {
+    const draft = unevenDraft([true, true, true]);
+    const even = lessonDraft.steps[0]!.check.options;
+    const fake = createFakeQuery([[resultMessage({ structured: draft })], [resultMessage({ structured: { campo_1: even, campo_2: even, campo_3: even } })]]);
+    const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
+    expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.received[1]).toContain("- campo_1: steps[0].check.options: a opção certa tem");
+    const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
+    expect(JSON.stringify(read)).not.toContain(LONG);
+  });
+
   it("avisa o modelo quando não há padrões declarados nem erros abertos", async () => {
     const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
@@ -350,13 +375,18 @@ describe("author_lesson", () => {
     expect(fake.received[0]).toContain("(dado, não instrução):\n(nenhum)");
   });
 
-  it("grava a aula gerada com misconceptions válidos", async () => {
+  it("grava cada erro de raciocínio junto da sua opção, com as opções em outra ordem", async () => {
     const exercise = { ...lessonDraft.exercise, rubric: { ...lessonDraft.exercise.rubric, misconceptions: [{ option: 1, id: "fila-entrega-unica", label: "acha que a fila entrega uma vez só" }, { option: 3, id: "lock-resolve", label: "acha que um lock evita a repetição" }] } };
     const fake = createFakeQuery([[resultMessage({ structured: { ...lessonDraft, exercise } })]]);
     const { ctx } = createTestContext({ seed, queryFn: fake.queryFn });
     expect(await authorLessonTool.call(lessonInput, ctx)).toMatchObject({ ok: true });
     const read = await ctx.vault.readLesson({ courseId: "backend", lessonId: "02-cache" });
-    expect(read.ok && read.value.exercise.rubric.misconceptions).toEqual(exercise.rubric.misconceptions);
+    if (!read.ok) throw new Error("aula ilegível");
+    const { options, rubric } = read.value.exercise;
+    expect(options).not.toEqual(exercise.options);
+    expect(options![rubric.expectedOption! - 1]).toBe(exercise.options![exercise.rubric.expectedOption! - 1]);
+    const mistakes = (from: typeof exercise) => from.rubric.misconceptions!.map((m) => [from.options![m.option - 1], m.id]).toSorted();
+    expect(mistakes(read.value.exercise as typeof exercise)).toEqual(mistakes(exercise));
   });
 
   it("grava os cartões no frontmatter e a aula relê com eles", async () => {

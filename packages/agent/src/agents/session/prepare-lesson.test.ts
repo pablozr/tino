@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { agentMessages } from "../../messages.ts";
+import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
+import { rawToolUse, resultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
+import { createTestContext, sampleCourse, sampleDraft, sampleLesson } from "../../testing/tool-test-data.ts";
+import { prepareLesson } from "./prepare-lesson.ts";
+
+const draft = sampleDraft({ title: "Cache" });
+const untitled = { ...draft, title: "" };
+
+async function timeOut(script: Parameters<typeof createFakeQuery>[0]) {
+  const { ctx, writes } = createTestContext({ seed: { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] }, queryFn: createFakeQuery(script).queryFn });
+  const limits = { ...ctx.limits, author: { ...ctx.limits.author, timeoutMs: 50 } };
+  const result = await prepareLesson({ ...ctx, limits, onApiKeySource: () => {} }, { courseId: "backend", lessonId: "02-cache", brief: "Cache", signal: new AbortController().signal });
+  return { result, writes };
+}
+
+describe("prepareLesson no fim do prazo", () => {
+  const failure = { ok: false, error: { kind: "timeout", message: agentMessages.pt.authorTimeout } };
+
+  it("sem rascunho, diz que o tempo acabou e que nada foi gravado", async () => {
+    expect(await timeOut([[{ hang: true }]])).toEqual({ result: failure, writes: [] });
+  });
+
+  it("continua dizendo que foi o tempo quando a correção do rascunho também falha", async () => {
+    const script = [[rawToolUse("StructuredOutput", untitled, "s1"), { hang: true as const }], [resultMessage({ subtype: "error_max_budget_usd" })]];
+    expect(await timeOut(script)).toEqual({ result: failure, writes: [] });
+  });
+
+  it("grava a aula quando o rascunho já estava pronto", async () => {
+    const { result, writes } = await timeOut([[rawToolUse("StructuredOutput", draft, "s1"), { hang: true }]]);
+    expect(result).toEqual({ ok: true, value: null });
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+});

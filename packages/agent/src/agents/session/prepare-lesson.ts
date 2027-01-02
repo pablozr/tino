@@ -1,12 +1,13 @@
 import type { AbortSignalLike, Result, TutorErrorKind } from "@tino/core";
 import { tutorErrorMessage } from "../../errors/classify-error.ts";
+import { agentMessages } from "../../messages.ts";
 import type { AgentDeps, ToolContext } from "../../tools/tool-context.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import { authorCourse, authorLesson } from "../author/run-authoring.ts";
 
 /** Chama o autor sem abrir o chat. Ele grava tudo de uma vez ou nada; o que já existe também serve a quem pediu. */
 async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: ToolContext) => Promise<ToolOutcome>): Promise<Result<null, { kind: TutorErrorKind; message: string }>> {
-  let kind: TutorErrorKind = "unknown";
+  let kind = "unknown" as TutorErrorKind;
   const outcome = await write({
     ...deps,
     counters: new Map(),
@@ -14,7 +15,9 @@ async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: 
     onCall: () => {},
     // O resultado do autor é um texto para o modelo; o tipo da falha só sai no registro da execução.
     onRun: (record) => {
-      kind = record.errorKind ?? "unknown";
+      // Depois de um estouro ainda há a correção por campo; se ela também falhar, o que o aluno precisa saber é do tempo.
+      // As rodadas do autor sem web só acabam por saída recusada: não é limite de uso nem cobrança.
+      if (kind !== "timeout") kind = record.resultSubtype === "error_max_turns" ? "invalid" : (record.errorKind ?? "unknown");
       deps.onRun(record);
     },
     signal,
@@ -22,7 +25,7 @@ async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: 
     proposed: { draft: null },
   });
   if (outcome.ok || outcome.code === "conflict") return { ok: true, value: null };
-  return { ok: false, error: { kind, message: tutorErrorMessage(kind) } };
+  return { ok: false, error: { kind, message: kind === "timeout" ? agentMessages.pt.authorTimeout : tutorErrorMessage(kind) } };
 }
 
 export function prepareLesson(deps: AgentDeps, { signal, ...lesson }: { courseId: string; lessonId: string; brief: string; signal: AbortSignalLike }) {

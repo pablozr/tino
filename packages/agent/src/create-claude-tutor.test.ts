@@ -132,6 +132,12 @@ describe("createClaudeTutor", () => {
     expect(memory.writes).toEqual([]);
   });
 
+  it("prepareLesson não fala em cobrança quando o modelo gasta as tentativas sem acertar o formato", async () => {
+    const { tutor } = setup([[resultMessage({ subtype: "error_max_turns" })]]);
+    const result = await tutor.prepareLesson({ ...prepare, signal: new AbortController().signal });
+    expect(result).toEqual({ ok: false, error: { kind: "invalid", message: tutorErrorMessage("invalid") } });
+  });
+
   it("prepareLesson interrompida não grava nada", async () => {
     const { fake, memory, tutor } = setup([[{ hang: true }, resultMessage({ structured: lessonDraft })]]);
     const abort = new AbortController();

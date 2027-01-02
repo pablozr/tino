@@ -11,9 +11,10 @@ import type { ToolContext } from "../../tools/tool-context.ts";
 import { toolError, toolOk } from "../../tools/tool-result.ts";
 import type { ToolOutcome } from "../../tools/tool-result.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
-import { courseDraftSchema, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
+import { courseDraftSchema, lengthGiveaways, lessonDraftSchema, sourcedLessonDraftSchema } from "./author-schemas.ts";
 import { lessonSummaries } from "./lesson-summaries.ts";
 import { openMistakeLines } from "./open-mistake-lines.ts";
+import { spreadAnswerPositions } from "./option-position.ts";
 import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
 
 /**
@@ -23,7 +24,7 @@ import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLe
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; patch?: boolean; effort?: RuntimeEffort; language: Language },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; advise?: (draft: D) => Issue[]; patch?: boolean; effort?: RuntimeEffort; language: Language },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = localizedPrompt(opts.system, opts.language);
   const user = loadPrompt(opts.user);
@@ -45,6 +46,7 @@ async function draftWithRepair<D, R>(
     web: sources !== undefined,
     effort: opts.effort,
     validate: opts.validate,
+    advise: opts.advise,
     patch: opts.patch ?? false,
     kind: "author",
     signal: ctx.signal,
@@ -114,6 +116,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     profile: profile?.body ?? NO_PROFILE,
     language,
     patch: true,
+    advise: lengthGiveaways,
     ...(sourcesPrompt ? { sources: { text: renderTemplate(sourcesPrompt.text, { today: toLocalDate(ctx.now()) }), version: sourcesPrompt.version } } : {}),
     validate: (draft, { fetchedUrls }) => {
       const built = buildLesson(lessonId, target.value.writtenIds, draft);
@@ -121,6 +124,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     },
   });
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
+  const lesson = spreadAnswerPositions(drafted.value, `${courseId}/${lessonId}`);
 
   // Relê o curso dentro da fila: a escrita da aula leva minutos e outra escrita pode ter mudado o outline.
   const blocked = await ctx.serialize(async () => {
@@ -129,18 +133,18 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     if ((await ctx.vault.readLesson({ courseId, lessonId })).ok) {
       return toolError("conflict", "A aula já existe. Confira os ids com read_study_state.");
     }
-    await ctx.vault.writeLesson(courseId, drafted.value);
+    await ctx.vault.writeLesson(courseId, lesson);
     if (!latest.value.outline.some((o) => o.id === lessonId)) {
-      const item = { id: lessonId, title: drafted.value.title, minutes: drafted.value.minutes };
+      const item = { id: lessonId, title: lesson.title, minutes: lesson.minutes };
       await ctx.vault.writeCourse({ ...latest.value, outline: [...latest.value.outline, item] });
     }
   });
   if (blocked) return blocked;
   ctx.index.markDirty();
-  ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: drafted.value.title, link: { screen: "lesson", courseId, lessonId } } });
-  const leftOut = (planned?.concepts ?? []).filter((c) => !drafted.value.concepts?.includes(c.id)).map((c) => c.label);
+  ctx.emit({ type: "action", action: { verb: "created", target: "lesson", label: lesson.title, link: { screen: "lesson", courseId, lessonId } } });
+  const leftOut = (planned?.concepts ?? []).filter((c) => !lesson.concepts?.includes(c.id)).map((c) => c.label);
   const leftOutNote = leftOut.length > 0 ? `\nConceitos do plano que ficaram para outra aula: ${leftOut.join(", ")}. Diga isso ao aluno e ofereça uma aula nova para eles.` : "";
-  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${drafted.value.title}" (${drafted.value.minutes} min). Objetivo: ${drafted.value.objective}${leftOutNote}`);
+  return toolOk(`OK aula criada em cursos/${courseId}/${lessonId}.md: "${lesson.title}" (${lesson.minutes} min). Objetivo: ${lesson.objective}${leftOutNote}`);
 }
 
 export async function authorCourse(ctx: ToolContext, input: { courseId: string; brief: string }): Promise<ToolOutcome> {
