@@ -8,7 +8,7 @@ import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { useOverview } from "../layout/useOverview.ts";
 import { useFocusCourse } from "../today/useFocusCourse.ts";
 import { useToday } from "../today/useToday.ts";
-import { readDraft } from "../tutor/draftStore.ts";
+import { addToDraft, studyDraftKey } from "../tutor/draftStore.ts";
 import { useChat } from "../tutor/useChat.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
@@ -33,7 +33,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
   const chatId = useId();
   const course = overview.data?.courses.find((item) => item.id === courseId);
   const courseText = course ? [course.title, ...course.lessons.flatMap((item) => [item.title, item.summary]), ...course.planned.map((item) => item.title)] : [];
-  const draftKey = `estudo:${courseId}`;
+  const draftKey = studyDraftKey(courseId);
   const running = chat.turn?.running ?? false;
   const inFocus = course !== undefined && !course.archived && course.id === focusId;
   // Terminado ou arquivado não dá próximo passo: pôr em foco só levaria a escolher outro.
@@ -51,10 +51,7 @@ export function StudyScreen({ courseId, lesson }: { courseId: string; lesson: st
     setPicked((last) => ({ text: message, count: last.count + 1 }));
   }
 
-  function request(message: string) {
-    const draft = readDraft(draftKey);
-    write(!draft || draft.includes(message) ? draft || message : `${draft}\n\n${message}`);
-  }
+  const request = (message: string) => write(addToDraft(draftKey, message));
 
   return (
     <div className={styles.frame} data-chat={open ? "open" : "closed"} data-view={view}>
