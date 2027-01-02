@@ -111,6 +111,30 @@ describe("buildTodayView", () => {
     expect([view.nextStep?.now.kind, view.nextStep?.then?.kind]).not.toContain("review");
   });
 
+  it("arquivar o estudo depois de montado o dia tira dele a revisão e a aula, e desarquivar devolve", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+    const before = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect(before.nextStep?.now.kind).toBe("review");
+
+    await vault.writeStudies({ version: 1, archived: ["exemplo"] });
+    const archived = await buildTodayView({ vault, index: createFakeIndex(), now });
+    expect(archived.session?.items).toEqual([]);
+    expect(archived.nextStep).toMatchObject({ now: { kind: "choose_direction" }, then: null });
+    expect(archived.nextReview).toBeNull();
+
+    await vault.writeStudies({ version: 1, archived: [] });
+    expect(await buildTodayView({ vault, index: createFakeIndex(), now })).toEqual(before);
+  });
+
+  it("sem sessão gravada, o próximo passo não propõe rever cartão de estudo arquivado", async () => {
+    const { vault } = await vaults.make();
+    await createEnsureToday({ vault, now, serialize: createSerialQueue() }).ensure();
+    await vault.archiveToday();
+    await vault.writeStudies({ version: 1, archived: ["exemplo"] });
+    expect((await buildTodayView({ vault, index: createFakeIndex(), now })).nextStep).toMatchObject({ now: { kind: "choose_direction" }, then: null });
+  });
+
   it("não mostra próximo passo da trilha quando o curso não tem conceitos", async () => {
     const { vault } = await vaults.make();
     const view = await buildTodayView({ vault, index: createFakeIndex(), now });

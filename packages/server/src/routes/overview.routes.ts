@@ -24,11 +24,11 @@ export function overviewRoutes(deps: {
       vault.readRoutine(),
     ]);
     const todayDate = toLocalDate(now());
-    // A mesma sessão que a tela Agora mostra: a de hoje, sem cartão de aula que não existe mais.
+    // A mesma sessão que a tela Agora mostra: a de hoje, sem cartão de aula que não existe mais nem estudo arquivado.
     // Só relê aula que entrou na lista: a recusada pelo cofre derrubaria o menu inteiro.
     const listed = new Set(courses.flatMap((course) => course.lessons.map((lesson) => lessonRefKey({ courseId: course.id, lessonId: lesson.id }))));
     const session = today?.date === todayDate
-      ? answerable(today, await readLessonCards(vault, openReviewLessons(today).filter((ref) => listed.has(lessonRefKey(ref)))))
+      ? answerable(today, await readLessonCards(vault, openReviewLessons(today).filter((ref) => listed.has(lessonRefKey(ref)))), studies.archived)
       : null;
     const conversations = await Promise.all(courses.map((course) => vault.readCourseConversation(course.id)));
     const body: OverviewResponse = {

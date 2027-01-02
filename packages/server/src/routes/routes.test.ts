@@ -192,6 +192,15 @@ describe("rotas", () => {
     expect(await left()).toBe(0);
   });
 
+  it("o contador do menu não conta o que falta de estudo arquivado", async () => {
+    const port = await boot();
+    const left = async () => overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json).todayRemaining;
+    await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });
+    expect(await left()).toBeGreaterThan(0);
+    await createFileVault({ root: vaultRoot }).writeStudies({ version: 1, archived: ["exemplo"] });
+    expect(await left()).toBe(0);
+  });
+
   it("o menu continua abrindo quando o cofre recusa o arquivo de uma aula em revisão", async () => {
     const port = await boot();
     await send(port, { method: "POST", path: "/api/today/ensure", headers: json, body: "{}" });

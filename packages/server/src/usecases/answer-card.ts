@@ -113,7 +113,7 @@ export async function answerCard(
   }
   await vault.writeToday(updated);
 
-  const live = answerable(updated, await readLessonCards(vault, openReviewLessons(updated)));
+  const live = answerable(updated, await readLessonCards(vault, openReviewLessons(updated)), (await vault.readStudies()).archived);
   const unanswered = live.items.some((i) => i.kind === "review" && i.cards.some((c) => c.status === "pending"));
   if (!unanswered) deps.gradePending().catch((err: unknown) => deps.log(`gradePending falhou: ${err instanceof Error ? err.message : String(err)}`));
   return { assessment, rubric: question.rubric };
