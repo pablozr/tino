@@ -273,7 +273,7 @@ describe("interface em inglês, conteúdo em português", () => {
     data = fixtures(ptContent);
   });
 
-  it("Agora: passo, foco, justificativa e itens da sessão", async () => {
+  it("Agora: passo, foco e o que vem depois", async () => {
     showApp("#/hoje", data, "en");
     // Barra lateral: título do curso e aulas no idioma do conteúdo; o progresso e o menu seguem em inglês.
     const courseLink = host.querySelector('a[href="#/estudo/sd"]');
@@ -285,14 +285,6 @@ describe("interface em inglês, conteúdo em português", () => {
     const optionParts = (options?.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => document.getElementById(id));
     expect(optionParts.map((part) => [textOf(part), langOf(part)])).toEqual([["Options for", null], ["Sistemas distribuídos", "pt-BR"]]);
 
-    expect(langOf(byText("p", ptContent.rationale))).toBe("pt-BR");
-    expect(langOf(byText("[data-session-row='r'] span span", "Replicação com líder"))).toBe("pt-BR");
-    expect(byText("[data-session-row='r'] span span", "Review:").hasAttribute("lang")).toBe(false);
-    expect(langOf(byText("[data-session-row='l'] span span", "Filas e idempotência"))).toBe("pt-BR");
-    const subtitle = host.querySelector("[data-session-row='l'] [class*='subtitle']");
-    expect(textOf(subtitle)).toBe("Lesson 02 · Reprocessar sem cobrar duas vezes");
-    expect(langOf(byText("[data-session-row='l'] [class*='subtitle'] span", "Reprocessar sem cobrar duas vezes"))).toBe("pt-BR");
-    expect(byText("[data-session-row='l'] [class*='subtitle'] span", "Lesson 02 · ").hasAttribute("lang")).toBe(false);
 
     const step = host.querySelector("main h2");
     expect(langOf(byText("main h2 span", "Filas e idempotência"))).toBe("pt-BR");
@@ -378,9 +370,6 @@ describe("interface em inglês, conteúdo em português", () => {
     // A mesma tela, agora em português, sem desmontar o app.
     showApp("#/hoje", data, "pt");
     expect(document.documentElement.lang).toBe("pt-BR");
-    expect(textOf(byText("p", ptContent.rationale)) && langOf(byText("p", ptContent.rationale))).toBe("pt-BR");
-    expect(langOf(byText("[data-session-row='r'] span span", "Replicação com líder"))).toBe("pt-BR");
-    expect(byText("[data-session-row='r'] span span", "Revisão:").hasAttribute("lang")).toBe(false);
     expect(textOf(host.querySelector("h1"))).toBe("Agora");
   });
 });
@@ -396,7 +385,7 @@ describe("interface em português, conteúdo em inglês", () => {
     data = fixtures(enContent);
   });
 
-  it("Agora: passo, foco, justificativa e itens da sessão", async () => {
+  it("Agora: passo, foco e o que vem depois", async () => {
     showApp("#/hoje", data, "pt");
     const courseLink = host.querySelector('a[href="#/estudo/sd"]');
     const [titleId] = courseLink?.getAttribute("aria-labelledby")?.split(" ") ?? [];
@@ -407,12 +396,6 @@ describe("interface em português, conteúdo em inglês", () => {
     const optionParts = (options?.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => document.getElementById(id));
     expect(optionParts.map((part) => [textOf(part), langOf(part)])).toEqual([["Opções de", null], ["Distributed systems", "en-US"]]);
 
-    expect(langOf(byText("p", enContent.rationale))).toBe("en-US");
-    expect(langOf(byText("[data-session-row='r'] span span", "Leader replication"))).toBe("en-US");
-    expect(byText("[data-session-row='r'] span span", "Revisão:").hasAttribute("lang")).toBe(false);
-    expect(langOf(byText("[data-session-row='l'] span span", "Queues and idempotency"))).toBe("en-US");
-    expect(langOf(byText("[data-session-row='l'] [class*='subtitle'] span", "Reprocess items without charging twice"))).toBe("en-US");
-    expect(byText("[data-session-row='l'] [class*='subtitle'] span", "Aula 02 · ").hasAttribute("lang")).toBe(false);
 
     const step = host.querySelector("main h2");
     expect(langOf(byText("main h2 span", "Leader replication"))).toBe("en-US");

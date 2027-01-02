@@ -5,6 +5,7 @@ import { sampleCards, sampleLesson } from "../lesson/lesson.test-data.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { newReviewCard } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
+import type { TodaySession } from "../session/session.types.ts";
 import { courseEvidence } from "./course-evidence.rules.ts";
 import { courseEvidenceSchema } from "./evidence.schema.ts";
 
@@ -32,8 +33,8 @@ const answer = (lessonId: string, n: number, score: number, cardId?: string): As
 type Kind = "wrong" | "due" | "proven" | "waiting";
 
 /** Aulas concluídas no estado pedido; as demais do plano ficam por fazer. */
-function build(plan: Course, states: Record<string, Kind>, options: { unwritten?: string[]; concepts?: Record<string, string[]> } = {}) {
-  const assessments: Assessment[] = [];
+function build(plan: Course, states: Record<string, Kind>, options: { unwritten?: string[]; concepts?: Record<string, string[]>; session?: TodaySession; extra?: Assessment[] } = {}) {
+  const assessments: Assessment[] = [...(options.extra ?? [])];
   const cards: ReviewState["cards"] = {};
   for (const [id, kind] of Object.entries(states)) {
     if (kind === "wrong") {
@@ -48,11 +49,12 @@ function build(plan: Course, states: Record<string, Kind>, options: { unwritten?
       log: [{ at: day(2).toISOString(), rating: 3, assessmentId: null }, { at: right.answeredAt, rating: 3, assessmentId: right.id }],
     };
   }
+  assessments.sort((a, b) => a.answeredAt.localeCompare(b.answeredAt));
   const lessons = new Map<string, Lesson>(
     plan.outline.filter((o) => !options.unwritten?.includes(o.id)).map((o) => [o.id, sampleLesson({ id: o.id, title: o.title, cards: sampleCards(), concepts: options.concepts?.[o.id] })]),
   );
   const progress = { version: 1 as const, lessons: Object.fromEntries(Object.keys(states).map((id) => [`c/${id}`, { completedAt: day(2).toISOString() }])) };
-  const evidence = courseEvidence({ course: plan, lessons, assessments, reviewState: { version: 1, cards }, progress, now });
+  const evidence = courseEvidence({ course: plan, lessons, assessments, reviewState: { version: 1, cards }, session: options.session ?? null, progress, now });
   expect(courseEvidenceSchema.parse(evidence)).toEqual(evidence);
   return evidence;
 }
@@ -61,7 +63,7 @@ describe("courseEvidence", () => {
   it("aponta a base direta ou indireta que pede revisão, com o motivo e quantas aulas dependem dela", () => {
     const e = build(course(item("01-a"), item("02-b", "01-a"), item("03-c", "02-b"), item("04-d", "03-c")), { "01-a": "due", "02-b": "proven" });
     expect(e.nextLesson).toEqual({ lessonId: "03-c", title: "Aula 03-c", written: true });
-    expect(e.weakBase).toEqual({ lessonId: "01-a", title: "Aula 01-a", reason: "review_due", dependents: 3 });
+    expect(e.weakBase).toEqual({ lessonId: "01-a", title: "Aula 01-a", reason: "review_due", action: "review", wrongAt: null, mistake: null, dependents: 3 });
     expect(e.lessons.map((l) => [l.lessonId, l.state, l.requires, l.dependents])).toEqual([
       ["01-a", "review_due", [], 3],
       ["02-b", "proven", ["01-a"], 2],
@@ -70,15 +72,70 @@ describe("courseEvidence", () => {
     ]);
   });
 
-  it("erro vem antes de vencido, mesmo com menos dependentes", () => {
+  it("a base com cartões na revisão de hoje vem antes da que só resta reler, mesmo com erro nesta", () => {
     const e = build(course(item("01-a"), item("02-b", "01-a"), item("03-c", "02-b")), { "01-a": "due", "02-b": "wrong" });
-    expect(e.weakBase).toMatchObject({ lessonId: "02-b", reason: "wrong_last", dependents: 1 });
+    expect(e.weakBase).toMatchObject({ lessonId: "01-a", reason: "review_due", action: "review" });
+  });
+
+  it("entre as que estão na revisão, erro vem antes de vencido, mesmo com menos dependentes", () => {
+    const wrongCard = answer("02-b", 19, 0, "chave");
+    const e = build(course(item("01-a"), item("02-b", "01-a"), item("03-c", "02-b")), { "01-a": "due", "02-b": "due" }, { extra: [wrongCard] });
+    expect(e.weakBase).toEqual({ lessonId: "02-b", title: "Aula 02-b", reason: "wrong_last", action: "review", wrongAt: null, mistake: null, dependents: 1 });
+  });
+
+  describe("o que fazer pela base em que o aluno errou", () => {
+    const plan = course(item("01-a"), item("02-b", "01-a"));
+    const wrong = { ...answer("01-a", 15, 0, "chave"), mistake: { id: "troca", label: "Troca causa e efeito" } };
+    const reviewed = (status: "pending" | "answered"): TodaySession => ({
+      version: 1,
+      date: "2026-12-20",
+      source: "fallback",
+      rationale: "",
+      notice: null,
+      generation: { state: "skipped", attemptedAt: null, finishedAt: null, errorKind: null },
+      items: [{ id: "r", kind: "review", title: "r", minutes: 2, status: status === "pending" ? "pending" : "done", lessonRef: { courseId: "c", lessonId: "01-a" }, cards: [{ id: "chave", kind: "texto", prompt: "?", status }] }],
+    });
+    const today = (score: number) => answer("01-a", 20, score, "chave");
+
+    it.each([
+      // "due" tem o cartão vencido; "proven", o cartão agendado para outro dia.
+      { name: "cartão na revisão de hoje: revisar, sem nomear o erro", kind: "due", extra: [wrong], session: reviewed("pending"), expected: { action: "review", wrongAt: null, mistake: null } },
+      { name: "sessão ainda não montada: o vencido já conta", kind: "due", extra: [wrong], expected: { action: "review", mistake: null } },
+      { name: "cartão só para outro dia: reler, com o erro", kind: "proven", extra: [wrong], expected: { action: "read", wrongAt: wrong.answeredAt, mistake: "Troca causa e efeito" } },
+      { name: "erro sem nome: reler mesmo assim", kind: "proven", extra: [answer("01-a", 15, 0, "chave")], expected: { action: "read", mistake: null } },
+      { name: "acertou depois: resolvido", kind: "proven", extra: [wrong, answer("01-a", 16, 100, "chave")], expected: null },
+      { name: "reviu hoje e errou de novo: o cartão volta outro dia, sem pedir mais nada hoje", kind: "proven", extra: [wrong, today(0)], session: reviewed("answered"), expected: null },
+      { name: "reviu hoje e a correção não saiu: nada mais hoje", kind: "proven", extra: [wrong, { ...today(0), status: "pendente", score: null }], session: reviewed("answered"), expected: null },
+      { name: "vencido, mas fora da sessão de hoje: não há o que abrir", kind: "due", extra: [], session: { ...reviewed("answered"), items: [] }, expected: null },
+    ] as { name: string; kind: Kind; extra: Assessment[]; session?: TodaySession; expected: object | null }[])("$name", ({ kind, extra, session, expected }) => {
+      const { weakBase } = build(plan, { "01-a": kind }, { extra, session });
+      if (expected === null) expect(weakBase).toBeNull();
+      else expect(weakBase).toMatchObject({ lessonId: "01-a", ...expected });
+    });
+
+    it("com um cartão antecipado dela ainda por responder hoje, pede para reler sem nomear o erro", () => {
+      expect(build(plan, { "01-a": "proven" }, { extra: [wrong as Assessment], session: reviewed("pending") }).weakBase).toMatchObject({ action: "read", wrongAt: wrong.answeredAt, mistake: null });
+    });
+
+    it("aula nova com o exercício enviado não volta para a base", () => {
+      expect(build(plan, { "01-a": "wrong" }, { extra: [answer("02-b", 20, 0)] }).weakBase).toBeNull();
+    });
+
+    it("base que não abre não é sugerida para reler", () => {
+      expect(build(plan, { "01-a": "wrong" }, { unwritten: ["01-a"] }).weakBase).toBeNull();
+    });
   });
 
   it("no mesmo estado, vem a que tem mais dependentes e, no empate, a primeira do plano", () => {
     const plan = (...extra: OutlineItem[]) => course(item("01-a"), item("02-b"), item("03-c", "01-a", "02-b"), ...extra);
     expect(build(plan(item("04-d", "02-b")), { "01-a": "wrong", "02-b": "wrong" }).weakBase?.lessonId).toBe("02-b");
     expect(build(plan(), { "01-a": "wrong", "02-b": "wrong" }).weakBase?.lessonId).toBe("01-a");
+  });
+
+  it("traz as outras bases para reler depois da primeira", () => {
+    const e = build(course(item("01-a"), item("02-b"), item("03-c", "01-a", "02-b")), { "01-a": "wrong", "02-b": "wrong" });
+    expect(e.weakBase?.lessonId).toBe("01-a");
+    expect(e.otherBases.map((base) => base.lessonId)).toEqual(["02-b"]);
   });
 
   it("aula fraca de que a próxima não depende não é base, e a próxima segue sugerida", () => {

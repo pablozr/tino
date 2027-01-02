@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
+import type { WeakBase } from "../mastery/evidence.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { Trail } from "../trail/trail.types.ts";
@@ -22,4 +23,8 @@ export type NextStepInput = {
   focus: { course: CourseSummary; trail: Trail | null } | null;
   progress: Progress;
   assessments: Assessment[];
+  /** A base fraca da próxima aula do foco, de `courseEvidence`. */
+  weakBase: WeakBase | null;
+  /** As outras bases para reler, por importância. */
+  otherBases: WeakBase[];
 };

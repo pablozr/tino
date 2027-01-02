@@ -14,6 +14,7 @@ const pt = {
   partialLabel: "Mapa incompleto",
   partialText: "Algumas aulas ainda estão fora do mapa.",
   balloon: "Começar",
+  resume: "Continuar",
   request: "Pedir aula",
   unit: (index: number) => `Aula ${index}`,
   nextStep: "Próximo passo",
@@ -53,6 +54,7 @@ const pt = {
   weak: {
     before: "Antes de",
     review: "reveja",
+    read: "releia",
     why: { wrong_last: "você errou na última vez e", review_due: "um cartão dela venceu e" },
     dependents: (count: number) => (count === 1 ? "1 aula depende dela" : `${count} aulas dependem dela`),
   },
@@ -86,6 +88,7 @@ const en: typeof pt = {
   partialLabel: "Incomplete map",
   partialText: "Some lessons are still missing from the map.",
   balloon: "Start",
+  resume: "Continue",
   request: "Request lesson",
   unit: (index) => `Lesson ${index}`,
   nextStep: "Next step",
@@ -125,6 +128,7 @@ const en: typeof pt = {
   weak: {
     before: "Before",
     review: "review",
+    read: "reread",
     why: { wrong_last: "you got it wrong last time and", review_due: "one of its cards is due and" },
     dependents: (count) => (count === 1 ? "1 lesson depends on it" : `${count} lessons depend on it`),
   },

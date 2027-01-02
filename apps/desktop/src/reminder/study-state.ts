@@ -21,7 +21,7 @@ const routineSchema = z.object({
 });
 const overviewSchema = z.object({ courses: z.array(z.object({ lastActivityAt: z.iso.datetime({ offset: true }).nullable() })) });
 
-const LESSON_STEPS = ["continue_lesson", "start_lesson", "prepare_lesson"];
+const LESSON_STEPS = ["continue_lesson", "revisit_lesson", "start_lesson", "prepare_lesson"];
 
 async function get<T>(fetch: Fetch, port: number, path: string, schema: z.ZodType<T>): Promise<T> {
   const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(10_000) });
