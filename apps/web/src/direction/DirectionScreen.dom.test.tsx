@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // A tela Rumo: o que sai do computador só sai com clique, e cada passo da escolha pode ser retomado.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Board, DirectionsResponse, OverviewResponse, RoutineResponse, TodayResponse } from "@tino/core";
+import type { Board, DirectionsResponse, OverviewResponse, PreparationResponse, RoutineResponse, TodayResponse } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,6 +43,7 @@ let routine: RoutineResponse;
 let board: Board;
 let studies: OverviewResponse;
 let day: TodayResponse;
+let preparation: PreparationResponse["preparation"];
 let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
 let answer: (path: string) => Promise<Response> | Response;
 
@@ -56,12 +57,13 @@ beforeEach(() => {
   board = { pending: 0, inbox: [], lanes: [] };
   studies = overview;
   day = today;
+  preparation = null;
   answer = () => new Response(null, { status: 204 });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const method = init?.method ?? "GET";
     if (method === "GET") {
-      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": studies, "/api/today": day, "/api/preparation": { preparation: null } };
+      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": studies, "/api/today": day, "/api/preparation": { preparation } };
       return path in reads ? Response.json(reads[path]) : new Response(null, { status: 404 });
     }
     calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
@@ -572,6 +574,17 @@ describe("fim do teste", () => {
       await open();
       expect(ahead.filter(button)).toEqual(outcome === "continue" ? ahead : []);
     }
+  });
+
+  it("com outra aula sendo escrita, diz que esta espera, e o botão não pede nada", async () => {
+    const chosen = { ...chosenView(), steps: { course: true, focus: true, firstLesson: { lessonId: "01-intro", title: "Introdução" } } };
+    directions = directionsWith({ latest: chosen, current: chosen });
+    preparation = { lessonRef: { courseId: "redes", lessonId: "02-tcp" }, title: "TCP", courseTitle: "Redes", state: "writing", researching: false, error: null };
+    await open();
+    await vi.waitFor(async () => { await settle(); expect(host.textContent).toContain("Espere a outra aula ficar pronta"); });
+    expect(button("Escrever a aula 1")?.getAttribute("aria-disabled")).toBe("true");
+    await click("Escrever a aula 1");
+    expect(calls).toEqual([]);
   });
 
   it("a semana só é proposta depois da decisão", async () => {

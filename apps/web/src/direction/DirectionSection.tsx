@@ -2,6 +2,7 @@ import type { DirectionOption, DirectionView, DirectionsResponse } from "@tino/c
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { routeHref } from "../app/routes.ts";
 import { useLanguage } from "../language/language.ts";
+import { todayMessages } from "../today/messages.ts";
 import { prepareLesson, sameLesson } from "../today/preparation.ts";
 import { useFocusCourse } from "../today/useFocusCourse.ts";
 import { usePreparation } from "../today/NowStep.tsx";
@@ -38,6 +39,8 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
   const { course, focus: inFocus, firstLesson } = view.steps;
   const lessonRef = firstLesson ? { courseId, lessonId: firstLesson.lessonId } : null;
   const written = lessonRef && preparation && sameLesson(preparation.lessonRef, lessonRef) ? preparation : null;
+  // O servidor escreve uma aula por vez.
+  const blocked = preparation?.state === "writing" && !written;
   return (
     <>
       {view.trialClosing ? <TrialClosing closing={view.trialClosing} /> : (
@@ -60,6 +63,7 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
               {course && !inFocus ? <p>{text.chosen.notFocus}</p> : null}
               {written?.state === "writing" ? <p>{text.chosen.writing}</p> : null}
               {firstLesson && (!written || written.state === "failed") ? <p>{written?.error ?? text.chosen.noLesson}</p> : null}
+              {firstLesson && blocked ? <p>{todayMessages[language].oneAtATime}</p> : null}
               <div className={styles.actions}>
                 {!course ? (
                   <Button variant="primary" onClick={() => onChoose(view, option)}>{text.chosen.resume}</Button>
@@ -70,7 +74,7 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
                   <Button variant="outline" aria-disabled={focus.isPending || undefined} onClick={() => { if (!focus.isPending) focus.mutate(courseId); }}>{text.chosen.makeFocus}</Button>
                 ) : null}
                 {firstLesson && lessonRef && (!written || written.state === "failed") ? (
-                  <Button variant="outline" onClick={() => void prepareLesson({ lessonRef, title: firstLesson.title, courseTitle: option.title }, queryClient)}>{text.chosen.writeLesson}</Button>
+                  <Button variant="outline" aria-disabled={blocked || undefined} onClick={() => { if (!blocked) void prepareLesson({ lessonRef, title: firstLesson.title, courseTitle: option.title }, queryClient); }}>{text.chosen.writeLesson}</Button>
                 ) : null}
               </div>
             </>
