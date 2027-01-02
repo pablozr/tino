@@ -51,7 +51,6 @@ const pt = {
     title: "Foco atual",
     none: "Nenhum estudo está em foco.",
     change: "Trocar",
-    others: "Não há outro estudo para pôr em foco.",
   },
   direction: {
     title: "Direção",
@@ -231,7 +230,6 @@ const en: typeof pt = {
     title: "Current focus",
     none: "No course is in focus.",
     change: "Change",
-    others: "There is no other course to put in focus.",
   },
   direction: {
     title: "Where to go",

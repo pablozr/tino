@@ -612,6 +612,13 @@ describe("foco, semana e guardados", () => {
     expect(posts("/api/focus").map((call) => call.body)).toEqual([{ courseId: "ingles" }]);
   });
 
+  it("sem outro estudo para pôr em foco, não oferece a troca", async () => {
+    studies = { ...overview, courses: overview.courses.filter(({ id }) => id === "sd") };
+    await open();
+    expect(host.textContent).toContain("Foco atual");
+    expect(button("Trocar")).toBeUndefined();
+  });
+
   it("edita a semana sem perder a semana fechada nem a folga", async () => {
     routine = { issue: null, revision: "r1", routine: { version: 1, days: [{ weekday: 1, cue: "Depois do jantar", time: "20:00", minutes: 30 }, { weekday: 3, cue: null, time: null, minutes: 30 }], slack: 0, closedWeek: "2026-12-07" } };
     await open();

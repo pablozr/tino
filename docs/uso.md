@@ -134,7 +134,7 @@ O resultado traz duas ou três direções, e só uma é para **Agora**. Cada uma
 
 A mesma tela tem outras partes:
 
-- **Foco atual:** o estudo de onde vem a próxima aula. **Trocar** escolhe outro.
+- **Foco atual:** o estudo de onde vem a próxima aula. **Trocar**, que só aparece quando há outro estudo, escolhe outro.
 - **Minha semana:** os dias, os minutos e os lembretes da sua rotina.
 - **Para decidir:** os links e as ideias que você guardou.
 - **Ver o que mudou:** pesquisa de novo a partir do rumo que você escolheu e pode concluir que nada muda seu plano. Só roda quando você clica.
