@@ -90,7 +90,7 @@ export const engineUpdatesResponseSchema = z.object({
 /** Corpo de toda resposta de erro da API. */
 export const apiErrorBodySchema = z.object({
   error: z.object({
-    code: z.enum(["invalid_input", "not_found", "conflict", "forbidden", "unsupported_media_type", "payload_too_large", "upstream_failed", "internal"]),
+    code: z.enum(["invalid_input", "not_found", "conflict", "forbidden", "unsupported_media_type", "payload_too_large", "upstream_failed", "storage_failed", "internal"]),
     message: z.string(),
     issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
   }),

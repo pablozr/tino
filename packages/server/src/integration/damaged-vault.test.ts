@@ -2,14 +2,11 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { addDays, askedIn, overviewResponseSchema, toLocalDate } from "@tino/core";
 import { createFileVault } from "@tino/vault";
-import express from "express";
 import { afterEach, expect, it } from "vitest";
 import { directionFileSample } from "../../../core/src/direction/direction.test-data.ts";
 import { sampleCards, sampleLesson, sampleSteps } from "../../../core/src/lesson/lesson.test-data.ts";
-import { compose } from "../compose.ts";
-import { loadConfig } from "../config/load-config.ts";
+import { openFakeApp } from "../testing/fake-app.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
-import { send, startTestServer } from "../testing/test-server.ts";
 
 const vaults = createTempVaults();
 const cleanups: (() => Promise<unknown>)[] = [];
@@ -65,16 +62,8 @@ async function open(damaged: Record<string, string>) {
     await mkdir(dirname(join(root, file)), { recursive: true });
     await writeFile(join(root, file), text);
   }
-  const preferenceDir = await vaults.makePreferenceDir();
-  const { port, close } = await startTestServer(() => express());
-  await close();
-  const config = loadConfig(["--port", String(port), "--data-dir", root, "--tutor", "fake", "--engine-preference-dir", preferenceDir, "--log-dir", join(preferenceDir, "logs"), "--index-file", join(preferenceDir, "index.sqlite")], {});
-  if (!config.ok) throw new Error(config.error.message);
-  const app = compose(config.value, () => {});
-  cleanups.push(() => app.stop());
-  await app.start();
-  const call = (method: string, path: string, body: unknown = {}) =>
-    send(port, { method, path: `/api/${path}`, ...(method === "GET" ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+  const { call, stop } = await openFakeApp(vaults, root);
+  cleanups.push(stop);
   return { root, call, get: (path: string) => call("GET", path) };
 }
 
