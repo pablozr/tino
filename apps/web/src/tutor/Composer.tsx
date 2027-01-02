@@ -101,7 +101,11 @@ function ComposerView({
   // Reenviada e aceita, a mensagem que ainda estava na caixa já foi: o guardado sumiu, e ela some também.
   const wasRunning = useRef(running);
   useEffect(() => {
-    if (wasRunning.current && !running && draftKey && !readDraft(draftKey)) setDraftState("");
+    if (wasRunning.current && !running) {
+      // A recusa por outro turno em andamento deixa de valer quando ele termina.
+      setRefusal(null);
+      if (draftKey && !readDraft(draftKey)) setDraftState("");
+    }
     wasRunning.current = running;
   }, [running, draftKey]);
   // Parou ou terminou com o foco no botão Parar: ele vira Enviar, desligado sem texto, e o foco volta para a caixa.
@@ -143,7 +147,7 @@ function ComposerView({
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId} role="status">{t.offline}</p>
         </div>
-      ) : refusal && running ? (
+      ) : refusal ? (
         <div className={styles.blocked}>
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId} role="alert">{refusal}</p>
@@ -190,7 +194,7 @@ function ComposerView({
           ref={inputRef}
           rows={1}
           aria-label={t.message}
-          aria-describedby={offline || notice ? noticeId : undefined}
+          aria-describedby={offline || refusal || notice ? noticeId : undefined}
           placeholder={placeholder ?? t.placeholder}
           className={styles.input}
           autoFocus={autoFocus}

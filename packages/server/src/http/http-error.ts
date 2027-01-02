@@ -2,7 +2,17 @@ import type { ApiErrorBody } from "@tino/core";
 
 type ErrorBody = ApiErrorBody["error"];
 
-/** O único erro que as rotas lançam de propósito; o tratador central o transforma em `ApiErrorBody`. */
+/** Texto do aluno acima do limite da rota; o tratador central escreve a frase, no idioma dele. */
+export class TextTooLongError extends Error {
+  readonly limit: number;
+
+  constructor(limit: number) {
+    super(`Texto acima de ${limit} caracteres.`);
+    this.limit = limit;
+  }
+}
+
+/** O erro que as rotas lançam de propósito; o tratador central o transforma em `ApiErrorBody`. */
 export class HttpError extends Error {
   readonly status: number;
   readonly code: ErrorBody["code"];

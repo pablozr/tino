@@ -10,16 +10,16 @@ function sleep(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
 }
 
-// No Windows, antivírus e editores seguram o arquivo por instantes e o rename falha com EPERM/EBUSY.
-export async function retryBusy(action: () => Promise<void>): Promise<void> {
+export const isBusy = (error: unknown): boolean => RETRYABLE_CODES.has((error as NodeJS.ErrnoException).code ?? "");
+
+// No Windows, antivírus e editores seguram o arquivo por instantes e abrir ou renomear falha com EPERM/EBUSY.
+export async function retryBusy<T>(action: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await action();
-      return;
+      return await action();
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
       const delay = RETRY_DELAYS_MS[attempt];
-      if (delay === undefined || code === undefined || !RETRYABLE_CODES.has(code)) throw error;
+      if (delay === undefined || !isBusy(error)) throw error;
       await sleep(delay);
     }
   }

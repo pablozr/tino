@@ -21,8 +21,12 @@ export function overviewRoutes(deps: {
       vault.listSaved(),
       vault.readStudies(),
       vault.listAssessments(),
-      // Só para que um rotina.json inválido entre em vault.issues().
+      // Só para que os arquivos que esta tela não usa entrem em vault.issues() se estiverem ilegíveis.
       vault.readRoutine(),
+      vault.readStepAnswers(),
+      vault.readReviewState(),
+      vault.listDirections(),
+      vault.readPlan(),
     ]);
     const todayDate = toLocalDate(now());
     // A mesma sessão que a tela Agora mostra: a de hoje, sem cartão de aula que não existe mais nem estudo arquivado.

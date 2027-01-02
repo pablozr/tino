@@ -1,28 +1,16 @@
 import { assessmentDaySchema, toLocalDate } from "@tino/core";
 import type { Assessment, AssessmentDay } from "@tino/core";
-import { writeFileAtomic } from "../fs/atomic-write.ts";
 import type { IssueBook } from "../fs/issue-book.ts";
-import { parseJsonText, quarantine, serializeJson } from "../fs/json-files.ts";
-import { listEntries, readText } from "../fs/read-files.ts";
-import { assessmentFile, assessmentsDir, relativeToRoot } from "../fs/paths.ts";
+import { listEntries } from "../fs/read-files.ts";
+import { assessmentFile, assessmentsDir } from "../fs/paths.ts";
+import { readState, writeState } from "../fs/state-file.ts";
 import { skipBlockedPath } from "../fs/vault-path.ts";
 
 const DAY_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
 
 export function createAssessmentRepo(root: string, book: IssueBook, log: (message: string) => void = console.warn) {
-  async function readDay(date: string): Promise<AssessmentDay> {
-    const file = assessmentFile(root, date);
-    const empty: AssessmentDay = { version: 1, date, assessments: [] };
-    const text = await readText(root, file);
-    if (text === null) return empty;
-    const parsed = parseJsonText(text, assessmentDaySchema);
-    if (!parsed.ok) {
-      await quarantine(root, book, file, text, `Avaliações de ${date} inválidas: ${parsed.error.message}`);
-      return empty;
-    }
-    book.clear(relativeToRoot(root, file));
-    return parsed.value;
-  }
+  const dayState = (date: string) => ({ file: assessmentFile(root, date), schema: assessmentDaySchema, empty: { version: 1, date, assessments: [] } satisfies AssessmentDay });
+  const readDay = (date: string) => readState<AssessmentDay>(root, book, dayState(date));
 
   async function listAssessments(range: { from?: string; to?: string } = {}): Promise<Assessment[]> {
     const dates = (await listEntries(root, assessmentsDir(root), log))
@@ -39,9 +27,7 @@ export function createAssessmentRepo(root: string, book: IssueBook, log: (messag
     const day = await readDay(date);
     const found = day.assessments.some((a) => a.id === assessment.id);
     const assessments = found ? day.assessments.map((a) => (a.id === assessment.id ? assessment : a)) : [...day.assessments, assessment];
-    const file = assessmentFile(root, date);
-    await writeFileAtomic(root, file, `${serializeJson(assessmentDaySchema, { ...day, assessments }, `avaliacoes/${date}.json`, 2)}\n`);
-    book.clear(relativeToRoot(root, file));
+    await writeState(root, book, dayState(date), { ...day, assessments });
   }
 
   return { listAssessments, saveAssessment };

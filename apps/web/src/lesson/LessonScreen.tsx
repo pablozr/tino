@@ -1,7 +1,7 @@
 import { isFragile } from "@tino/core/lesson/step-answers.schema.ts";
 import { REVIEW_SCORE } from "@tino/core/review/review.schema.ts";
 import { type CSSProperties, useEffect, useRef } from "react";
-import { ApiError } from "../api/client.ts";
+import { ApiError, serverReason } from "../api/client.ts";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
@@ -189,7 +189,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                 >
                   {t.completeLesson}
                 </Button>
-                {complete.isError ? <span className={styles.error}>{t.completeError}</span> : null}
+                {complete.isError ? <span role="alert" className={styles.error}>{serverReason(complete.error) ?? t.completeError}</span> : null}
               </div>
             ) : null}
             <p className={styles.byAi}>

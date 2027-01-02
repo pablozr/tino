@@ -100,6 +100,35 @@ it.each([
   }
 });
 
+it("recusada sem outro turno rodando: o texto volta e o motivo aparece até o próximo envio", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.engines, { engines: [{ id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: ["default"] }] }] } satisfies EnginesResponse);
+  const reason = "Este texto é longo demais.";
+  const answers = [Promise.resolve<string | null>(reason), Promise.resolve(null)];
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const click = () => act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Enviar"]')!.click());
+  try {
+    await act(async () => root.render(
+      <QueryClientProvider client={client}>
+        <Composer initialDraft="texto colado" draftKey="longo" running={false} onSend={() => answers.shift()} onStop={() => {}} />
+      </QueryClientProvider>,
+    ));
+    await click();
+    expect(host.querySelector("textarea")!.value).toBe("texto colado");
+    expect(host.querySelector("[role='alert']")?.textContent).toBe(reason);
+    await click();
+    expect(host.querySelector("[role='alert']")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    client.clear();
+    resetDrafts();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("mensagem recusada volta para a caixa, antes do que foi digitado depois", async () => {
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);

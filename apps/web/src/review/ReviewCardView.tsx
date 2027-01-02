@@ -1,6 +1,6 @@
 import type { AnswerCardResponse, Confidence, ReviewItem } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
-import { ApiError } from "../api/client.ts";
+import { serverReason } from "../api/client.ts";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
@@ -201,7 +201,7 @@ export function ReviewCardView({
           </Button>
         </div>
       ) : null}
-      {answerCard.isError ? <p role="alert" className={styles.hint}>{answerCard.error instanceof ApiError && answerCard.error.status === 409 ? answerCard.error.message : t.card.sendError}</p> : null}
+      {answerCard.isError ? <p role="alert" className={styles.hint}>{serverReason(answerCard.error) ?? t.card.sendError}</p> : null}
     </div>
   );
 }

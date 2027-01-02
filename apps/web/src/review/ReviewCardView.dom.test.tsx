@@ -99,6 +99,20 @@ it("o envio leva a pergunta mostrada, e a recusa por pergunta trocada diz o que 
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("A pergunta mudou.");
 });
 
+it("resposta longa demais ou não salva: diz o motivo e o texto fica no campo", async () => {
+  const reason = "Este texto é longo demais.";
+  refusal = Response.json({ error: { code: "invalid_input", message: reason } }, { status: 400 });
+  render(written);
+  const box = host.querySelector("textarea")!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "texto colado");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await answer();
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe(reason);
+  expect(host.querySelector("textarea")?.value).toBe("texto colado");
+});
+
 it("a ordem não muda com o cartão na tela", () => {
   const view = (optionOrder: number[]) => act(() => root.render(
     <QueryClientProvider client={new QueryClient()}><ReviewCardView card={choice} item={item} optionOrder={optionOrder} result={undefined} isLast onAnswered={() => {}} onNext={onNext} /></QueryClientProvider>,

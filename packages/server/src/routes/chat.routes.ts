@@ -34,10 +34,12 @@ export function chatRoutes(deps: {
     }
     const turn: RunningTurn = { message: request.message, startedAt: now().toISOString(), status: null };
     const ran = await turns.run(courseId ?? "", turn, async (signal) => {
-      const stream = openNdjson(res);
+      // Aberta só no primeiro evento: se nem a pergunta pôde ser gravada, a resposta ainda é um erro comum, e a tela devolve o texto.
+      let stream: ReturnType<typeof openNdjson> | undefined;
       const send = (event: ChatStreamEvent) => {
         if (event.type === "status") turn.status = event.text;
         else if (event.type === "text" || event.type === "text_delta") turn.status = null;
+        stream ??= openNdjson(res);
         stream.send(event);
       };
       try {
@@ -52,12 +54,14 @@ export function chatRoutes(deps: {
           vault, tutor, req: request, signal, send, now,
           modelChoice, reportModel: chatPreference !== undefined, language: deps.language,
         });
+        stream ??= openNdjson(res);
       } catch (err) {
+        if (!stream) throw err;
         // Depois dos cabeçalhos não dá mais para mudar o status: o erro vira uma linha do stream.
         log(err instanceof Error ? (err.stack ?? err.message) : String(err));
         stream.send({ type: "error", kind: "unknown", message: t.internalError });
       } finally {
-        stream.end();
+        stream?.end();
       }
     });
     if (!ran) throw new HttpError(409, "conflict", t.chatRunning);

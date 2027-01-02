@@ -90,6 +90,61 @@ it("falha no envio mantém o rascunho", async () => {
   expectDraft("porque sim", "B");
 });
 
+const failure = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status });
+const REASON = 'O Tino não terminou de salvar: o arquivo "revisao.json" está em uso por outro programa.';
+
+it("diz por que não salvou, e só usa a frase geral quando o servidor não sabe", async () => {
+  render();
+  fill();
+  await send();
+  await act(async () => answer(failure(503, "storage_failed", REASON)));
+  await wait();
+  expect(host.querySelector("[role='alert']")?.textContent).toBe(REASON);
+  expectDraft("porque sim", "B");
+
+  await send();
+  await act(async () => answer(failure(500, "internal", "erro interno")));
+  await wait();
+  expect(host.querySelector("[role='alert']")?.textContent).toBe("Não foi possível enviar a resposta. Tente de novo.");
+  expectDraft("porque sim", "B");
+});
+
+it("não pede para tentar de novo quando a resposta já aparece salva e corrigida", async () => {
+  render();
+  fill();
+  await send();
+  await act(async () => answer(failure(503, "storage_failed", REASON)));
+  await wait();
+  const graded: Assessment = { ...assessment, status: "corrigida", score: 100, gradedBy: { by: "core" }, gradedAt: assessment.answeredAt };
+  await act(async () => root.render(
+    <QueryClientProvider client={client}>
+      <Exercise key="01-a" courseId="sd" lessonId="01-a" exercise={{ kind: "decidir", prompt: "O quê?", options: ["A", "B"] }} result={{ assessment: graded, rubric: { criteria: ["c"] } }} />
+    </QueryClientProvider>,
+  ));
+  expect(host.textContent).toContain("Corrigida");
+  expect(host.querySelector("[role='alert']")).toBeNull();
+});
+
+it("resposta à pergunta de continuação longa demais: diz o motivo e o texto fica no campo", async () => {
+  const asked: Assessment = { ...assessment, status: "corrigida", score: 50, gradedBy: { by: "core" }, gradedAt: assessment.answeredAt, followUp: { steps: [], question: "E por quê?" } };
+  await act(async () => root.render(
+    <QueryClientProvider client={client}>
+      <Exercise courseId="sd" lessonId="01-a" exercise={{ kind: "decidir", prompt: "O quê?" }} result={{ assessment: asked, rubric: { criteria: ["c"] } }} />
+    </QueryClientProvider>,
+  ));
+  const box = () => host.querySelector("textarea")!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), "resposta longa");
+    box().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => host.querySelector<HTMLButtonElement>("section section button")!.click());
+  await wait();
+  await act(async () => answer(failure(400, "invalid_input", "Este texto é longo demais.")));
+  await wait();
+  expect(host.querySelector("[role='alert']")?.textContent).toBe("Este texto é longo demais.");
+  expect(box().value).toBe("resposta longa");
+});
+
 it("envio bem-sucedido limpa o rascunho, mesmo se o aluno saiu da aula antes da resposta", async () => {
   render();
   fill();

@@ -37,6 +37,11 @@ export class ApiError extends Error {
   }
 }
 
+/** A frase do servidor para o aluno (texto longo demais, arquivo preso, disco cheio…); `null` quando ele não sabe o motivo ou nem respondeu. */
+export function serverReason(error: unknown): string | null {
+  return error instanceof ApiError && error.code !== null && error.code !== "internal" ? error.message : null;
+}
+
 export async function checkOk(response: Response): Promise<void> {
   if (response.ok) return;
   const fallback = `${response.url}: HTTP ${response.status}`;

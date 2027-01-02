@@ -1,5 +1,6 @@
 import type { Confidence, PublicLesson, SubmitExerciseResponse } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { serverReason } from "../api/client.ts";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { useMessages } from "../language/language.ts";
@@ -165,7 +166,7 @@ export function Exercise({
               answerFollowUp.mutate({ skip: true }, { onSuccess: () => keepDraft(`${draftKey}/followup`, "") });
             }}
           />
-          {answerFollowUp.isError ? <p className={styles.note}>{t.sendError}</p> : null}
+          {answerFollowUp.isError ? <p role="alert" className={styles.note}>{serverReason(answerFollowUp.error) ?? t.sendError}</p> : null}
         </>
       ) : null}
       {reveal ? (
@@ -272,7 +273,7 @@ export function Exercise({
           {canSend ? null : <p id={hintId} className={styles.note}>{sendHint}</p>}
         </div>
       )}
-      {submitExercise.isError ? <p className={styles.note}>{t.sendError}</p> : null}
+      {submitExercise.isError && graded?.status !== "corrigida" ? <p role="alert" className={styles.note}>{serverReason(submitExercise.error) ?? t.sendError}</p> : null}
     </section>
   );
 }

@@ -62,10 +62,10 @@ function entriesOf(root: string, dir: string): Dirent[] {
   }
 }
 
-// Em .json o Tino segue com o estado vazio; em .md (aula, curso, perfil e plano) ele grava uma versão nova por cima.
+// Em .json o Tino segue com os registros legíveis, ou com o estado vazio; em .md (aula, curso, perfil e plano) ele grava uma versão nova por cima.
 export function keptNotice(file: string, kept: string[]): string {
   const what = file.endsWith(".json")
-    ? `O Tino não conseguiu ler ${file}, e o histórico dele recomeçou do zero. O arquivo antigo está`
+    ? `O Tino não conseguiu ler ${file} por inteiro. Seguiu com o que deu para aproveitar ou, sem nada legível, recomeçou do zero. O arquivo antigo está`
     : `O Tino foi gravar ${file}, que não podia ser lido. A versão anterior foi`;
   return `${what} guardado como ${kept.join(", ")}. Apagar ou mover o arquivo guardado dispensa este aviso.`;
 }
