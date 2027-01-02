@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeSpaces, scoreFromCriteria } from "@tino/core";
+import { citesAnswer, scoreFromCriteria } from "@tino/core";
 import type { EvalObservation, GraderItemResult } from "@tino/core";
 import { defineGrader } from "./define-grader.ts";
 
@@ -30,11 +30,11 @@ export const gradingGraders = [
       let checked = 0;
       for (const result of obs.grading.results) {
         if (result.status !== "graded") continue;
-        const answer = normalizeSpaces(kase.grade?.items.find((item) => item.id === result.id)?.answer ?? "");
+        const item = kase.grade?.items.find(({ id }) => id === result.id);
         for (const { criterion, evidence } of result.criteria) {
           if (evidence === "") continue;
           checked += 1;
-          if (!answer.includes(normalizeSpaces(evidence))) problems.push(`${result.id}: "${criterion}" cita evidência que não está na resposta`);
+          if (item === undefined || !citesAnswer(item, evidence)) problems.push(`${result.id}: "${criterion}" cita evidência que não está na resposta`);
         }
       }
       return { pass: problems.length === 0, detail: problems.join("; ") || `${checked} evidências literais` };

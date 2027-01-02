@@ -45,17 +45,27 @@ export function combineScore(optionCorrect: boolean | null, criteriaScore: numbe
   return criteriaScore ?? 0;
 }
 
-/** O que vai ao corretor de um exercício: enunciado, contexto com a opção escolhida, critérios da régua e a resposta, nada além. */
+const CHOSEN_OPTION = "Opção escolhida: ";
+
+/** O que vai ao corretor de um exercício: enunciado, contexto com a opção escolhida (com o número, que a régua cita), critérios da régua e a resposta, nada além. */
 export function exerciseGradeItem(lesson: Lesson, assessment: Pick<Assessment, "id" | "answer">): GradeItem {
   const { prompt, options, context: exerciseContext } = lesson.exercise;
   const { option, text } = assessment.answer;
-  const chosen = option === undefined || options === undefined ? undefined : `Opção escolhida: ${options[option - 1]}`;
+  const chosen = option === undefined || options === undefined ? undefined : `${CHOSEN_OPTION}${option}. ${options[option - 1]}`;
   const context = [exerciseContext, chosen].filter((part) => part !== undefined).join("\n\n");
   return { id: assessment.id, prompt, ...(context === "" ? {} : { context }), criteria: revealRubric(lesson).criteria, answer: text, withReasoning: true };
 }
 
 export function normalizeSpaces(s: string): string {
   return s.replace(/\s+/g, " ").trim();
+}
+
+/** Onde a evidência pode estar: no texto do aluno ou na opção que ele marcou, que também é resposta dele. */
+export function citesAnswer(item: Pick<GradeItem, "answer" | "context">, evidence: string): boolean {
+  const quote = normalizeSpaces(evidence);
+  const start = item.context?.lastIndexOf(CHOSEN_OPTION) ?? -1;
+  const chosen = start === -1 ? "" : normalizeSpaces(item.context?.slice(start) ?? "");
+  return normalizeSpaces(item.answer).includes(quote) || chosen.includes(quote);
 }
 
 /** O raciocínio do item, ou `null` quando não foi pedido, é inválido ou cita algo que não está na resposta; nunca gera problema. */
@@ -79,7 +89,6 @@ export function validateGradedItem(
   if (output.criteria.length !== item.criteria.length) {
     problems.push(`${item.id}: esperados ${item.criteria.length} critérios, recebidos ${output.criteria.length}`);
   }
-  const answer = normalizeSpaces(item.answer);
   output.criteria.forEach((result, i) => {
     const expected = item.criteria[i];
     // o pedido numera os critérios e o modelo às vezes copia o número junto
@@ -88,7 +97,7 @@ export function validateGradedItem(
       problems.push(`${item.id}: o critério ${i + 1} deve ser exatamente "${expected}"`);
     }
     const evidence = normalizeSpaces(result.evidence);
-    if (evidence !== "" && !answer.includes(evidence)) {
+    if (evidence !== "" && !citesAnswer(item, evidence)) {
       problems.push(`${item.id}: a evidência do critério ${i + 1} não é um trecho literal da resposta`);
     }
   });

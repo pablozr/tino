@@ -113,6 +113,13 @@ describe("validação do veredito do corretor", () => {
     expect(validateGradedItem(item, wrongNumber).ok).toBe(false);
   });
 
+  it("aceita como evidência a opção marcada, mas não o resto do contexto", () => {
+    const chosen: GradeItem = { ...item, criteria: ["Escolhe a opção 2"], context: "A fila usa disco.\n\nOpção escolhida: 2. Fila com retry" };
+    const citing = (evidence: string) => validateGradedItem(chosen, { id: "i1", criteria: [result("atendido", "Escolhe a opção 2", evidence)] }).ok;
+    expect(citing("Opção escolhida: 2. Fila com retry")).toBe(true);
+    expect(citing("A fila usa disco.")).toBe(false);
+  });
+
   it("devolve o padrão de erro válido", () => {
     const out = { id: "i1", criteria: [result("parcial", criteria[0], "fila reentrega"), result("atendido", criteria[1], "a chave evita")], mistake: { id: "ignora-reentrega", label: "ignora a reentrega" } };
     expect(validateGradedItem(item, out)).toEqual({ ok: true, value: { criteria: out.criteria, mistake: { id: "ignora-reentrega", label: "ignora a reentrega" }, reasoning: null } });
@@ -214,6 +221,11 @@ describe("avaliação do exercício da aula", () => {
     const lesson = { exercise: { kind: "explicar", prompt: "Por quê?", rubric: { criteria: ["c1"] } } };
     const graded = exerciseGradeItem(lesson as never, { id: "a", answer: { text: "resp" } });
     expect(graded.withReasoning).toBe(true);
+  });
+
+  it("exerciseGradeItem diz o número e o texto da opção marcada", () => {
+    const lesson = { exercise: { kind: "decidir", prompt: "Qual?", context: "Cenário.", options: ["Uma", "Duas"], rubric: { criteria: ["Escolhe a opção 2"] } } };
+    expect(exerciseGradeItem(lesson as never, { id: "a", answer: { option: 2, text: "resp" } }).context).toBe("Cenário.\n\nOpção escolhida: 2. Duas");
   });
 });
 
