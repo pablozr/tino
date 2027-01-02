@@ -56,8 +56,12 @@ export function visibleTurn(local: Turn | null, saved: ConversationResponse | un
   if (local && !(local.lost && saved && saved.entries.length > local.baseline)) return local;
   if (!saved?.running) return null;
   const { message, startedAt, status } = saved.running;
-  const asked = saved.entries.findIndex((entry) => entry.role === "user" && entry.at >= startedAt);
-  return { ...startTurn(message, asked === -1 ? saved.entries.length : asked, Date.parse(startedAt)), status };
+  const since = saved.entries.findIndex((entry) => entry.at >= startedAt);
+  const start = since === -1 ? saved.entries.length : since;
+  // Ao tentar de novo, a pergunta sem resposta já estava gravada antes do turno: ele toma o lugar dela.
+  const last = saved.entries[start - 1];
+  const baseline = last?.role === "user" && last.text === message ? start - 1 : start;
+  return { ...startTurn(message, baseline, Date.parse(startedAt)), status };
 }
 
 /** O texto a mostrar: blocos completos mais o rascunho que ainda chega. */
