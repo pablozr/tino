@@ -230,11 +230,7 @@ export function Exercise({
       {(reveal && hasCriteria) || (locked && shownText.trim() === "") ? null : (
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{answerLabel ?? (options ? t.exercise.whyChoice : t.exercise.yourAnswer)}</span>
-          {options ? (
-            <input type="text" className={styles.input} value={shownText} aria-describedby={locked || canSend ? undefined : hintId} readOnly={locked} disabled={!locked && unknown} onChange={(e) => setText(e.target.value)} />
-          ) : (
-            <textarea className={styles.textarea} rows={5} value={shownText} aria-describedby={locked || canSend ? undefined : hintId} readOnly={locked} disabled={!locked && unknown} onChange={(e) => setText(e.target.value)} />
-          )}
+          <textarea className={styles.textarea} rows={options ? 3 : 5} value={shownText} aria-describedby={locked || canSend ? undefined : hintId} readOnly={locked} disabled={!locked && unknown} onChange={(e) => setText(e.target.value)} />
         </label>
       )}
       {locked ? null : (

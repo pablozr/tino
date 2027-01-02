@@ -51,12 +51,12 @@ const render = (lessonId: string | null = "01-a") =>
       </QueryClientProvider>,
     ),
   );
-const field = () => host.querySelector("input")!;
+const field = () => host.querySelector("textarea")!;
 const chosen = () => host.querySelector('[role="radio"][aria-checked="true"]')?.textContent;
 const fill = () =>
   act(() => {
     host.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!.click();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field(), "porque sim");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field(), "porque sim");
     field().dispatchEvent(new Event("input", { bubbles: true }));
   });
 const wait = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
