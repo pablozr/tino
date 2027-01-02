@@ -87,6 +87,8 @@ export const assessmentSchema = z.object({
     .nullable(),
   gradedAt: isoDateTimeSchema.nullable(),
   mistake: assessmentMistakeSchema.nullable().optional(),
+  // só cartões: respondeu o caso novo (`variant`); ausente = a pergunta original
+  variant: z.literal(true).optional(),
   // só exercícios corrigidos pelo corretor; nunca em pendente
   followUp: followUpSchema.optional(),
 });

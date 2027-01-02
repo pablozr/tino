@@ -52,6 +52,17 @@ describe("erros abertos do curso", () => {
     ]);
   });
 
+  it("no caso novo do cartão, traz a pergunta e a opção que o aluno viu, e a régua dele fecha o erro", () => {
+    const [selecao, ...resto] = sampleCards();
+    const variant = { prompt: "E num e-mail?", options: ["Sai uma vez", "Pode sair duas"], rubric: { expectedOption: 2, criteria: ["c"], misconceptions: [{ option: 1, ...unica }] } };
+    const withVariant = [lesson("01-filas"), { ...lesson("02-cache", false), cards: [{ ...selecao!, variant }, ...resto] }];
+    const open = (assessments: Assessment[]) => openMistakes({ courseId: "backend", lessons: withVariant, assessments, now });
+    const novo = { cardId: selecao!.id, variant: true as const };
+    expect(open([wrong("02-cache", "11-20", unica, novo)])).toMatchObject([{ question: "E num e-mail?", option: "Sai uma vez" }]);
+    expect(open([wrong("01-filas", "11-20"), answer("02-cache", "11-22", novo)])).toEqual([]);
+    expect(open([wrong("01-filas", "11-20"), answer("02-cache", "11-22", { cardId: selecao!.id })])).toHaveLength(1);
+  });
+
   it("fecha com acerto posterior em outra pergunta que nomeia o mesmo erro", () => {
     expect(ids([answer("02-cache", "11-22"), wrong("01-filas", "11-20")])).toEqual([]);
   });

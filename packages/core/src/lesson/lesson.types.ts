@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type {
   cardSchema,
+  cardVariantSchema,
   checkSchema,
   exerciseKindSchema,
   lessonMetaSchema,
@@ -22,5 +23,7 @@ export type LessonRef = z.infer<typeof lessonRefSchema>;
 export type ExerciseKind = z.infer<typeof exerciseKindSchema>;
 export type Rubric = z.infer<typeof rubricSchema>;
 export type Card = z.infer<typeof cardSchema>;
+/** Pergunta com a própria régua: a original do cartão ou a do caso novo (`variant`). */
+export type CardQuestion = z.infer<typeof cardVariantSchema>;
 export type Check = z.infer<typeof checkSchema>;
 export type LessonMeta = z.infer<typeof lessonMetaSchema>;

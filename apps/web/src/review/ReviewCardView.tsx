@@ -1,5 +1,6 @@
 import type { AnswerCardResponse, Confidence, ReviewItem } from "@tino/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { ApiError } from "../api/client.ts";
 import { ConfidenceButtons } from "../assessment/ConfidenceButtons.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
@@ -65,7 +66,7 @@ export function ReviewCardView({
   function answer(body: { option: number } | { text: string }, confidence: Confidence) {
     if (answerCard.isPending || result) return;
     answerCard.mutate(
-      { ...item.lessonRef, cardId: card.id, ...("option" in body ? { option: body.option, text: "" } : body), elapsedMs: Date.now() - startedAt.current, confidence },
+      { ...item.lessonRef, cardId: card.id, question: { prompt: card.prompt, options: card.options }, ...("option" in body ? { option: body.option, text: "" } : body), elapsedMs: Date.now() - startedAt.current, confidence },
       {
         onSuccess: (data) => {
           answeredHere.current = true;
@@ -190,7 +191,7 @@ export function ReviewCardView({
           </Button>
         </div>
       ) : null}
-      {answerCard.isError ? <p className={styles.hint}>{t.card.sendError}</p> : null}
+      {answerCard.isError ? <p role="alert" className={styles.hint}>{answerCard.error instanceof ApiError && answerCard.error.status === 409 ? answerCard.error.message : t.card.sendError}</p> : null}
     </div>
   );
 }

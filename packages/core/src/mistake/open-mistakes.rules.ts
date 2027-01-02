@@ -1,6 +1,6 @@
 import type { Assessment } from "../assessment/assessment.types.ts";
-import { lessonCards } from "../lesson/lesson.rules.ts";
-import type { Card, Lesson } from "../lesson/lesson.types.ts";
+import { cardQuestion, lessonCards } from "../lesson/lesson.rules.ts";
+import type { CardQuestion, Lesson } from "../lesson/lesson.types.ts";
 import { REVIEW_SCORE } from "../review/review.schema.ts";
 import { addDays, toLocalDate } from "../shared/date.rules.ts";
 import { RECURRING_MISTAKES, declaredMistakes } from "./mistake.rules.ts";
@@ -11,13 +11,15 @@ export const OPEN_MISTAKES_LIMIT = 3;
 
 type CourseAnswers = { courseId: string; lessons: readonly Lesson[]; assessments: readonly Assessment[]; now: Date };
 
-function questionOf(lesson: Lesson | undefined, item: Assessment["item"]): Lesson["exercise"] | Card | undefined {
-  return lesson && (item.target === "exercise" ? lesson.exercise : lessonCards(lesson).find((card) => card.id === item.cardId));
+function questionOf(lesson: Lesson | undefined, { item, variant }: Assessment): CardQuestion | undefined {
+  if (lesson === undefined || item.target === "exercise") return lesson?.exercise;
+  const card = lessonCards(lesson).find(({ id }) => id === item.cardId);
+  return card && cardQuestion(card, variant);
 }
 
 /**
  * Erros do curso ainda sem prova de que passaram, do mais repetido para o menos e, no empate, do mais recente.
- * O erro fecha quando, depois dele, o aluno acerta sem chutar a mesma pergunta ou outra cuja régua nomeia o mesmo erro.
+ * O erro fecha quando, depois dele, o aluno acerta sem chutar a mesma pergunta (no cartão, em qualquer das formas) ou outra cuja régua nomeia o mesmo erro.
  * Pergunta que já não existe na aula fica de fora: não há o que retomar dela.
  */
 export function openMistakes({ courseId, lessons, assessments, now }: CourseAnswers): OpenMistake[] {
@@ -28,9 +30,10 @@ export function openMistakes({ courseId, lessons, assessments, now }: CourseAnsw
     .sort((a, b) => Date.parse(a.answeredAt) - Date.parse(b.answeredAt));
 
   const open = new Map<string, OpenMistake & { questions: Set<string> }>();
-  for (const { item, answer, answeredAt, score, mistake } of answers) {
+  for (const assessment of answers) {
+    const { item, answer, answeredAt, score, mistake } = assessment;
     const lesson = byLesson.get(item.lessonId);
-    const question = questionOf(lesson, item);
+    const question = questionOf(lesson, assessment);
     if (lesson === undefined || question === undefined) continue;
     const key = item.target === "card" ? `${item.lessonId}#${item.cardId}` : item.lessonId;
     if (mistake) {
