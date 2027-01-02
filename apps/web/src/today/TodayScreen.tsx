@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { routeHref } from "../app/routes.ts";
 import { TodayDirectionLine } from "../direction/TodayDirectionLine.tsx";
 import { TrialClosing } from "../direction/TrialClosing.tsx";
+import { useDirectionRun } from "../direction/useDirections.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
 import { TopBar } from "../layout/TopBar.tsx";
@@ -37,6 +38,9 @@ export function TodayScreen() {
   const [, rereadMark] = useReducer((count: number) => count + 1, 0);
   const courses = overview.data?.courses ?? [];
   const choosing = now?.kind === "choose_direction";
+  // A direção já foi escolhida e o estudo está sendo criado: a linha do Rumo diz isso, e não há outra escolha a pedir.
+  const { run } = useDirectionRun();
+  const creating = choosing && run?.kind === "choose" && run.state === "running";
   const focus = data?.andamento.course ?? null;
   const ownPreparation = preparation !== null && now !== undefined && "lessonRef" in now && sameLesson(preparation.lessonRef, now.lessonRef);
   const freeDay = data?.studyDay?.free === true;
@@ -92,7 +96,7 @@ export function TodayScreen() {
         {choosing && overview.isError ? <ErrorState message={text.studiesError} onRetry={() => void overview.refetch()} /> : null}
         {today.isError ? <ErrorState message={text.loadError} onRetry={() => void today.refetch()} /> : null}
         {loading ? null : <TodayDirectionLine onDismiss={() => heading.current?.focus()} />}
-        {now && !loading ? (
+        {now && !loading && !creating ? (
           now.kind === "choose_direction" ? (
             <ChooseDirection
               finished={now.reason.code === "course_finished" && focus ? { id: focus.id, title: focus.title, total: now.reason.total } : null}
@@ -123,7 +127,7 @@ export function TodayScreen() {
         {data && !loading ? (
           <>
             {closing ? <WeekClosing key={closing.week} closing={closing} /> : null}
-            {ownPreparation ? null : <PreparationLine />}
+            {ownPreparation || creating ? null : <PreparationLine />}
             {data.ungraded ? <UngradedAnswers count={data.ungraded} /> : null}
             {then || focus ? (
               <dl className={styles.facts}>
