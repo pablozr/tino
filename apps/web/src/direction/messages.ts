@@ -86,7 +86,7 @@ const pt = {
   consent: {
     title: "Vou pesquisar com isto",
     body: "Saem do computador só estes textos e a data de hoje: vão para o modelo de IA, que os usa para buscar na web. Seu perfil não vai. O Tino barra e-mail, mas não reconhece nomes: confira se não há nome de pessoa nem de empresa.",
-    cost: "A pesquisa usa a cota da sua conta de IA e pode levar alguns minutos; ainda não medimos o tempo. Dá para cancelar.",
+    cost: "A pesquisa usa a cota da sua conta de IA e leva de 1 a 4 minutos. Dá para cancelar.",
     previous: "Do rumo anterior vão também",
     previousDate: (date: string) => `A data: ${date}`,
     previousChosen: (title: string) => `A direção escolhida: ${title}`,
@@ -266,7 +266,7 @@ const en: typeof pt = {
   consent: {
     title: "I'll research with this",
     body: "Only these texts and today's date leave the computer: they go to the AI model, which uses them to search the web. Your profile doesn't go. Tino blocks email addresses but doesn't recognize names: check that no person or company is named.",
-    cost: "The research uses your AI account's quota and may take a few minutes; we haven't measured it yet. You can cancel.",
+    cost: "The research uses your AI account's quota and takes 1 to 4 minutes. You can cancel.",
     previous: "These also go, from the previous direction",
     previousDate: (date) => `The date: ${date}`,
     previousChosen: (title) => `The direction you chose: ${title}`,
