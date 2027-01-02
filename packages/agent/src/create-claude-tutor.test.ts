@@ -83,13 +83,15 @@ describe("createClaudeTutor", () => {
   });
 
   it.each([[{}, []], [{ authorSources: true }, ["WebSearch", "WebFetch"]]])("com %j, o autor chamado pelo chat recebe as ferramentas %j", async (options, tools) => {
+    const signal = "authorSources" in options ? [[resultMessage({ structured: { muda: true } })]] : [];
     const { fake, tutor } = setup([
       [initMessage("none"), { tool: "author_lesson", input: { courseId: "backend", lessonId: "02-cache", brief: "foco em invalidação" } }, resultMessage()],
+      ...signal,
       [resultMessage({ structured: lessonDraft })],
       [resultMessage({ structured: lessonDraft })],
     ], {}, options);
     for await (const _ of tutor.chat({ message: "crie a aula de cache", context: { mode: "normal", recent: [] }, signal: new AbortController().signal })) void _;
-    expect(fake.calls[1]?.options.tools).toEqual(tools);
+    expect(fake.calls[1 + signal.length]?.options.tools).toEqual(tools);
   });
 
   it("status informa só booleanos e o SDK nunca recebe ANTHROPIC_*", async () => {
