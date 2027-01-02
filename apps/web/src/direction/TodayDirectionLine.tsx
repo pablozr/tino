@@ -30,7 +30,7 @@ export function TodayDirectionLine({ onDismiss }: {
   /** O botão usado some junto com a linha: quem mostra a tela decide para onde vai o foco. */
   onDismiss?: () => void;
 }) {
-  const text = useMessages(directionMessages).today;
+  const { today: text, choice } = useMessages(directionMessages);
   const { run, interrupted } = useDirectionRun();
   const directions = useDirections().data;
   const routine = useRoutine().data;
@@ -41,11 +41,14 @@ export function TodayDirectionLine({ onDismiss }: {
 
   if (run?.kind === "research" && run.state === "running") return <Line to={rumo} action={text.researching} />;
   if (interrupted || run?.kind === "research") return <Line to={rumo} action={text.resume}>{text.stopped}</Line>;
-  if (directions?.latest && !run) {
+  if (run?.kind === "choose" && run.state === "running") return <Line to={rumo} action={choice.running(run.title)} />;
+  if (run?.kind === "choose") return <Line to={rumo} action={text.resume}>{text.halfway}</Line>;
+  if (directions?.latest) {
     const { latest, current } = directions;
     const decided = current?.chosen?.closed?.outcome ?? "continue";
     // Quem decidiu ajustar e já pesquisou de novo tem direções novas para escolher.
     if (!current || (decided !== "continue" && latest.name !== current.name)) return <Line to={rumo} action={text.choose}>{text.ready}</Line>;
+    if (decided === "continue" && current.steps?.course === false) return <Line to={rumo} action={text.resume}>{text.halfway}</Line>;
     if (decided !== "continue") return <Line to={rumo} action={text.goOn}>{text.decided[decided]}</Line>;
   }
   if (request && !isDismissed(request)) {
