@@ -3,6 +3,7 @@ import type { Assessment, ConversationEntry, IndexPort, LanguagePreference, Toda
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { readTrialClosing } from "./direction-view.ts";
 import { profileExists } from "./general-focus.ts";
+import { readFragileSteps } from "./read-fragile-steps.ts";
 import { answerable, gradable, openReviewLessons, readLessonCards, ungradedCards } from "./read-lesson-cards.ts";
 import { readOutlineLessons } from "./read-outline-lessons.ts";
 import { buildTrailView } from "./trail-view.ts";
@@ -68,10 +69,11 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   };
   const now = deps.now();
   const course = focus && (await vault.readCourse(focus.course.id));
+  const fragile = await readFragileSteps(vault, studies.archived, assessments, now);
   const evidence = course?.ok
-    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, session: usable, progress, now })
+    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, fragile, session: usable, progress, now })
     : null;
-  const stepInput = { now, session: usable, reviewState: shown, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
+  const stepInput = { now, session: usable, reviewState: shown, fragile, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
   const step = nextStep(stepInput);
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.
@@ -86,7 +88,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
       streakNote: day.source === "routine" ? null : streakNote(last14, language),
       trail: focus && trail && trail.mapped !== "none" && nextNode ? { courseId: focus.course.id, courseTitle: focus.course.title, label: nextNode.label } : null,
     },
-    nextReview: nextReviewDay(shown, today, session?.date === today),
+    nextReview: nextReviewDay(shown, today, session?.date === today, fragile.map(lessonRefKey)),
     nextStep: step,
     studyDay: day,
     // Duas perguntas de fechamento ao mesmo tempo seriam cobrança: a da semana espera a do teste.

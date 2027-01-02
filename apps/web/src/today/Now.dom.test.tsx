@@ -39,7 +39,7 @@ const overview: OverviewResponse = {
 const counts = { done: 2, total: 9 };
 const lesson = { lessonRef: ref("03-consenso"), title: "Consenso", courseTitle: "Sistemas distribuídos" };
 const steps = {
-  review: { kind: "review", lessons: [{ lessonRef: ref("02-filas"), cards: 6 }], minutes: 6, reason: { code: "cards_due", due: 6, early: 0, requiredByNext: 6, sureWrong: 0 } },
+  review: { kind: "review", lessons: [{ lessonRef: ref("02-filas"), cards: 6 }], minutes: 6, reason: { code: "cards_due", due: 6, early: 0, requiredByNext: 6, sureWrong: 0, fragilePart: null } },
   continueReview: { kind: "continue_review", lessons: [{ lessonRef: ref("02-filas"), cards: 4 }, { lessonRef: ref("01-b"), cards: 1 }], minutes: 5, reason: { code: "review_started", answered: 2, total: 7 } },
   continueLesson: { kind: "continue_lesson", ...lesson, minutes: 20, reason: { code: "lesson_started", ...counts } },
   start: { kind: "start_lesson", ...lesson, minutes: 20, reason: { code: "next_lesson", ...counts } },
@@ -181,11 +181,19 @@ describe("o passo de agora", () => {
   });
 
   it("o motivo separa o que venceu, o que entrou antes e o que a próxima aula exige", async () => {
-    await open({ ...steps.review, reason: { code: "cards_due", due: 1, early: 2, requiredByNext: 1, sureWrong: 0 } });
+    await open({ ...steps.review, reason: { code: "cards_due", due: 1, early: 2, requiredByNext: 1, sureWrong: 0, fragilePart: null } });
     expect(host.textContent).toContain("1 cartão vence hoje e 2 entram adiantados; a próxima aula depende de 1 deles.");
-    await open({ ...steps.review, reason: { code: "cards_due", due: 3, early: 0, requiredByNext: 0, sureWrong: 0 } });
+    await open({ ...steps.review, reason: { code: "cards_due", due: 3, early: 0, requiredByNext: 0, sureWrong: 0, fragilePart: null } });
     expect(host.textContent).toContain("3 cartões vencem hoje.");
     expect(host.textContent).not.toContain("depende");
+  });
+
+  it.each([
+    ["pt", "1 cartão entra adiantado; a parte “O aviso” ficou para rever."],
+    ["en", "1 card comes in early; the part “O aviso” is marked to revisit."],
+  ] as const)("cartão que só entrou por causa de uma parte para rever diz isso (%s)", async (language, expected) => {
+    await open({ ...steps.review, reason: { ...steps.review.reason, due: 0, early: 1, requiredByNext: 0, fragilePart: "O aviso" } }, null, language);
+    expect(host.textContent).toContain(expected);
   });
 
   it.each([

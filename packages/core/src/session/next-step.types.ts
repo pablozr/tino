@@ -3,6 +3,7 @@ import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { TrialClosing } from "../direction/trial.types.ts";
 import type { WeakBase } from "../mastery/evidence.types.ts";
+import type { FragileStep } from "../mistake/mistake.types.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { Trail } from "../trail/trail.types.ts";
@@ -20,6 +21,8 @@ export type NextStepInput = {
   /** A sessão de hoje; a de outro dia conta como nenhuma. */
   session: TodaySession | null;
   reviewState: ReviewState;
+  /** Passos frágeis que ainda voltam, do mais recente ao mais antigo, dos cursos fora do arquivo. */
+  fragile: FragileStep[];
   /** Curso em foco, fora do arquivo; `null` sem foco. */
   focus: { course: CourseSummary; trail: Trail | null } | null;
   progress: Progress;

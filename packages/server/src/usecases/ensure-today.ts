@@ -1,5 +1,6 @@
 import { CARD_MINUTES, MAX_REVIEW_CARDS, addDays, applyAssessment, buildFallbackSession, cardQuestion, dueCards, lastCardAssessment, lessonCards, lessonRefKey, lessonsForDay, materializeDraft, nextCardQuestion, parseReviewCardKey, pickNextLesson, seedCards, studyDay, toLocalDate } from "@tino/core";
 import type { ReviewItem, ReviewState, TodaySession, VaultPort } from "@tino/core";
+import { readFragileSteps } from "./read-fragile-steps.ts";
 import { readLessonCards } from "./read-lesson-cards.ts";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
@@ -95,15 +96,16 @@ export function createEnsureToday(deps: {
       return !archived.has(courseId) && lessons.get(lessonRefKey({ courseId, lessonId }))?.cards.some((card) => card.id === cardId) === true;
     });
 
+    const assessments = await vault.listAssessments();
+    const fragile = await readFragileSteps(vault, [...archived], assessments, at);
     const byLesson = new Map<string, { courseId: string; lessonId: string; cardIds: string[] }>();
-    for (const key of dueCards({ ...state, cards: Object.fromEntries(usable) }, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS)) {
+    for (const key of dueCards({ ...state, cards: Object.fromEntries(usable) }, at, await baseLessonKeys(progress, at), MAX_REVIEW_CARDS, fragile.map(lessonRefKey))) {
       const { courseId, lessonId, cardId } = parseReviewCardKey(key);
       const lessonKey = lessonRefKey({ courseId, lessonId });
       const group = byLesson.get(lessonKey) ?? { courseId, lessonId, cardIds: [] };
       byLesson.set(lessonKey, { ...group, cardIds: [...group.cardIds, cardId] });
     }
 
-    const assessments = await vault.listAssessments();
     const reviews: ReviewItem[] = [];
     for (const [lessonKey, { courseId, lessonId, cardIds }] of byLesson) {
       const lesson = lessons.get(lessonKey);

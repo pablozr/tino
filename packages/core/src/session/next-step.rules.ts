@@ -13,27 +13,25 @@ import type { Trail } from "../trail/trail.types.ts";
 import type { NextStep, NextStepInput, NextStepItem, ShortStep } from "./next-step.types.ts";
 import type { TodaySession } from "./session.types.ts";
 
-type ReviewInput = Pick<NextStepInput, "now" | "session" | "reviewState">;
+type ReviewInput = Pick<NextStepInput, "now" | "session" | "reviewState" | "fragile">;
 type OpenCard = { ref: LessonRef; cardId: string; kind: ReviewCard["kind"]; due: boolean };
 
-/** Com a sessão de hoje montada, só os cartões dela podem ser respondidos hoje; sem ela, valem os vencidos que ela vai trazer. */
-export function openCards({ now, session, reviewState }: ReviewInput): OpenCard[] {
-  if (session === null) {
-    return dueCards(reviewState, now, new Set(), MAX_REVIEW_CARDS).map((key) => {
-      const { courseId, lessonId, cardId } = parseReviewCardKey(key);
-      return { ref: { courseId, lessonId }, cardId, kind: reviewState.cards[key]!.kind, due: true };
-    });
-  }
+/** Com a sessão de hoje montada, só os cartões dela podem ser respondidos hoje; sem ela, valem os vencidos e os de passo frágil que ela vai trazer. */
+export function openCards({ now, session, reviewState, fragile }: ReviewInput): OpenCard[] {
   // Vence por dia local, como em `dueCards`: o cartão respondido à noite não some da manhã.
   const today = toLocalDate(now);
+  const isDue = (card: ReviewCard | undefined) => card !== undefined && toLocalDate(new Date(card.fsrs.due)) <= today;
+  if (session === null) {
+    return dueCards(reviewState, now, new Set(), MAX_REVIEW_CARDS, fragile.map(lessonRefKey)).map((key) => {
+      const { courseId, lessonId, cardId } = parseReviewCardKey(key);
+      return { ref: { courseId, lessonId }, cardId, kind: reviewState.cards[key]!.kind, due: isDue(reviewState.cards[key]) };
+    });
+  }
   return session.items.flatMap((item) => {
     if (item.kind !== "review" || item.status !== "pending") return [];
     return item.cards
       .filter((card) => card.status === "pending")
-      .map((card) => {
-        const state = reviewState.cards[reviewCardKey(item.lessonRef, card.id)];
-        return { ref: item.lessonRef, cardId: card.id, kind: card.kind, due: state !== undefined && toLocalDate(new Date(state.fsrs.due)) <= today };
-      });
+      .map((card) => ({ ref: item.lessonRef, cardId: card.id, kind: card.kind, due: isDue(reviewState.cards[reviewCardKey(item.lessonRef, card.id)]) }));
   });
 }
 
@@ -42,10 +40,15 @@ function answeredToday(session: TodaySession | null): { answered: number; total:
   return { answered: cards.filter((card) => card.status === "answered").length, total: cards.length };
 }
 
-/** Os cartões da revisão que o próximo passo propõe hoje; nenhum quando os que faltam são só antecipados e ela não começou. */
+function fragilePart(cards: OpenCard[], fragile: NextStepInput["fragile"]): string | null {
+  const lessons = new Set(cards.map(({ ref }) => lessonRefKey(ref)));
+  return fragile.find((step) => lessons.has(lessonRefKey(step)))?.step.title ?? null;
+}
+
+/** Os cartões da revisão que o próximo passo propõe hoje; nenhum quando os que faltam são só antecipados, sem passo frágil, e ela não começou. */
 export function reviewCards(input: ReviewInput): OpenCard[] {
   const cards = openCards(input);
-  return answeredToday(input.session).answered > 0 || cards.some((card) => card.due) ? cards : [];
+  return answeredToday(input.session).answered > 0 || cards.some((card) => card.due || fragilePart([card], input.fragile) !== null) ? cards : [];
 }
 
 /** Respostas das aulas em revisão em que o aluno tinha certeza e errou, e que nada respondido depois corrigiu. */
@@ -84,7 +87,7 @@ function reviewStep(input: NextStepInput, nextLessonId: string | undefined): Ext
   const due = cards.filter((card) => card.due).length;
   const required = requiredLessonKeys(input.focus?.trail ?? null, nextLessonId);
   const requiredByNext = cards.filter((card) => required.has(lessonRefKey(card.ref))).length;
-  return { kind: "review", ...step, reason: { code: "cards_due", due, early: cards.length - due, requiredByNext, sureWrong: countSureWrong(cards, input.assessments) } };
+  return { kind: "review", ...step, reason: { code: "cards_due", due, early: cards.length - due, requiredByNext, sureWrong: countSureWrong(cards, input.assessments), fragilePart: fragilePart(cards, input.fragile) } };
 }
 
 type LessonStep = Extract<NextStepItem, { kind: "continue_lesson" | "start_lesson" | "prepare_lesson" }>;

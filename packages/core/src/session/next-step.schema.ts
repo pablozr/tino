@@ -53,9 +53,10 @@ export const nextStepItemSchema = z.discriminatedUnion("kind", [
     ...reviewStep,
     /**
      * `due` venceram, `early` entraram antecipados e `requiredByNext`, entre os dois, são de aulas que a próxima exige.
+     * `fragilePart` é o título do passo mais recente, entre as aulas desses cartões, em que o aluno errou os dois casos.
      * `sureWrong` conta as respostas dessas aulas em que o aluno tinha certeza e errou.
      */
-    reason: z.object({ code: z.literal("cards_due"), due: count, early: count, requiredByNext: count, sureWrong: count }),
+    reason: z.object({ code: z.literal("cards_due"), due: count, early: count, requiredByNext: count, sureWrong: count, fragilePart: z.string().nullable() }),
   }),
   revisitLesson,
   startLesson,
