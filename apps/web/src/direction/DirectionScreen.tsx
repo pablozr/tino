@@ -33,12 +33,10 @@ function FocusSection() {
     <section aria-labelledby={id} className={styles.section}>
       <header className={styles.head}>
         <h2 id={id}>{text.title}</h2>
-        <Button ref={trigger} variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>{text.change}</Button>
+        {others.length > 0 ? <Button ref={trigger} variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>{text.change}</Button> : null}
       </header>
       {course ? <p className={styles.current} lang={contentLang(course.title)}>{course.title}</p> : <p className={styles.body}>{text.none}</p>}
-      {!open ? null : others.length === 0 ? (
-        <p className={styles.body}>{text.others}</p>
-      ) : (
+      {!open || others.length === 0 ? null : (
         <FocusChoices
           studies={others}
           onChosen={() => {
@@ -92,8 +90,9 @@ export function DirectionScreen({ week = false }: { week?: boolean | undefined }
   // Depois de "Agora não" a semana fica onde estava, fechada.
   const inline = started && noRoutine;
   const unplanned = inline && !dismissed;
-  // Com o teste por fechar, a decisão vem primeiro e a semana espera fechada.
-  const proposal = unplanned && !data?.current?.trialClosing;
+  // Com o teste por fechar, ou a direção deixada, a decisão vem primeiro e a semana espera fechada.
+  const outcome = data?.current?.chosen?.closed?.outcome ?? "continue";
+  const proposal = unplanned && !data?.current?.trialClosing && outcome === "continue";
 
   // O que a pessoa já criou nunca some. Sem nada disso e sem pesquisa, só a Direção, já perguntando.
   const own = Boolean(

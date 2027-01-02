@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 // A tela Agora: um passo, o motivo, um botão. Cobre cada `kind`, o Enter, o preparo da aula e a escolha do rumo.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { LessonStep, NextStepItem, OverviewResponse, PreparationResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
+import type { DirectionsResponse, LessonStep, NextStepItem, OverviewResponse, PreparationResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
-import { trialClosing } from "../direction/direction.test-data.ts";
+import { resetDirectionRun, startChoice } from "../direction/direction-run.ts";
+import { directionsWith, trialClosing, view } from "../direction/direction.test-data.ts";
 import { markRevisited } from "../lesson/revisit.ts";
 import { askedIn } from "@tino/core/lesson/step-answers.schema.ts";
 import { saveProgress } from "../lesson/step-progress.ts";
@@ -69,6 +70,8 @@ let client: QueryClient;
 let visit = 0;
 /** O que o servidor responde; `calls` guarda o que foi pedido. */
 let today: TodayResponse;
+/** O que o servidor diz do Rumo; `null` quando o teste não trata dele. */
+let directions: DirectionsResponse | null;
 /** A escrita que segue no servidor; `undefined` quando ele não responde. */
 let preparation: PreparationResponse["preparation"] | undefined;
 let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
@@ -80,11 +83,13 @@ beforeEach(() => {
   localStorage.clear();
   calls = [];
   preparation = null;
+  directions = null;
   answer = () => new Response(null, { status: 204 });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path === "/api/today") return Response.json(today);
     if (path === "/api/overview") return Response.json(overview);
+    if (path === "/api/directions" && directions) return Response.json(directions);
     // A linha do Rumo tem teste próprio; aqui ela não tem o que dizer.
     if (path === "/api/directions" || path === "/api/routine") return new Response(null, { status: 404 });
     if (path === "/api/preparation") {
@@ -102,6 +107,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   act(() => resetPreparation());
+  act(() => resetDirectionRun());
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
@@ -467,6 +473,37 @@ describe("escolher o rumo", () => {
     expect(button("Inglês técnico")).toBeDefined();
   });
 
+  it("com a direção escolhida, não pede outra escolha até o estudo e a aula 1 chegarem", async () => {
+    let created!: () => void;
+    answer = () => new Promise((resolve) => { created = () => resolve(Response.json({})); });
+    directions = directionsWith({ latest: view() });
+    await open(steps.noFocus);
+    await act(async () => void startChoice({ name: view().name, directionId: "avaliar", title: "Avaliar agentes" }, client));
+    // O servidor já encadeou a aula, e a consulta dela pode chegar primeiro.
+    await act(async () => client.setQueryData(queryKeys.preparation, { preparation: { ...steps.prepare, state: "writing", startedAt: new Date().toISOString(), error: null } }));
+    expect(host.textContent).toContain("Criando o estudo e o plano de “Avaliar agentes”.");
+    expect(title()).toBeUndefined();
+    expect(primary()).toHaveLength(0);
+    expect(host.textContent).not.toContain("Escrevendo");
+    today = todayWith(steps.prepare);
+    await act(async () => created());
+    await settle();
+    expect(title()).toContain("aula 03: Consenso");
+  });
+
+  it("depois de recarregar, a escolha que o servidor termina dá lugar ao passo, sem pedir outra", async () => {
+    const latest = view();
+    directions = directionsWith({ latest, run: { kind: "choose", name: latest.name, directionId: "avaliar", title: "Avaliar agentes", state: "running", error: null } });
+    await open(steps.noFocus);
+    await settle();
+    expect(title()).toBeUndefined();
+    directions = directionsWith({ latest });
+    today = todayWith(steps.start);
+    await act(async () => void client.invalidateQueries({ queryKey: queryKeys.directions }));
+    await settle();
+    expect(title()).toBe("Começar a aula 03: Consenso");
+  });
+
   it("antes da primeira conversa, diz o que contar e só mostra o campo", async () => {
     today = { ...todayWith(steps.noFocus), needsInterview: true, andamento: { ...todayWith(steps.noFocus).andamento, course: null } };
     const courses = overview.courses;
@@ -692,6 +729,15 @@ describe("dia livre", () => {
     expect(host.textContent).toContain("Se quiser adiantar: Começar a aula 03: Consenso · 20 min");
     await openFree(longReview);
     expect(host.textContent).toContain("Revisar 6 cartões de Filas · 25 min");
+  });
+
+  it("com outra aula sendo escrita, diz que esta espera, e o botão não pede nada", async () => {
+    preparation = { lessonRef: { courseId: "redes", lessonId: "02-tcp" }, title: "TCP", courseTitle: "Redes", state: "writing", error: null };
+    await openFree(steps.prepare, steps.prepare);
+    expect(host.textContent).toContain("Espere a outra aula ficar pronta");
+    expect(button("Preparar a aula")?.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => button("Preparar a aula")!.click());
+    expect(calls.filter(({ method }) => method === "POST")).toEqual([]);
   });
 
   it("ao escolher o rumo, só acrescenta a frase", async () => {

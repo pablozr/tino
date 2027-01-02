@@ -2,6 +2,7 @@ import { exerciseAssessment } from "../assessment/assessment.rules.ts";
 import { summarizeCourse } from "../course/course.rules.ts";
 import type { Course } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
+import { currentProgress } from "../lesson/step-answers.schema.ts";
 import type { Lesson } from "../lesson/lesson.types.ts";
 import { openMistakes } from "../mistake/open-mistakes.rules.ts";
 import { nextLesson, openCards, reviewCards } from "../session/next-step.rules.ts";
@@ -46,7 +47,8 @@ type WeakInput = Pick<CourseEvidenceInput, "course" | "lessons" | "assessments" 
 
 /**
  * O que fazer hoje por uma aula fraca; `null` se nada. Com cartões na revisão de hoje, é a revisão. Sem eles, um erro pede
- * reler a aula, menos quando ela já foi revista hoje: os cartões voltam outro dia, e mandar rever de novo prenderia o aluno.
+ * reler a aula, menos quando ela já foi revista hoje, nesse erro ou depois dele: os cartões voltam outro dia, e mandar rever
+ * de novo prenderia o aluno. Revisão de antes do erro não o cobriu.
  */
 function weakness(
   { course, lessons, assessments, now }: WeakInput,
@@ -58,12 +60,13 @@ function weakness(
   if (inReview) return { reason: state, action: "review", wrongAt: null, mistake: null };
   if (state !== "wrong_last" || !written) return null;
   const today = toLocalDate(now);
-  if (answers.some((answer) => answer.source === "card" && toLocalDate(new Date(answer.at)) === today)) return null;
+  const sinceWrong = answers.slice(answers.findLastIndex((answer) => answer.result === "wrong"));
+  if (sinceWrong.some((answer) => answer.source === "card" && toLocalDate(new Date(answer.at)) === today)) return null;
   const mistakes = openMistakes({ courseId: course.id, lessons: [...lessons.values()], assessments, now });
   return {
     reason: state,
     action: "read",
-    wrongAt: answers.findLast((answer) => answer.result === "wrong")?.at ?? null,
+    wrongAt: sinceWrong[0]?.at ?? null,
     // Um cartão antecipado dela ainda pode ser respondido hoje: o nome do erro entregaria a resposta.
     mistake: hasOpenCard ? null : (mistakes.find((mistake) => mistake.lessonId === lessonId)?.label ?? null),
   };
@@ -73,7 +76,7 @@ function weakness(
  * A prova de cada aula do plano e a base fraca da próxima, entre as aulas de que ela depende. A que está na revisão de hoje
  * vem antes, como no próximo passo; depois erro antes de vencido, a que sustenta mais aulas e, no empate, a primeira do plano.
  */
-export function courseEvidence({ course, lessons, assessments, reviewState, fragile, session, progress, now }: CourseEvidenceInput): CourseEvidence {
+export function courseEvidence({ course, lessons, assessments, reviewState, fragile, session, progress, stepAnswers, now }: CourseEvidenceInput): CourseEvidence {
   const direct = directRequires(course, lessons);
   const required = new Map([...direct.keys()].map((id) => [id, allRequires(direct, id)]));
   const evidence = course.outline.map(({ id, title }) => ({
@@ -89,6 +92,9 @@ export function courseEvidence({ course, lessons, assessments, reviewState, frag
   // A próxima com o exercício enviado só falta concluir: nenhuma base passa na frente dela.
   const started = next !== null && exerciseAssessment(assessments, { courseId: course.id, lessonId: next.lessonId }) !== undefined;
   const bases = next === null || started ? undefined : required.get(next.lessonId);
+  // Com um passo da próxima já respondido, o aluno seguiu sem reler: o pedido não volta. A revisão do dia continua.
+  const nextSteps = (next && lessons.get(next.lessonId)?.steps) ?? [];
+  const moved = next !== null && Object.keys(currentProgress(nextSteps, stepAnswers.lessons[lessonRefKey({ courseId: course.id, lessonId: next.lessonId })] ?? {})).length > 0;
   const inReview = new Set(reviewCards({ now, session, reviewState, fragile }).map(({ ref }) => lessonRefKey(ref)));
   const open = new Set(openCards({ now, session, reviewState, fragile }).map(({ ref }) => lessonRefKey(ref)));
   const weak = evidence
@@ -96,7 +102,7 @@ export function courseEvidence({ course, lessons, assessments, reviewState, frag
       if (!bases?.has(lesson.lessonId)) return [];
       const key = lessonRefKey({ courseId: course.id, lessonId: lesson.lessonId });
       const found = weakness({ course, lessons, assessments, now }, lesson, inReview.has(key), open.has(key));
-      return found === null ? [] : [{ lessonId: lesson.lessonId, title: lesson.title, ...found, dependents: lesson.dependents }];
+      return found === null || (moved && found.action === "read") ? [] : [{ lessonId: lesson.lessonId, title: lesson.title, ...found, dependents: lesson.dependents }];
     })
     .sort(
       (a, b) =>

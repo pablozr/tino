@@ -20,7 +20,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const language = await currentLanguage(deps.language);
   const today = toLocalDate(deps.now());
   const planRead = vault.readPlan();
-  const [session, hasProfile, plan, progress, courses, history, reviewState, assessments, studies, { routine, revision }, trial, conversation] = await Promise.all([
+  const [session, hasProfile, plan, progress, courses, history, reviewState, assessments, stepAnswers, studies, { routine, revision }, trial, conversation] = await Promise.all([
     vault.readToday(),
     profileExists(vault),
     planRead,
@@ -30,6 +30,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
     index.history({ since: addDays(weekStart(today), -14) }),
     vault.readReviewState(),
     vault.listAssessments(),
+    vault.readStepAnswers(),
     vault.readStudies(),
     vault.readRoutine(),
     vault.listDirections().then((records) => readTrialClosing(vault, currentDirection(records), today)),
@@ -39,7 +40,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   // O índice pode estar atrasado em relação ao hoje.json recém-gravado; o arquivo manda.
   // A última sessão só vai para o histórico quando a de hoje é montada.
   const days = session ? [...history.sessions.filter((d) => d.date !== session.date), summarizeSession(session)] : history.sessions;
-  const studiedOn = studiedDates(days, assessments, progress);
+  const studiedOn = studiedDates({ sessions: days, assessments, progress, stepAnswers });
   const last14 = sessionDays(studiedOn.map((date) => ({ date, itemsDone: 1 })), today);
 
   const lessonsOn = Object.values(progress.lessons).flatMap(({ completedAt }) => (completedAt ? [toLocalDate(new Date(completedAt))] : []));
@@ -69,7 +70,7 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const course = focus && (await vault.readCourse(focus.course.id));
   const fragile = await readFragileSteps(vault, studies.archived, assessments, now);
   const evidence = course?.ok
-    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, fragile, session: usable, progress, now })
+    ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, fragile, session: usable, progress, stepAnswers, now })
     : null;
   const stepInput = { now, session: usable, reviewState: shown, fragile, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
   const step = nextStep(stepInput);

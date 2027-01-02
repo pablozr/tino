@@ -4,7 +4,7 @@ import type { Plan } from "../profile/profile.types.ts";
 import { buildFallbackSession } from "../session/session.rules.ts";
 import type { TodaySession } from "../session/session.types.ts";
 import { summarizeSession } from "./history.rules.ts";
-import { courseIdleDays, courseProgress, emptyProgress, lastCourseActivity, markLessonDone, planWeek, sessionDays, streakNote } from "./progress.rules.ts";
+import { courseIdleDays, courseProgress, emptyProgress, lastCourseActivity, markLessonDone, planWeek, sessionDays, streakNote, studiedDates } from "./progress.rules.ts";
 import { progressSchema } from "./progress.schema.ts";
 
 const ref = { courseId: "alfa", lessonId: "01-a" };
@@ -85,6 +85,14 @@ describe("sessionDays e streakNote", () => {
     expect(streakNote(week("xxxx..xxxxxxxx"))).toBeNull();
     expect(streakNote(week("xxxxxxxxxxxx.."))).toBeNull();
     expect(streakNote(week(".............."))).toBeNull();
+  });
+});
+
+describe("studiedDates", () => {
+  it("resposta a passo da aula conta pelo dia em que chegou, mesmo com a aula por concluir", () => {
+    const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
+    const stepAnswers = { version: 1 as const, lessons: { "alfa/01-a": { um: { asked: "q", check: 1, second: 2, at: { check: at(20, 23), second: at(21, 0) } }, dois: { asked: "q", prediction: 1, at: { prediction: at(21, 9) } } } } };
+    expect(studiedDates({ sessions: [{ date: "2026-11-19", itemsDone: 0 }], assessments: [{ answeredAt: at(21, 10) }], progress: emptyProgress(), stepAnswers })).toEqual(["2026-11-21", "2026-11-20"]);
   });
 });
 

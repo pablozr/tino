@@ -1,6 +1,7 @@
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
+import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
 import type { Plan } from "../profile/profile.types.ts";
 import type { StudyHistory } from "../progress/history.types.ts";
 import { courseIdleDays, courseProgress, longestGap, planWeek, sessionDays, studiedDates } from "../progress/progress.rules.ts";
@@ -21,10 +22,11 @@ export function buildProgressFacts(input: {
   progress: Progress;
   history: StudyHistory;
   assessments: { answeredAt: string }[];
+  stepAnswers: StepAnswersFile;
 }): ProgressFacts {
-  const { today, plan, courses, archived = new Set<string>(), progress, history, assessments } = input;
+  const { today, plan, courses, archived = new Set<string>(), progress, history, assessments, stepAnswers } = input;
   const window = new Set(lastNDates(today, WINDOW));
-  const studied = studiedDates(history.sessions, assessments, progress);
+  const studied = studiedDates({ sessions: history.sessions, assessments, progress, stepAnswers });
   const days = sessionDays(studied.map((date) => ({ date, itemsDone: 1 })), today, WINDOW);
   const lastStudied = studied.reduce<string | null>((latest, date) => (latest === null || date > latest ? date : latest), null);
 
@@ -46,7 +48,7 @@ export function buildProgressFacts(input: {
   const current = courses.find((c) => c.id === plan?.currentCourse);
   return {
     today,
-    hasData: completed.length > 0 || history.sessions.length > 0 || assessments.length > 0,
+    hasData: completed.length > 0 || history.sessions.length > 0 || studied.length > 0,
     daysSinceLastSession: lastStudied === null ? null : daysBetween(lastStudied, today),
     sessionsLast14: days.filter(Boolean).length,
     longestGapLast14: longestGap(days),

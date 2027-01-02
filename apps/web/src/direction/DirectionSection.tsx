@@ -40,35 +40,44 @@ function ChosenDirection({ view, today, routineReady, week, onChoose }: {
   const written = lessonRef && preparation && sameLesson(preparation.lessonRef, lessonRef) ? preparation : null;
   return (
     <>
-      {view.trialClosing ? <TrialClosing closing={view.trialClosing} /> : null}
-      <div className={styles.status}>
-        {view.trialEnd && !view.trialClosing ? (
-          <p>
-            {view.trialEnd < today ? text.chosen.ended(fullDate(view.trialEnd, language)) : text.chosen.until(fullDate(view.trialEnd, language))}
-            {closed ? ` ${text.chosen.decided[closed.outcome]}` : null}
-          </p>
-        ) : null}
-        {!course ? <p>{text.chosen.noCourse}</p> : null}
-        {course && !inFocus ? <p>{text.chosen.notFocus}</p> : null}
-        {written?.state === "writing" ? <p>{text.chosen.writing}</p> : null}
-        {firstLesson && (!written || written.state === "failed") ? <p>{written?.error ?? text.chosen.noLesson}</p> : null}
-        <div className={styles.actions}>
-          {!course ? (
-            <Button variant="primary" onClick={() => onChoose(view, option)}>{text.chosen.resume}</Button>
-          ) : routineReady ? (
-            <Button variant="primary" onClick={() => { location.hash = routeHref({ screen: "today" }); }}>{text.chosen.goToNow}</Button>
+      {view.trialClosing ? <TrialClosing closing={view.trialClosing} /> : (
+        <div className={styles.status}>
+          {view.trialEnd ? (
+            <p>
+              {view.trialEnd < today ? text.chosen.ended(fullDate(view.trialEnd, language)) : text.chosen.until(fullDate(view.trialEnd, language))}
+              {closed ? ` ${text.chosen.decided[closed.outcome]}` : null}
+            </p>
           ) : null}
-          {undecided === "adjust" ? <Button variant="outline" onClick={() => openForm(0, true, view.brief, null)}>{text.chosen.adjust}</Button> : null}
-          {undecided ? <Button variant="outline" aria-disabled={close.pending || undefined} onClick={() => close.answer("continue")}>{text.chosen.keep}</Button> : null}
-          {course && !inFocus ? (
-            <Button variant="outline" aria-disabled={focus.isPending || undefined} onClick={() => { if (!focus.isPending) focus.mutate(courseId); }}>{text.chosen.makeFocus}</Button>
-          ) : null}
-          {firstLesson && lessonRef && (!written || written.state === "failed") ? (
-            <Button variant="outline" onClick={() => void prepareLesson({ lessonRef, title: firstLesson.title, courseTitle: option.title }, queryClient)}>{text.chosen.writeLesson}</Button>
-          ) : null}
+          {/* Quem decidiu ajustar ou trocar não segue nesta direção: nada dela é o próximo passo. */}
+          {undecided ? (
+            <div className={styles.actions}>
+              {undecided === "adjust" ? <Button variant="outline" onClick={() => openForm(0, true, view.brief, null)}>{text.chosen.adjust}</Button> : null}
+              <Button variant="outline" aria-disabled={close.pending || undefined} onClick={() => close.answer("continue")}>{text.chosen.keep}</Button>
+            </div>
+          ) : (
+            <>
+              {!course ? <p>{text.chosen.noCourse}</p> : null}
+              {course && !inFocus ? <p>{text.chosen.notFocus}</p> : null}
+              {written?.state === "writing" ? <p>{text.chosen.writing}</p> : null}
+              {firstLesson && (!written || written.state === "failed") ? <p>{written?.error ?? text.chosen.noLesson}</p> : null}
+              <div className={styles.actions}>
+                {!course ? (
+                  <Button variant="primary" onClick={() => onChoose(view, option)}>{text.chosen.resume}</Button>
+                ) : routineReady ? (
+                  <Button variant="primary" onClick={() => { location.hash = routeHref({ screen: "today" }); }}>{text.chosen.goToNow}</Button>
+                ) : null}
+                {course && !inFocus ? (
+                  <Button variant="outline" aria-disabled={focus.isPending || undefined} onClick={() => { if (!focus.isPending) focus.mutate(courseId); }}>{text.chosen.makeFocus}</Button>
+                ) : null}
+                {firstLesson && lessonRef && (!written || written.state === "failed") ? (
+                  <Button variant="outline" onClick={() => void prepareLesson({ lessonRef, title: firstLesson.title, courseTitle: option.title }, queryClient)}>{text.chosen.writeLesson}</Button>
+                ) : null}
+              </div>
+            </>
+          )}
+          {close.error ? <p role="alert" className={styles.failure}>{close.error}</p> : null}
         </div>
-        {close.error ? <p role="alert" className={styles.failure}>{close.error}</p> : null}
-      </div>
+      )}
       <DirectionOptionView option={option} strength={view.strengths[option.id]} folded={week !== null} />
       {/* Quem decidiu trocar escolhe antes de combinar a semana. */}
       {undecided === "switch" ? null : week}

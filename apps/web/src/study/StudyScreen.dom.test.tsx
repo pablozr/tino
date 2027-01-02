@@ -428,6 +428,7 @@ describe("base fraca da próxima aula", () => {
   it("diz antes da próxima aula o que rever e por quê, com o caminho para a aula", () => {
     render(weakBase("wrong_last"));
     expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, releia “Introdução”: você errou na última vez e 2 aulas dependem dela.");
+    click(stop("Filas"));
     expect(line().querySelector("a")?.textContent).toBe("Abrir a aula");
     expect(line().querySelector("a")?.getAttribute("href")).toBe("#/aula/sd/01-intro");
     expect(document.getElementById(line().querySelector("a")!.getAttribute("aria-describedby")!)).toBe(line().querySelector("p"));
@@ -436,12 +437,26 @@ describe("base fraca da próxima aula", () => {
   it("com cartão na revisão de hoje, leva à revisão; a próxima aula continua disponível", () => {
     render({ ...weakBase("review_due", 1), withReview: true });
     expect(line().querySelector("p")?.textContent).toBe("Antes de “Filas”, reveja “Introdução”: um cartão dela venceu e 1 aula depende dela.");
-    expect(line().querySelector("a")?.textContent).toBe("Revisar");
-    expect(line().querySelector("a")?.getAttribute("href")).toBe("#/revisao/sd/01-intro");
     expect(stop("Introdução").textContent).toContain("Próximo passo");
     expect(openUnit()).toBe(stop("Introdução"));
     click(stop("Filas"));
+    expect(line().querySelector("a")?.textContent).toBe("Revisar");
+    expect(line().querySelector("a")?.getAttribute("href")).toBe("#/revisao/sd/01-intro");
     expect(button("Pedir aula")).toBeDefined();
+  });
+
+  it("com a base aberta, a mesma ação aparece uma vez só, no detalhe", () => {
+    const actions = (href: string) => [...host.querySelectorAll("ol a")].filter((link) => link.getAttribute("href") === href);
+    render(weakBase("wrong_last"));
+    expect(openUnit()).toBe(stop("Introdução"));
+    expect(actions("#/aula/sd/01-intro")).toHaveLength(1);
+    click(stop("Introdução"));
+    expect(actions("#/aula/sd/01-intro")).toHaveLength(1);
+    render({ ...weakBase("review_due"), withReview: true });
+    expect(actions("#/revisao/sd/01-intro")).toHaveLength(1);
+    // Sem a sessão montada, o detalhe não tem a revisão: o aviso leva a ela.
+    render(weakBase("review_due"));
+    expect(actions("#/revisao/sd/01-intro")).toHaveLength(1);
   });
 
   it("o selo fica na base, como no Agora, e volta para a aula nova depois da releitura", () => {

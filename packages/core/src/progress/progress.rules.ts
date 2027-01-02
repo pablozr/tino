@@ -1,6 +1,7 @@
 import type { LanguageValue as Language } from "../api/language.schema.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
+import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
 import { coreText } from "../messages.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { Plan } from "../profile/profile.types.ts";
@@ -32,10 +33,17 @@ export function sessionDays(days: { date: string; itemsDone: number }[], today: 
   return lastNDates(today, n).map((date) => studied.has(date));
 }
 
-/** Dias locais com estudo, sem repetir: item de sessão concluído, resposta a exercício ou revisão, ou aula concluída. */
-export function studiedDates(sessions: { date: string; itemsDone: number }[], assessments: { answeredAt: string }[], progress: Progress): string[] {
-  const instants = [...assessments.map((a) => a.answeredAt), ...Object.values(progress.lessons).map((l) => l.completedAt)];
+type StudyRecords = { sessions: { date: string; itemsDone: number }[]; assessments: { answeredAt: string }[]; progress: Progress; stepAnswers: StepAnswersFile };
+
+/** Dias locais com estudo, sem repetir: item de sessão concluído, resposta a exercício, revisão ou passo da aula, ou aula concluída. */
+export function studiedDates({ sessions, assessments, progress, stepAnswers }: StudyRecords): string[] {
+  const instants = [...assessments.map((a) => a.answeredAt), ...Object.values(progress.lessons).map((l) => l.completedAt), ...Object.values(stepAnswers.lessons).flatMap(stepInstants)];
   return [...new Set([...sessions.filter((s) => s.itemsDone > 0).map((s) => s.date), ...instants.map((at) => toLocalDate(new Date(at)))])];
+}
+
+/** Quando cada resposta aos passos de uma aula chegou. */
+export function stepInstants(steps: StepAnswersFile["lessons"][string]): string[] {
+  return Object.values(steps).flatMap(({ at }) => Object.values(at));
 }
 
 /** Maior sequência de dias seguidos sem estudo. */

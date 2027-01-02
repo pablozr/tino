@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // A aula em passos: o que aparece a cada resposta, para onde vai o foco e o que volta ao reabrir.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { LessonResponse } from "@tino/core";
+import type { Assessment, LessonResponse } from "@tino/core";
 import { askedIn } from "@tino/core/lesson/step-answers.schema.ts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -353,6 +353,22 @@ describe("aula em passos", () => {
     expect(settled()).toBe(false);
     reopen(completed);
     expect(settled()).toBe(true);
+  });
+
+  it("ao concluir, só sai da aula quando o passo novo já chegou a Agora", async () => {
+    location.hash = "#/aula/sd/05-leitura";
+    const graded: Assessment = { id: "sd/05#exercise@2026-12-11T10:00:00.000Z", item: { target: "exercise", ...ref }, answer: { text: "Resposta." }, answeredAt: "2026-12-11T10:00:00.000Z", elapsedMs: 1000, status: "corrigida", score: 90, option: null, criteria: [], gradedBy: { by: "core" }, gradedAt: "2026-12-11T10:00:05.000Z" };
+    reopen({ ...response, exerciseResult: { assessment: graded, rubric: { criteria: [] } } });
+    let arrive!: () => void;
+    vi.stubGlobal("fetch", vi.fn((url: string) => url.endsWith("/api/today")
+      ? new Promise((resolve) => { arrive = () => resolve(new Response("{}", { status: 500 })); })
+      : Promise.resolve(new Response(null, { status: 204 }))));
+    await act(async () => button("Concluir aula")!.click());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+    expect(location.hash).toBe("#/aula/sd/05-leitura");
+    await act(async () => arrive());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+    expect(location.hash).toBe("#/hoje");
   });
 
   it("em inglês não sobra rótulo em português", () => {
