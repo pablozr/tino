@@ -192,7 +192,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
             ) : null}
           </div>
         </article>
-        <LessonAside outline={outline} courseId={courseId} lessonId={lessonId} />
+        <LessonAside outline={outline} courseId={courseId} lessonId={lessonId} answered={data.exerciseResult !== null} />
       </div>
     </div>
   );
