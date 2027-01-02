@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
+import { chatDraftKey, readDraft, resetDrafts } from "../tutor/draftStore.ts";
 import { LessonScreen } from "./LessonScreen.tsx";
 import { revisitSettled } from "./revisit.ts";
 
@@ -64,6 +65,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   close();
+  resetDrafts();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -175,6 +177,18 @@ describe("aula em passos", () => {
     expect(aside("Primeiro passo").textContent).toContain("para rever");
     click("Continuar");
     expect(document.activeElement?.id).toBe("parte-dois");
+  });
+
+  it("a conversa do passo abre com o assunto escrito, sem enviar", () => {
+    click("Prefiro ler direto");
+    answer("A 2");
+    answer("B 3");
+    const talk = [...article().querySelectorAll("a")].find((a) => a.textContent === "Conversar sobre isto")!;
+    // Sem trocar de tela: a troca puxaria o foco do teste seguinte.
+    host.addEventListener("click", (event) => event.preventDefault());
+    act(() => talk.click());
+    expect(readDraft(chatDraftKey("sd"))).toBe("Não entendi a parte “Primeiro passo” desta aula: ");
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/api/chat"))).toEqual([]);
   });
 
   it("antes do exercício, lista as partes que ficaram para rever, cada uma levando até ela", async () => {
