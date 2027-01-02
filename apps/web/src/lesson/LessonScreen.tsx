@@ -7,6 +7,7 @@ import { useMessages } from "../language/language.ts";
 import { ScreenHeading } from "../layout/ScreenHeading.tsx";
 import { TopBar } from "../layout/TopBar.tsx";
 import { useToday } from "../today/useToday.ts";
+import { chatDraftKey, draftWith, keepDraft } from "../tutor/draftStore.ts";
 import { Button } from "../ui/Button.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -190,6 +191,12 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
                 {complete.isError ? <span className={styles.error}>{t.completeError}</span> : null}
               </div>
             ) : null}
+            <p className={styles.byAi}>
+              {t.writtenByAi}{" "}
+              <a href={routeHref({ screen: "study", courseId, lesson: lessonId })} onClick={() => keepDraft(chatDraftKey(courseId), draftWith(chatDraftKey(courseId), t.errorDraft))}>
+                {t.reportError}
+              </a>
+            </p>
           </div>
         </article>
         <LessonAside outline={outline} courseId={courseId} lessonId={lessonId} answered={data.exerciseResult !== null} />

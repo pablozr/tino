@@ -27,16 +27,23 @@ export async function ensureCourseIsNew(ctx: ToolContext, courseId: string): Pro
   return { ok: true, value: null };
 }
 
+/** Aula completa -> aula que passa no schema e que o cofre consegue reler depois de gravada. */
+export function checkLesson(lesson: unknown): Result<Lesson, Issue[]> {
+  const parsed = lessonSchema.safeParse(lesson);
+  if (!parsed.success) return { ok: false, error: issuesFromZod(parsed.error) };
+  const reread = parseLessonMarkdown(parsed.data.id, formatLessonMarkdown(parsed.data));
+  if (!reread.ok) return { ok: false, error: [{ ...reread.error, message: `${reread.error.message} Dentro dos textos, use títulos a partir de "###".` }] };
+  return { ok: true, value: parsed.data };
+}
+
 /** Rascunho do modelo -> aula do core, com pré-requisitos apontando só para aulas já escritas e um arquivo que o cofre consegue reler. */
 export function buildLesson(lessonId: string, writtenIds: string[], draft: z.infer<typeof lessonDraftSchema> | z.infer<typeof sourcedLessonDraftSchema>): Result<Lesson, Issue[]> {
   const cards = draft.cards.map((card) => ({ ...card, kind: card.options ? "selecao" : "texto" }));
-  const parsed = lessonSchema.safeParse({ id: lessonId, ...draft, cards });
-  if (!parsed.success) return { ok: false, error: issuesFromZod(parsed.error) };
-  const missing = (parsed.data.prerequisites ?? []).filter((id) => !writtenIds.includes(id));
+  const checked = checkLesson({ id: lessonId, ...draft, cards });
+  if (!checked.ok) return checked;
+  const missing = (checked.value.prerequisites ?? []).filter((id) => !writtenIds.includes(id));
   if (missing.length > 0) return { ok: false, error: [{ path: "prerequisites", message: `pré-requisitos sem aula escrita no curso: ${missing.join(", ")}` }] };
-  const reread = parseLessonMarkdown(lessonId, formatLessonMarkdown(parsed.data));
-  if (!reread.ok) return { ok: false, error: [{ ...reread.error, message: `${reread.error.message} Dentro dos textos, use títulos a partir de "###".` }] };
-  return { ok: true, value: parsed.data };
+  return checked;
 }
 
 /** Link em Markdown; aceita um par de parênteses dentro da URL. */
