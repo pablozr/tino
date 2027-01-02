@@ -44,6 +44,14 @@ describe("readRecurringMistakes", () => {
     expect(readRecurringMistakes(db, query)).toHaveLength(1);
   });
 
+  it("deixa de fora os cursos excluídos, na contagem e nas aulas", () => {
+    put("a", "A", "c1", "01", "2026-12-02T12:00:00.000Z");
+    put("a", "A", "c1", "01", "2026-12-03T12:00:00.000Z");
+    put("a", "Arquivado", "c2", "09", "2026-12-04T12:00:00.000Z");
+    expect(readRecurringMistakes(db, { ...query, excludeCourseIds: ["c2"] })).toMatchObject([{ label: "A", count: 2, lessons: [{ courseId: "c1", lessonId: "01" }] }]);
+    expect(readRecurringMistakes(db, { ...query, excludeCourseIds: [] })[0]).toMatchObject({ count: 3 });
+  });
+
   it("ordena por contagem e, no empate, pelo mais recente", () => {
     put("antigo", "Antigo", "c", "01", "2026-12-02T12:00:00.000Z");
     put("antigo", "Antigo", "c", "01", "2026-12-02T13:00:00.000Z");

@@ -133,7 +133,7 @@ export function createLiveConversation(deps: AgentDeps) {
           since: addDays(today, -RECURRING_MISTAKES.windowDays),
           limit: RECURRING_MISTAKES.limit,
           minCount: RECURRING_MISTAKES.minCount,
-          ...(courseId ? { courseId } : {}),
+          ...(courseId ? { courseId } : { excludeCourseIds: (await deps.vault.readStudies()).archived }),
         }).catch(() => [])
       : [];
     const lesson = input.context.lesson;

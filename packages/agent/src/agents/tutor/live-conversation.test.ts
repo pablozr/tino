@@ -173,7 +173,7 @@ describe("createLiveConversation", () => {
     const mistakes = [{ id: "retry-duplicado", label: "Repetir a operação sem evitar duplicação", count: 3, lastAt: "2026-11-29T10:00:00Z", lessons: [{ courseId: "backend", lessonId: "01-filas" }] }];
     const index = createMemoryIndex({ mistakes });
     const lookup = vi.spyOn(index, "recurringMistakes");
-    const turns = Array.from({ length: 3 }, () => [assistantText("Vamos continuar."), resultMessage()]);
+    const turns = Array.from({ length: 4 }, () => [assistantText("Vamos continuar."), resultMessage()]);
     const { conversation, fake, send } = setup(turns, () => {}, index);
     await send("Onde parei?", context);
     await send("E agora?", context);
@@ -184,6 +184,8 @@ describe("createLiveConversation", () => {
     expect(fake.calls[1]?.options.systemPrompt).toBe(fake.calls[0]?.options.systemPrompt);
     expect(lookup).toHaveBeenCalledTimes(2);
     expect(lookup).toHaveBeenCalledWith(expect.objectContaining({ courseId: "backend" }));
+    await send("Resuma tudo.", buildTutorContext({ profileExists: true, recent: history }));
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ excludeCourseIds: [] }));
     expect(fake.received[1]).toBe("E agora?");
     for (const prompt of [fake.received[0]!, fake.received[2]!]) {
       expect(prompt).toContain('Estudo em foco: "Backend" (cursos/backend/). Objetivo: Entender filas');
