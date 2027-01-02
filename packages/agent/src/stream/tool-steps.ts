@@ -10,9 +10,9 @@ const searchInput = z.object({ text: searchQuerySchema.shape.text });
 const webSearchInput = z.object({ query: z.string().min(1) });
 const webFetchInput = z.object({ url: z.string().min(1) });
 
-/** Rótulo e detalhe de uma chamada de ferramenta, como o aluno os vê na atividade do turno. */
 const fixInput = z.object({ accepted: z.literal(true) });
 
+/** Rótulo e detalhe de uma chamada de ferramenta, como o aluno os vê na atividade do turno. */
 export function describeToolStep(name: string, input: unknown): ToolStep {
   const lesson = lessonRefSchema.safeParse(input).data;
   const lessonPath = lesson ? `cursos/${lesson.courseId}/${lesson.lessonId}.md` : undefined;
