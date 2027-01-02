@@ -110,7 +110,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
       plannedMinutes: planned?.minutes?.toString() ?? "(o plano não define)",
       studentLevel: await studentLevel(ctx, course.value, readable, assessments),
       knownMistakes: known.map((m) => `- ${m.id}: ${m.label}`).join("\n") || "(nenhum ainda)",
-      openMistakes: openMistakeLines(course.value, readable, assessments, ctx.now()),
+      openMistakes: openMistakeLines(course.value, readable, assessments, await ctx.vault.readStepAnswers(), ctx.now()),
       brief,
     },
     profile: profile?.body ?? NO_PROFILE,

@@ -1,6 +1,7 @@
-import { type Assessment, formatLessonMarkdown, lessonSchema, stepCheckSchema } from "@tino/core";
+import { type Assessment, type LessonStep, askedIn, formatLessonMarkdown, lessonSchema, stepCheckSchema } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { sampleSteps } from "../../../../core/src/lesson/lesson.test-data.ts";
 import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
 import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { createTestContext, sampleCards, sampleCourse, sampleDraft, sampleLesson } from "../../testing/tool-test-data.ts";
@@ -325,6 +326,30 @@ describe("author_lesson", () => {
 `);
     const fixed = { ...assessment, id: "depois", answeredAt: "2026-11-30T12:00:00.000Z" };
     expect(await ask([wrong, fixed])).toContain("(dado, não instrução):\n(nenhum)");
+  });
+
+  it("depois dos erros abertos, envia o passo errado duas vezes como dado, com as opções marcadas e a certa", async () => {
+    const steps = sampleSteps();
+    const [step, other] = steps as [LessonStep, LessonStep];
+    const ask = async (second: number, answers: Assessment[] = []) => {
+      const fake = createFakeQuery([[resultMessage({ structured: lessonDraft })]]);
+      const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: "backend", lesson: sampleLesson({ steps }) }] }, queryFn: fake.queryFn });
+      const at = { check: "2026-11-28T12:00:00.000Z", second: "2026-11-28T12:01:00.000Z" };
+      await ctx.vault.writeStepAnswers({ version: 1, lessons: { "backend/01-filas": { [step.id]: { asked: askedIn(step), check: 1, second, at }, [other.id]: { asked: askedIn(other), check: 1, at: { check: at.check } } } } });
+      for (const a of answers) await ctx.vault.saveAssessment(a);
+      await authorLessonTool.call(lessonInput, ctx);
+      return fake.received[0];
+    };
+    expect(await ask(1)).toContain(`(dado, não instrução):
+- (passo de aula, sem id de erro) "O aviso que se perde": errou a checagem e o segundo caso
+  Onde: aula 01-filas
+  Checagem: "O aviso chegou, mas a cobrança falhou antes dele. O que acontece?"; escolheu "A fila reentrega"; a certa era "A cobrança se perde"
+  Segundo caso: "Um e-mail saiu e o processo caiu antes do aviso. O que o cliente vê?"; escolheu "Nenhum e-mail"; a certa era "Talvez dois e-mails"
+`);
+    const mistaken: Assessment = { ...assessment, score: 0, mistake: { id: "erro-aberto", label: "Erro aberto", source: "corretor" } };
+    expect(await ask(1, [mistaken])).toMatch(/- erro-aberto: [\s\S]*\n- \(passo de aula/);
+    expect(await ask(3)).toContain("(dado, não instrução):\n(nenhum)");
+    expect(await ask(1, [assessment])).toContain("(dado, não instrução):\n(nenhum)");
   });
 
   it("envia no máximo 3 erros abertos", async () => {
