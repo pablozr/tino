@@ -276,7 +276,7 @@ export function Exercise({
           {canSend ? null : <p id={hintId} className={styles.note}>{sendHint}</p>}
         </div>
       )}
-      {submitExercise.isError ? <p role="alert" className={styles.note}>{serverReason(submitExercise.error) ?? t.sendError}</p> : null}
+      {submitExercise.isError && graded?.status !== "corrigida" ? <p role="alert" className={styles.note}>{serverReason(submitExercise.error) ?? t.sendError}</p> : null}
     </section>
   );
 }

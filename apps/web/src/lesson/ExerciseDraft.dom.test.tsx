@@ -109,6 +109,22 @@ it("diz por que não salvou, e só usa a frase geral quando o servidor não sabe
   expectDraft("porque sim", "B");
 });
 
+it("não pede para tentar de novo quando a resposta já aparece salva e corrigida", async () => {
+  render();
+  fill();
+  await send();
+  await act(async () => answer(failure(503, "storage_failed", REASON)));
+  await wait();
+  const graded: Assessment = { ...assessment, status: "corrigida", score: 100, gradedBy: { by: "core" }, gradedAt: assessment.answeredAt };
+  await act(async () => root.render(
+    <QueryClientProvider client={client}>
+      <Exercise key="01-a" courseId="sd" lessonId="01-a" exercise={{ kind: "decidir", prompt: "O quê?", options: ["A", "B"] }} result={{ assessment: graded, rubric: { criteria: ["c"] } }} />
+    </QueryClientProvider>,
+  ));
+  expect(host.textContent).toContain("Corrigida");
+  expect(host.querySelector("[role='alert']")).toBeNull();
+});
+
 it("resposta à pergunta de continuação longa demais: diz o motivo e o texto fica no campo", async () => {
   const asked: Assessment = { ...assessment, status: "corrigida", score: 50, gradedBy: { by: "core" }, gradedAt: assessment.answeredAt, followUp: { steps: [], question: "E por quê?" } };
   await act(async () => root.render(
