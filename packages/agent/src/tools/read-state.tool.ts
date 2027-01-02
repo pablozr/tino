@@ -14,9 +14,9 @@ export async function loadStudyState(ctx: ToolContext) {
     ctx.vault.readProgress(),
     ctx.vault.readToday(),
   ]);
-  const history = await ctx.index.history({ since: null });
-  const facts = buildProgressFacts({ today, plan, courses: listed.courses, progress, history });
-  return { today, profile, plan, courses: listed.courses, progress, session, facts };
+  const [history, assessments] = await Promise.all([ctx.index.history({ since: null }), ctx.vault.listAssessments()]);
+  const facts = buildProgressFacts({ today, plan, courses: listed.courses, progress, history, assessments });
+  return { today, profile, plan, courses: listed.courses, progress, session, history, assessments, facts };
 }
 
 const BASE_LABEL: Record<Exclude<TrailNodeState, "firme"> | "sem avaliação", string> = {
@@ -47,7 +47,7 @@ export const readStateTool = defineTool({
   readOnly: true,
   async run({ courseId }, ctx) {
     const state = await loadStudyState(ctx);
-    const { facts, courses, profile, plan, session, progress } = state;
+    const { facts, courses, profile, plan, session, progress, history, assessments } = state;
     const detail = courses.find((c) => c.id === courseId);
     if (courseId && !detail) return toolError("not_found", "Esse curso não existe. Chame read_study_state sem courseId para ver os ids.");
     const fallback = pickNextLesson(courses, progress, plan?.currentCourse ?? undefined);
@@ -80,7 +80,9 @@ export const readStateTool = defineTool({
     const lastLessonDays = facts.lastCompleted ? daysBetween(toLocalDate(new Date(facts.lastCompleted.completedAt)), state.today) : null;
     const studyDays = [facts.daysSinceLastSession, lastLessonDays].filter((days) => days !== null);
     lines.push(`- dias desde o último estudo: ${studyDays.length > 0 ? Math.min(...studyDays) : "nenhum estudo registrado"}`);
-    lines.push(`- última sessão do dia com item concluído: ${facts.daysSinceLastSession === null ? "nenhuma registrada" : agoLabel(facts.daysSinceLastSession)}`);
+    // Esta linha fala só da sessão do dia; os fatos acima contam também as respostas.
+    const lastSession = history.sessions.reduce<string | null>((latest, s) => (s.itemsDone > 0 && (latest === null || s.date > latest) ? s.date : latest), null);
+    lines.push(`- última sessão do dia com item concluído: ${lastSession === null ? "nenhuma registrada" : agoLabel(daysBetween(lastSession, state.today))}`);
     lines.push(`- última aula concluída: ${facts.lastCompleted && lastLessonDays !== null ? `${JSON.stringify(facts.lastCompleted.title)}, ${agoLabel(lastLessonDays)}` : "nenhuma"}`);
     if (facts.currentCourse) lines.push(`- curso atual: ${facts.currentCourse.title}, ${facts.currentCourse.done}/${facts.currentCourse.total} aulas`);
     if (facts.planWeek) lines.push(`- semana do plano: ${facts.planWeek.week} de ${facts.planWeek.total}`);
@@ -90,7 +92,7 @@ export const readStateTool = defineTool({
       for (const s of open) lines.push(`- ${JSON.stringify(s.title)} (id ${s.id}; ${s.url ?? "nota"}; ${s.courseId ? `curso ${s.courseId}` : "sem curso"})`);
     }
     const now = ctx.now();
-    const [assessments, reviewState] = await Promise.all([ctx.vault.listAssessments(), ctx.vault.readReviewState()]);
+    const reviewState = await ctx.vault.readReviewState();
     const loaded = (
       await Promise.all(
         courses.map(async (c) => {

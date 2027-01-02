@@ -22,7 +22,7 @@ const noon = (date: string): string => new Date(`${date}T12:00:00`).toISOString(
 
 describe("buildProgressFacts", () => {
   it("sem dados: hasData falso e nada inventado", () => {
-    const facts = buildProgressFacts({ today, plan: null, courses: [], progress: emptyProgress(), history: { sessions: [] } });
+    const facts = buildProgressFacts({ today, plan: null, courses: [], progress: emptyProgress(), history: { sessions: [] }, assessments: [] });
     expect(facts).toEqual({
       today,
       hasData: false,
@@ -49,6 +49,7 @@ describe("buildProgressFacts", () => {
       courses,
       progress,
       history: { sessions: [day(addDays(today, -13)), day(last), day(addDays(today, -20))] },
+      assessments: [],
     });
     expect(facts).toMatchObject({
       hasData: true,
@@ -68,18 +69,31 @@ describe("buildProgressFacts", () => {
 
   it("histórico constante: estudou todos os dias da janela", () => {
     const sessions = Array.from({ length: 14 }, (_, i) => day(addDays(today, -i)));
-    const facts = buildProgressFacts({ today, plan, courses, progress: emptyProgress(), history: { sessions } });
+    const facts = buildProgressFacts({ today, plan, courses, progress: emptyProgress(), history: { sessions }, assessments: [] });
     expect(facts).toMatchObject({ daysSinceLastSession: 0, sessionsLast14: 14, longestGapLast14: 0, minutesDoneLast14: 210 });
   });
 
   it("dia sem item concluído não conta como sessão", () => {
-    const facts = buildProgressFacts({ today, plan: null, courses, progress: emptyProgress(), history: { sessions: [day(today, 0)] } });
+    const facts = buildProgressFacts({ today, plan: null, courses, progress: emptyProgress(), history: { sessions: [day(today, 0)] }, assessments: [] });
     expect(facts).toMatchObject({ hasData: true, daysSinceLastSession: null, sessionsLast14: 0, activeDaysTotal: 0 });
+  });
+
+  it("resposta a exercício ou revisão conta como estudo, sem inventar minutos", () => {
+    const facts = buildProgressFacts({
+      today,
+      plan: null,
+      courses,
+      progress: emptyProgress(),
+      history: { sessions: [day(addDays(today, -5))] },
+      // Duas no mesmo dia e uma no dia já contado pela sessão.
+      assessments: [{ answeredAt: noon(addDays(today, -2)) }, { answeredAt: noon(addDays(today, -2)) }, { answeredAt: noon(addDays(today, -5)) }],
+    });
+    expect(facts).toMatchObject({ hasData: true, daysSinceLastSession: 2, sessionsLast14: 2, longestGapLast14: 8, activeDaysTotal: 2, minutesDoneLast14: 15 });
   });
 
   it("usa o id da aula como título quando a aula não está nos cursos", () => {
     const progress = markLessonDone(emptyProgress(), { courseId: "beta", lessonId: "01-x" }, noon(today));
-    const facts = buildProgressFacts({ today, plan: null, courses, progress, history: { sessions: [] } });
+    const facts = buildProgressFacts({ today, plan: null, courses, progress, history: { sessions: [] }, assessments: [] });
     expect(facts.lastCompleted?.title).toBe("01-x");
     expect(facts.currentCourse).toBeNull();
   });
