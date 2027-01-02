@@ -5,11 +5,11 @@ import type { AssessmentMistake, MistakePattern, Misconception } from "./mistake
 /** Erro recorrente: o mesmo padrão 2 ou mais vezes nos últimos 60 dias; a tela e o orientador mostram os 5 mais frequentes. */
 export const RECURRING_MISTAKES = { windowDays: 60, limit: 5, minCount: 2 } as const;
 
-/** Padrões de erro declarados nas réguas das aulas (exercício e cartões), sem repetir ids, ordenados por id. */
+/** Padrões de erro declarados nas réguas das aulas (exercício e cartões, com os casos novos), sem repetir ids, ordenados por id. */
 export function declaredMistakes(lessons: readonly Lesson[]): MistakePattern[] {
   const byId = new Map<string, MistakePattern>();
   for (const lesson of lessons) {
-    const rubrics = [lesson.exercise.rubric, ...(lesson.cards ?? []).map((card) => card.rubric)];
+    const rubrics = [lesson.exercise.rubric, ...(lesson.cards ?? []).flatMap((card) => (card.variant ? [card.rubric, card.variant.rubric] : [card.rubric]))];
     for (const rubric of rubrics) {
       for (const { id, label } of rubric.misconceptions ?? []) {
         if (!byId.has(id)) byId.set(id, { id, label });

@@ -1,4 +1,4 @@
-import { CARD_MINUTES, MAX_REVIEW_CARDS, addDays, applyAssessment, buildFallbackSession, dueCards, lessonCards, lessonRefKey, lessonsForDay, materializeDraft, parseReviewCardKey, pickNextLesson, seedCards, studyDay, toLocalDate } from "@tino/core";
+import { CARD_MINUTES, MAX_REVIEW_CARDS, addDays, applyAssessment, buildFallbackSession, dueCards, lastCardAssessment, lessonCards, lessonRefKey, lessonsForDay, materializeDraft, nextCardQuestion, parseReviewCardKey, pickNextLesson, seedCards, studyDay, toLocalDate } from "@tino/core";
 import type { ReviewItem, ReviewState, TodaySession, VaultPort } from "@tino/core";
 import { refreshProfileAssessments } from "./refresh-profile-assessments.ts";
 import { buildTrailView } from "./trail-view.ts";
@@ -96,6 +96,7 @@ export function createEnsureToday(deps: {
       byLesson.set(lessonKey, { ...group, cardIds: [...group.cardIds, cardId] });
     }
 
+    const assessments = await vault.listAssessments();
     const reviews: ReviewItem[] = [];
     for (const [lessonKey, { courseId, lessonId, cardIds }] of byLesson) {
       const lesson = lessons.get(lessonKey);
@@ -108,7 +109,10 @@ export function createEnsureToday(deps: {
         minutes: cards.reduce((sum, card) => sum + CARD_MINUTES[card.kind], 0),
         status: "pending",
         lessonRef: { courseId, lessonId },
-        cards: cards.map((card) => ({ id: card.id, kind: card.kind, prompt: card.prompt, ...(card.options ? { options: card.options } : {}), status: "pending" as const })),
+        cards: cards.map((card) => {
+          const { prompt, options } = nextCardQuestion(card, lastCardAssessment(assessments, { courseId, lessonId }, card.id));
+          return { id: card.id, kind: card.kind, prompt, ...(options ? { options } : {}), status: "pending" as const };
+        }),
       });
     }
     return reviews;
