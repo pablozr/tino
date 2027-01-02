@@ -1,3 +1,4 @@
+import { interruptedReply } from "@tino/core/conversation/conversation.schema.ts";
 import { describe, expect, it } from "vitest";
 import { startTurn } from "./chat-stream.ts";
 import { tutorMessages } from "./messages.ts";
@@ -21,6 +22,15 @@ describe("nextAnnouncement", () => {
 
   it("turno que some ainda respondendo foi parado", () => {
     expect(nextAnnouncement(announcements.responding, null, "pt")).toBe(announcements.stopped);
+  });
+
+  it("turno que seguia no servidor termina como diz a última mensagem gravada", () => {
+    const reply = { at: "2026-05-01T10:00:00.000Z", role: "assistant" as const, text: "Pronto" };
+    const end = (last: Parameters<typeof nextAnnouncement>[3]) => nextAnnouncement(announcements.responding, null, "pt", last);
+    expect(end(reply)).toBe(announcements.ready);
+    expect(end({ ...reply, role: "user" })).toBe(announcements.stopped);
+    expect(end({ ...reply, error: interruptedReply })).toBe(announcements.stopped);
+    expect(end({ ...reply, text: "", error: { kind: "timeout", message: "x" } })).toBe("O orientador não respondeu: a resposta demorou demais.");
   });
 
   it("anuncia a interrupção quando o turno permanece com texto parcial", () => {

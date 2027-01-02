@@ -19,6 +19,9 @@ export const chatRequestSchema = z.object({
     .optional(),
 });
 
+/** POST /api/chat/stop: sem `courseId`, para a conversa geral. */
+export const stopChatRequestSchema = z.object({ courseId: courseIdSchema.optional() });
+
 /** POST /api/saved: um link ou um assunto solto. */
 export const saveRequestSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 

@@ -71,7 +71,6 @@ const pt = {
   },
   reply: {
     unanswered: "Ficou sem resposta.",
-    stillAnswering: "O orientador ainda está respondendo.",
     write: "Escrever mensagem",
     redo: "Refazer",
     interrupted: "Interrompido",
@@ -206,7 +205,6 @@ const en: typeof pt = {
   },
   reply: {
     unanswered: "This went unanswered.",
-    stillAnswering: "The tutor is still replying.",
     write: "Write a message",
     redo: "Redo",
     interrupted: "Interrupted",

@@ -1,6 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { OverviewCourse } from "@tino/core";
-import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useEffect, useSyncExternalStore } from "react";
 import { routeHref } from "../app/routes.ts";
 import { contentLang } from "../language/content-language.ts";
 import { useLanguage } from "../language/language.ts";
@@ -11,15 +11,25 @@ import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
 import { todayMessages } from "./messages.ts";
 import { reasonText, stepHref } from "./next-step.ts";
-import { cancelPreparation, dismissPreparation, getPreparation, prepareLesson, sameLesson, subscribePreparation, wasInterrupted } from "./preparation.ts";
+import { runningPollMs } from "../tutor/useConversation.ts";
+import { cancelPreparation, dismissFailure, dismissPreparation, getPreparation, preparationQuery, prepareLesson, sameLesson, subscribePreparation } from "./preparation.ts";
 import { LessonPhrase, lessonNumber, StepPhrase } from "./StepPhrase.tsx";
 import styles from "./TodayScreen.module.css";
 
 type WorkStep = Parameters<typeof reasonText>[0];
 
-/** A escrita em andamento (ou recém-terminada) da aula deste passo. */
+/** A escrita em andamento (ou recém-terminada): a pedida nesta janela ou a que segue no servidor. */
 export function usePreparation() {
-  return useSyncExternalStore(subscribePreparation, getPreparation, getPreparation);
+  const local = useSyncExternalStore(subscribePreparation, getPreparation, getPreparation);
+  const saved = useQuery({
+    ...preparationQuery,
+    refetchInterval: ({ state }) => (state.data?.preparation?.state === "writing" ? runningPollMs : false),
+  }).data?.preparation;
+  const outdated = local !== null && local.state !== "writing" && saved?.state === "writing";
+  useEffect(() => {
+    if (outdated) dismissPreparation();
+  }, [outdated]);
+  return (outdated ? null : local) ?? saved ?? null;
 }
 
 /** A única coisa a fazer agora: o que é, quanto leva, por quê e um botão, que o Enter também aciona. */
@@ -82,7 +92,6 @@ export function NowStep({
       ) : (
         <div className={styles.reason}>
           {failed ? <p role="alert" className={styles.failure}>{own.error ?? text.connectionLost}</p> : null}
-          {!preparation && shown.kind === "prepare_lesson" && wasInterrupted(shown.lessonRef) ? <p role="alert" className={styles.failure}>{text.interrupted}</p> : null}
           <p>
             {/* O tempo estimado é o da aula inteira: no meio dela, ou fazendo só uma parte, ele engana. */}
             {shown.minutes !== null && !started && !(short && part) ? `${text.about(shown.minutes)} ` : ""}
@@ -93,7 +102,7 @@ export function NowStep({
       )}
       <div className={styles.actions}>
         {writing ? (
-          <Button variant="outline" onClick={cancelPreparation}>
+          <Button variant="outline" onClick={() => cancelPreparation(own.lessonRef, queryClient)}>
             {text.cancel}
           </Button>
         ) : (
@@ -175,6 +184,7 @@ export function FreeDay({ step, courses, headingRef, secondary }: { step: WorkSt
 /** A escrita de uma aula que não é o passo de agora: uma linha, para não sumir de vista nem do alcance. */
 export function PreparationLine() {
   const text = todayMessages[useLanguage()];
+  const queryClient = useQueryClient();
   const preparation = usePreparation();
   if (!preparation) return null;
   const { state, lessonRef } = preparation;
@@ -189,7 +199,15 @@ export function PreparationLine() {
           {text.actions.start_lesson}
         </a>
       ) : null}
-      <Button onClick={state === "writing" ? cancelPreparation : dismissPreparation}>{state === "writing" ? text.cancel : text.dismiss}</Button>
+      <Button
+        onClick={() => {
+          if (state === "writing") cancelPreparation(lessonRef, queryClient);
+          else if (state === "failed") dismissFailure(lessonRef, queryClient);
+          else dismissPreparation();
+        }}
+      >
+        {state === "writing" ? text.cancel : text.dismiss}
+      </Button>
     </div>
   );
 }

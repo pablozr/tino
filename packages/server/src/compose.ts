@@ -4,7 +4,7 @@ import { DEFAULT_LIMITS, createClaudeGrader, createClaudeRuntime, createClaudeTu
 import { createSqliteIndex } from "@tino/index";
 import { createBackups, createFileVault } from "@tino/vault";
 import { toLocalDate } from "@tino/core";
-import type { ServerConfig } from "@tino/core";
+import type { LessonRef, RunningTurn, ServerConfig } from "@tino/core";
 import { cliModelReaders } from "./config/cli-models.ts";
 import { createCliUpdates } from "./config/cli-updates.ts";
 import { createEngineCatalog } from "./config/engine-catalog.ts";
@@ -41,9 +41,11 @@ import { savedRoutes } from "./routes/saved.routes.ts";
 import { studyRoutes } from "./routes/study.routes.ts";
 import { todayRoutes } from "./routes/today.routes.ts";
 import { trailRoutes } from "./routes/trail.routes.ts";
+import { createRunningWork } from "./queue/running-work.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { fetchPageTitle } from "./saved/fetch-page-title.ts";
 import { startDayWatch } from "./scheduler/day-watch.ts";
+import type { DirectionTask } from "./usecases/direction-view.ts";
 import { createEnsureToday } from "./usecases/ensure-today.ts";
 import { focusFirstCourse } from "./usecases/focus-course.ts";
 import { createGradePending } from "./usecases/grade-pending.ts";
@@ -57,6 +59,10 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
   const runLog = createRunLogSink(config.logDir, log);
   // Escritas de revisão, avaliações, sessão do dia e perfil (ferramenta do agente) fazem ler-modificar-gravar; em série para uma não pisar na outra.
   const serialize = createSerialQueue();
+  // O que custa minutos e dinheiro segue sem o cliente; `stop` interrompe e espera gravar o que houver.
+  const turns = createRunningWork<RunningTurn>();
+  const preparations = createRunningWork<LessonRef>();
+  const directionRuns = createRunningWork<DirectionTask>();
   const mcp = config.mcpHttp
     ? createMcpHttp({ port: config.port, serialize, now: Date.now, allowWrites: config.mcpHttpWrites })
     : undefined;
@@ -129,7 +135,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       languageRoutes(language),
       overviewRoutes({ vault, tutor, now, restoreInterrupted: backups.interrupted }),
       todayRoutes({ vault, index, ensureToday, now, serialize, language }),
-      lessonRoutes({ vault, tutor, grader, now, serialize, language }),
+      lessonRoutes({ vault, tutor, grader, now, preparations, serialize, language }),
       progressRoutes({ vault, now, serialize, language }),
       studyRoutes({ vault, serialize, language }),
       routineRoutes({ vault, now, serialize, language }),
@@ -138,11 +144,11 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       calibrationRoutes({ vault, now, language }),
       evidenceRoutes({ vault, now, language }),
       reviewRoutes({ vault, now, serialize, gradePending, log: logError, language }),
-      directionRoutes({ vault, tutor, now, serialize, language }),
+      directionRoutes({ vault, tutor, now, runs: directionRuns, serialize, language }),
       boardRoutes({ vault, now, language }),
       savedRoutes({ vault, now, serialize, fetchTitle, log, language }),
-      conversationRoutes({ vault, now, language }),
-      chatRoutes({ vault, tutor, now, log, chatPreference, language }),
+      conversationRoutes({ vault, turns, now, language }),
+      chatRoutes({ vault, tutor, turns, now, log, chatPreference, language }),
       eventsRoutes({ sse }),
     ],
   });
@@ -216,7 +222,7 @@ export function compose(config: ServerConfig, log: (message: string) => void) {
       mcp?.close();
       dayWatch.stop();
       unwatch();
-      await tutor.close();
+      await Promise.all([turns.stopAll(), preparations.stopAll(), directionRuns.stopAll(), tutor.close()]);
       // Espera a fila (cópia, restauração, gravações), mas main.ts encerra o processo em SHUTDOWN_LIMIT_MS, pronta ou não.
       // Cortada ali, a cópia não vale e a restauração segue as regras da próxima abertura (ADR 0028).
       await serialize(async () => {});

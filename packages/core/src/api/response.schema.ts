@@ -6,11 +6,12 @@ import { conversationEntrySchema } from "../conversation/conversation.schema.ts"
 import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
 import { learningChangesSchema } from "../mastery/learning-change.schema.ts";
-import { lessonIdSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
+import { lessonIdSchema, lessonRefSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
 import { directionFileSchema, directionNameSchema } from "../direction/direction.schema.ts";
+import { researchDirectionRequestSchema } from "./api.schema.ts";
 import { routineDaySchema, routineSchema } from "../routine/routine.schema.ts";
 import { studyDaySchema } from "../routine/study-day.schema.ts";
 import { weekClosingSchema } from "../routine/week-closing.schema.ts";
@@ -224,6 +225,12 @@ export const directionViewSchema = directionFileSchema.safeExtend({
   steps: z.object({ course: z.boolean(), focus: z.boolean(), firstLesson: z.object({ lessonId: lessonIdSchema, title: z.string() }).nullable() }).nullable(),
 });
 
+const runStateShape = { state: z.enum(["running", "failed"]), error: z.string().nullable() };
+const directionRunSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("research"), ...researchDirectionRequestSchema.shape, ...runStateShape }),
+  z.object({ kind: z.literal("choose"), name: directionNameSchema, directionId: courseIdSchema, title: z.string(), ...runStateShape }),
+]);
+
 /** GET /api/directions */
 export const directionsResponseSchema = z.object({
   latest: directionViewSchema.nullable(),
@@ -236,14 +243,32 @@ export const directionsResponseSchema = z.object({
   weeklyMinutes: z.number().int().nullable(),
   /** Dias propostos pelo tempo que a pessoa informou no rumo vigente. */
   suggestedDays: z.array(routineDaySchema),
+  /** A pesquisa ou a escolha que o servidor faz agora, ou a última que falhou e a pessoa ainda não dispensou. */
+  run: directionRunSchema.optional(),
 });
 
 /** POST /api/saved */
 export const savedResponseSchema = z.object({ item: savedItemSchema });
 
+/** O turno que o servidor ainda responde; `status` é a última frase de andamento, enquanto não chega texto. */
+export const runningTurnSchema = z.object({ message: z.string(), startedAt: isoDateTimeSchema, status: z.string().nullable() });
+
 /** GET /api/conversation */
-/** `answering`: há uma resposta sendo gerada para esta conversa. */
-export const conversationResponseSchema = z.object({ entries: z.array(conversationEntrySchema), answering: z.literal(true).optional() });
+export const conversationResponseSchema = z.object({
+  entries: z.array(conversationEntrySchema),
+  running: runningTurnSchema.nullable().optional(),
+});
+
+/** GET /api/preparation: a aula que o servidor escreve, ou a última que falhou e o aluno ainda não dispensou. */
+export const preparationResponseSchema = z.object({
+  preparation: z.object({
+    lessonRef: lessonRefSchema,
+    title: z.string(),
+    courseTitle: z.string(),
+    state: z.enum(["writing", "failed"]),
+    error: z.string().nullable(),
+  }).nullable(),
+});
 
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [

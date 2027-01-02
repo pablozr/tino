@@ -6,31 +6,12 @@ import { claudeCatalogId } from "../config/engine-catalog.ts";
 import { localizeConversationEntry, localizeErrorMessage } from "../conversation-messages.ts";
 import { currentLanguage, serverMessages } from "../messages.ts";
 
-/** Turnos em andamento, por cofre e conversa (a geral usa a chave vazia). */
-const running = new WeakMap<VaultPort, Map<string, number>>();
-
-export function isAnswering(vault: VaultPort, courseId = ""): boolean {
-  return (running.get(vault)?.get(courseId) ?? 0) > 0;
-}
-
-export async function runChatTurn(deps: Parameters<typeof answerTurn>[0]): Promise<void> {
-  const turns = running.get(deps.vault) ?? new Map<string, number>();
-  running.set(deps.vault, turns);
-  const key = deps.req.context?.courseId ?? "";
-  turns.set(key, (turns.get(key) ?? 0) + 1);
-  try {
-    await answerTurn(deps);
-  } finally {
-    turns.set(key, (turns.get(key) ?? 1) - 1);
-  }
-}
-
 /**
  * Um turno de conversa: contexto, eventos do orientador para `send`, e a resposta gravada no disco
  * antes de o `done` sair. Com `context.courseId`, é o chat contínuo do estudo (conversas/cursos/<curso>.jsonl);
- * sem ele, a conversa geral do dia. O `signal` aborta quando o cliente fecha a conexão.
+ * sem ele, a conversa geral do dia. O `signal` aborta quando o aluno para a resposta ou o servidor desliga, não quando o cliente some.
  */
-async function answerTurn(deps: {
+export async function runChatTurn(deps: {
   vault: VaultPort;
   tutor: TutorPort;
   req: ChatRequest;
@@ -91,7 +72,7 @@ async function answerTurn(deps: {
       ...(deps.modelChoice ? { modelChoice: deps.modelChoice } : {}),
       ...(deps.reportModel ? { onModel: (id) => { model = id; } } : {}),
     })) {
-      // O que o orientador já fez fica registrado, mesmo que a conexão tenha fechado: depois disso só as ações interessam.
+      // O que o orientador já fez fica registrado, mesmo que o turno tenha sido parado: depois disso só as ações interessam.
       if (ev.type === "action") actions.push(ev.action);
       if (signal.aborted) continue;
       if (ev.type === "text") {

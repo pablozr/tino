@@ -98,7 +98,7 @@ Se a correção de uma resposta de texto falhar, por exemplo sem internet, **Ago
 - **Revisar:** cartões que vencem hoje ou estão atrasados vêm antes da aula nova. Se você errou alguma dessas perguntas marcando **Tenho certeza**, o motivo diz quantas, sem dizer quais.
 - **Reler uma aula:** aparece quando a próxima aula depende de outra em que sua última resposta foi errada. O motivo cita o erro. Abrir a aula já resolve o pedido, e **Seguir para a aula…** pula a releitura. O pedido só volta se você errar de novo. Em **Estudo**, o selo **Próximo passo** fica na mesma aula. Essa marca fica só neste navegador: em outro, o pedido pode reaparecer. Se a aula tem cartões na revisão do dia, vale a revisão, e depois dela o Tino não pede a releitura no mesmo dia.
 - **Continuar a aula:** se você parou no meio de uma aula em partes, a tela diz em qual, como **Continuar a aula 02, parte 2 de 2**. A aula abre no topo, e **Ir para a parte 2** leva ao ponto em que você parou.
-- **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua. Fechar ou recarregar o Tino cancela, e **Cancelar** também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
+- **Preparar a aula:** a aula está no plano, mas ainda não foi escrita. Clique em **Preparar a aula** e espere alguns minutos. Você pode ir para outra tela: a escrita continua, mesmo se você recarregar a página. **Cancelar** para a escrita, e fechar o Tino também. Quando a aula fica pronta, aparece **Começar a aula**. Se falhar, a tela mostra o motivo e **Tentar de novo**.
 - **Escolher o que estudar:** aparece quando nenhum estudo está em foco ou quando o estudo em foco terminou. Escolha um estudo da lista, escreva em **Quero aprender…** para levar o pedido à conversa ou clique em **Não sei o que estudar** para [descobrir seu rumo](#descobrir-seu-rumo).
 
 Ao fim de uma revisão, o que você errou volta uma vez, sem valer nota, mesmo que você tenha recarregado a tela no meio. Antes do placar, o resumo cita no máximo duas perguntas: **Você errava isto e hoje acertou**, para um cartão errado em um dia anterior e acertado hoje (sem ser chute), e **O que ainda falha**, para um errado hoje e também antes. Resposta ainda sem nota não conta, e sem um caso desses o resumo não diz nada.
@@ -166,7 +166,7 @@ Embaixo do caminho, **Como estou indo** reúne os erros frequentes, a lembrança
 
 O que você digitou e ainda não enviou continua na tela se você recarregar a página: a mensagem na **Conversa**, a resposta do exercício e a da checagem da aula. O texto fica só nesta aba do navegador. Fechar a aba ou o app apaga o rascunho.
 
-Se você recarregar ou o Tino cair antes de o orientador responder, a pergunta continua na conversa com **Ficou sem resposta.** e **Tentar de novo**. Nada é enviado sozinho. Enquanto a resposta ainda está sendo gerada, a conversa avisa e a mostra quando ficar pronta.
+Recarregar a página não interrompe a resposta: ela continua aparecendo na conversa. Se o Tino fechar antes de o orientador responder, a pergunta continua na conversa com **Ficou sem resposta.** e **Tentar de novo**. Nada é enviado sozinho.
 
 No fim de uma aula em passos, **Para rever** lista as partes em que você errou os dois casos. Clique no nome para voltar à parte.
 

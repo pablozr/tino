@@ -10,6 +10,7 @@ import { Composer } from "./Composer.tsx";
 import { chatDraftKey, draftWith, keepDraft } from "./draftStore.ts";
 import { SavedFocus } from "./SavedFocus.tsx";
 import { ContextChips } from "./ContextChips.tsx";
+import { readDraft } from "./draftStore.ts";
 import { MessageList } from "./MessageList.tsx";
 import { tutorMessages } from "./messages.ts";
 import styles from "./TutorScreen.module.css";
@@ -40,7 +41,11 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
     if (asked.current || !entries) return;
     asked.current = true;
     history.replaceState(null, "", saved ? `#/orientador?saved=${saved}` : "#/orientador");
-    void send(question, context, entries.length);
+    void send(question, context, entries.length).then((refused) => {
+      if (!refused) return;
+      const typed = readDraft("conversa");
+      setPicked((last) => ({ text: typed ? `${question}\n\n${typed}` : question, count: last.count + 1 }));
+    });
   }
 
   // O texto do endereço entra no rascunho da caixa: no endereço, ele voltaria a cada recarga, mesmo já enviado.
@@ -90,7 +95,6 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
             {empty && overview.isPending ? loading : null}
             <MessageList answer={answer}
               entries={entries}
-              answering={conversation.data?.answering}
               turn={turn}
               onRetry={() => retry(entries, context)}
               suggestions={overview.data?.profileExists && !draft ? t.suggestions : []}
@@ -105,7 +109,7 @@ export function TutorScreen({ ask, draft, saved }: { ask: string | undefined; dr
             initialDraft={picked.text}
             draftKey={chatDraftKey()}
             running={turn?.running ?? false}
-            onSend={(message) => void send(message, context, entries.length)}
+            onSend={(message) => send(message, context, entries.length)}
             onStop={stop}
           />
         </div>

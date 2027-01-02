@@ -37,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-async function checkOk(response: Response): Promise<void> {
+export async function checkOk(response: Response): Promise<void> {
   if (response.ok) return;
   const fallback = `${response.url}: HTTP ${response.status}`;
   const parsed = apiErrorBodySchema.safeParse(await response.json().catch(() => null));
@@ -66,7 +66,7 @@ async function send(method: "POST" | "PUT", path: string, body: unknown, signal?
   return response;
 }
 
-/** Para POSTs que respondem 204, sem corpo. `signal` interrompe o pedido, e o servidor para o que estava fazendo. */
+/** Para POSTs que respondem 204, sem corpo. `signal` só deixa de esperar a resposta: o servidor segue até um pedido de parar. */
 export async function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<void> {
   await send("POST", path, body, signal);
 }

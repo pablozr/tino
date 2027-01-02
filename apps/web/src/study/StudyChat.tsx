@@ -46,12 +46,12 @@ export function StudyChat({ course, courseText, lesson, chat, draftKey, picked, 
         <>
           <div className={`${styles.scroll} scroll-fade`} ref={scrollRef}>
             <div className={empty ? `${styles.thread} ${styles.empty}` : styles.thread} ref={contentRef}>
-              <MessageList answer={answer} entries={entries} answering={conversation.data?.answering} turn={turn} opening={empty ? text.opening : null} openingTitle={text.openingTitle} suggestions={course.total > 0 ? text.suggestions : []} onSuggest={onPick} onRetry={() => retry(entries, context)} />
+              <MessageList answer={answer} entries={entries} turn={turn} opening={empty ? text.opening : null} openingTitle={text.openingTitle} suggestions={course.total > 0 ? text.suggestions : []} onSuggest={onPick} onRetry={() => retry(entries, context)} />
             </div>
           </div>
           <div className={styles.composer}>
             {/* Ao abrir o Estudo o foco fica no título; só vai para a caixa quando a pessoa veio conversar. */}
-            <Composer key={picked.count} autoFocus={lesson !== undefined || picked.count > 0} initialDraft={picked.text} draftKey={draftKey} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
+            <Composer key={picked.count} autoFocus={lesson !== undefined || picked.count > 0} initialDraft={picked.text} draftKey={draftKey} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => send(message, context, entries.length)} onStop={stop} />
           </div>
         </>
       ) : conversation.isError ? (

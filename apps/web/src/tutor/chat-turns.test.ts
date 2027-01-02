@@ -10,7 +10,8 @@ const line = (event: object) => encoder.encode(`${JSON.stringify(event)}\n`);
 /** Cada POST /api/chat abre um stream que o teste alimenta e fecha à mão, como o servidor durante a resposta. */
 function openChat() {
   const controllers: ReadableStreamDefaultController<Uint8Array>[] = [];
-  vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    if (url.endsWith("/api/chat/stop")) return new Response(null, { status: 204 });
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         controllers.push(controller);
@@ -99,11 +100,11 @@ describe("chat-turns", () => {
     await tick();
     expect(getTurn("")?.user).toBe("pergunta geral");
     expect(getTurn("curso-a")).toMatchObject({ user: "pergunta do curso", baseline: 2 });
-    stopTurn("curso-a");
+    void stopTurn("curso-a", queryClient);
     await course;
     expect(getTurn("curso-a")).toMatchObject({ running: false, interrupted: true });
     expect(getTurn("")?.running).toBe(true);
-    stopTurn("");
+    void stopTurn("", queryClient);
     await general;
   });
 
@@ -113,11 +114,47 @@ describe("chat-turns", () => {
     chat.emit({ type: "text", text: "Primeiro bloco." });
     chat.emit({ type: "text_delta", text: "Segundo bloco pela metade" });
     await tick();
-    stopTurn(""); // quem chama é a tela remontada, sem ter criado o turno
+    void stopTurn("", queryClient); // quem chama é a tela remontada, sem ter criado o turno
     await sending;
     const stopped = getTurn("")!;
     expect(stopped).toMatchObject({ running: false, interrupted: true, error: null, status: null });
     expect(turnText(stopped)).toBe("Primeiro bloco.\n\nSegundo bloco pela metade");
+    expect(fetch).toHaveBeenLastCalledWith(expect.stringContaining("/api/chat/stop"), expect.objectContaining({ method: "POST", body: "{}" }));
+  });
+
+  it("o turno que só roda no servidor também para com um pedido", async () => {
+    openChat();
+    await stopTurn("curso-a", queryClient);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("/api/chat/stop"), expect.objectContaining({ body: JSON.stringify({ courseId: "curso-a" }) }));
+  });
+
+  it("se o pedido de parar não chega, não diz que parou", async () => {
+    openChat();
+    const streaming = fetch;
+    vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => (url.endsWith("/stop") ? Promise.reject(new Error("caiu")) : streaming(url, init))));
+    const sending = sendTurn("", queryClient, "oi", {}, 0);
+    await tick();
+    void stopTurn("", queryClient);
+    await sending;
+    expect(getTurn("")).toMatchObject({ running: false, interrupted: false, lost: true, error: { kind: "network" } });
+  });
+
+  it("recusada porque outra ainda roda: devolve a frase do servidor e não deixa turno na tela", async () => {
+    const message = "O orientador ainda está respondendo nesta conversa.";
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "conflict", message } }, { status: 409 })));
+    expect(await sendTurn("", queryClient, "segunda aba", {}, 0)).toBe(message);
+    expect(getTurn("")).toBeNull();
+  });
+
+  it("com a pergunta já gravada, o turno que falhou dá lugar à conversa", async () => {
+    const chat = openChat();
+    const sending = sendTurn("", queryClient, "oi", {}, 0);
+    chat.emit({ type: "error", kind: "timeout", message: "Demorou demais." });
+    chat.emit({ type: "done", entry: { at: "2026-05-01T10:00:01.000Z", role: "assistant", text: "" } });
+    chat.end();
+    queryClient.setQueryData(["conversation"], { entries: [{ at: "2026-05-01T10:00:00.000Z", role: "user", text: "oi" }], running: null });
+    await sending;
+    expect(getTurn("")).toBeNull();
   });
 
   it("mantém a resposta parcial e o erro depois de done com texto vazio", async () => {
@@ -188,7 +225,7 @@ describe("rascunho da mensagem e queda do servidor", () => {
     await sendTurn("", new QueryClient(), "explica filas", {}, 0);
     expect(readDraft("conversa")).toBe("explica filas");
     expect(getTurn("")?.error).toMatchObject({ kind: "network", tino: true });
-    stopTurn("");
+    await stopTurn("", new QueryClient());
   });
 
   it("recusa do servidor não é queda nem apaga o rascunho", async () => {
@@ -198,6 +235,6 @@ describe("rascunho da mensagem e queda do servidor", () => {
     expect(readDraft("conversa")).toBe("explica filas");
     expect(getTurn("")?.error).toMatchObject({ kind: "unknown" });
     expect(getTurn("")?.error).not.toHaveProperty("tino");
-    stopTurn("");
+    await stopTurn("", new QueryClient());
   });
 });

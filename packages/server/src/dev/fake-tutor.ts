@@ -66,10 +66,11 @@ export function createFakeTutor(deps: { vault: VaultPort; serialize: <T>(task: (
   const { vault, serialize, delayMs } = deps;
   const pause = () => new Promise<void>((resolve) => setTimeout(resolve, delayMs));
   return {
-    async *chat() {
+    async *chat({ signal }) {
       yield { type: "status", text: "Modo de teste: escrevendo." };
       for (const text of ["Vou olhar a aula. ", "Depois busco nas suas notas. ", "Então respondo."]) {
         await pause();
+        if (signal.aborted) return;
         yield { type: "thinking", text };
       }
       yield { type: "step_start", id: "fake-1", kind: "read", label: "Leu a aula", detail: "cursos/exemplo/01-primeira.md" };
@@ -81,6 +82,7 @@ export function createFakeTutor(deps: { vault: VaultPort; serialize: <T>(task: (
       yield { type: "action", action: { verb: "changed", target: "session", label: "Ação de exemplo (modo de teste)" } };
       for (let i = 0; i < DEMO_REPLY.length; i += 24) {
         await pause();
+        if (signal.aborted) return;
         yield { type: "text_delta", text: DEMO_REPLY.slice(i, i + 24) };
       }
       yield { type: "text", text: DEMO_REPLY };

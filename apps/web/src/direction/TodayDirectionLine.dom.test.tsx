@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A linha de Agora sobre o Rumo, e o aviso de uma escrita de aula cortada por recarregar.
+// A linha de Agora sobre o Rumo.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { DirectionsResponse, OverviewResponse, RoutineResponse } from "@tino/core";
 import { act } from "react";
@@ -7,7 +7,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
-import { cancelPreparation, prepareLesson, wasInterrupted } from "../today/preparation.ts";
 import { directionsWith, view } from "./direction.test-data.ts";
 import { resetDirectionRun, startResearch } from "./direction-run.ts";
 import { TodayDirectionLine } from "./TodayDirectionLine.tsx";
@@ -24,10 +23,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => {
-    resetDirectionRun();
-    cancelPreparation();
-  });
+  await act(async () => resetDirectionRun());
   act(() => root.unmount());
   host.remove();
   sessionStorage.clear();
@@ -68,24 +64,5 @@ describe("linha do Rumo em Agora", () => {
     expect(host.querySelector("a")?.getAttribute("href")).toBe("#/rumo?semana");
     await render({ done: 1, days: 1 });
     expect(host.textContent).toBe("");
-  });
-});
-
-describe("escrita da aula cortada", () => {
-  const lesson = { lessonRef: { courseId: "sd", lessonId: "02-filas" }, title: "Filas", courseTitle: "Sistemas" };
-
-  it("fica marcada enquanto a escrita não termina e some ao cancelar", async () => {
-    await act(async () => void prepareLesson(lesson, new QueryClient()));
-    // Escrevendo nesta página não é interrupção.
-    expect(wasInterrupted(lesson.lessonRef)).toBe(false);
-    expect(sessionStorage.getItem("tino.aula-em-escrita")).toBe("sd/02-filas");
-    await act(async () => cancelPreparation());
-    expect(sessionStorage.getItem("tino.aula-em-escrita")).toBeNull();
-  });
-
-  it("depois de recarregar, a marca vale só para aquela aula", () => {
-    sessionStorage.setItem("tino.aula-em-escrita", "sd/02-filas");
-    expect(wasInterrupted(lesson.lessonRef)).toBe(true);
-    expect(wasInterrupted({ courseId: "sd", lessonId: "03-cache" })).toBe(false);
   });
 });

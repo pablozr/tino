@@ -3,6 +3,7 @@ import type { ChatStreamEvent, TutorPort } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./http/create-app.ts";
 import { localizeNotice, serverMessages, serverMessagesFor } from "./messages.ts";
+import { createRunningWork } from "./queue/running-work.ts";
 import { createSerialQueue } from "./queue/serial-queue.ts";
 import { conversationRoutes } from "./routes/conversation.routes.ts";
 import { createFakeIndex } from "./testing/fake-index.ts";
@@ -98,7 +99,7 @@ describe("mensagens do servidor nos dois idiomas", () => {
         entry: { activity: { steps: [{ label: "Read the lesson" }] }, error: { kind: "network", message: agentMessages.en.errors.network } },
       });
 
-      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
+      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, turns: createRunningWork(), now, language: english })], webDist: null, log: () => {} }));
       try {
         const response = await send(running.port, { path: "/api/conversation" });
         expect(response.status).toBe(200);
@@ -177,7 +178,7 @@ describe("mensagens do servidor nos dois idiomas", () => {
       expect(sentActions[6]).toMatchObject({ target: "course", label: "Plano de estudo" });
       expect(sentActions[7]).toMatchObject({ target: "saved", label: "Plano de estudo" });
 
-      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, now, language: english })], webDist: null, log: () => {} }));
+      const running = await startTestServer((port) => createApp({ port, devOrigins: false, routers: [conversationRoutes({ vault, turns: createRunningWork(), now, language: english })], webDist: null, log: () => {} }));
       try {
         const response = await send(running.port, { path: "/api/conversation" });
         expect(response.status).toBe(200);

@@ -1,8 +1,10 @@
+import { preparationResponseSchema } from "@tino/core";
 import type { Lesson, TutorPort } from "@tino/core";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../http/create-app.ts";
+import { createRunningWork } from "../queue/running-work.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createScriptedGrader } from "../testing/scripted-grader.ts";
@@ -35,13 +37,18 @@ async function boot(during: (input: Parameters<TutorPort["prepareLesson"]>[0]) =
   });
   const grader = createScriptedGrader({ verdict: "atendido" });
   running = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [lessonRoutes({ vault, tutor, grader, now: () => new Date(2026, 10, 30, 12), serialize })] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [lessonRoutes({ vault, tutor, grader, preparations: createRunningWork(), now: () => new Date(2026, 10, 30, 12), serialize })] }),
   );
   const { port } = running;
   const prepare = (lessonId = "03-terceira", courseId = "exemplo", signal?: AbortSignal) =>
     send(port, { method: "POST", path: `/api/courses/${courseId}/lessons/${lessonId}/prepare`, headers: { "content-type": "application/json" }, body: "{}", ...(signal ? { signal } : {}) });
   const dir = join(root, "cursos", "exemplo");
-  return { vault, tutor, prepare, dir, lesson };
+  const post = (lessonId: string, action: string) =>
+    send(port, { method: "POST", path: `/api/courses/exemplo/lessons/${lessonId}/prepare/${action}`, headers: { "content-type": "application/json" }, body: "{}" });
+  const stop = (lessonId = "03-terceira") => post(lessonId, "stop");
+  const dismiss = (lessonId = "03-terceira") => post(lessonId, "dismiss");
+  const preparation = async () => preparationResponseSchema.parse((await send(port, { path: "/api/preparation" })).json).preparation;
+  return { vault, tutor, prepare, stop, dismiss, preparation, dir, lesson };
 }
 
 describe("POST /api/courses/:course/lessons/:lesson/prepare", () => {
@@ -78,10 +85,42 @@ describe("POST /api/courses/:course/lessons/:lesson/prepare", () => {
     expect((await prepare()).status).toBe(204);
   });
 
-  it("interrompe o autor quando o cliente fecha a conexão e libera o curso", async () => {
+  it("o cliente que sai não cancela: a aula aparece em preparo e fica pronta", async () => {
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const { vault, tutor, prepare, preparation } = await boot(async () => (started.resolve(), finish.promise));
+    expect(await preparation()).toBeNull();
+    const client = new AbortController();
+    const pending = prepare(undefined, undefined, client.signal);
+    await started.promise;
+    client.abort();
+    await expect(pending).rejects.toThrow();
+    expect(await preparation()).toMatchObject({ lessonRef: { courseId: "exemplo", lessonId: "03-terceira" }, title: "Terceira", state: "writing", error: null });
+    finish.resolve();
+    await vi.waitFor(async () => expect(await preparation()).toBeNull(), 10_000);
+    expect((await vault.readLesson({ courseId: "exemplo", lessonId: "03-terceira" })).ok).toBe(true);
+    expect(tutor.prepareCalls).toBe(1);
+  });
+
+  it("guarda a falha para quem saiu, até dispensar ou tentar de novo", async () => {
+    let failures = 2;
+    const { prepare, dismiss, preparation } = await boot(async () => (failures-- > 0 ? { ok: false, error: { kind: "timeout", message: "demorou" } } : undefined));
+    await prepare();
+    expect(await preparation()).toMatchObject({ title: "Terceira", state: "failed", error: "demorou" });
+    await dismiss("02-segunda");
+    expect(await preparation()).toMatchObject({ state: "failed" });
+    await dismiss();
+    expect(await preparation()).toBeNull();
+    await prepare();
+    expect(await preparation()).toMatchObject({ state: "failed" });
+    expect((await prepare()).status).toBe(204);
+    expect(await preparation()).toBeNull();
+  });
+
+  it("parar interrompe o autor e libera o curso, sem virar falha; parar outra aula não mexe nele", async () => {
     const started = Promise.withResolvers<void>();
     let hang = true;
-    const { prepare, dir } = await boot(async ({ signal }) => {
+    const { prepare, stop, dismiss, preparation, dir } = await boot(async ({ signal }) => {
       if (!hang) return;
       hang = false;
       started.resolve();
@@ -89,13 +128,18 @@ describe("POST /api/courses/:course/lessons/:lesson/prepare", () => {
       return { ok: false, error: { kind: "unknown", message: "interrompido" } };
     });
     const before = await readdir(dir);
-    const client = new AbortController();
-    const pending = prepare(undefined, undefined, client.signal);
+    const pending = prepare();
     await started.promise;
-    client.abort();
-    await expect(pending).rejects.toThrow();
+    await stop("02-segunda");
+    await dismiss();
+    expect(await preparation()).toMatchObject({ state: "writing" });
+    expect((await stop()).status).toBe(204);
+    expect((await pending).status).toBe(502);
+    expect(await preparation()).toBeNull();
     expect(await readdir(dir)).toEqual(before);
-    await vi.waitFor(async () => expect((await prepare()).status).toBe(204));
+    expect((await prepare()).status).toBe(204);
+    expect((await stop()).status).toBe(204);
+    expect(await readdir(dir)).toContain("03-terceira.md");
   });
 
   it("recusa curso ou aula que não existem e aula fora da vez, sem chamar o autor", async () => {

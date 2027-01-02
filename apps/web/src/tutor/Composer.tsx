@@ -23,7 +23,8 @@ type ComposerProps = {
   /** Pega o foco ao montar. Falso quando a caixa não é o centro da tela. */
   autoFocus?: boolean;
   running: boolean;
-  onSend: (message: string) => void;
+  /** Pode devolver o motivo de uma recusa: o texto volta para a caixa. */
+  onSend: (message: string) => Promise<string | null> | void;
   onStop: () => void;
 };
 
@@ -86,6 +87,7 @@ function ComposerView({
     setDraftState(text);
     if (draftKey) keepDraft(draftKey, text);
   }
+  const [refusal, setRefusal] = useState<string | null>(null);
   const noticeId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useHotkey(["Escape"], () => running && onStop(), true);
@@ -111,13 +113,27 @@ function ComposerView({
   const [wasBlocked, setWasBlocked] = useState(false);
   if (blocked && !wasBlocked) setWasBlocked(true);
 
+  async function send(message: string) {
+    setRefusal(null);
+    const refused = await onSend(message);
+    if (!refused) return;
+    // O que foi digitado enquanto a recusa chegava fica depois da mensagem devolvida.
+    const restore = (typed: string) => (typed ? `${message}\n\n${typed}` : message);
+    setRefusal(refused);
+    setDraftState(restore);
+    if (!draftKey) return;
+    // Sem nada digitado depois, o guardado ainda é a própria mensagem.
+    const kept = readDraft(draftKey);
+    keepDraft(draftKey, restore(kept.trim() === message ? "" : kept));
+  }
+
   function submit() {
     if (running) return onStop();
     const message = draft.trim();
     if (!message || blocked || offline) return;
     // Só a caixa esvazia: o guardado fica até o envio ser aceito (chat-turns).
     setDraftState("");
-    onSend(message);
+    void send(message);
   }
 
   return (
@@ -126,6 +142,11 @@ function ComposerView({
         <div className={styles.blocked}>
           <Icon name="info" className={styles.blockedIcon} />
           <p id={noticeId} role="status">{t.offline}</p>
+        </div>
+      ) : refusal && running ? (
+        <div className={styles.blocked}>
+          <Icon name="info" className={styles.blockedIcon} />
+          <p id={noticeId} role="alert">{refusal}</p>
         </div>
       ) : notice ? (
         <div className={notice.kind === "blocked" ? styles.blocked : `${styles.blocked} ${styles.unsure}`}>

@@ -23,7 +23,7 @@ import {
   trailResponseSchema,
 } from "@tino/core";
 import { createFileVault } from "@tino/vault";
-import type { Course, RecurringMistake, TutorErrorKind } from "@tino/core";
+import type { RunningTurn, Course, RecurringMistake, TutorErrorKind } from "@tino/core";
 import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,6 +35,7 @@ import { createScriptedGrader } from "../testing/scripted-grader.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
 import { send, startTestServer } from "../testing/test-server.ts";
+import { createRunningWork } from "../queue/running-work.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createEnsureToday } from "../usecases/ensure-today.ts";
 import { createGradePending } from "../usecases/grade-pending.ts";
@@ -113,6 +114,7 @@ async function boot(
     });
   }
   const serialize = createSerialQueue();
+  const turns = createRunningWork<RunningTurn>();
   ensure = vi.fn(createEnsureToday({ vault, now, serialize }).ensure);
   const ensureToday = { ensure };
   const sse = createSseHub();
@@ -128,7 +130,7 @@ async function boot(
         healthRoutes({ tutor, index, models, startedAt: "t0", vaultHash: vaultHash(root) }),
         overviewRoutes({ vault, tutor, now }),
         todayRoutes({ vault, index, ensureToday, now, serialize }),
-        lessonRoutes({ vault, tutor, grader, now, serialize }),
+        lessonRoutes({ vault, tutor, grader, preparations: createRunningWork(), now, serialize }),
         progressRoutes({ vault, now, serialize }),
         studyRoutes({ vault, serialize }),
         trailRoutes({ vault, tutor, serialize, now }),
@@ -138,8 +140,8 @@ async function boot(
         reviewRoutes({ vault, now, serialize, gradePending, log: () => {} }),
         boardRoutes({ vault, now }),
         savedRoutes({ vault, now, serialize, fetchTitle, log: () => {} }),
-        conversationRoutes({ vault, now }),
-        chatRoutes({ vault, tutor, now, log: () => {} }),
+        conversationRoutes({ vault, turns, now }),
+        chatRoutes({ vault, tutor, turns, now, log: () => {} }),
         eventsRoutes({ sse }),
       ],
     }),

@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ChooseDirectionRequest, DirectionBrief, ResearchDirectionRequest } from "@tino/core";
+import type { ChooseDirectionRequest, DirectionBrief, DirectionsResponse, ResearchDirectionRequest } from "@tino/core";
 import { researchDirectionRequestSchema } from "@tino/core/api/api.schema.ts";
 import { directionsResponseSchema } from "@tino/core/api/response.schema.ts";
 import { z } from "zod";
@@ -29,10 +29,15 @@ const storedFormSchema = z.object({
   draft: z.object({ work: z.string(), goal: z.string(), weighs: z.string(), weeklyMinutes: z.string(), region: z.string(), clue: z.string() }),
 });
 
-/** Guarda o pedido enquanto a pesquisa não termina; `null` apaga. Sem armazenamento, a tela só não lembra. */
-function remember(task: ResearchDirectionRequest | null) {
+/** A pesquisa pedida nesta aba e o rumo mais novo de antes dela: um mais novo que ele é o resultado. */
+const sentSchema = z.object({ request: researchDirectionRequestSchema, before: z.string().nullable() });
+type Sent = z.infer<typeof sentSchema>;
+
+/** Guarda o pedido enquanto a pesquisa não termina; `null` apaga. Sem armazenamento, só não sobrevive a recarregar. */
+function remember(sent: Sent | null) {
+  current = { ...current, sent };
   try {
-    if (task) sessionStorage.setItem(storageKey, JSON.stringify(task));
+    if (sent) sessionStorage.setItem(storageKey, JSON.stringify(sent));
     else sessionStorage.removeItem(storageKey);
   } catch {
     // Ausente, bloqueado ou cheio.
@@ -53,24 +58,28 @@ function restoreForm(): Form | null {
   }
 }
 
-/** Recarregar cancela a pesquisa no servidor: o texto volta para a conferência, e só um clique pesquisa de novo. */
-function restore(): { form: Form | null; run: Run | null; interrupted: boolean } {
-  const form = restoreForm();
+type State = { form: Form | null; run: Run | null; sent: Sent | null; interrupted: boolean };
+const empty: State = { form: null, run: null, sent: null, interrupted: false };
+
+function restoreSent(): Sent | null {
   try {
-    const stored = researchDirectionRequestSchema.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
-    if (stored.success) {
-      const { brief, review } = stored.data;
-      return { form: form ?? { step: consentStep, review: review !== null, draft: toDraft(brief, null) }, run: null, interrupted: true };
-    }
+    return sentSchema.parse(JSON.parse(sessionStorage.getItem(storageKey) ?? ""));
   } catch {
-    // Conteúdo que não é JSON ou armazenamento indisponível.
+    // Nada guardado, ou com conteúdo que não serve.
+    return null;
   }
-  remember(null);
-  return { form, run: null, interrupted: false };
+}
+
+/** Com uma pesquisa pedida antes de recarregar, as respostas esperam o servidor dizer o que houve com ela (`settleSent`). */
+function restore() {
+  const sent = restoreSent();
+  remember(sent);
+  current = { ...empty, sent, form: sent ? null : restoreForm() };
 }
 
 // Fora da tela, como a escrita da aula: sair de Rumo não perde as respostas nem interrompe a pesquisa.
-let current = restore();
+let current = empty;
+restore();
 let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
 
@@ -92,13 +101,24 @@ export function getDirectionRun() {
 /** O que recarregar a página faz com este módulo. */
 export function reloadDirectionRun() {
   controller = null;
-  current = restore();
+  restore();
 }
 
 /** Abre as perguntas (`step` 0 a 3) ou a conferência do texto (4). Um rumo anterior já vem respondido. */
 export function openForm(step: number, review: boolean, from: DirectionBrief | null, weeklyMinutes: number | null) {
   remember(null);
   set({ form: { step, review, draft: toDraft(from, weeklyMinutes) }, interrupted: false });
+}
+
+const sentForm = ({ request }: Sent): Form => ({ step: consentStep, review: request.review !== null, draft: toDraft(request.brief, null) });
+
+/** O servidor não trabalha mais no pedido desta aba: ou o rumo novo chegou, ou ele caiu no meio e as respostas voltam. */
+export function settleSent(latest: string | null) {
+  const { sent, form } = current;
+  if (!sent) return;
+  remember(null);
+  if (latest !== null && latest !== sent.before) set({ form: null });
+  else set(form ? {} : { form: sentForm(sent), interrupted: true });
 }
 
 export function updateForm(change: Partial<BriefDraft>, step?: number) {
@@ -111,11 +131,20 @@ export function closeForm() {
   set({ form: null, interrupted: false });
 }
 
+/** O servidor terminou o pedido mesmo sem conseguir responder a esta janela? */
+function finished(task: Task, before: DirectionsResponse | undefined, after: DirectionsResponse): boolean {
+  if (task.kind === "research") return after.latest !== null && after.latest.name !== before?.latest?.name;
+  return after.current?.name === task.name && after.current.chosen?.directionId === task.directionId && after.current.steps?.course === true;
+}
+
 /** Uma por vez: com outra em andamento, não faz nada. Só roda por clique, e nunca repete sozinha. */
 async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSignal) => Promise<void>) {
   if (controller) return;
   const abort = new AbortController();
   controller = abort;
+  const before = queryClient.getQueryData<DirectionsResponse>(queryKeys.directions);
+  if (task.kind === "research") remember({ request: { brief: task.brief, review: task.review }, before: before?.latest?.name ?? null });
+  else remember(null);
   set({ run: { ...task, state: "running", error: null }, interrupted: false });
   let failure: { error: string | null } | null = null;
   try {
@@ -127,20 +156,24 @@ async function run(task: Task, queryClient: QueryClient, work: (signal: AbortSig
   await Promise.all([...topicKeys.courses, ...topicKeys.plan].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   if (controller !== abort) return;
   controller = null;
+  const after = queryClient.getQueryState<DirectionsResponse>(queryKeys.directions);
+  if (failure && after?.status === "success" && after.data) {
+    // O servidor guardou a falha ou segue trabalhando: a tela passa a mostrar o que ele diz.
+    if (after.data.run) return set({ run: null, ...(failure.error === null && { form: null }) });
+    if (failure.error === null && finished(task, before, after.data)) failure = null;
+  }
   if (!failure) remember(null);
   set(failure ? { run: { ...task, state: "failed", ...failure } } : { run: null, form: null });
 }
 
 export function startResearch(brief: DirectionBrief, review: ResearchDirectionRequest["review"], queryClient: QueryClient) {
   const body: ResearchDirectionRequest = { brief, review };
-  if (!controller) remember(body);
   return run({ kind: "research", brief, review }, queryClient, (signal) => postJson("/api/directions/research", body, signal));
 }
 
 /** Cria o estudo e o põe em foco; a aula 1 segue no preparo que Agora já mostra. Repetir retoma de onde parou. */
 export function startChoice(choice: { name: string; directionId: string; title: string }, queryClient: QueryClient) {
   const body: ChooseDirectionRequest = { directionId: choice.directionId };
-  remember(null);
   return run({ kind: "choose", ...choice }, queryClient, async (signal) => {
     await postJson(`/api/directions/${choice.name}/choose`, body, signal);
     const { current: chosen } = await queryClient.fetchQuery({ queryKey: queryKeys.directions, staleTime: 0, queryFn: () => getJson("/api/directions", directionsResponseSchema) });
@@ -150,14 +183,38 @@ export function startChoice(choice: { name: string; directionId: string; title: 
   });
 }
 
-/** Para o que está rodando, ou tira da tela a falha. As respostas ficam para editar. */
-export function cancelDirectionRun() {
+/** Tira da tela na hora e confere com o servidor: se o pedido não chegou, volta a aparecer. As respostas ficam para editar. */
+async function clear(action: "stop" | "dismiss", queryClient: QueryClient) {
   controller?.abort();
   controller = null;
-  set({ run: null });
+  const { sent, form } = current;
+  remember(null);
+  set({ run: null, form: form ?? (sent && sentForm(sent)) });
+  // Uma consulta já a caminho traria de volta o que acabou de sair.
+  await queryClient.cancelQueries({ queryKey: queryKeys.directions });
+  queryClient.setQueryData<DirectionsResponse>(queryKeys.directions, (data) => data && { ...data, run: undefined });
+  await postJson(`/api/directions/${action}`, {}).catch(() => {});
+  await queryClient.invalidateQueries({ queryKey: queryKeys.directions });
+}
+
+export function cancelDirectionRun(queryClient: QueryClient) {
+  return clear("stop", queryClient);
+}
+
+/** Tira a falha, que o servidor também guarda. */
+export function dismissDirectionFailure(queryClient: QueryClient) {
+  return clear("dismiss", queryClient);
+}
+
+/** A falha desta janela não vale mais: o servidor está trabalhando. Com a conexão perdida, as respostas já foram enviadas. */
+export function dropLostRun() {
+  const { run: local, form } = current;
+  if (local?.state === "failed") set({ run: null, form: local.error === null ? null : form });
 }
 
 export function resetDirectionRun() {
-  cancelDirectionRun();
-  closeForm();
+  controller?.abort();
+  controller = null;
+  remember(null);
+  set(empty);
 }

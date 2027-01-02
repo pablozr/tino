@@ -273,10 +273,7 @@ describe("pergunta salva sem resposta", () => {
     expect(html.match(/>Oi</g)).toHaveLength(1);
   });
 
-  it("não aparece com a resposta em andamento, aqui ou em outra aba", () => {
-    const elsewhere = renderToStaticMarkup(<MessageList entries={orphan} turn={null} opening={null} answering onRetry={() => {}} />);
-    expect(elsewhere).toContain("O orientador ainda está respondendo.");
-    expect(elsewhere).not.toContain("Ficou sem resposta.");
+  it("não aparece com a resposta em andamento", () => {
     const here = renderToStaticMarkup(<MessageList entries={orphan} turn={startTurn("Oi", 0, 0)} opening={null} onRetry={() => {}} />);
     expect(here).not.toContain("Ficou sem resposta.");
   });
