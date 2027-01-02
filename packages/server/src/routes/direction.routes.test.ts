@@ -2,9 +2,10 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { directionsResponseSchema } from "@tino/core";
 import type { DirectionResearch, TutorPort } from "@tino/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { briefSample, directionFileSample, optionSample, sourceSample } from "../../../core/src/direction/direction.test-data.ts";
 import { createApp } from "../http/create-app.ts";
+import { createRunningWork } from "../queue/running-work.ts";
 import { createSerialQueue } from "../queue/serial-queue.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -39,7 +40,7 @@ async function boot(script: { now?: () => Date;  research?: TutorPort["researchD
     },
   });
   running = await startTestServer((port) =>
-    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [directionRoutes({ vault, tutor, now: script.now ?? (() => new Date("2026-12-31T12:00:00.000Z")), serialize })] }),
+    createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [directionRoutes({ vault, tutor, runs: createRunningWork(), now: script.now ?? (() => new Date("2026-12-31T12:00:00.000Z")), serialize })] }),
   );
   const { port } = running;
   const post = (path: string, body: object, signal?: AbortSignal) =>
@@ -69,17 +70,17 @@ describe("rumo: pesquisa", () => {
     expect(suggestedDays.map((day) => day.weekday)).toEqual([1, 3, 5]);
   });
 
-  it("falha e cancelamento não gravam nada e mantêm o rumo anterior", async () => {
+  it("falha e parada não gravam nada e mantêm o rumo anterior", async () => {
     const started = Promise.withResolvers<void>();
     const finished = Promise.withResolvers<void>();
     let call = 0;
-    const { ask, view, files, vault } = await boot({
+    const { ask, post, view, files, vault } = await boot({
       research: async ({ signal }) => {
         if (++call === 1) return { ok: false, error: { kind: "network", message: "sem rede" } };
         started.resolve();
         await new Promise<void>((resolve) => signal.addEventListener("abort", resolve, { once: true }));
         setTimeout(finished.resolve, 50);
-        // A resposta que chega depois do cancelamento também não vale.
+        // A resposta que chega depois da parada também não vale.
         return { ok: true, value: research };
       },
     });
@@ -88,14 +89,33 @@ describe("rumo: pesquisa", () => {
     const failed = await ask();
     expect(failed.status).toBe(502);
     expect(failed.json).toMatchObject({ error: { message: "sem rede" } });
+    expect((await view()).run).toMatchObject({ kind: "research", state: "failed", error: "sem rede", brief: briefSample() });
+    expect((await post("/api/directions/dismiss", {})).status).toBe(204);
+    expect((await view()).run).toBeUndefined();
+    const pending = ask();
+    await started.promise;
+    expect((await view()).run).toMatchObject({ kind: "research", state: "running", error: null });
+    expect((await post("/api/directions/stop", {})).status).toBe(204);
+    await pending;
+    await finished.promise;
+    expect((await view()).run).toBeUndefined();
+    expect(await files()).toEqual(before);
+    expect((await view()).latest?.date).toBe("2026-12-01");
+  });
+
+  it("o cliente que sai não cancela: a pesquisa termina e aparece", async () => {
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const { ask, view } = await boot({ research: async () => (started.resolve(), await finish.promise, { ok: true, value: research }) });
     const client = new AbortController();
     const pending = ask({}, client.signal);
     await started.promise;
     client.abort();
     await expect(pending).rejects.toThrow();
-    await finished.promise;
-    expect(await files()).toEqual(before);
-    expect((await view()).latest?.date).toBe("2026-12-01");
+    expect((await view()).run).toMatchObject({ state: "running" });
+    finish.resolve();
+    await vi.waitFor(async () => expect((await view()).run).toBeUndefined(), 10_000);
+    expect((await view()).latest?.name).toBe("2026-12-31-direcao-avaliar");
   });
 
   it("só uma pesquisa por vez, e resumo com e-mail é recusado sem chamar a pesquisa", async () => {

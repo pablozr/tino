@@ -55,6 +55,13 @@ const entries = [
 ];
 
 describe("MessageList", () => {
+  it("pergunta gravada sem resposta e sem turno aparece como interrompida, com nova tentativa", () => {
+    const html = renderToStaticMarkup(<MessageList entries={entries.slice(0, 1)} turn={null} opening={null} onRetry={() => {}} />);
+    expect(html).toContain("Interrompido");
+    expect(html).toContain("Tentar de novo");
+    expect(renderToStaticMarkup(<MessageList entries={entries} turn={null} opening={null} onRetry={() => {}} />)).not.toContain("Interrompido");
+  });
+
   it("mostra as entradas gravadas e a abertura quando não há conversa", () => {
     const html = renderToStaticMarkup(<MessageList entries={entries} turn={null} opening="Conte o que quer estudar." />);
     expect(html).toContain("Oi");

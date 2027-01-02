@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 // A tela Agora: um passo, o motivo, um botão. Cobre cada `kind`, o Enter, o preparo da aula e a escolha do rumo.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { NextStepItem, OverviewResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
+import type { NextStepItem, OverviewResponse, PreparationResponse, ShortStep, TodayResponse, WeekClosing } from "@tino/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
-import { cancelPreparation, dismissPreparation } from "./preparation.ts";
+import { resetPreparation } from "./preparation.ts";
 import { TodayScreen } from "./TodayScreen.tsx";
 
 const ref = (lessonId: string, courseId = "sd") => ({ courseId, lessonId });
@@ -59,6 +59,8 @@ let client: QueryClient;
 let visit = 0;
 /** O que o servidor responde; `calls` guarda o que foi pedido. */
 let today: TodayResponse;
+/** A escrita que segue no servidor; `undefined` quando ele não responde. */
+let preparation: PreparationResponse["preparation"] | undefined;
 let calls: { method: string; path: string; body: unknown; signal: AbortSignal | null | undefined }[];
 let answer: (path: string) => Promise<Response> | Response;
 
@@ -66,11 +68,16 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   location.hash = "#/hoje";
   calls = [];
+  preparation = null;
   answer = () => new Response(null, { status: 204 });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path === "/api/today") return Response.json(today);
     if (path === "/api/overview") return Response.json(overview);
+    if (path === "/api/preparation") {
+      if (preparation === undefined) throw new TypeError("fetch failed");
+      return Response.json({ preparation });
+    }
     calls.push({ method: init?.method ?? "GET", path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
     return answer(path);
   });
@@ -79,10 +86,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => {
-    cancelPreparation();
-    dismissPreparation();
-  });
+  act(() => resetPreparation());
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
@@ -301,6 +305,7 @@ describe("preparar a aula", () => {
   it("sem resposta do servidor, não afirma que nada foi gravado", async () => {
     answer = () => Promise.reject(new TypeError("fetch failed"));
     await open(steps.prepare);
+    preparation = undefined;
     await enter();
     await settle();
     expect(host.querySelector("[role='alert']")?.textContent).toContain("A conexão com o Tino caiu");
@@ -317,8 +322,81 @@ describe("preparar a aula", () => {
     await act(async () => button("Cancelar")!.click());
     await settle();
     expect(calls[0]?.signal?.aborted).toBe(true);
+    expect(calls.map((call) => call.path)).toEqual([path, `${path}/stop`]);
     expect(host.querySelector("[role='alert']")).toBeNull();
     expect(primary()[0]?.textContent).toContain("Preparar a aula");
+  });
+
+  const onServer = (over: Partial<NonNullable<PreparationResponse["preparation"]>> = {}) => ({ ...lesson, state: "writing" as const, error: null, ...over });
+
+  it("depois de recarregar, mostra a escrita que segue no servidor e a aula pronta, sem novo pedido", async () => {
+    vi.useFakeTimers();
+    try {
+      preparation = onServer();
+      await open(steps.prepare);
+      await act(() => vi.advanceTimersByTimeAsync(10));
+      expect(host.textContent).toContain("Escrevendo a aula");
+      expect(button("Cancelar")).toBeDefined();
+      preparation = null;
+      await act(() => vi.advanceTimersByTimeAsync(2_100));
+      expect(host.textContent).not.toContain("Escrevendo a aula");
+      expect(calls).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("depois de recarregar, cancelar avisa o servidor; se o aviso não chega, a escrita volta a aparecer", async () => {
+    preparation = onServer();
+    await open(steps.prepare);
+    await settle();
+    answer = () => Promise.reject(new TypeError("fetch failed"));
+    await act(async () => button("Cancelar")!.click());
+    await settle();
+    expect(calls.map((call) => call.path)).toEqual([`${path}/stop`]);
+    expect(button("Cancelar")).toBeDefined();
+    answer = () => {
+      preparation = null;
+      return new Response(null, { status: 204 });
+    };
+    await act(async () => button("Cancelar")!.click());
+    await settle();
+    expect(button("Cancelar")).toBeUndefined();
+    expect(primary()[0]?.textContent).toContain("Preparar a aula");
+  });
+
+  it("depois de recarregar, a falha que o servidor guardou aparece com o motivo", async () => {
+    preparation = onServer({ state: "failed", error: "Não deu para escrever a aula." });
+    await open(steps.prepare);
+    await settle();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Não deu para escrever a aula.");
+    expect(primary()[0]?.textContent).toContain("Tentar de novo");
+  });
+
+  it("a conexão caiu, mas o servidor segue escrevendo: não diz que falhou", async () => {
+    answer = () => {
+      preparation = onServer();
+      return Promise.reject(new TypeError("fetch failed"));
+    };
+    await open(steps.prepare);
+    await enter();
+    await settle();
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(host.textContent).toContain("Escrevendo a aula");
+  });
+
+  it("dispensar a falha de uma aula que não é o passo de agora avisa o servidor", async () => {
+    preparation = onServer({ state: "failed", error: "Não deu." });
+    await open(steps.review, steps.prepare);
+    await settle();
+    answer = () => {
+      preparation = null;
+      return new Response(null, { status: 204 });
+    };
+    await act(async () => button("Dispensar")!.click());
+    await settle();
+    expect(calls.map((call) => call.path)).toEqual([`${path}/dismiss`]);
+    expect(button("Dispensar")).toBeUndefined();
   });
 
   it("se outro passo vira o de agora, a escrita aparece ao lado e ainda dá para cancelar", async () => {

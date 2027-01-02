@@ -6,6 +6,8 @@ import type {
   boardResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
+  preparationResponseSchema,
+  runningTurnSchema,
   directionViewSchema,
   directionsResponseSchema,
   enginePreferenceResponseSchema,
@@ -66,10 +68,15 @@ export type FollowUpResponse = z.infer<typeof followUpResponseSchema>;
 export type AnswerCardResponse = z.infer<typeof answerCardResponseSchema>;
 export type ReviewAssessmentsResponse = z.infer<typeof reviewAssessmentsResponseSchema>;
 export type DirectionView = z.infer<typeof directionViewSchema>;
+export type DirectionRun = NonNullable<DirectionsResponse["run"]>;
 export type DirectionsResponse = z.infer<typeof directionsResponseSchema>;
 export type RoutineResponse = z.infer<typeof routineResponseSchema>;
 export type SavedResponse = z.infer<typeof savedResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
+export type RunningTurn = z.infer<typeof runningTurnSchema>;
+/** O que o Rumo está fazendo no servidor, do jeito que foi pedido. */
+export type DirectionTask = ({ kind: "research" } & ResearchDirectionRequest) | { kind: "choose"; name: string; directionId: string };
+export type PreparationResponse = z.infer<typeof preparationResponseSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;
 export type ServerEvent = z.infer<typeof serverEventSchema>;

@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeSerious, installFakeCanvas } from "../a11y-check.ts";
 import { LanguageContext, locales } from "../language/language.ts";
-import { cancelPreparation, dismissPreparation } from "../today/preparation.ts";
+import { resetPreparation } from "../today/preparation.ts";
 import { chosenView, directionsWith, source, view } from "./direction.test-data.ts";
 import { resetDirectionRun } from "./direction-run.ts";
 import { DirectionScreen } from "./DirectionScreen.tsx";
@@ -56,7 +56,7 @@ beforeEach(() => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const method = init?.method ?? "GET";
     if (method === "GET") {
-      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": overview, "/api/today": today };
+      const reads: Record<string, unknown> = { "/api/directions": directions, "/api/routine": routine, "/api/board": board, "/api/overview": overview, "/api/today": today, "/api/preparation": { preparation: null } };
       return path in reads ? Response.json(reads[path]) : new Response(null, { status: 404 });
     }
     calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
@@ -69,8 +69,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => {
     resetDirectionRun();
-    cancelPreparation();
-    dismissPreparation();
+    resetPreparation();
   });
   act(() => root.unmount());
   host.remove();
@@ -171,6 +170,7 @@ describe("das perguntas à pesquisa", () => {
     await click("Pesquisar");
     await click("Cancelar");
     expect(posts("/api/directions/research")[0]?.signal?.aborted).toBe(true);
+    expect(posts("/api/directions/stop")).toHaveLength(1);
     expect((field("O que você faz") as HTMLTextAreaElement).value).toBe("Programo sistemas.");
   });
 
@@ -184,6 +184,61 @@ describe("das perguntas à pesquisa", () => {
     expect(posts("/api/directions/research")).toHaveLength(1);
     await click("Tentar de novo");
     expect(posts("/api/directions/research")).toHaveLength(2);
+  });
+
+  const { brief } = view();
+  const researching = { kind: "research" as const, brief, review: null, state: "running" as const, error: null };
+
+  it("depois de recarregar, a pesquisa que segue no servidor aparece e cancelar a interrompe", async () => {
+    directions = directionsWith({ run: researching });
+    await open();
+    expect(host.querySelector("[role='status']")?.textContent).toContain("Pesquisando");
+    answer = () => {
+      directions = directionsWith();
+      return new Response(null, { status: 204 });
+    };
+    await click("Cancelar");
+    expect(calls.map((call) => call.path)).toEqual(["/api/directions/stop"]);
+    expect(primary()).toEqual(["Descobrir meu rumo"]);
+  });
+
+  it("depois de recarregar, a falha volta com o motivo e rever o texto traz as respostas enviadas", async () => {
+    directions = directionsWith({ run: { ...researching, state: "failed", error: "Sem conexão com a internet." } });
+    await open();
+    expect(host.querySelector("[role='alert']")?.textContent).toContain("Sem conexão com a internet.");
+    answer = () => {
+      directions = directionsWith();
+      return new Response(null, { status: 204 });
+    };
+    await click("Rever o texto");
+    expect((field("O que você faz") as HTMLTextAreaElement).value).toBe(brief.work);
+    expect(posts("/api/directions/dismiss")).toHaveLength(1);
+  });
+
+  it("a conexão caiu: mostra a pesquisa que segue no servidor ou o resultado dela, sem dizer que falhou", async () => {
+    answer = () => {
+      directions = directionsWith({ run: researching });
+      return Promise.reject(new TypeError("fetch failed"));
+    };
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(host.querySelector("[role='status']")?.textContent).toContain("Pesquisando");
+
+    resetDirectionRun();
+    directions = directionsWith();
+    act(() => root.unmount());
+    root = createRoot(host);
+    answer = () => {
+      directions = directionsWith({ latest: view() });
+      return Promise.reject(new TypeError("fetch failed"));
+    };
+    await open();
+    await answerAll();
+    await click("Pesquisar");
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(primary()).toEqual(["Começar por aqui"]);
   });
 });
 

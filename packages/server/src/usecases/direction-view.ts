@@ -1,8 +1,15 @@
 import { createHash } from "node:crypto";
 import { addDays, currentDirection, directionStrength, suggestedRoutineDays, toLocalDate } from "@tino/core";
-import type { DirectionRecord, DirectionsResponse, DirectionView, VaultPort } from "@tino/core";
+import type { DirectionRecord, DirectionRun, DirectionsResponse, DirectionTask, DirectionView, VaultPort } from "@tino/core";
 
 const PROFILE_CHARS = 1500;
+
+function toRun({ task, error }: { task: DirectionTask; error: string | null }, records: DirectionRecord[]): DirectionRun {
+  const state = { state: error === null ? "running" as const : "failed" as const, error };
+  if (task.kind === "research") return { ...task, ...state };
+  const title = records.find(({ name }) => name === task.name)?.directions.find(({ id }) => id === task.directionId)?.title;
+  return { ...task, title: title ?? task.directionId, ...state };
+}
 
 export function directionRevision(record: DirectionRecord): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex");
@@ -25,7 +32,7 @@ async function toView(vault: VaultPort, record: DirectionRecord): Promise<Direct
   };
 }
 
-export async function buildDirectionsView(vault: VaultPort): Promise<DirectionsResponse> {
+export async function buildDirectionsView(vault: VaultPort, run: { task: DirectionTask; error: string | null } | null): Promise<DirectionsResponse> {
   const records = await vault.listDirections();
   const issues = vault.issues().filter(({ path }) => path.startsWith("rumos/"));
   const latest = records.at(-1) ?? null;
@@ -46,5 +53,6 @@ export async function buildDirectionsView(vault: VaultPort): Promise<DirectionsR
     // Dentro do que o resumo da pesquisa aceita.
     weeklyMinutes: minutes === 0 ? null : Math.min(600, Math.max(20, minutes)),
     suggestedDays: basis ? suggestedRoutineDays(basis.brief.weeklyMinutes) : [],
+    ...(run && { run: toRun(run, records) }),
   };
 }

@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ChatRequest } from "@tino/core";
-import { apiBase } from "../api/client.ts";
+import type { ChatRequest, ConversationResponse } from "@tino/core";
+import { ApiError, apiBase, checkOk, postJson } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
 import { makeAnswer, type pickedNow } from "./answered-by.ts";
 import { applyChatEvent, readChatStream, startTurn } from "./chat-stream.ts";
@@ -34,11 +34,19 @@ export function getTurn(key: string): Turn | null {
   return turns.get(key) ?? null;
 }
 
-export function stopTurn(key: string) {
-  controllers.get(key)?.abort();
+const requestStop = (key: string) => postJson("/api/chat/stop", key ? { courseId: key } : {});
+
+/** O turno desta janela para na hora e `sendTurn` avisa o servidor; o que só roda no servidor some quando ele confirma. */
+export async function stopTurn(key: string, queryClient: QueryClient) {
+  const controller = controllers.get(key);
+  if (controller) return controller.abort();
+  await requestStop(key).catch(() => {});
+  await queryClient.invalidateQueries({ queryKey: queryKeys.conversation, refetchType: "all" });
 }
 
-/** `wanted`: a escolha do seletor no envio, só com a flag ligada; sem ela, nada de quem respondeu é guardado. */
+/**
+ * Devolve a frase do servidor quando ele recusa a mensagem porque outra ainda roda nesta conversa; senão, `null`.
+ * `wanted`: a escolha do seletor no envio, só com a flag ligada; sem ela, nada de quem respondeu é guardado. */
 export async function sendTurn(
   key: string,
   queryClient: QueryClient,
@@ -46,11 +54,12 @@ export async function sendTurn(
   context: ChatRequest["context"],
   baseline: number,
   wanted: ReturnType<typeof pickedNow> | null = null,
-) {
-  if (controllers.has(key)) return;
+): Promise<string | null> {
+  if (controllers.has(key)) return null;
   const abort = new AbortController();
   controllers.set(key, abort);
   setTurn(key, startTurn(message, baseline, Date.now()));
+  let refused: string | null = null;
   const request: ChatRequest = { message, ...(context ? { context } : {}) };
   try {
     const response = await fetch(`${apiBase()}/api/chat`, {
@@ -59,6 +68,7 @@ export async function sendTurn(
       body: JSON.stringify(request),
       signal: abort.signal,
     });
+    if (response.status === 409) await checkOk(response);
     if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
     for await (const event of readChatStream(response.body)) {
       if (abort.signal.aborted) break;
@@ -73,17 +83,33 @@ export async function sendTurn(
   } catch (error) {
     if (!abort.signal.aborted) {
       const text = error instanceof Error ? error.message : String(error);
-      setTurn(key, (current) => current && { ...current, error: current.error ?? { kind: "network", message: text } });
+      if (error instanceof ApiError) refused = text;
+      else setTurn(key, (current) => current && { ...current, lost: true, error: current.error ?? { kind: "network", message: text } });
     }
   } finally {
     controllers.delete(key);
   }
   const interrupted = abort.signal.aborted;
-  setTurn(key, (current) => current && { ...current, running: false, status: null, interrupted });
-  const finished = getTurn(key);
+  setTurn(key, (current) => (refused ? null : current && { ...current, running: false, status: null, interrupted }));
+  let finished = getTurn(key);
+  if (interrupted) {
+    try {
+      await requestStop(key);
+    } catch (error) {
+      // O pedido de parar não chegou: o turno pode continuar lá.
+      if (getTurn(key) === finished) {
+        setTurn(key, (current) => current && { ...current, interrupted: false, lost: true, error: { kind: "network", message: error instanceof Error ? error.message : String(error) } });
+        finished = getTurn(key);
+      }
+    }
+  }
 
   // O turno local só some depois que a conversa gravada chegou, para a mensagem não piscar.
   // refetchType "all": com a tela fechada a consulta está inativa e só seria marcada como velha.
   await queryClient.invalidateQueries({ queryKey: queryKeys.conversation, refetchType: "all" });
-  if (finished && !finished.error && !finished.interrupted && getTurn(key) === finished) setTurn(key, null);
+  if (!finished || getTurn(key) !== finished) return refused;
+  // Com erro ou parado, só fica quando a pergunta não chegou a ser gravada: assim ainda dá para tentar de novo.
+  const saved = queryClient.getQueryData<ConversationResponse>(key ? [...queryKeys.conversation, key] : queryKeys.conversation);
+  if ((!finished.error && !finished.interrupted) || (saved && saved.entries.length > finished.baseline)) setTurn(key, null);
+  return refused;
 }

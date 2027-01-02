@@ -6,6 +6,7 @@ export const queryKeys = {
   today: ["today"],
   lesson: ["lesson"],
   board: ["board"],
+  preparation: ["preparation"],
   directions: ["directions"],
   routine: ["routine"],
   conversation: ["conversation"],

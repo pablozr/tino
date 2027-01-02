@@ -1,13 +1,15 @@
 import { join } from "node:path";
 import { agentMessages, createClaudeTutor, createCodexRuntime, DEFAULT_LIMITS, DEFAULT_MODELS } from "@tino/agent";
 import { chatStreamEventSchema, conversationResponseSchema } from "@tino/core";
-import type { RunRecord } from "@tino/core";
+import type { RunningTurn, RunRecord, TutorEvent } from "@tino/core";
 import express from "express";
 import { afterEach, expect, it, vi } from "vitest";
+import { createRunningWork } from "../queue/running-work.ts";
 import { createFakeQuery } from "../../../agent/src/runtime/claude/fake-query.test-data.ts";
 import { assistantText, resultMessage, streamTextDelta } from "../../../agent/src/runtime/claude/sdk-messages.test-data.ts";
 import { createEngineCatalog } from "../config/engine-catalog.ts";
 import { enginePreferenceStore } from "../config/engine-preference.ts";
+import { createApp } from "../http/create-app.ts";
 import { createFakeIndex } from "../testing/fake-index.ts";
 import { createScriptedTutor } from "../testing/fake-tutor-port.ts";
 import { createTempVaults } from "../testing/temp-vault.ts";
@@ -49,8 +51,9 @@ it("usa Claude por padrão e registra Codex na conversa só quando selecionado",
     },
   });
   const now = () => new Date(2026, 10, 30, 12);
+  const turns = createRunningWork<RunningTurn>();
   const { port, close } = await startTestServer(() =>
-    express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), chatPreference }), conversationRoutes({ vault, now })),
+    express().use(express.json(), chatRoutes({ vault, tutor, turns, now, log: vi.fn(), chatPreference }), conversationRoutes({ vault, turns, now })),
   );
   const chat = async () => {
     const reply = await send(port, {
@@ -93,37 +96,110 @@ it("usa Claude por padrão e registra Codex na conversa só quando selecionado",
   }
 });
 
-it("reabre a conversa com o parcial depois de interromper o stream HTTP", async () => {
+/** Um turno que fica no meio da resposta até `finish` ou até o sinal abortar. */
+async function bootSlowTurn(end: () => TutorEvent[] = () => [{ type: "text", text: "Resposta inteira" }]) {
   const { vault } = await vaults.make();
   const now = () => new Date(2026, 10, 30, 12);
   const tutor = createScriptedTutor({});
+  const finish = Promise.withResolvers<void>();
   vi.spyOn(tutor, "chat").mockImplementation(async function* ({ signal }) {
+    yield { type: "status", text: "Escrevendo a aula" };
     yield { type: "text_delta", text: "Começo da resposta" };
-    if (!signal.aborted) await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
+    yield { type: "status", text: "Escrevendo a aula" };
+    await Promise.race([finish.promise, new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }))]);
+    if (!signal.aborted) yield* end();
   });
   const log = vi.fn();
-  const { port, close } = await startTestServer(() =>
-    express().use(express.json(), chatRoutes({ vault, tutor, now, log }), conversationRoutes({ vault, now })),
+  const turns = createRunningWork<RunningTurn>();
+  const { port, close } = await startTestServer((port) =>
+    createApp({ port, devOrigins: false, webDist: null, log, routers: [chatRoutes({ vault, tutor, turns, now, log }), conversationRoutes({ vault, turns, now })] }),
   );
-  const abort = new AbortController();
-  try {
+  const post = (path: string, body: object) =>
+    send(port, { path, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  /** Pergunta, lê o começo da resposta e devolve como ir embora. */
+  const ask = async () => {
+    const client = new AbortController();
     const response = await fetch(`http://127.0.0.1:${port}/api/chat`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: "oi" }), signal: abort.signal,
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "oi" }), signal: client.signal,
     });
-    const chunk = await response.body?.getReader().read();
-    expect(new TextDecoder().decode(chunk?.value)).toContain("Começo da resposta");
-    abort.abort();
-    await vi.waitFor(async () => {
-      const reopened = conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
-      expect(reopened.entries).toMatchObject([
-        { role: "user", text: "oi" },
-        { role: "assistant", text: "Começo da resposta", error: { kind: "unknown", message: "Resposta interrompida." } },
-      ]);
-    });
+    const reader = response.body!.getReader();
+    let text = "";
+    while (!text.includes("Começo da resposta")) text += new TextDecoder().decode((await reader.read()).value);
+    return () => client.abort();
+  };
+  const conversation = async () => conversationResponseSchema.parse((await send(port, { path: "/api/conversation" })).json);
+  return { finish, turns, log, post, ask, conversation, close };
+}
+
+it("o cliente que sai não cancela: a conversa mostra o turno em andamento e depois a resposta inteira", async () => {
+  const { finish, log, ask, conversation, close } = await bootSlowTurn();
+  try {
+    const leave = await ask();
+    leave();
+    await vi.waitFor(async () => expect((await conversation()).running?.status).toBe("Escrevendo a aula"), 10_000);
+    const during = await conversation();
+    expect(during.running).toMatchObject({ message: "oi" });
+    expect(during.entries).toMatchObject([{ role: "user", text: "oi" }]);
+    finish.resolve();
+    await vi.waitFor(async () => expect((await conversation()).running).toBeNull(), 10_000);
+    const { entries } = await conversation();
+    expect(entries).toMatchObject([{ role: "user" }, { role: "assistant", text: "Resposta inteira" }]);
+    expect(entries[1]).not.toHaveProperty("error");
     expect(log).not.toHaveBeenCalled();
   } finally {
-    abort.abort();
+    await close();
+  }
+});
+
+it("o erro que acontece depois de o cliente sair fica na conversa", async () => {
+  const { finish, ask, conversation, close } = await bootSlowTurn(() => [{ type: "error", kind: "network", message: "sem rede" }]);
+  try {
+    const leave = await ask();
+    leave();
+    finish.resolve();
+    await vi.waitFor(async () => expect((await conversation()).running).toBeNull(), 10_000);
+    expect((await conversation()).entries.at(-1)).toMatchObject({ role: "assistant", error: { kind: "network", message: "sem rede" } });
+  } finally {
+    await close();
+  }
+});
+
+it.each([
+  { how: "parar, mesmo por quem reabriu a página", stop: ({ post }: Awaited<ReturnType<typeof bootSlowTurn>>) => post("/api/chat/stop", {}).then((reply) => expect(reply.status).toBe(204)) },
+  { how: "desligar o servidor", stop: ({ turns }: Awaited<ReturnType<typeof bootSlowTurn>>) => turns.stopAll() },
+])("$how grava o parcial como interrompido antes de responder", async ({ stop }) => {
+  const server = await bootSlowTurn();
+  try {
+    const leave = await server.ask();
+    leave();
+    await stop(server);
+    expect(await server.conversation()).toMatchObject({
+      running: null,
+      entries: [
+        { role: "user", text: "oi" },
+        { role: "assistant", text: "Começo da resposta", error: { kind: "unknown", message: "Resposta interrompida." } },
+      ],
+    });
+    expect(server.log).not.toHaveBeenCalled();
+  } finally {
+    await server.close();
+  }
+});
+
+it("recusa a segunda mensagem da mesma conversa sem gravá-la; parar outra conversa ou parar depois do fim não muda nada", async () => {
+  const { finish, post, ask, conversation, close } = await bootSlowTurn();
+  try {
+    await ask();
+    const refused = await post("/api/chat", { message: "outra" });
+    expect(refused.status).toBe(409);
+    expect(refused.json).toMatchObject({ error: { code: "conflict", message: expect.stringContaining("ainda está respondendo") } });
+    expect((await post("/api/chat/stop", { courseId: "exemplo" })).status).toBe(204);
+    expect((await conversation()).running).not.toBeNull();
+    finish.resolve();
+    await vi.waitFor(async () => expect((await conversation()).running).toBeNull(), 10_000);
+    expect((await post("/api/chat/stop", {})).status).toBe(204);
+    expect((await conversation()).entries.map(({ text }) => text)).toEqual(["oi", "Resposta inteira"]);
+  } finally {
     await close();
   }
 });
@@ -137,8 +213,9 @@ it("em inglês localiza só o status ao vivo da IA no SSE", async () => {
       { type: "text", text: "Pronto." },
     ],
   });
+  const turns = createRunningWork<RunningTurn>();
   const { port, close } = await startTestServer(() =>
-    express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), language: { current: async () => "en" as const } })),
+    express().use(express.json(), chatRoutes({ vault, tutor, turns, now, log: vi.fn(), language: { current: async () => "en" as const } })),
   );
   try {
     const response = await send(port, {
@@ -160,7 +237,8 @@ it("avisa quando falta autenticação e volta a responder após a nova tentativa
   ]);
   const tutor = createClaudeTutor({ vault, index: createFakeIndex(), cwd: root, env: {}, models: DEFAULT_MODELS, queryFn: fake.queryFn });
   const now = () => new Date(2026, 10, 30, 12);
-  const { port, close } = await startTestServer(() => express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn() })));
+  const turns = createRunningWork<RunningTurn>();
+  const { port, close } = await startTestServer(() => express().use(express.json(), chatRoutes({ vault, tutor, turns, now, log: vi.fn() })));
   const chat = async () => {
     const result = await send(port, {
       path: "/api/chat",
@@ -220,9 +298,10 @@ it.each(chatErrorCases)("entrega erro $label até a conversa gravada e volta a r
     queryFn: query.queryFn, language: async () => language,
   });
   const preference = { current: async () => language };
+  const turns = createRunningWork<RunningTurn>();
   const { port, close } = await startTestServer(() => express().use(express.json(),
-    chatRoutes({ vault, tutor, now, log: vi.fn(), language: preference }),
-    conversationRoutes({ vault, now, language: preference }),
+    chatRoutes({ vault, tutor, turns, now, log: vi.fn(), language: preference }),
+    conversationRoutes({ vault, turns, now, language: preference }),
   ));
   const chat = async (message: string) => {
     const reply = await send(port, {
@@ -281,7 +360,8 @@ it.each([
   });
   const now = () => new Date(2026, 10, 30, 12);
   const chatPreference = enabled ? { store, catalog: createEngineCatalog(models) } : undefined;
-  const { port, close } = await startTestServer(() => express().use(express.json(), chatRoutes({ vault, tutor, now, log: vi.fn(), chatPreference })));
+  const turns = createRunningWork<RunningTurn>();
+  const { port, close } = await startTestServer(() => express().use(express.json(), chatRoutes({ vault, tutor, turns, now, log: vi.fn(), chatPreference })));
   try {
     const response = await send(port, { path: "/api/chat", method: "POST", headers: { "content-type": "application/json" }, body: '{"message":"Oi"}' });
     expect(response.status).toBe(200);

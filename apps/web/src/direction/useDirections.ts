@@ -1,19 +1,27 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { directionsResponseSchema, routineResponseSchema } from "@tino/core/api/response.schema.ts";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { getJson } from "../api/client.ts";
 import { queryKeys } from "../api/query-keys.ts";
-import { getDirectionRun, subscribeDirectionRun } from "./direction-run.ts";
+import { runningPollMs } from "../tutor/useConversation.ts";
+import { dropLostRun, getDirectionRun, subscribeDirectionRun } from "./direction-run.ts";
 
 export function useDirections() {
-  return useQuery({ queryKey: queryKeys.directions, queryFn: () => getJson("/api/directions", directionsResponseSchema) });
+  return useQuery({ queryKey: queryKeys.directions, queryFn: () => getJson("/api/directions", directionsResponseSchema), refetchInterval: ({ state }) => (state.data?.run?.state === "running" ? runningPollMs : false) });
 }
 
 export function useRoutine() {
   return useQuery({ queryKey: queryKeys.routine, queryFn: () => getJson("/api/routine", routineResponseSchema) });
 }
 
-/** As perguntas abertas e a pesquisa ou escolha em andamento, que continuam ao sair da tela. */
+/** As perguntas abertas e a pesquisa ou escolha em andamento: a pedida nesta janela ou a que segue no servidor (`remote`). */
 export function useDirectionRun() {
-  return { ...useSyncExternalStore(subscribeDirectionRun, getDirectionRun, getDirectionRun), queryClient: useQueryClient() };
+  const { form, run: local } = useSyncExternalStore(subscribeDirectionRun, getDirectionRun, getDirectionRun);
+  const saved = useDirections().data?.run;
+  const outdated = local?.state === "failed" && saved?.state === "running";
+  useEffect(() => {
+    if (outdated) dropLostRun();
+  }, [outdated]);
+  const shown = outdated ? null : local;
+  return { form, run: shown ?? saved ?? null, remote: !shown && !!saved, queryClient: useQueryClient() };
 }

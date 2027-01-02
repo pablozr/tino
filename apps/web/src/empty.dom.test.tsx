@@ -99,7 +99,7 @@ it.each([true, false])("conversa nova orienta e leva à mensagem (perfil %s)", (
 });
 
 it("um pedido pronto vai para a caixa, com o foco, sem enviar", () => {
-  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(null);
   client.setQueryData(queryKeys.overview, { profileExists: true, tutor: { lastApiKeySource: "oauth" } });
   client.setQueryData(queryKeys.conversation, { entries: [] });
   render(<TutorScreen ask={undefined} draft={undefined} saved={undefined} />);
@@ -111,7 +111,7 @@ it("um pedido pronto vai para a caixa, com o foco, sem enviar", () => {
 
 it.each(["guardado", undefined])("conversa vazia mantém o aviso de guardado no topo (ask=%s)", (ask) => {
   const follow = vi.spyOn(scroll, "createFollower");
-  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(null);
   client.setQueryData(queryKeys.conversation, { entries: [] });
   render(<TutorScreen ask={ask} draft={undefined} saved="2026-12-12-exemplo" />);
   expect(follow).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ it.each(["guardado", undefined])("conversa vazia mantém o aviso de guardado no 
 });
 
 it("guardado ausente oferece Rumo sem enviar a pergunta", () => {
-  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(null);
   const follow = vi.spyOn(scroll, "createFollower");
   client.setQueryData(queryKeys.conversation, { entries: [{ role: "user", text: "Olá", at: "2026-12-11T10:00:00.000Z" }] });
   render(<TutorScreen ask="guardado" draft={undefined} saved="2026-11-16-ownership-em-rust" />);
@@ -131,7 +131,7 @@ it("guardado ausente oferece Rumo sem enviar a pergunta", () => {
 });
 
 it("espera a consulta do quadro e pergunta só uma vez pelo guardado confirmado", async () => {
-  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(undefined);
+  const send = vi.spyOn(chatTurns, "sendTurn").mockResolvedValue(null);
   vi.spyOn(history, "replaceState").mockImplementation(() => {});
   const id = "2026-11-16-ownership-em-rust";
   const card = { id: "saved:" + id, title: "Rust", saved: { id, kind: "note", savedAt: "2026-11-16T12:00:00Z" } };
