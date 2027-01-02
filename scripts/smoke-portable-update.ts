@@ -94,6 +94,7 @@ function startApp(dir: string, port: number) {
     "--log-dir", join(dir, "logs"),
     "--index-file", join(dir, "index.sqlite"),
     "--engine-preference-dir", join(dir, "preferences"),
+    `--user-data-dir=${join(profile, "electron")}`,
   ], {
     cwd: dir,
     env: {
