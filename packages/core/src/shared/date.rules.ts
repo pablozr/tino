@@ -1,9 +1,11 @@
 const DAY_MS = 86_400_000;
 
-const localFormat = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
-
+/** Lê o fuso a cada chamada: um formatador do Intl guardado ficaria preso ao fuso de quando o Tino abriu. */
 export function toLocalDate(d: Date): string {
-  return localFormat.format(d);
+  const year = String(d.getFullYear()).padStart(4, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function toUtcMs(date: string): number {
