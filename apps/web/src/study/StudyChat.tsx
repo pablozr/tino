@@ -51,7 +51,7 @@ export function StudyChat({ course, courseText, lesson, chat, draftKey, picked, 
           </div>
           <div className={styles.composer}>
             {/* Ao abrir o Estudo o foco fica no título; só vai para a caixa quando a pessoa veio conversar. */}
-            <Composer key={picked.count} autoFocus={lesson !== undefined || picked.count > 0} initialDraft={picked.text} draftKey={draftKey} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => void send(message, context, entries.length)} onStop={stop} />
+            <Composer key={picked.count} autoFocus={lesson !== undefined || picked.count > 0} initialDraft={picked.text} draftKey={draftKey} placeholder={text.placeholder} running={turn?.running ?? false} onSend={(message) => send(message, context, entries.length)} onStop={stop} />
           </div>
         </>
       ) : conversation.isError ? (

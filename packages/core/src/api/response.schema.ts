@@ -232,8 +232,14 @@ export const directionsResponseSchema = z.object({
 /** POST /api/saved */
 export const savedResponseSchema = z.object({ item: savedItemSchema });
 
+/** O turno que o servidor ainda responde; `status` é a última frase de andamento, enquanto não chega texto. */
+export const runningTurnSchema = z.object({ message: z.string(), startedAt: isoDateTimeSchema, status: z.string().nullable() });
+
 /** GET /api/conversation */
-export const conversationResponseSchema = z.object({ entries: z.array(conversationEntrySchema) });
+export const conversationResponseSchema = z.object({
+  entries: z.array(conversationEntrySchema),
+  running: runningTurnSchema.nullable().optional(),
+});
 
 /** Linhas NDJSON de POST /api/chat; o `done` só sai depois de gravar no disco. */
 export const chatStreamEventSchema = z.discriminatedUnion("type", [

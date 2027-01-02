@@ -70,3 +70,42 @@ it("mostra o aviso antes de enviar e preserva o texto ao voltar das configuraç�
     vi.unstubAllGlobals();
   }
 });
+
+it("mensagem recusada volta para a caixa, antes do que foi digitado depois", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.engines, { engines: [{ id: "claude", name: "Claude", status: "available", loginStatus: "logged_in", models: [{ id: "claude-sonnet-5-5", efforts: ["default"] }] }] } satisfies EnginesResponse);
+  const refusal = Promise.withResolvers<string | null>();
+  const composer = (running: boolean) => (
+    <QueryClientProvider client={client}>
+      <Composer initialDraft="" draftKey="recusa" running={running} onSend={() => refusal.promise} onStop={() => {}} />
+    </QueryClientProvider>
+  );
+  const box = () => host.querySelector("textarea")!;
+  const type = (text: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), text);
+    box().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  try {
+    await act(async () => root.render(composer(false)));
+    await type("segunda mensagem");
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Enviar"]')!.click());
+    expect(box().value).toBe("");
+    await act(async () => root.render(composer(true)));
+    await type("mais uma coisa");
+    await act(async () => refusal.resolve("O orientador ainda está respondendo."));
+    expect(box().value).toBe("segunda mensagem\n\nmais uma coisa");
+    expect(host.querySelector("[role='alert']")?.textContent).toBe("O orientador ainda está respondendo.");
+    await act(async () => root.render(composer(false)));
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(box().value).toBe("segunda mensagem\n\nmais uma coisa");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    client.clear();
+    resetDrafts();
+    vi.unstubAllGlobals();
+  }
+});

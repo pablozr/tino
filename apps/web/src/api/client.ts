@@ -37,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-async function checkOk(response: Response): Promise<void> {
+export async function checkOk(response: Response): Promise<void> {
   if (response.ok) return;
   const fallback = `${response.url}: HTTP ${response.status}`;
   const parsed = apiErrorBodySchema.safeParse(await response.json().catch(() => null));

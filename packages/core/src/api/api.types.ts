@@ -6,6 +6,7 @@ import type {
   boardResponseSchema,
   chatStreamEventSchema,
   conversationResponseSchema,
+  runningTurnSchema,
   directionViewSchema,
   directionsResponseSchema,
   enginePreferenceResponseSchema,
@@ -70,6 +71,7 @@ export type DirectionsResponse = z.infer<typeof directionsResponseSchema>;
 export type RoutineResponse = z.infer<typeof routineResponseSchema>;
 export type SavedResponse = z.infer<typeof savedResponseSchema>;
 export type BoardResponse = z.infer<typeof boardResponseSchema>;
+export type RunningTurn = z.infer<typeof runningTurnSchema>;
 export type ConversationResponse = z.infer<typeof conversationResponseSchema>;
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;
 export type ServerEvent = z.infer<typeof serverEventSchema>;
