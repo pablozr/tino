@@ -99,8 +99,7 @@ export async function answerCard(
     await vault.saveAssessment(assessment);
   }
 
-  const gradedAt = new Date(assessment.gradedAt ?? assessment.answeredAt);
-  const nextCard = assessment.status === "corrigida" ? applyAssessment(reviewCard, assessment, gradedAt) : { ...reviewCard, pendingAssessmentId: assessment.id };
+  const nextCard = assessment.status === "corrigida" ? applyAssessment(reviewCard, assessment) : { ...reviewCard, pendingAssessmentId: assessment.id };
   await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: nextCard } });
   if (assessment.status === "corrigida") await refreshProfileAssessments(vault, now());
 

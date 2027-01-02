@@ -87,13 +87,14 @@ export function applyRating(card: ReviewCard, rating: 1 | 2 | 3 | 4, now: Date, 
 }
 
 /**
- * Reagenda o cartão com a nota de uma avaliação corrigida. Se o histórico já tem essa avaliação, ou ela não traz nota,
- * só libera o cartão: a mesma nota nunca conta duas vezes.
+ * Reagenda o cartão com a nota de uma avaliação corrigida, a partir do dia da resposta: a correção pode sair dias depois, e é
+ * na resposta que a pessoa lembrou. Se o histórico já tem essa avaliação, ou ela não traz nota, só libera o cartão: a mesma nota
+ * nunca conta duas vezes.
  */
-export function applyAssessment(card: ReviewCard, assessment: Pick<Assessment, "id" | "answer" | "elapsedMs" | "score">, now: Date): ReviewCard {
-  const { id, score, elapsedMs, answer } = assessment;
+export function applyAssessment(card: ReviewCard, assessment: Pick<Assessment, "id" | "answer" | "answeredAt" | "elapsedMs" | "score">): ReviewCard {
+  const { id, score, elapsedMs, answer, answeredAt } = assessment;
   if (score === null || card.log.some((entry) => entry.assessmentId === id)) return { ...card, pendingAssessmentId: null };
-  return applyRating(card, ratingFor({ score, kind: card.kind, elapsedMs, confidence: answer.confidence }), now, id);
+  return applyRating(card, ratingFor({ score, kind: card.kind, elapsedMs, confidence: answer.confidence }), new Date(answeredAt), id);
 }
 
 /** Chance estimada de lembrar do cartão em `now`; `null` enquanto o cartão é novo e nunca foi revisado. */

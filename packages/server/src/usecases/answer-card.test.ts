@@ -245,7 +245,7 @@ describe("answerCard", () => {
       await vault.saveAssessment(graded);
       const state = await vault.readReviewState();
       const key = "exemplo/01-primeira#txt-a";
-      await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: applyAssessment(state.cards[key]!, graded, nextDay()) } });
+      await vault.writeReviewState({ ...state, cards: { ...state.cards, [key]: applyAssessment(state.cards[key]!, graded) } });
       await expect(answerCard(deps, bodyOf("txt-a", undefined))).resolves.toMatchObject({ assessment: { id: graded.id } });
       expect((await vault.readReviewState()).cards[key]?.log).toHaveLength(1);
       expect(await vault.listAssessments()).toHaveLength(1);
