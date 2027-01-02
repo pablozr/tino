@@ -210,6 +210,31 @@ describe("buildTodayView", () => {
     });
   });
 
+  it("com o foco terminado, continua outro estudo já começado, sem trocar o foco nem abrir arquivado", async () => {
+    const { vault } = await vaults.make();
+    const course = await vault.readCourse("exemplo");
+    const lesson = await vault.readLesson({ courseId: "exemplo", lessonId: "01-primeira" });
+    if (!course.ok || !lesson.ok) throw new Error("fixture inválida");
+    const { outline } = course.value;
+    await vault.writeCourse({ ...course.value, id: "outro", title: "Outro curso" });
+    for (const { id } of outline) await vault.writeLesson("outro", { ...lesson.value, id });
+    const completedAt = new Date(2026, 10, 20, 12).toISOString();
+    for (const { id } of outline) await vault.writeLesson("exemplo", { ...lesson.value, id });
+    const finished = Object.fromEntries(outline.map(({ id }) => [`exemplo/${id}`, { completedAt }]));
+    const step = () => buildTodayView({ vault, index: createFakeIndex(), now });
+
+    await vault.writeProgress({ version: 1, lessons: finished });
+    expect((await step()).nextStep).toMatchObject({ now: { kind: "choose_direction", reason: { code: "course_finished" } }, then: null });
+
+    await vault.writeProgress({ version: 1, lessons: { ...finished, "outro/01-primeira": { completedAt } } });
+    const view = await step();
+    expect(view.nextStep).toMatchObject({ now: { kind: "start_lesson", lessonRef: { courseId: "outro", lessonId: outline[1]!.id } }, then: { kind: "choose_direction" } });
+    expect(view.andamento.course?.id).toBe("exemplo");
+
+    await vault.writeStudies({ version: 1, archived: ["outro"] });
+    expect((await step()).nextStep?.now.kind).toBe("choose_direction");
+  });
+
   describe("dia da rotina", () => {
     // 30/11/2026 é segunda-feira.
     const routine = (weekday: number): Routine => ({ version: 1, days: [{ weekday, cue: "Depois do jantar", time: "19:30", minutes: 40 }], slack: 0, closedWeek: null });

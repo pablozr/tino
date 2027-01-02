@@ -1,4 +1,4 @@
-import { addDays, cardQuestion, courseEvidence, courseProgress, currentDirection, learningChanges, lessonRefKey, localizeSession, nextReviewDay, nextStep, openRequest, parseReviewCardKey, planWeek, sessionDays, shortStep, streakNote, studiedDates, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
+import { addDays, cardQuestion, courseEvidence, courseProgress, currentDirection, learningChanges, lessonRefKey, localizeSession, nextLesson, nextReviewDay, nextStep, openRequest, parseReviewCardKey, planWeek, sessionDays, shortStep, startedCourse, streakNote, studiedDates, studyDay, summarizeSession, toLocalDate, weekClosing, weekStart } from "@tino/core";
 import type { Assessment, ConversationEntry, IndexPort, LanguagePreference, TodayResponse, VaultPort } from "@tino/core";
 import { currentLanguage, localizeNotice } from "../messages.ts";
 import { readTrialClosing } from "./direction-view.ts";
@@ -71,7 +71,9 @@ export async function buildTodayView(deps: { vault: VaultPort; index: IndexPort;
   const evidence = course?.ok
     ? courseEvidence({ course: course.value, lessons: await readOutlineLessons(vault, course.value), assessments, reviewState: shown, fragile, session: usable, progress, now })
     : null;
-  const stepInput = { now, session: usable, reviewState: shown, fragile, focus, progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
+  const finished = focus !== null && nextLesson(focus.course, progress, assessments) === null;
+  const others = finished ? (await vault.listCourses()).courses.filter(({ id }) => id !== focus.course.id && !studies.archived.includes(id)) : [];
+  const stepInput = { now, session: usable, reviewState: shown, fragile, focus, other: startedCourse(others, progress, assessments), progress, assessments, weakBase: evidence?.weakBase ?? null, otherBases: evidence?.otherBases ?? [], trial };
   const step = nextStep(stepInput);
   return {
     // Um hoje.json de outro dia ainda não foi arquivado pelo ensure: não é a sessão de hoje.

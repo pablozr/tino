@@ -164,7 +164,7 @@ describe("o passo de agora", () => {
     ["review", steps.review, "Revisar 6 cartões de Filas", "6 cartões para revisar; a próxima aula depende deles.", "Cerca de 6 min.", "Começar a revisão", "#/revisao/sd/02-filas"],
     ["continue_review", steps.continueReview, "Revisar mais 5 cartões de 2 aulas", "Você já respondeu 2 de 7 cartões desta revisão.", "Cerca de 5 min.", "Continuar a revisão", "#/revisao"],
     ["continue_lesson", steps.continueLesson, "Continuar a aula 03: Consenso", "Você já fez o exercício desta aula e ainda não a concluiu.", "Cerca de 20 min.", "Continuar a aula", "#/aula/sd/03-consenso?from=today"],
-    ["start_lesson", steps.start, "Começar a aula 03: Consenso", "É a próxima aula do estudo em foco; você concluiu 2 de 9.", "Cerca de 20 min.", "Começar a aula", "#/aula/sd/03-consenso?from=today"],
+    ["start_lesson", steps.start, "Começar a aula 03: Consenso", "É a próxima aula deste estudo; você concluiu 2 de 9.", "Cerca de 20 min.", "Começar a aula", "#/aula/sd/03-consenso?from=today"],
   ] as const)("%s: diz o que fazer, quanto leva e por quê, e um só botão (clique ou Enter) leva lá", async (_kind, step, name, reason, minutes, action, href) => {
     await open(step);
     expect(host.querySelector("h1")?.textContent).toBe("Agora");
@@ -178,6 +178,14 @@ describe("o passo de agora", () => {
     location.hash = "#/hoje";
     await enter();
     expect(location.hash).toBe(href);
+  });
+
+  it("aula de outro estudo: diz qual terminou e qual continua", async () => {
+    const other = { ...steps.start, lessonRef: { courseId: "ia", lessonId: "02-limites" }, title: "Limites", courseTitle: "Avaliar agentes" };
+    await open(other);
+    expect(host.textContent).toContain("Você terminou Sistemas distribuídos. Continue o que você já começou: Avaliar agentes.");
+    await open(steps.start);
+    expect(host.textContent).not.toContain("Você terminou");
   });
 
   it("o motivo separa o que venceu, o que entrou antes e o que a próxima aula exige", async () => {
