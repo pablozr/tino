@@ -7,6 +7,7 @@ import { useProviderLogin } from "../settings/providerLogin.ts";
 import { keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { LoginSteps } from "../tutor/LoginSteps.tsx";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -142,7 +143,7 @@ export function Exercise({
         <Icon name={kind.icon} />
         <span>{t.kinds[exercise.kind]}</span>
       </div>
-      <h2 className={styles.prompt}>{exercise.prompt}</h2>
+      <h2 className={styles.prompt}><CodeText>{exercise.prompt}</CodeText></h2>
       {exercise.context ? (
         <div className={styles.context}>
           <Markdown highlight>{exercise.context}</Markdown>
@@ -219,7 +220,7 @@ export function Exercise({
                 onClick={() => setOption(number)}
               >
                 <Icon name={mark ?? (picked === number ? "circleDot" : "circle")} />
-                <span className={styles.optionLabel}>{label}</span>
+                <span className={styles.optionLabel}><CodeText>{label ?? ""}</CodeText></span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {locked ? null : <Kbd hidden>{position}</Kbd>}
               </button>
@@ -230,11 +231,7 @@ export function Exercise({
       {(reveal && hasCriteria) || (locked && shownText.trim() === "") ? null : (
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{answerLabel ?? (options ? t.exercise.whyChoice : t.exercise.yourAnswer)}</span>
-          {options ? (
-            <input type="text" className={styles.input} value={shownText} aria-describedby={locked || canSend ? undefined : hintId} readOnly={locked} disabled={!locked && unknown} onChange={(e) => setText(e.target.value)} />
-          ) : (
-            <textarea className={styles.textarea} rows={5} value={shownText} aria-describedby={locked || canSend ? undefined : hintId} readOnly={locked} disabled={!locked && unknown} onChange={(e) => setText(e.target.value)} />
-          )}
+          <textarea className={styles.textarea} rows={options ? 3 : 5} value={shownText} aria-describedby={locked || canSend ? undefined : hintId} readOnly={locked} disabled={!locked && unknown} onChange={(e) => setText(e.target.value)} />
         </label>
       )}
       {locked ? null : (
@@ -258,11 +255,11 @@ export function Exercise({
             <Kbd hidden>R</Kbd>
           </summary>
           <div className={styles.rubricBody}>
-            {rubric.expectedOption && options ? <p className={styles.rubricOption}>{options[rubric.expectedOption - 1]}</p> : null}
+            {rubric.expectedOption && options ? <p className={styles.rubricOption}><CodeText>{options[rubric.expectedOption - 1] ?? ""}</CodeText></p> : null}
             {hasCriteria ? null : (
               <ul className={styles.criteria}>
                 {rubric.criteria.map((criterion) => (
-                  <li key={criterion}>{criterion}</li>
+                  <li key={criterion}><CodeText>{criterion}</CodeText></li>
                 ))}
               </ul>
             )}

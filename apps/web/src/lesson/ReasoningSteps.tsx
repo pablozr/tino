@@ -21,7 +21,8 @@ export function ReasoningSteps({ followUp }: { followUp: FollowUp }) {
       {reply ? (
         <p className={styles.reply}>
           {t.reasoning.secondAnswer(reply.text)}{" "}
-          <span className={styles.label}>{reply.verdict === null ? t.reasoning.noVerdict : t.reasoning.verdict[reply.verdict]}</span>
+          <span className={styles.label}>{reply.verdict === null ? t.reasoning.noVerdict : t.reasoning.verdict[reply.verdict]}</span>{" "}
+          {t.reasoning.firstAnswerOnly}
         </p>
       ) : null}
       {skipped ? <p className={styles.reply}>{t.reasoning.skipped(question)}</p> : null}

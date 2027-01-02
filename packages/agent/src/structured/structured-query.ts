@@ -45,6 +45,9 @@ const TIMED_OUT = "A chamada ao modelo passou do tempo limite.";
 
 const problemLine = (problem: string | Issue) => (typeof problem === "string" ? problem : problem.path ? `- ${problem.path}: ${problem.message}` : `- ${problem.message}`);
 
+/** O que `validate` sabe da pesquisa. `lastAttempt`: não há mais conserto a pedir, e recusar perde a resposta. */
+type Seen = { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string>; lastAttempt: boolean };
+
 /**
  * Uma conversa curta com o modelo que devolve dados no schema dado. Sem ferramentas, ou só WebSearch e WebFetch com `web`.
  * Se a saída falha no schema ou em `validate`, os problemas voltam ao modelo na mesma sessão (até `repairAttempts` vezes),
@@ -66,7 +69,7 @@ type StructuredQueryInput<T, R> = {
   limits: { maxTurns: number; timeoutMs: number; repairTimeoutMs: number; maxBudgetUsd: number; repairAttempts: number };
   web: boolean | WebLimits;
   effort?: RuntimeEffort;
-  validate: (value: T, seen: { fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> }) => Result<R, (string | Issue)[]>;
+  validate: (value: T, seen: Seen) => Result<R, (string | Issue)[]>;
   advise?: (value: T) => Issue[];
   patch?: boolean;
   kind: RunRecord["kind"];
@@ -156,12 +159,12 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
       const parsed = input.schema.safeParse(draft);
       let problems: (string | Issue)[];
       if (parsed.success) {
-        const checked = input.validate(parsed.data, { fetchedUrls, pages });
+        const checked = input.validate(parsed.data, { fetchedUrls, pages, lastAttempt: timedOut || attempt >= input.limits.repairAttempts });
         const advice = input.advise?.(parsed.data) ?? [];
         if (checked.ok) {
           input.onRun(recorder.finish(timedOut ? { outcome: "error", errorKind: "timeout" } : { outcome: "ok", errorKind: null }));
           if (advice.length > 0 && input.patch && attempt === 0) {
-            const patched = await patchDraft(input, draft, advice, { fetchedUrls, pages });
+            const patched = await patchDraft(input, draft, advice, { fetchedUrls, pages, lastAttempt: false });
             if (patched && (patched.ok || input.signal.aborted)) return patched;
           }
           if (advice.length > 0) console.warn(`${input.kind}: resposta aceita com ressalva em ${advice.map(({ path }) => path).join(", ")}`);
@@ -177,7 +180,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
       timeoutMs = input.limits.repairTimeoutMs;
       if (input.patch && attempt === 0) {
         const startedAt = performance.now();
-        const patched = await patchDraft(input, draft, problems, { fetchedUrls, pages });
+        const patched = await patchDraft(input, draft, problems, { fetchedUrls, pages, lastAttempt: false });
         if (patched?.ok || input.signal.aborted) return patched ?? failed;
         timeoutMs -= performance.now() - startedAt;
       }
@@ -191,7 +194,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
 }
 
 /** Pede só os campos com problema e devolve o rascunho inteiro já validado. Null quando os problemas não cabem em campos. */
-async function patchDraft<T, R>(input: StructuredQueryInput<T, R>, draft: unknown, problems: (string | Issue)[], seen: Parameters<StructuredQueryInput<T, R>["validate"]>[1]) {
+async function patchDraft<T, R>(input: StructuredQueryInput<T, R>, draft: unknown, problems: (string | Issue)[], seen: Seen) {
   const fields = patchFields(input.schema, draft, problems.map((problem) => (typeof problem === "string" ? { message: problem } : problem)));
   if (!fields) return null;
   const user = loadPrompt("structured-patch.user");

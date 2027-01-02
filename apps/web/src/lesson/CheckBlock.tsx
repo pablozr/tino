@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
 import { keepDraft, readDraft } from "../tutor/draftStore.ts";
+import { CodeText } from "../ui/CodeText.tsx";
 import { takeFocus } from "../ui/focus.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
@@ -23,7 +24,7 @@ export function CheckBlock({ courseId, lessonId, check }: { courseId: string; le
         <Icon name="recall" />
         <span>{t.check.label}</span>
       </div>
-      <p className={styles.question}>{check.question}</p>
+      <p className={styles.question}><CodeText>{check.question}</CodeText></p>
       {revealed && blank ? null : (
         <label className={styles.attempt}>
           <span className={styles.label}>{t.check.attempt}</span>

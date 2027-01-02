@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
@@ -48,7 +49,7 @@ export function RetryCardView({
         {t.card.retryChip}
       </span>
       <h2 ref={promptRef} tabIndex={-1} className={styles.prompt}>
-        {card.prompt}
+        <CodeText>{card.prompt}</CodeText>
       </h2>
       {card.options ? (
         <ul className={styles.options}>
@@ -57,7 +58,7 @@ export function RetryCardView({
             return (
               <li key={number} className={`${styles.option} ${styles.static} ${right ? styles.right : ""}`}>
                 <Icon name={right ? "ok" : "circle"} />
-                <span className={styles.optionLabel}>{card.options?.[number - 1]}</span>
+                <span className={styles.optionLabel}><CodeText>{card.options?.[number - 1] ?? ""}</CodeText></span>
                 {right ? <span className={styles.tag} style={{ color: "var(--ok)" }}>{t.card.correct}</span> : null}
               </li>
             );

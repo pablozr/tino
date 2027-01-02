@@ -6,6 +6,7 @@ import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { cardDraftKey, keepDraft, readDraft } from "../tutor/draftStore.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { focusRadio, onRadioKeyDown, radioTabIndex } from "../ui/radioGroup.ts";
@@ -123,7 +124,7 @@ export function ReviewCardView({
         {card.kind === "selecao" ? t.card.choiceChip : t.card.textChip}
       </span>
       <h2 ref={promptRef} tabIndex={card.kind === "selecao" ? -1 : undefined} className={styles.prompt}>
-        {card.prompt}
+        <CodeText>{card.prompt}</CodeText>
       </h2>
       {card.kind === "selecao" ? (
         <div
@@ -156,7 +157,7 @@ export function ReviewCardView({
                 }}
               >
                 <Icon name={mark ?? (option === number ? "circleDot" : "circle")} />
-                <span className={styles.optionLabel}>{options[number - 1]}</span>
+                <span className={styles.optionLabel}><CodeText>{options[number - 1] ?? ""}</CodeText></span>
                 {tag ? <span className={styles.tag} style={{ color: `var(--${mark})` }}>{tag}</span> : null}
                 {result ? null : <Kbd hidden>{index + 1}</Kbd>}
               </button>

@@ -34,6 +34,13 @@ describe("ReviewCardView", () => {
     expect(html.match(/disabled=""/g)).toHaveLength(3);
   });
 
+  it("mostra como código o que vem entre crases na pergunta e nas opções", () => {
+    const html = render({ id: "a", kind: "selecao", prompt: "Leia:\n\n```js\nawait a();\n```\n\nO que falha?", options: ["`a()`", "y"], status: "pending" });
+    expect(html).toMatch(/<code[^>]*>await a\(\);<\/code>/);
+    expect(html).toMatch(/<code[^>]*>a\(\)<\/code>/);
+    expect(html).not.toContain("`");
+  });
+
   it("cartão de texto mostra os três botões de certeza e o Não sei", () => {
     const html = render({ id: "b", kind: "texto", prompt: "Explique.", status: "pending" });
     expect(html).toContain("Chutando");

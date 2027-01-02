@@ -45,7 +45,7 @@ const radios = () => [...host.querySelectorAll<HTMLElement>('[role="radio"]')];
 const labels = () => radios().map((radio) => radio.textContent?.charAt(0));
 const checked = () => radios().filter((radio) => radio.getAttribute("aria-checked") === "true").map((radio) => radio.textContent?.charAt(0));
 const press = (init: KeyboardEventInit, target: EventTarget = window) => act(async () => { target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init })); });
-const field = () => host.querySelector<HTMLInputElement | HTMLTextAreaElement>('input[type="text"], textarea')!;
+const field = () => host.querySelector("textarea")!;
 const unknown = () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
 const sure = () => [...host.querySelectorAll("button")].find((button) => button.textContent?.includes("Tenho certeza"))!;
 const write = (text: string) =>

@@ -5,6 +5,7 @@ import { GradedAnswer } from "../assessment/GradedAnswer.tsx";
 import { contentLang } from "../language/content-language.ts";
 import { useMessages } from "../language/language.ts";
 import { Button } from "../ui/Button.tsx";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Kbd } from "../ui/Kbd.tsx";
 import { useHotkey } from "../ui/useHotkey.ts";
@@ -93,7 +94,7 @@ export function ReviewSummary({
       {proofs.map(([label, change]) =>
         change ? (
           <p key={label} className={styles.proof}>
-            <b>{label}</b> <span lang={contentLang(change.prompt)}>{change.prompt}</span>
+            <b>{label}</b> <span lang={contentLang(change.prompt)}><CodeText oneLine>{change.prompt}</CodeText></span>
           </p>
         ) : null,
       )}
@@ -170,7 +171,7 @@ export function ReviewSummary({
           const row = (
             <>
               <Icon name={icon} className={tone === "wait" ? styles.spin : undefined} />
-              <span className={styles.prompt}>{card.prompt}</span>
+              <span className={styles.prompt}><CodeText oneLine>{card.prompt}</CodeText></span>
               <span className={styles.status} style={{ color }}>
                 {tone === "todo" ? "…" : status}
               </span>

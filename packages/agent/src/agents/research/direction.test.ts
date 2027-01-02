@@ -5,6 +5,7 @@ import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
 import { initMessage, rawToolUse, resultMessage, toolResultMessage } from "../../runtime/claude/sdk-messages.test-data.ts";
 import { createTestContext } from "../../testing/tool-test-data.ts";
 import { tutorErrorMessage } from "../../errors/classify-error.ts";
+import { agentMessages } from "../../messages.ts";
 import { researchDirection } from "./run-direction.ts";
 
 const { directions } = directionFileSample({ date: "2026-11-30", directions: [optionSample("avaliar-agentes", { stance: "now" }), optionSample("dados")] });
@@ -68,7 +69,23 @@ describe("researchDirection", () => {
   it("falha com a mensagem para a pessoa quando o conserto não resolve", async () => {
     const bad = withNow([sourceSample(1), sourceSample(9)]);
     const { ask } = setup([[...fetches(URLS), resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
-    expect(await ask()).toEqual({ ok: false, error: { kind: "invalid", message: tutorErrorMessage("invalid") } });
+    expect(await ask()).toEqual({ ok: false, error: { kind: "invalid", message: agentMessages.pt.researchInvalid } });
+  });
+
+  it("no último conserto, tira só o item ruim de ignorar e aproveita a pesquisa", async () => {
+    const good = { title: "Bom", why: "A página só opina.", url: URLS[1]! };
+    const bad = { ...research, ignore: [{ title: "X", why: "17% não usam", url: URLS[0]! }, good] };
+    const { ask } = setup([[...fetches(URLS), resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    expect(await ask()).toEqual({ ok: true, value: { ...research, ignore: [good] } });
+  });
+
+  it("registra por que recusou a pesquisa", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bad = withNow([sourceSample(1, { claim: "Só 31% usam." }), sourceSample(2)]);
+    const { ask } = setup([[...fetches(URLS), resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    expect(await ask()).toEqual({ ok: false, error: { kind: "invalid", message: agentMessages.pt.researchInvalid } });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("o número 31% não está na leitura"));
+    warn.mockRestore();
   });
 
   it("recebe o rumo anterior só ao rever", async () => {

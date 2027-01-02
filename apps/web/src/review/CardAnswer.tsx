@@ -1,5 +1,6 @@
 import type { AnswerCardResponse } from "@tino/core";
 import { useMessages } from "../language/language.ts";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Markdown } from "../ui/Markdown.tsx";
 import { reviewMessages } from "./messages.ts";
 import styles from "./ReviewCardView.module.css";
@@ -13,7 +14,7 @@ export function CardAnswer({ rubric, id }: { rubric: AnswerCardResponse["rubric"
         <b>{t.card.expected}</b>
         <ul>
           {rubric.criteria.map((criterion) => (
-            <li key={criterion}>{criterion}</li>
+            <li key={criterion}><CodeText>{criterion}</CodeText></li>
           ))}
         </ul>
       </div>

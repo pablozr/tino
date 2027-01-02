@@ -44,6 +44,19 @@ describe("Exercise", () => {
     expect(html).toContain("hljs-keyword");
   });
 
+  it("mostra como código o que vem entre crases na pergunta e nas opções", () => {
+    const html = render({ ...decidir, prompt: "E o `GET /faturas`?", options: ["`403`", "B"] });
+    expect(html).toMatch(/<code[^>]*>GET \/faturas<\/code>/);
+    expect(html).toMatch(/<code[^>]*>403<\/code>/);
+    expect(html).not.toContain("`");
+  });
+
+  it("dá espaço de mais de uma linha para explicar a escolha", () => {
+    const html = render(decidir);
+    expect(html).toMatch(/<textarea[^>]*rows="3"/);
+    expect(html).not.toContain('type="text"');
+  });
+
   it("anuncia o número de cada opção como atalho, fora do nome lido", () => {
     const html = render(decidir);
     expect(html).toMatch(/role="radio"[^>]*aria-keyshortcuts="1"/);

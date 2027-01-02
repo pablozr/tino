@@ -33,6 +33,12 @@ const cards: ReviewItem["cards"] = [
 const render = (node: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
 
 describe("ReviewSummary", () => {
+  it("mostra a pergunta com código sem as crases", () => {
+    const html = render(<ReviewSummary cards={[{ id: "a", kind: "texto", prompt: "Leia:\n```js\nawait a();\n```", status: "answered" }]} assessments={[]} />);
+    expect(html).toMatch(/<code[^>]*>await a\(\);<\/code>/);
+    expect(html).not.toContain("`");
+  });
+
   it("mostra seleção conferida, texto pendente e texto corrigido, com o aviso do que falta corrigir", () => {
     const html = render(
       <ReviewSummary

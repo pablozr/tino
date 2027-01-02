@@ -10,6 +10,7 @@ const pt = {
     unknown: "Ocorreu um erro inesperado ao pedir a resposta do orientador. Tente de novo. Se continuar, feche e reabra o Tino.",
   } satisfies Record<TutorErrorKind, string>,
   authorTimeout: "A escrita passou do tempo limite e foi interrompida. Nada foi gravado. Tente de novo: o Tino recomeça do zero, e o tempo varia de uma vez para outra.",
+  researchInvalid: "O Tino não conseguiu usar o resultado da pesquisa. O problema não está nas suas respostas. Tente de novo.",
   codexStart: "Não foi possível iniciar o motor escolhido. Confira a preferência do chat e a instalação do piloto Codex.",
   codexFailed: "O Codex não respondeu. Confira o login da assinatura e a instalação do piloto.",
   steps: {
@@ -54,6 +55,7 @@ const en: typeof pt = {
     unknown: "Something unexpected went wrong while asking the tutor for a response. Try again. If it keeps happening, close and reopen Tino.",
   },
   authorTimeout: "Writing took longer than the time limit and was stopped. Nothing was saved. Try again: Tino starts over, and the time varies from one attempt to the next.",
+  researchInvalid: "Tino could not use the research result. The problem is not in your answers. Try again.",
   codexStart: "Tino could not start the selected engine. Check the chat preference and that the Codex pilot is installed.",
   codexFailed: "Codex did not respond. Check your subscription sign-in and that the Codex pilot is installed.",
   steps: {
@@ -97,6 +99,7 @@ export function localizeAgentError(message: string, language: Language): string 
     if (agentMessages.pt.errors[kind] === message) return agentMessages[language].errors[kind];
   }
   if (message === agentMessages.pt.authorTimeout) return agentMessages[language].authorTimeout;
+  if (message === agentMessages.pt.researchInvalid) return agentMessages[language].researchInvalid;
   if (message === agentMessages.pt.codexStart) return agentMessages[language].codexStart;
   if (message === agentMessages.pt.codexFailed) return agentMessages[language].codexFailed;
   return message;

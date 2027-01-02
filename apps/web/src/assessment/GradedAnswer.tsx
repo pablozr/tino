@@ -1,6 +1,7 @@
 import type { CriterionResult } from "@tino/core";
 import { useState } from "react";
 import { useMessages } from "../language/language.ts";
+import { CodeText } from "../ui/CodeText.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { markEvidence } from "./evidence.ts";
 import styles from "./GradedAnswer.module.css";
@@ -47,9 +48,9 @@ export function GradedAnswer({ text, criteria }: { text: string; criteria: Crite
             return (
               <div key={result.criterion} className={styles.crit} data-hl={hl === i} onMouseEnter={() => setHl(i)} onMouseLeave={() => setHl(null)}>
                 <Icon name={tone} className={styles.critIcon} />
-                <span className={styles.name}>{result.criterion}</span>
+                <span className={styles.name}><CodeText>{result.criterion}</CodeText></span>
                 <span className={`${styles.verdict} ${styles[tone]}`}>{t.graded.verdict[result.verdict]}</span>
-                {result.verdict !== "atendido" ? <span className={styles.why}>{result.justification}</span> : null}
+                {result.verdict !== "atendido" ? <span className={styles.why}><CodeText>{result.justification}</CodeText></span> : null}
                 {result.evidence.trim() !== "" ? (
                   <span className={styles.ev}>"{result.evidence}"</span>
                 ) : (

@@ -1,6 +1,7 @@
 import { directionProblems, directionResearchSchema, toLocalDate } from "@tino/core";
 import type { AbortSignalLike, DirectionBrief, DirectionRecord, DirectionResearch, Result, TutorErrorKind } from "@tino/core";
 import { tutorErrorMessage } from "../../errors/classify-error.ts";
+import { agentMessages } from "../../messages.ts";
 import { normalizeUrl, runStructuredQuery } from "../../structured/structured-query.ts";
 import type { AgentDeps } from "../../tools/tool-context.ts";
 import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
@@ -15,6 +16,33 @@ function previousSummary(previous: DirectionRecord | null): string {
   const lines = previous.directions.map((direction) => `- ${direction.title} (${direction.stance}): ${direction.whyNow} Mudaria se: ${direction.wouldChange}`);
   const sources = previous.directions.flatMap((direction) => direction.sources.map((source) => `- ${source.url}`));
   return [`Data: ${previous.date}`, ...lines, `Escolhida: ${chosen?.title ?? "nenhuma"}`, "Fontes já usadas:", ...new Set(sources)].join("\n");
+}
+
+function researchProblems(
+  value: DirectionResearch,
+  { today, hasPrevious, fetchedUrls, pages }: { today: string; hasPrevious: boolean; fetchedUrls: ReadonlySet<string>; pages: ReadonlyMap<string, string> },
+): string[] {
+  const problems = directionProblems(value, today);
+  const cited = [...value.directions.flatMap((direction) => direction.sources), ...value.changes, ...value.ignore];
+  for (const url of new Set(cited.map((source) => source.url))) {
+    if (!fetchedUrls.has(normalizeUrl(url))) problems.push(`- a fonte ${url} não foi lida com WebFetch nesta pesquisa`);
+  }
+  const stated = [...value.directions.flatMap((direction) => direction.sources), ...value.changes].map(({ url, claim }) => ({ url, text: claim }));
+  for (const { url, text } of [...stated, ...value.ignore.map(({ url, why }) => ({ url, text: why }))]) {
+    const page = pages.get(normalizeUrl(url));
+    if (page === undefined) continue;
+    for (const number of unsupportedNumbers(text, [page])) problems.push(`- o número ${number} não está na leitura de ${url}; use o que a página diz ou tire o número`);
+  }
+  for (const { id, whyNow, for: pros, against } of value.directions) {
+    for (const number of unsupportedNumbers([whyNow, ...pros, ...against].join("\n"), [...pages.values()], "percent")) {
+      problems.push(`- a direção ${id} cita ${number}, que não está em nenhuma página lida; tire o número ou cite a página`);
+    }
+  }
+  for (const { id, sources } of value.directions) {
+    if (new Set(sources.map((source) => normalizeUrl(source.url))).size !== sources.length) problems.push(`- a direção ${id} tem fonte repetida; cite páginas distintas`);
+  }
+  if (!hasPrevious && value.changes.length > 0) problems.push("- não há rumo anterior; deixe changes vazio");
+  return problems;
 }
 
 /**
@@ -48,28 +76,15 @@ export async function researchDirection(
     }),
     limits: deps.limits.research,
     web: true,
-    validate: (value, { fetchedUrls, pages }) => {
-      const problems = directionProblems(value, today);
-      const cited = [...value.directions.flatMap((direction) => direction.sources), ...value.changes, ...value.ignore];
-      for (const url of new Set(cited.map((source) => source.url))) {
-        if (!fetchedUrls.has(normalizeUrl(url))) problems.push(`- a fonte ${url} não foi lida com WebFetch nesta pesquisa`);
+    validate: (value, { fetchedUrls, pages, lastAttempt }) => {
+      const problemsIn = (candidate: DirectionResearch) => researchProblems(candidate, { today, hasPrevious: previous !== null, fetchedUrls, pages });
+      const problems = problemsIn(value);
+      if (problems.length === 0) return { ok: true, value };
+      // Sem mais conserto a pedir, um item ruim de `ignore` sai sozinho: nenhuma direção se apoia nele.
+      if (lastAttempt && problemsIn({ ...value, ignore: [] }).length === 0) {
+        return { ok: true, value: { ...value, ignore: value.ignore.filter((item) => problemsIn({ ...value, ignore: [item] }).length === 0) } };
       }
-      const stated = [...value.directions.flatMap((direction) => direction.sources), ...value.changes].map(({ url, claim }) => ({ url, text: claim }));
-      for (const { url, text } of [...stated, ...value.ignore.map(({ url, why }) => ({ url, text: why }))]) {
-        const page = pages.get(normalizeUrl(url));
-        if (page === undefined) continue;
-        for (const number of unsupportedNumbers(text, [page])) problems.push(`- o número ${number} não está na leitura de ${url}; use o que a página diz ou tire o número`);
-      }
-      for (const { id, whyNow, for: pros, against } of value.directions) {
-        for (const number of unsupportedNumbers([whyNow, ...pros, ...against].join("\n"), [...pages.values()], "percent")) {
-          problems.push(`- a direção ${id} cita ${number}, que não está em nenhuma página lida; tire o número ou cite a página`);
-        }
-      }
-      for (const { id, sources } of value.directions) {
-        if (new Set(sources.map((source) => normalizeUrl(source.url))).size !== sources.length) problems.push(`- a direção ${id} tem fonte repetida; cite páginas distintas`);
-      }
-      if (!previous && value.changes.length > 0) problems.push("- não há rumo anterior; deixe changes vazio");
-      return problems.length > 0 ? { ok: false, error: problems } : { ok: true, value };
+      return { ok: false, error: problems };
     },
     kind: "research",
     signal: input.signal,
@@ -77,5 +92,11 @@ export async function researchDirection(
     parentRunId: null,
     onRun: deps.onRun,
   });
-  return found.ok ? found : { ok: false, error: { kind: found.error.kind, message: tutorErrorMessage(found.error.kind) } };
+  if (found.ok) return found;
+  // A tela mostra só a mensagem geral; sem isto, o motivo da recusa se perde.
+  if (found.error.kind === "invalid") {
+    console.warn(`research: resposta recusada\n${found.error.message}`);
+    return { ok: false, error: { kind: "invalid", message: agentMessages.pt.researchInvalid } };
+  }
+  return { ok: false, error: { kind: found.error.kind, message: tutorErrorMessage(found.error.kind) } };
 }
