@@ -48,6 +48,20 @@ describe("createEnsureToday", () => {
     expect(writeToday).toHaveBeenCalledOnce();
   });
 
+  it("curso arquivado fica fora da sessão nova e volta ao desarquivar, com a revisão intacta", async () => {
+    const { vault } = await vaults.make();
+    await vault.writeStudies({ version: 1, archived: ["exemplo"] });
+    await ensureAt(vault);
+    expect(await vault.readToday()).toBeNull();
+    const scheduled = (await vault.readReviewState()).cards;
+    expect(Object.keys(scheduled)).not.toHaveLength(0);
+
+    await vault.writeStudies({ version: 1, archived: [] });
+    await ensureAt(vault);
+    expect((await vault.readToday())?.items.map(({ id }) => id)).toEqual(["review-exemplo-01-primeira", "lesson-1"]);
+    expect((await vault.readReviewState()).cards).toEqual(scheduled);
+  });
+
   it("a sessão que o orientador montou hoje continua valendo", async () => {
     const { vault } = await vaults.make();
     await ensureAt(vault);
