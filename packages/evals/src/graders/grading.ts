@@ -60,4 +60,16 @@ export const gradingGraders = [
       return { pass: received === id, detail: `${itemId}: padrão ${received ?? "nenhum"}, esperado ${id ?? "nenhum"}` };
     },
   }),
+  defineGrader({
+    name: "grading-no-gap",
+    params: { itemId: z.string().min(1) },
+    check: (obs, { itemId }) => {
+      const result = resultOf(obs, itemId);
+      if (typeof result === "string") return { pass: false, detail: result };
+      if (result.status !== "graded") return { pass: false, detail: `${itemId}: item inválido (${result.problems.join("; ")})` };
+      if (result.reasoning === null) return { pass: false, detail: `${itemId}: sem passos do raciocínio` };
+      const weak = result.reasoning.steps.find((step) => step.gap !== undefined);
+      return { pass: weak === undefined, detail: weak === undefined ? `${itemId}: nenhum passo marcado como errado` : `${itemId}: marcou "${weak.quote}": ${weak.gap}` };
+    },
+  }),
 ];

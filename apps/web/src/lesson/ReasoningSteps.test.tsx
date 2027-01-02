@@ -29,6 +29,11 @@ describe("ReasoningSteps", () => {
     expect(html).toContain("A nota considera só a primeira resposta.");
   });
 
+  it("mostra o motivo do veredito quando ele acabou de chegar", () => {
+    const html = renderToStaticMarkup(<ReasoningSteps followUp={reply("ainda_nao")} reason="Não diz o que fazer com a repetição." />);
+    expect(html).toContain("Não diz o que fazer com a repetição.");
+  });
+
   it("avisa quando a pergunta foi pulada", () => {
     const html = renderToStaticMarkup(<ReasoningSteps followUp={{ ...base, skipped: true }} />);
     expect(html).toContain("Você pulou a pergunta: E se a fila repetir a mensagem?");

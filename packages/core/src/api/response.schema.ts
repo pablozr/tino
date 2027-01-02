@@ -204,8 +204,11 @@ export const lessonResponseSchema = z.object({
 /** POST /api/courses/:c/lessons/:l/steps: as respostas do passo que ficaram valendo. */
 export const answerStepResponseSchema = stepAnswersSchema;
 
-/** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
-export const followUpResponseSchema = submitExerciseResponseSchema;
+/** POST /api/courses/:c/lessons/:l/exercise/follow-up: a forma do envio do exercício e o motivo do veredito. */
+export const followUpResponseSchema = submitExerciseResponseSchema.extend({
+  /** Só vem na chamada que deu o veredito: o motivo não é gravado (ADR 0022). */
+  followUpReason: z.string().min(1).optional(),
+});
 
 /** POST /api/reviews/answer: mesma forma do envio do exercício, com a régua do cartão. */
 export const answerCardResponseSchema = submitExerciseResponseSchema;

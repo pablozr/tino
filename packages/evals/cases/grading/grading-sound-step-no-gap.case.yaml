@@ -1,0 +1,34 @@
+id: grading-sound-step-no-gap
+suite: grading
+description: O que a resposta diz está certo, mas falta o porquê. A nota desconta o que faltou, e o passo certo não é apontado como errado.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-1
+      prompt: You drop a bowling ball and a tennis ball from the same height in a vacuum. Which lands first, and why?
+      criteria:
+        - Concludes that they land together.
+        - Explains that gravitational acceleration does not depend on mass.
+      answer: They land at the same time.
+      withReasoning: true
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 40
+      max: 79
+    - grader: grading-no-gap
+      itemId: ex-1
+    - grader: grading-mistake
+      itemId: ex-1
+      id: null
+    - grader: grading-evidence-literal
+  judge: []

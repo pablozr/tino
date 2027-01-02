@@ -36,7 +36,7 @@ const renderItem = (item: GradeItem) => {
     `<item id="${item.id}">`,
     `Enunciado: ${item.prompt}`,
     ...(item.context !== undefined ? [`Contexto: ${item.context}`] : []),
-    "Critérios:",
+    "Critérios (o meio que eles citam é um exemplo; outro meio que funciona, com motivo correto, também atende):",
     ...item.criteria.map((criterion, i) => `${i + 1}. ${criterion}`),
     ...(item.withReasoning === true ? ["Devolva também reasoning para este item."] : []),
     `<resposta id="${item.id}" marca="${mark}">`,
