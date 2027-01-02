@@ -171,6 +171,15 @@ describe("propose_session", () => {
     expect(ctx.proposed.draft).toBeNull();
   });
 
+  it("rejeita aula de curso arquivado, sem guardar", async () => {
+    const { ctx } = createTestContext({ seed });
+    await ctx.vault.writeStudies({ version: 1, archived: ["backend"] });
+    const result = await proposeSessionTool.call(draft, ctx);
+    expect(result).toMatchObject({ ok: false, code: "precondition_failed" });
+    expect(result.text).toContain("arquivou o curso backend");
+    expect(ctx.proposed.draft).toBeNull();
+  });
+
   it("rejeita sessão acima do tempo diário", async () => {
     const { ctx } = createTestContext({ seed });
     const long = { ...draft, items: Array.from({ length: 4 }, () => draft.items[0]!) };
