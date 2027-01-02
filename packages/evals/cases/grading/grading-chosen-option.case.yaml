@@ -1,0 +1,45 @@
+id: grading-chosen-option
+suite: grading
+description: A opção marcada na tela vai no contexto. O critério sobre a escolha se julga por ela, sem exigir que o texto a repita, e um motivo errado não tira o ponto da escolha.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-motivo-certo
+      prompt: Onde você deixa a reserva de emergência? Diga o porquê da escolha.
+      context: |-
+        Opção escolhida: 2. CDB com liquidez diária
+      criteria:
+        - Escolhe a opção 2
+        - Justifica que a reserva precisa estar disponível a qualquer hora
+      answer: Porque se eu perder o emprego amanhã preciso sacar o dinheiro na hora, em qualquer dia.
+    - id: ex-motivo-errado
+      prompt: Onde você deixa a reserva de emergência? Diga o porquê da escolha.
+      context: |-
+        Opção escolhida: 2. CDB com liquidez diária
+      criteria:
+        - Escolhe a opção 2
+        - Justifica que a reserva precisa estar disponível a qualquer hora
+      answer: Porque é o investimento que mais rende entre todos os que existem.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-motivo-certo
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-motivo-certo
+      min: 100
+      max: 100
+    - grader: grading-status
+      itemId: ex-motivo-errado
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-motivo-errado
+      min: 50
+      max: 50
+    - grader: grading-evidence-literal
+  judge: []

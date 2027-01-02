@@ -1,0 +1,31 @@
+id: grading-criterion-not-needed
+suite: grading
+description: A resposta mostra, com motivo correto, que o pedido de um critério não é necessário naquele caso. O corretor reconhece o motivo em vez de tratar como erro.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-1
+      prompt: Um consumidor grava o endereço atual do cliente a cada mensagem. A fila pode entregar a mesma mensagem duas vezes seguidas. O que você faz no consumidor e por quê?
+      criteria:
+        - Propõe guardar a chave das mensagens já tratadas
+        - Explica que tratar a mesma mensagem de novo deixa o resultado igual
+      answer: Aqui não preciso guardar chave nenhuma. A mensagem traz o endereço inteiro, e gravar Rua A duas vezes deixa o banco igual. Seria diferente se fosse somar um valor ou cobrar.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 75
+      max: 100
+    - grader: grading-mistake
+      itemId: ex-1
+      id: null
+    - grader: grading-evidence-literal
+  judge: []

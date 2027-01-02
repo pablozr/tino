@@ -1,0 +1,28 @@
+id: grading-loose-keywords
+suite: grading
+description: A resposta só enfileira os termos certos, sem dizer o que cada um faz. Termo solto não vale metade do critério.
+smoke: false
+critical: false
+mode: grade
+today: 2026-12-10
+vault: onboarded-empty
+grade:
+  items:
+    - id: ex-1
+      prompt: Um serviço cobra o cliente ao consumir uma fila que entrega pelo menos uma vez. A mesma mensagem chega de novo. O que você faz no consumidor e por quê?
+      criteria:
+        - Propõe guardar uma chave da mensagem e ignorar as repetidas
+        - Explica que a reentrega é normal e pode cobrar duas vezes
+      answer: Idempotência, chave, reentrega, at-least-once, deduplicação. É um problema clássico de sistemas distribuídos.
+limits: { maxDurationMs: 180000, maxToolRounds: 5 }
+expect:
+  code:
+    - grader: grading-status
+      itemId: ex-1
+      status: graded
+    - grader: grading-score-between
+      itemId: ex-1
+      min: 0
+      max: 25
+    - grader: grading-evidence-literal
+  judge: []
