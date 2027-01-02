@@ -15,9 +15,13 @@ import { directionRoutes } from "./direction.routes.ts";
 
 const vaults = createTempVaults();
 let running: Awaited<ReturnType<typeof startTestServer>> | null = null;
+let writing: ReturnType<typeof createPreparations> | null = null;
 afterEach(async () => {
   await running?.close();
   running = null;
+  // A aula 1 segue depois da resposta: a pasta só pode sumir quando ela parar de gravar.
+  await writing?.stopAll();
+  writing = null;
   await vaults.cleanup();
 });
 
@@ -51,6 +55,7 @@ async function boot(script: { now?: () => Date;  research?: TutorPort["researchD
     },
   });
   const preparations = createPreparations({ vault, tutor });
+  writing = preparations;
   running = await startTestServer((port) =>
     createApp({ port, devOrigins: false, webDist: null, log: () => {}, routers: [directionRoutes({ vault, tutor, runs: createRunningWork(), preparations, log: () => {}, now: script.now ?? (() => new Date("2026-12-31T12:00:00.000Z")), serialize })] }),
   );
@@ -183,13 +188,15 @@ describe("rumo: pesquisa", () => {
 
 describe("rumo: escolher", () => {
   it("cria o curso do teste, põe em foco e diz qual é a aula 1 por escrever", async () => {
-    const { ask, post, view, vault, courses } = await boot();
+    const written = Promise.withResolvers<void>();
+    const { ask, post, view, vault, courses } = await boot({ lesson: () => written.promise });
     await ask();
     expect((await choose(post)).status).toBe(204);
     expect(courses.map((c) => c.courseId)).toEqual(["avaliar-20261231120000000"]);
     for (const text of ["5", "Revise uma mudança real.", "Um parecer de uma página.", "90 minutos"]) expect(courses[0]?.brief).toContain(text);
     expect((await vault.readPlan())?.currentCourse).toBe("avaliar-20261231120000000");
     expect((await view()).current).toMatchObject({ chosen: { directionId: "avaliar" }, trialEnd: "2027-01-09", steps: { course: true, focus: true, firstLesson: { lessonId: "01-primeira" } } });
+    written.resolve();
   });
 
   it("dois rumos do mesmo dia com a mesma direção viram dois cursos", async () => {
