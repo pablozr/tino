@@ -1,4 +1,4 @@
-import { type Assessment, formatLessonMarkdown, lessonSchema } from "@tino/core";
+import { type Assessment, formatLessonMarkdown, lessonSchema, stepCheckSchema } from "@tino/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createFakeQuery } from "../../runtime/claude/fake-query.test-data.ts";
@@ -8,6 +8,7 @@ import { authorCourseTool } from "../../tools/author-course.tool.ts";
 import { authorConceptMap } from "./run-authoring.ts";
 import { authorLessonTool } from "../../tools/author-lesson.tool.ts";
 import { courseDraftSchema, lengthGiveaways, lessonDraftSchema } from "./author-schemas.ts";
+import { UNPARSED_LESSON } from "./unparsed-lesson.test-data.ts";
 import { buildLesson } from "./persist.ts";
 
 const lessonDraft = sampleDraft({ title: "Cache" });
@@ -111,6 +112,19 @@ describe("regras da aula forte", () => {
     expect(paths({ ...lessonDraft, cards: [{ ...first!, rubric: unnamed(first!.rubric) }, ...others] })).toEqual(["cards.0.rubric.misconceptions"]);
     const variant = { ...first!.variant, rubric: unnamed(first!.variant.rubric) };
     expect(paths({ ...lessonDraft, cards: [{ ...first!, variant }, ...others] })).toEqual(["cards.0.variant.rubric.misconceptions"]);
+  });
+
+  it("pede as opções por último em toda pergunta de passo, para o fecho que o modelo escreve casar", () => {
+    expect(() => JSON.parse(UNPARSED_LESSON)).toThrow();
+    // A pergunta do envio real, campo a campo, com a chave que o modelo fechou logo depois das opções.
+    const [, question, options, why] = /"check":\{"question":(".*?"),"options":(\[.*?\])\},"why":(".*?"),"secondCase"/.exec(UNPARSED_LESSON)!;
+    const written: Record<string, string> = { question: question!, options: `${options}}`, why: why! };
+    const jsonSchema = z.toJSONSchema(lessonDraftSchema, { target: "draft-7" }) as unknown as { properties: { steps: { items: { properties: Record<"check" | "secondCase", { properties: object }> } } } };
+    const { check, secondCase } = jsonSchema.properties.steps.items.properties;
+    for (const { properties } of [check, secondCase]) {
+      const text = `{${Object.keys(properties).map((key) => `"${key}":${written[key]}`).join(",")}`;
+      expect(stepCheckSchema.safeParse(JSON.parse(text)).success).toBe(true);
+    }
   });
 
   it("aponta as certas que se entregam pelo tamanho só quando marcar a mais longa vira atalho na aula", () => {

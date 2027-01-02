@@ -1,4 +1,4 @@
-import { cardSchema, cardVariantSchema, checkOutlineConcepts, courseSchema, lessonSchema, lessonSourceSchema, outlineConceptsSchema, outlineItemSchema, rubricSchema } from "@tino/core";
+import { cardSchema, cardVariantSchema, checkOutlineConcepts, courseSchema, lessonSchema, lessonSourceSchema, lessonStepSchema, outlineConceptsSchema, outlineItemSchema, rubricSchema, stepCheckSchema } from "@tino/core";
 import type { Issue } from "@tino/core";
 import { z } from "zod";
 
@@ -13,9 +13,16 @@ const MIN_GIVEAWAYS = 3;
 const explainedRubric = rubricSchema.required({ explanation: true });
 const { kind: _cardKind, ...cardDraftShape } = cardSchema.shape;
 
+/**
+ * `options` por último, como em `prediction`. Com `why` depois, o modelo às vezes fechava a pergunta junto com as opções (`}]},"why"`),
+ * as chaves deixavam de casar e o envio inteiro chegava ilegível, sem o resto da aula.
+ */
+const { options: stepOptions, ...stepQuestionShape } = stepCheckSchema.shape;
+const stepCheckDraftSchema = z.object({ ...stepQuestionShape, options: stepOptions });
+
 const lessonDraftBase = lessonSchema.omit({ id: true, sources: true }).extend({
   concepts: lessonSchema.shape.concepts.unwrap().max(CONCEPTS_PER_LESSON),
-  steps: lessonSchema.shape.steps.unwrap(),
+  steps: z.array(lessonStepSchema.extend({ check: stepCheckDraftSchema, secondCase: stepCheckDraftSchema })).min(1).max(3),
   exercise: z.object({ ...lessonSchema.shape.exercise.shape, rubric: explainedRubric }),
   cards: z.array(z.object({ ...cardDraftShape, rubric: explainedRubric, variant: z.object({ ...cardVariantSchema.shape, rubric: explainedRubric }) })).min(3).max(5),
 });
