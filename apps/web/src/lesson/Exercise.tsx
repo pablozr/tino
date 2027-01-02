@@ -169,7 +169,7 @@ export function Exercise({
       ) : null}
       {reveal ? (
         <>
-          {followUp ? <ReasoningSteps followUp={followUp} /> : null}
+          {followUp ? <ReasoningSteps followUp={followUp} reason={answerFollowUp.data?.followUpReason} /> : null}
           <ExerciseResult ref={resultRef} assessment={graded} />
           {pending || followUpPending ? (
             <div className={styles.pendingHelp}>

@@ -37,6 +37,15 @@ describe("answerFollowUp", () => {
     expect(grader.followUpCalls[0]).toMatchObject({ steps: reasoning.steps, question: reasoning.question, reply: "ele confirma só no fim", exercise: { answer: text } });
   });
 
+  it("devolve o motivo do veredito só na chamada que o deu, sem gravar", async () => {
+    const { vault, deps } = await setup({ followUp: "ainda_nao" });
+    const first = await answerFollowUp(deps, explicar, { text: "ele confirma só no fim" });
+    expect(first.followUpReason).toBe("ok");
+    expect(JSON.stringify(await vault.listAssessments())).not.toContain("followUpReason");
+    expect(first.assessment.followUp?.reply).not.toHaveProperty("justification");
+    expect(await answerFollowUp(deps, explicar, { text: "outra coisa" })).not.toHaveProperty("followUpReason");
+  });
+
   it("pular grava skipped sem chamar o corretor", async () => {
     const { vault, grader, deps } = await setup();
     const { assessment } = await answerFollowUp(deps, explicar, { skip: true });
