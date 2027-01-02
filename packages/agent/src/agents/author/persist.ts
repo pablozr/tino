@@ -46,23 +46,30 @@ export function buildLesson(lessonId: string, writtenIds: string[], draft: z.inf
   return checked;
 }
 
-/** Link em Markdown; aceita um par de parênteses dentro da URL. */
-const MARKDOWN_LINK = /\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)/g;
+/** Link ou imagem em Markdown: o rótulo e a URL. Aceita um par de colchetes no rótulo e um de parênteses na URL. */
+const MARKDOWN_LINK = /!?\[((?:[^[\]]|\[[^[\]]*\])*)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)(?:\s[^)]*)?\)/g;
 
-/** Toda fonte e todo link da aula têm de ter sido lidos com WebFetch nesta escrita. */
-export function checkLessonSources(lesson: Lesson, fetchedUrls: ReadonlySet<string>): Result<Lesson, Issue[]> {
-  const problems: Issue[] = [];
+function mapStrings(value: unknown, change: (text: string) => string): unknown {
+  if (typeof value === "string") return change(value);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, change));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapStrings(item, change)]));
+}
+
+/**
+ * Só fica na aula fonte ou link lido com WebFetch nesta escrita. O resto sai sem devolver a aula ao modelo: reescrevê-la
+ * custa minutos. Do link não lido sobra o rótulo. Sem nenhuma fonte lida, a aula fica sem `sources` e a tela diz isso.
+ */
+export function keepReadSources({ sources = [], ...lesson }: Lesson, fetchedUrls: ReadonlySet<string>): Result<Lesson, Issue[]> {
   const cited = new Set<string>();
-  for (const [i, { url }] of (lesson.sources ?? []).entries()) {
-    if (cited.has(normalizeUrl(url))) problems.push({ path: `sources.${i}`, message: `a fonte ${url} está repetida; cite fontes distintas` });
-    else if (!fetchedUrls.has(normalizeUrl(url))) problems.push({ path: `sources.${i}`, message: `a fonte ${url} não foi lida com WebFetch nesta aula` });
-    cited.add(normalizeUrl(url));
-  }
-  const text = [lesson.explanation, ...(lesson.steps ?? []).map((step) => step.text), lesson.example].join("\n");
-  for (const [, url = ""] of text.matchAll(MARKDOWN_LINK)) {
-    if (!fetchedUrls.has(normalizeUrl(url))) problems.push({ path: "texto", message: `a página ${url} não foi lida com WebFetch nesta aula; tire o link ou use uma fonte lida` });
-  }
-  return problems.length > 0 ? { ok: false, error: problems } : { ok: true, value: lesson };
+  const read = sources.filter(({ url }) => {
+    const key = normalizeUrl(url);
+    if (cited.has(key) || !fetchedUrls.has(key)) return false;
+    cited.add(key);
+    return true;
+  });
+  const text = mapStrings(lesson, (value) => value.replace(MARKDOWN_LINK, (link, label: string, url: string) => (fetchedUrls.has(normalizeUrl(url)) ? link : label)));
+  return checkLesson({ ...(text as typeof lesson), ...(read.length > 0 ? { sources: read } : {}) });
 }
 
 export function buildCourse(courseId: string, now: Date, draft: z.infer<typeof courseDraftSchema>): Result<Course, Issue[]> {

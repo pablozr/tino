@@ -178,13 +178,49 @@ describe("author_lesson com fontes", () => {
   });
 
   it.each([
-    ["fonte citada sem ter sido lida", { sources: [sources[0], { ...sources[1]!, url: "https://example.com/nao-lida" }] }, "https://example.com/nao-lida não foi lida"],
-    ["link no texto sem ter sido lido", { sources, example: "Veja [isto](https://example.com/outra)." }, "https://example.com/outra não foi lida"],
-    ["fonte repetida", { sources: [sources[0], { ...sources[0]!, url: `${urls[0]}#parte` }] }, "repetida"],
-  ])("devolve ao modelo: %s", async (_name, change, message) => {
-    const { fake, lesson } = await write([[...reads, resultMessage({ structured: { ...lessonDraft, ...change } })], [resultMessage({ structured: { ...lessonDraft, sources } })]], true);
-    expect(fake.received[1]).toContain(message);
-    expect(lesson?.sources).toEqual(sources);
+    ["fonte que não foi lida", { sources: [sources[0], { ...sources[1]!, url: "https://example.com/nao-lida" }] }],
+    ["fonte repetida", { sources: [sources[0], { ...sources[0]!, url: `${urls[0]}#parte` }] }],
+  ])("tira %s sem reescrever a aula", async (_name, change) => {
+    const { fake, lesson } = await write([[...reads, resultMessage({ structured: { ...lessonDraft, ...change } })]], true);
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.received).toHaveLength(1);
+    expect(lesson?.sources).toEqual([sources[0]]);
+  });
+
+  it("troca pelo rótulo o link não lido, em qualquer campo, e mantém o lido", async () => {
+    const link = `[o guia](${urls[1]}) e [isto [1]](https://example.com/outra_(x) "título").`;
+    const clean = `[o guia](${urls[1]}) e isto [1].`;
+    const cards = lessonDraft.cards.map((card, i) => (i === 0 ? { ...card, prompt: link } : card));
+    const { fake, lesson } = await write([[...reads, resultMessage({ structured: { ...lessonDraft, example: link, cards, sources } })]], true);
+    expect(fake.received).toHaveLength(1);
+    expect(lesson?.example).toBe(clean);
+    expect(lesson?.cards?.[0]?.prompt).toBe(clean);
+  });
+
+  it("sem nenhuma fonte lida, grava a aula sem fontes", async () => {
+    const { lesson } = await write([[resultMessage({ structured: { ...lessonDraft, sources } })]], true);
+    expect(lesson?.title).toBe("Cache");
+    expect(lesson?.sources).toBeUndefined();
+  });
+
+  it.each(["error_max_turns", "error_max_budget_usd", "error_during_execution"] as const)("quando a escrita com fontes para por %s, escreve sem fontes", async (subtype) => {
+    const { fake, out, lesson } = await write([[...reads, resultMessage({ subtype })], [resultMessage({ structured: lessonDraft })]], true);
+    expect(out.ok).toBe(true);
+    expect(fake.calls.map(({ options }) => options.tools)).toEqual([["WebSearch", "WebFetch"], []]);
+    expect(fake.received[1]).not.toContain("WebFetch");
+    expect(lesson?.title).toBe("Cache");
+    expect(lesson?.sources).toBeUndefined();
+  });
+
+  it("quando o aluno cancela, não escreve sem fontes", async () => {
+    const fake = createFakeQuery([[{ hang: true }], [resultMessage({ structured: lessonDraft })]]);
+    const { ctx, writes } = createTestContext({ seed, queryFn: fake.queryFn });
+    const controller = new AbortController();
+    const pending = authorLessonTool.call(lessonInput, { ...ctx, authorSources: true, signal: controller.signal });
+    setTimeout(() => controller.abort(), 20);
+    expect((await pending).ok).toBe(false);
+    expect(fake.calls).toHaveLength(1);
+    expect(writes).toEqual([]);
   });
 });
 

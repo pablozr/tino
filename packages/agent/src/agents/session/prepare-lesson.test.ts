@@ -8,10 +8,10 @@ import { prepareLesson } from "./prepare-lesson.ts";
 const draft = sampleDraft({ title: "Cache" });
 const untitled = { ...draft, title: "" };
 
-async function timeOut(script: Parameters<typeof createFakeQuery>[0]) {
+async function timeOut(script: Parameters<typeof createFakeQuery>[0], authorSources = false) {
   const { ctx, writes } = createTestContext({ seed: { courses: [sampleCourse()], lessons: [{ courseId: "backend", lesson: sampleLesson() }] }, queryFn: createFakeQuery(script).queryFn });
-  const limits = { ...ctx.limits, author: { ...ctx.limits.author, timeoutMs: 50 } };
-  const result = await prepareLesson({ ...ctx, limits, onApiKeySource: () => {} }, { courseId: "backend", lessonId: "02-cache", brief: "Cache", signal: new AbortController().signal });
+  const limits = { ...ctx.limits, author: { ...ctx.limits.author, timeoutMs: 50 }, sourcedAuthor: { ...ctx.limits.sourcedAuthor, timeoutMs: 50 } };
+  const result = await prepareLesson({ ...ctx, limits, authorSources, onApiKeySource: () => {} }, { courseId: "backend", lessonId: "02-cache", brief: "Cache", signal: new AbortController().signal });
   return { result, writes };
 }
 
@@ -29,6 +29,12 @@ describe("prepareLesson no fim do prazo", () => {
 
   it("grava a aula quando o rascunho já estava pronto", async () => {
     const { result, writes } = await timeOut([[rawToolUse("StructuredOutput", draft, "s1"), { hang: true }]]);
+    expect(result).toEqual({ ok: true, value: null });
+    expect(writes).toEqual(["cursos/backend/02-cache.md"]);
+  });
+
+  it("com fontes, a busca que passa do prazo cai para a aula sem fontes", async () => {
+    const { result, writes } = await timeOut([[{ hang: true }], [resultMessage({ structured: draft })]], true);
     expect(result).toEqual({ ok: true, value: null });
     expect(writes).toEqual(["cursos/backend/02-cache.md"]);
   });

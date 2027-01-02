@@ -1,6 +1,7 @@
 import { applyConceptMap, conceptLabel, conceptLevel, conceptMapDraftSchema, conceptMapTargets, conceptStats, declaredMistakes, toLocalDate, writtenLessonConcepts } from "@tino/core";
 import type { AbortSignalLike, Assessment, Course, Issue, Language, Lesson, OutlineConcept, Result, TutorErrorKind } from "@tino/core";
 import type { z } from "zod";
+import type { Limits } from "../../config/limits.ts";
 import { CONCEPT_MAP_EFFORT } from "../../config/models.config.ts";
 import { buildingCourseStatus, writingLessonStatus } from "../../messages.ts";
 import { loadPrompt, localizedPrompt, renderTemplate } from "../prompt-files.ts";
@@ -15,7 +16,7 @@ import { courseDraftSchema, lengthGiveaways, lessonDraftSchema, sourcedLessonDra
 import { lessonSummaries } from "./lesson-summaries.ts";
 import { openMistakeLines } from "./open-mistake-lines.ts";
 import { spreadAnswerPositions } from "./option-position.ts";
-import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLessonTarget } from "./persist.ts";
+import { buildCourse, buildLesson, ensureCourseIsNew, keepReadSources, loadLessonTarget } from "./persist.ts";
 
 /**
  * Pede o rascunho ao modelo de autoria, valida no domínio e, se falhar, devolve os problemas na mesma sessão
@@ -24,7 +25,7 @@ import { buildCourse, buildLesson, checkLessonSources, ensureCourseIsNew, loadLe
  */
 async function draftWithRepair<D, R>(
   ctx: Pick<ToolContext, "runtime" | "models" | "env" | "cwd" | "limits" | "signal" | "now" | "parentRunId" | "onRun">,
-  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; advise?: (draft: D) => Issue[]; patch?: boolean; effort?: RuntimeEffort; language: Language },
+  opts: { schema: z.ZodType<D>; system: keyof typeof PROMPT_FILES; user: keyof typeof PROMPT_FILES; vars: Record<string, string>; profile?: string; limits?: Limits["author"]; sources?: { text: string; version: string }; validate: (draft: D, seen: { fetchedUrls: ReadonlySet<string> }) => Result<R, Issue[]>; advise?: (draft: D) => Issue[]; patch?: boolean; effort?: RuntimeEffort; language: Language },
 ): Promise<Result<R, { kind: TutorErrorKind; message: string }>> {
   const system = localizedPrompt(opts.system, opts.language);
   const user = loadPrompt(opts.user);
@@ -42,7 +43,7 @@ async function draftWithRepair<D, R>(
       { type: "text", text: `Perfil do aluno:\n${opts.profile}\n\n` },
       { type: "text", text: request },
     ],
-    limits: sources ? ctx.limits.sourcedAuthor : ctx.limits.author,
+    limits: opts.limits ?? ctx.limits.author,
     web: sources !== undefined,
     effort: opts.effort,
     validate: opts.validate,
@@ -95,9 +96,7 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
   const planned = course.value.outline.find((o) => o.id === lessonId);
 
   ctx.emit({ type: "status", text: writingLessonStatus(lessonId) });
-  const sourcesPrompt = ctx.authorSources ? loadPrompt("author-lesson-sources.user") : undefined;
-  const drafted = await draftWithRepair<z.infer<typeof lessonDraftSchema>, Lesson>(ctx, {
-    schema: sourcesPrompt ? sourcedLessonDraftSchema : lessonDraftSchema,
+  const request = {
     system: "author-lesson.system",
     user: "author-lesson.user",
     vars: {
@@ -117,12 +116,28 @@ export async function authorLesson(ctx: ToolContext, input: { courseId: string; 
     language,
     patch: true,
     advise: lengthGiveaways,
-    ...(sourcesPrompt ? { sources: { text: renderTemplate(sourcesPrompt.text, { today: toLocalDate(ctx.now()) }), version: sourcesPrompt.version } } : {}),
-    validate: (draft, { fetchedUrls }) => {
-      const built = buildLesson(lessonId, target.value.writtenIds, draft);
-      return built.ok && sourcesPrompt ? checkLessonSources(built.value, fetchedUrls) : built;
-    },
-  });
+  } as const;
+  const writeWithoutSources = (limits: Limits["author"]) =>
+    draftWithRepair(ctx, { ...request, limits, schema: lessonDraftSchema, validate: (draft) => buildLesson(lessonId, target.value.writtenIds, draft) });
+  const writeWithSources = () => {
+    const { text, version } = loadPrompt("author-lesson-sources.user");
+    return draftWithRepair(ctx, {
+      ...request,
+      limits: ctx.limits.sourcedAuthor,
+      schema: sourcedLessonDraftSchema,
+      sources: { text: renderTemplate(text, { today: toLocalDate(ctx.now()) }), version },
+      validate: (draft, { fetchedUrls }) => {
+        const built = buildLesson(lessonId, target.value.writtenIds, draft);
+        return built.ok ? keepReadSources(built.value, fetchedUrls) : built;
+      },
+    });
+  };
+  let drafted = ctx.authorSources ? await writeWithSources() : await writeWithoutSources(ctx.limits.author);
+  // A busca pode falhar, demorar ou gastar o teto: a aula sai sem fontes em vez de se perder. Sem login, a segunda chamada falharia igual.
+  if (ctx.authorSources && !drafted.ok && drafted.error.kind !== "auth" && !ctx.signal.aborted) {
+    console.warn(`author: aula com fontes falhou (${drafted.error.kind}); escrevendo sem fontes`);
+    drafted = await writeWithoutSources(ctx.limits.authorFallback);
+  }
   if (!drafted.ok) return toolError("upstream_failed", UPSTREAM_ACTION, [{ message: drafted.error.message }]);
   const lesson = spreadAnswerPositions(drafted.value, `${courseId}/${lessonId}`);
 
