@@ -31,7 +31,7 @@ const ORIGINAL_PT_VERSIONS: Record<(typeof NAMES)[number], string> = {
   "session.user": "b693312747ad",
   "structured-patch.user": "d92bbcc22945",
   "structured-repair.user": "91e122cbb160",
-  "tutor.system": "f986db05448b",
+  "tutor.system": "ddac86e8f8fa",
 };
 
 // Aula e mapa em curso existente seguem o idioma do curso também em português; esses dois textos novos têm hash próprio.
