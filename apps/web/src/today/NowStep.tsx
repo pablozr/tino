@@ -41,6 +41,7 @@ export function NowStep({
   courses,
   headingRef,
   short = false,
+  finished = null,
   secondary,
 }: {
   step: WorkStep;
@@ -48,6 +49,8 @@ export function NowStep({
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** O passo de quem tem pouco tempo: numa aula, só uma parte dela. */
   short?: boolean;
+  /** O estudo em foco que acabou, quando a aula é de outro estudo. */
+  finished?: string | null;
   /** Ação discreta ao lado do botão. */
   secondary?: ReactNode;
 }) {
@@ -94,6 +97,11 @@ export function NowStep({
         </div>
       ) : (
         <div className={styles.reason}>
+          {finished !== null && "courseTitle" in shown ? (
+            <p>
+              {text.finishedTitle} <span lang={contentLang(finished)}>{finished}</span>. {text.otherCourse} <span lang={contentLang(shown.courseTitle, shown.title)}>{shown.courseTitle}</span>.
+            </p>
+          ) : null}
           {failed ? <p role="alert" className={styles.failure}>{own.error ?? text.connectionLost}</p> : null}
           <p>
             {/* O tempo estimado é o da aula inteira: no meio dela, ou fazendo só uma parte, ele engana. */}

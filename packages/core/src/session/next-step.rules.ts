@@ -3,7 +3,7 @@ import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import { lessonRefKey } from "../lesson/lesson.rules.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
-import { courseProgress } from "../progress/progress.rules.ts";
+import { courseProgress, lastCourseActivity } from "../progress/progress.rules.ts";
 import type { Progress } from "../progress/progress.types.ts";
 import { CARD_MINUTES, MAX_REVIEW_CARDS, dueCards, parseReviewCardKey, reviewCardKey } from "../review/review.rules.ts";
 import { REVIEW_SCORE } from "../review/review.schema.ts";
@@ -139,6 +139,20 @@ function withWeakBase({ focus, weakBase, otherBases }: NextStepInput, lessons: L
   return [...bases.map((base, index) => ({ kind: "revisit_lesson" as const, ...base, minutes: null, others: bases.slice(index + 1), before })), ...lessons];
 }
 
+/** Com o foco terminado, o outro estudo já começado e com aula por fazer; entre vários, o de atividade mais recente. */
+export function startedCourse(others: CourseSummary[], progress: Progress, assessments: Assessment[]): CourseSummary | null {
+  const started = others.flatMap((course) => {
+    const at = lastCourseActivity(course.id, undefined, progress, assessments);
+    return at !== null && nextLesson(course, progress, assessments) !== null ? [{ course, at: Date.parse(at) }] : [];
+  });
+  return started.toSorted((a, b) => b.at - a.at)[0]?.course ?? null;
+}
+
+/** A aula de `startedCourse`. */
+function otherStep({ other, progress, assessments }: NextStepInput): LessonStep | undefined {
+  return other === null ? undefined : lessonSteps({ focus: { course: other, trail: null }, progress, assessments })[0];
+}
+
 function chooseDirection({ focus, progress }: NextStepInput): Extract<NextStepItem, { kind: "choose_direction" }> {
   return { kind: "choose_direction", minutes: null, reason: focus === null ? { code: "no_focus" } : { code: "course_finished", ...courseProgress(focus.course, progress) } };
 }
@@ -146,7 +160,7 @@ function chooseDirection({ focus, progress }: NextStepInput): Extract<NextStepIt
 /**
  * A única coisa a fazer agora e a que vem depois, sem IA. Ordem: continuar a revisão começada, fechar o teste da
  * direção que passou do prazo (leva segundos e pode mudar o resto), continuar a aula começada, revisar os cartões vencidos, reler a base em que o aluno errou, começar a próxima aula escrita do foco, preparar a próxima só
- * planejada, escolher o rumo.
+ * planejada, continuar outro estudo já começado, escolher o rumo.
  */
 export function nextStep(input: NextStepInput): NextStep {
   const lessons = lessonSteps(input);
@@ -154,7 +168,10 @@ export function nextStep(input: NextStepInput): NextStep {
 
   const steps: NextStepItem[] = [...withWeakBase(input, lessons)];
   if (review) steps.splice(review.kind === "review" && lessons[0]?.kind === "continue_lesson" ? 1 : 0, 0, review);
-  if (lessons.length === 0) steps.push(chooseDirection(input));
+  if (lessons.length === 0) {
+    const other = otherStep(input);
+    steps.push(...(other ? [other] : []), chooseDirection(input));
+  }
   if (input.trial) steps.splice(review?.kind === "continue_review" ? 1 : 0, 0, { kind: "close_trial", minutes: null, trial: input.trial, reason: { code: "trial_ended" } });
   return { now: steps[0]!, then: steps[1] ?? null };
 }
@@ -162,7 +179,7 @@ export function nextStep(input: NextStepInput): NextStep {
 /** O passo para quem só tem `minutes`: os primeiros cartões de hoje que cabem, ao menos um, mesmo antecipados; sem cartões, a aula. */
 export function shortStep(input: NextStepInput, minutes: number): ShortStep {
   const open = openCards(input);
-  if (open.length === 0) return withWeakBase(input, lessonSteps(input))[0] ?? chooseDirection(input);
+  if (open.length === 0) return withWeakBase(input, lessonSteps(input))[0] ?? otherStep(input) ?? chooseDirection(input);
 
   const cards: { lessonRef: LessonRef; cardId: string }[] = [];
   let total = 0;

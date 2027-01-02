@@ -25,6 +25,8 @@ export type NextStepInput = {
   fragile: FragileStep[];
   /** Curso em foco, fora do arquivo; `null` sem foco. */
   focus: { course: CourseSummary; trail: Trail | null } | null;
+  /** Só com o foco terminado: o outro estudo já começado, de `startedCourse`. */
+  other: CourseSummary | null;
   progress: Progress;
   assessments: Assessment[];
   /** A base fraca da próxima aula do foco, de `courseEvidence`. */

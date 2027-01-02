@@ -58,7 +58,7 @@ const pt = {
   about: (minutes: number) => `Cerca de ${minutes} min.`,
   reasons: {
     started: (answered: number, total: number) => `Você já respondeu ${answered} de ${plural(total, "cartão", "cartões")} desta revisão.`,
-    due: (due: number) => `${plural(due, "cartão vence", "cartões vencem")} hoje`,
+    due: (due: number) => `${plural(due, "cartão", "cartões")} para revisar`,
     early: (early: number) => ` e ${early} ${early === 1 ? "entra adiantado" : "entram adiantados"}`,
     required: (required: number, all: number) =>
       required === all ? `; a próxima aula depende ${all === 1 ? "dele" : "deles"}` : `; a próxima aula depende de ${required} deles`,
@@ -72,7 +72,7 @@ const pt = {
     onlyExercise: "Você já fez todas as partes; falta o exercício.",
     lessonStarted: "Você já fez o exercício desta aula e ainda não a concluiu.",
     firstLesson: "É a primeira aula do estudo em foco.",
-    nextLesson: (done: number, total: number) => `É a próxima aula do estudo em foco; você concluiu ${done} de ${total}.`,
+    nextLesson: (done: number, total: number) => `É a próxima aula deste estudo; você concluiu ${done} de ${total}.`,
     notWritten: "A aula está no plano, mas ainda não foi escrita.",
     fits: (remaining: number) =>
       remaining === 0 ? "São todos os cartões de hoje." : remaining === 1 ? "O outro cartão fica para depois." : `Os outros ${remaining} cartões ficam para depois.`,
@@ -130,6 +130,8 @@ const pt = {
   oneAtATime: "Espere a outra aula ficar pronta para preparar esta.",
   chooseTitle: "Escolha o que estudar",
   finishedTitle: "Você terminou",
+  /** Entra depois do estudo terminado; o nome do outro vem ao lado. */
+  otherCourse: "Continue o que você já começou:",
   firstTitle: "O que você quer aprender?",
   yourStudies: "Seus estudos",
   learnLabel: "Quero aprender…",
@@ -183,7 +185,7 @@ const en: typeof pt = {
   about: (minutes) => `About ${minutes} min.`,
   reasons: {
     started: (answered, total) => `You have already answered ${answered} of ${plural(total, "card", "cards")} in this review.`,
-    due: (due) => `${plural(due, "card is", "cards are")} due today`,
+    due: (due) => `${plural(due, "card", "cards")} to review`,
     early: (early) => ` and ${early} ${early === 1 ? "comes" : "come"} in early`,
     required: (required, all) =>
       required === all ? `; the next lesson depends on ${all === 1 ? "it" : "them"}` : `; the next lesson depends on ${required} of them`,
@@ -195,7 +197,7 @@ const en: typeof pt = {
     onlyExercise: "You have done every part; only the exercise is left.",
     lessonStarted: "You have done this lesson's exercise and haven't finished the lesson yet.",
     firstLesson: "It's the first lesson of the course in focus.",
-    nextLesson: (done, total) => `It's the next lesson of the course in focus; you have finished ${done} of ${total}.`,
+    nextLesson: (done, total) => `It's the next lesson of this course; you have finished ${done} of ${total}.`,
     notWritten: "The lesson is in the plan but hasn't been written yet.",
     fits: (remaining) => (remaining === 0 ? "That's all of today's cards." : remaining === 1 ? "The other card stays for later." : `The other ${remaining} cards stay for later.`),
     noFocus: "No course is in focus. The focus says where the next lesson comes from.",
@@ -252,6 +254,7 @@ const en: typeof pt = {
   oneAtATime: "Wait for the other lesson to be ready before preparing this one.",
   chooseTitle: "Choose what to study",
   finishedTitle: "You finished",
+  otherCourse: "Continue the one you already started:",
   firstTitle: "What do you want to learn?",
   yourStudies: "Your courses",
   learnLabel: "I want to learn…",

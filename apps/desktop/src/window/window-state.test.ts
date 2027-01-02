@@ -49,6 +49,15 @@ it("respeita o mínimo e traz a janela de volta para dentro da tela", () => {
   });
 });
 
+it("cabe na área útil menor que o mínimo, como em 150% de escala", () => {
+  const scaled = { x: 0, y: 0, width: 1280, height: 688 };
+  const narrow = { x: 0, y: 0, width: 911, height: 472 };
+  for (const area of [scaled, narrow]) {
+    const { bounds } = readWindowState(join(dir, "scaled.json"), [area], area);
+    expect(bounds).toMatchObject({ ...area, minWidth: Math.min(1024, area.width), minHeight: area.height });
+  }
+});
+
 it("abre com os padrões se faltar o arquivo ou os dados forem inválidos", () => {
   const file = join(dir, "invalid.json");
   const defaults = readWindowState(file, [primary], primary);

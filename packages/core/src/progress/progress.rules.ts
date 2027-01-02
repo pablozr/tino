@@ -1,4 +1,5 @@
 import type { LanguageValue as Language } from "../api/language.schema.ts";
+import type { Assessment } from "../assessment/assessment.types.ts";
 import type { CourseSummary } from "../course/course.types.ts";
 import type { LessonRef } from "../lesson/lesson.types.ts";
 import type { StepAnswersFile } from "../lesson/step-answers.types.ts";
@@ -87,9 +88,11 @@ export function courseIdleDays(courseId: string, p: Progress, today: string): nu
   return latest === null ? null : daysBetween(toLocalDate(new Date(latest)), today);
 }
 
-/** O instante mais recente entre a última mensagem da conversa do estudo e as aulas dele concluídas. */
-export function lastCourseActivity(courseId: string, lastMessageAt: string | undefined, p: Progress): string | null {
-  const completed = latestCompletion(courseId, p);
-  if (lastMessageAt === undefined) return completed;
-  return completed !== null && Date.parse(completed) > Date.parse(lastMessageAt) ? completed : lastMessageAt;
+/** O instante mais recente entre a última mensagem da conversa do estudo, as aulas dele concluídas e as respostas a exercícios e cartões dele. */
+export function lastCourseActivity(courseId: string, lastMessageAt: string | undefined, p: Progress, assessments: Assessment[]): string | null {
+  const answers = assessments.flatMap(({ item, answeredAt }) => (item.courseId === courseId ? [answeredAt] : []));
+  return [lastMessageAt, latestCompletion(courseId, p), ...answers].reduce<string | null>(
+    (latest, at) => (at && (latest === null || Date.parse(at) > Date.parse(latest)) ? at : latest),
+    null,
+  );
 }

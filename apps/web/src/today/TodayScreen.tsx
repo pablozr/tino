@@ -114,6 +114,7 @@ export function TodayScreen() {
               courses={courses}
               headingRef={heading}
               short={isShortened}
+              finished={focus && "lessonRef" in now && now.lessonRef.courseId !== focus.id ? focus.title : null}
               secondary={
                 <>
                   {!isShortened && now.kind === "revisit_lesson" ? <SkipRevisit step={now} onSkip={rereadMark} /> : null}

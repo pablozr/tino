@@ -172,6 +172,15 @@ describe("rotas", () => {
     expect(body.courses[0]?.lastActivityAt).toEqual(expect.any(String));
   });
 
+  it("GET /api/overview conta a resposta a um cartão como atividade do estudo", async () => {
+    const port = await boot();
+    const answeredAt = "2026-11-29T09:00:00.000Z";
+    const answer = { id: "a1", item: { target: "card", courseId: "exemplo", lessonId: "01-primeira", cardId: "c1" }, answer: { text: "resposta" }, answeredAt, elapsedMs: null, status: "pendente", score: null, option: null, criteria: [], gradedBy: null, gradedAt: null } as const;
+    await createFileVault({ root: vaultRoot }).saveAssessment({ ...answer, criteria: [] });
+    const body = overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json);
+    expect(body.courses[0]?.lastActivityAt).toBe(answeredAt);
+  });
+
   it("GET /api/overview conta em boardPending só o que falta decidir, sem as aulas", async () => {
     const port = await boot();
     const pending = async () => overviewResponseSchema.parse((await send(port, { path: "/api/overview" })).json).boardPending;

@@ -11,7 +11,7 @@ import type { WeakBase } from "../mastery/evidence.types.ts";
 import { emptyReviewState, newReviewCard, reviewCardKey } from "../review/review.rules.ts";
 import type { ReviewState } from "../review/review.types.ts";
 import type { Trail } from "../trail/trail.types.ts";
-import { nextStep, shortStep } from "./next-step.rules.ts";
+import { nextStep, shortStep, startedCourse } from "./next-step.rules.ts";
 import { nextStepSchema, shortStepSchema } from "./next-step.schema.ts";
 import type { NextStepInput } from "./next-step.types.ts";
 import type { ReviewItem, SessionItem, TodaySession } from "./session.types.ts";
@@ -69,7 +69,7 @@ const card = (cardId: string, score: number, confidence: Confidence, hour = 10):
   graded({ ...exercise(ref("01-a")), id: `${cardId}@${hour}`, item: { target: "card", ...ref("01-a"), cardId }, answeredAt: `2026-11-30T${hour}:00:00.000Z` }, score, confidence);
 
 function run(input: Partial<NextStepInput>) {
-  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), fragile: [], focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input });
+  const result = nextStep({ now, session: null, reviewState: emptyReviewState(), fragile: [], focus: null, other: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input });
   expect(nextStepSchema.parse(result)).toEqual(result);
   return result;
 }
@@ -279,11 +279,34 @@ describe("nextStep", () => {
     expect(withCards.now.kind).toBe("review");
     expect(withCards.then).toEqual(choose);
   });
+
+  it("com o curso terminado e outro já começado, continua o outro antes de escolher o rumo", () => {
+    const finished = { focus: focus(["01-a"]), progress: done("alfa/01-a", "beta/01-a"), other: sampleSummary("beta", ["01-a", "02-b", "03-c"]) };
+    const { now: step, then } = run(finished);
+    expect(step).toMatchObject({ kind: "start_lesson", lessonRef: ref("02-b", "beta"), courseTitle: "Curso beta", reason: { code: "next_lesson", done: 1, total: 3 } });
+    expect(then).toMatchObject({ kind: "choose_direction", reason: { code: "course_finished" } });
+  });
+});
+
+describe("startedCourse", () => {
+  const courses = ["beta", "gama", "delta"].map((id) => sampleSummary(id, ["01-a", "02-b"]));
+  const completed = (at: Record<string, string>): Progress => ({ version: 1, lessons: Object.fromEntries(Object.entries(at).map(([key, completedAt]) => [key, { completedAt }])) });
+
+  it("escolhe o de atividade mais recente, contando respostas", () => {
+    const progress = completed({ "beta/01-a": "2026-11-10T10:00:00.000Z", "gama/01-a": "2026-11-20T10:00:00.000Z" });
+    expect(startedCourse(courses, progress, [])?.id).toBe("gama");
+    expect(startedCourse(courses, progress, [exercise(ref("02-b", "beta"))])?.id).toBe("beta");
+  });
+
+  it("ignora o que não começou e o que já terminou", () => {
+    expect(startedCourse(courses, done(), [])).toBeNull();
+    expect(startedCourse(courses, done("beta/01-a", "beta/02-b"), [])).toBeNull();
+  });
 });
 
 describe("shortStep", () => {
   function short(minutes: number, input: Partial<NextStepInput>) {
-    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), fragile: [], focus: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input }, minutes);
+    const result = shortStep({ now, session: null, reviewState: emptyReviewState(), fragile: [], focus: null, other: null, progress: done(), assessments: [], weakBase: null, otherBases: [], trial: null, ...input }, minutes);
     expect(shortStepSchema.parse(result)).toEqual(result);
     return result;
   }
@@ -312,6 +335,7 @@ describe("shortStep", () => {
     expect(short(10, { focus: focus(["01-a", "02-b"]) })).toMatchObject({ kind: "start_lesson", lessonRef: ref("01-a"), minutes: 15 });
     expect(short(10, { focus: focus([], ["01-a"]) })).toMatchObject({ kind: "prepare_lesson", lessonRef: ref("01-a") });
     expect(short(10, {})).toMatchObject({ kind: "choose_direction", reason: { code: "no_focus" } });
+    expect(short(10, { focus: focus(["01-a"]), progress: done("alfa/01-a", "beta/01-a"), other: sampleSummary("beta", ["01-a", "02-b"]) })).toMatchObject({ kind: "start_lesson", lessonRef: ref("02-b", "beta") });
   });
 
   it("oferece os cartões só antecipados, que o próximo passo não cobra", () => {
