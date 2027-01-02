@@ -5,17 +5,15 @@ import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
-import type { createRunningWork } from "../queue/running-work.ts";
 import { answerFollowUp } from "../usecases/answer-follow-up.ts";
-import { prepareLesson } from "../usecases/prepare-lesson.ts";
+import type { createPreparations } from "../usecases/preparations.ts";
 import { readOutlineLessons } from "../usecases/read-outline-lessons.ts";
 import { submitExercise } from "../usecases/submit-exercise.ts";
 
-export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader: GraderPort; now: () => Date; preparations: ReturnType<typeof createRunningWork<LessonRef>>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
+export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader: GraderPort; now: () => Date; preparations: ReturnType<typeof createPreparations>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
   const { vault, preparations } = deps;
   const router = Router();
-  // A última falha de cada curso, para quem saiu da tela encontrá-la ao voltar. Some ao tentar de novo ou dispensar.
-  const failures = new Map<string, { ref: LessonRef; error: string }>();
+  const { failures } = preparations;
 
   router.get("/api/courses/:course/lessons/:lesson", async (req, res) => {
     const t = await serverMessagesFor(deps.language);
@@ -62,15 +60,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
   router.post("/api/courses/:course/lessons/:lesson/prepare", async (req, res) => {
     const t = await serverMessagesFor(deps.language);
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson }, t.invalidInput);
-    const ran = await preparations.run(ref.courseId, ref, async (signal) => {
-      failures.delete(ref.courseId);
-      try {
-        await prepareLesson(deps, ref, signal);
-      } catch (error) {
-        if (!signal.aborted && error instanceof HttpError && error.code === "upstream_failed") failures.set(ref.courseId, { ref, error: error.message });
-        throw error;
-      }
-    });
+    const ran = await preparations.write(ref);
     if (!ran) throw new HttpError(409, "conflict", t.lessonPreparing);
     res.status(204).end();
   });

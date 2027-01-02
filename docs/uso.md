@@ -130,7 +130,7 @@ Use **Rumo** quando não souber o que estudar. O Tino pesquisa na web o que pesa
 
 O resultado traz duas ou três direções, e só uma é para **Agora**. Cada uma mostra o que há a favor e contra, o que você já tem, o que falta, o teste e as fontes abertas na pesquisa. **Não se preocupe com** lista o que dá para ignorar. Uma direção marcada **Só observe** ainda não tem sinal suficiente e não pode ser escolhida.
 
-**Começar por aqui** cria o estudo com o plano, põe esse estudo em foco e prepara a aula 1. Nessa etapa o Claude recebe também o seu perfil, como em todo curso novo. Em seguida, logo abaixo da direção escolhida, o Tino sugere os dias de estudo: mude o que quiser e clique em **Confirmar e ir para Agora**. Se algo falhar no meio, **Continuar de onde parou** retoma sem criar outro estudo.
+**Começar por aqui** cria o estudo com o plano, põe esse estudo em foco e prepara a aula 1. Tudo isso continua se você recarregar a página. Nessa etapa o Claude recebe também o seu perfil, como em todo curso novo. Em seguida, logo abaixo da direção escolhida, o Tino sugere os dias de estudo: mude o que quiser e clique em **Confirmar e ir para Agora**. Se algo falhar no meio, **Continuar de onde parou** retoma sem criar outro estudo.
 
 A mesma tela tem outras partes:
 
@@ -146,6 +146,8 @@ Cada pesquisa fica em um arquivo da pasta `rumos/`, na pasta dos estudos. Se ela
 Use **Ctrl K** ou **Buscar** na barra lateral para achar um estudo, uma aula ou uma tela pelo nome.
 
 No **Estudo**, o caminho das aulas fica no centro e a conversa do curso ao lado. O botão **Conversa** recolhe e reabre a conversa; em janela estreita, **Aulas** e **Conversa** alternam o que aparece. Quando a aula aberta no caminho ainda não foi escrita, **Pedir aula** põe a mensagem pronta nessa conversa; envie para o orientador escrever a aula.
+
+Se o estudo não tem mapa de conceitos, **Montar o mapa** pede um ao orientador. A montagem continua se você mudar de tela ou recarregar a página. **Cancelar** para, e fechar o Tino também. Se falhar, a tela mostra o motivo e **Tentar de novo**.
 
 Cada aula do caminho diz em palavras o que as suas respostas já provaram:
 

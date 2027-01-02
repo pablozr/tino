@@ -94,7 +94,9 @@ export function createFakeTutor(deps: { vault: VaultPort; serialize: <T>(task: (
 
       return { ok: true, value: { rationale: "Sessão de teste: próxima aula.", items: [{ kind: "lesson", lessonRef: next.ref }] } };
     },
-    async buildConceptMap({ course, lessons }) {
+    async buildConceptMap({ course, lessons, signal }) {
+      for (let i = 0; i < 40 && !signal.aborted; i++) await pause();
+      if (signal.aborted) return { ok: false, error: { kind: "unknown", message: "Montagem interrompida." } };
       const targets = new Map(conceptMapTargets(course, lessons).map((t) => [t.id, t]));
       const outline: { id: string; concepts: { id: string; label: string; requires?: string[] }[] }[] = [];
       let previous: string | undefined;

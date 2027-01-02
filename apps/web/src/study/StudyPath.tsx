@@ -89,7 +89,7 @@ function Lessons({ course, courseText, onRequest }: Omit<StudyPathProps, "onWrit
     );
   return (
     <>
-      {data.mapped === "full" ? null : <MapNotice courseId={course.id} mapped={data.mapped} />}
+      {data.mapped === "full" ? null : <MapNotice key={course.id} courseId={course.id} mapped={data.mapped} server={data.build} />}
       <TrailPath
         trail={data}
         evidence={evidence}

@@ -23,13 +23,13 @@ function courseBrief({ title, whyNow, have, missing, experiment }: DirectionOpti
 
 /**
  * Registra a escolha, cria o curso do teste e põe em foco. Cada passo confere o que já existe, então repetir o pedido
- * retoma de onde parou; o id do curso sai da direção e da data, e por isso não duplica.
+ * retoma de onde parou; o id do curso sai da direção e da data, e por isso não duplica. Devolve o id do curso.
  */
 export async function chooseDirection(
   deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference },
   { name, directionId }: { name: string; directionId: string },
   signal: AbortSignal,
-): Promise<void> {
+): Promise<string> {
   const { vault, tutor, now, serialize } = deps;
   const language = await currentLanguage(deps.language);
   const t = serverMessages[language];
@@ -61,4 +61,5 @@ export async function chooseDirection(
     const focused = await focusCourse(vault, courseId);
     if (!focused.ok) throw new HttpError(409, "conflict", t.planUnreadable);
   });
+  return courseId;
 }

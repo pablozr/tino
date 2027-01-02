@@ -8,9 +8,10 @@ import type { createRunningWork } from "../queue/running-work.ts";
 import { chooseDirection } from "../usecases/choose-direction.ts";
 import { closeTrial } from "../usecases/close-trial.ts";
 import { buildDirectionsView } from "../usecases/direction-view.ts";
+import type { createPreparations } from "../usecases/preparations.ts";
 import { researchDirection } from "../usecases/research-direction.ts";
 
-export function directionRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; runs: ReturnType<typeof createRunningWork<DirectionTask>>; serialize: <T>(task: () => Promise<T>) => Promise<T>; language?: LanguagePreference }): Router {
+export function directionRoutes(deps: { vault: VaultPort; tutor: TutorPort; now: () => Date; runs: ReturnType<typeof createRunningWork<DirectionTask>>; preparations: ReturnType<typeof createPreparations>; serialize: <T>(task: () => Promise<T>) => Promise<T>; log: (err: unknown) => void; language?: LanguagePreference }): Router {
   const router = Router();
   // A última falha, para quem saiu da tela encontrá-la ao voltar. Some ao tentar de novo ou dispensar.
   let failure: { task: DirectionTask; error: string } | null = null;
@@ -44,7 +45,13 @@ export function directionRoutes(deps: { vault: VaultPort; tutor: TutorPort; now:
     const t = await serverMessagesFor(deps.language);
     const name = parseInput(directionNameSchema, req.params.name, t.invalidInput);
     const { directionId } = parseInput(chooseDirectionRequestSchema, req.body, t.invalidInput);
-    await once(t.directionBusy, { kind: "choose", name, directionId }, (signal) => chooseDirection(deps, { name, directionId }, signal));
+    await once(t.directionBusy, { kind: "choose", name, directionId }, async (signal) => {
+      const courseId = await chooseDirection(deps, { name, directionId }, signal);
+      const course = (await deps.vault.listCourses(courseId)).courses[0];
+      const first = course?.lessons.length === 0 ? course.planned[0] : undefined;
+      // A aula 1 começa aqui, e não na tela, que pode ter recarregado. Começa antes da resposta, para quem perguntar já a ver.
+      if (first && !signal.aborted) void deps.preparations.write({ courseId, lessonId: first.id }).catch(deps.log);
+    });
     res.status(204).end();
   });
 
