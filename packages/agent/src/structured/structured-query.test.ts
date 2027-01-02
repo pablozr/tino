@@ -281,6 +281,16 @@ describe("reparo por campo", () => {
     expect(lost.received).toHaveLength(2);
   });
 
+  it("no fim do prazo ignora a saída que o Claude Code não conseguiu ler e usa a anterior", async () => {
+    const unparsed = rawToolUse("StructuredOutput", { __unparsedToolInput: { raw: '{"title": "Fil', len: 15045 } }, "s2");
+    const saved = createFakeQuery([[rawToolUse("StructuredOutput", bad, "s1"), unparsed, { hang: true }], [resultMessage({ structured: { campo_1: "curta" } })]]);
+    expect(await start(saved, { timeoutMs: 50 }).promise).toEqual({ ok: true, value: fixed });
+
+    const lost = createFakeQuery([[unparsed, { hang: true }]]);
+    expect(await start(lost, { timeoutMs: 50 }).promise).toMatchObject({ ok: false, error: { kind: "timeout" } });
+    expect(lost.calls).toHaveLength(1);
+  });
+
   it("cancelar com um rascunho já enviado não entrega nada", async () => {
     const fake = createFakeQuery([[rawToolUse("StructuredOutput", fixed, "s1"), { hang: true }]]);
     const controller = new AbortController();

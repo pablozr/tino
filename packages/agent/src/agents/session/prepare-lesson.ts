@@ -16,7 +16,8 @@ async function askAuthor(deps: AgentDeps, signal: AbortSignalLike, write: (ctx: 
     // O resultado do autor é um texto para o modelo; o tipo da falha só sai no registro da execução.
     onRun: (record) => {
       // Depois de um estouro ainda há a correção por campo; se ela também falhar, o que o aluno precisa saber é do tempo.
-      if (kind !== "timeout") kind = record.errorKind ?? "unknown";
+      // As rodadas do autor sem web só acabam por saída recusada: não é limite de uso nem cobrança.
+      if (kind !== "timeout") kind = record.resultSubtype === "error_max_turns" ? "invalid" : (record.errorKind ?? "unknown");
       deps.onRun(record);
     },
     signal,

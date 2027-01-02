@@ -38,6 +38,9 @@ const isRedirectNotice = (text: string) => text.trimStart().startsWith("REDIRECT
 const PATCH_BUDGET_SHARE = 0.15;
 const PATCH_TIME_SHARE = 1 / 3;
 
+/** O que o Claude Code entrega quando o modelo escreveu um JSON quebrado: só o começo do texto, sem nada a aproveitar. */
+const unparsedInputSchema = z.object({ __unparsedToolInput: z.unknown() });
+
 const TIMED_OUT = "A chamada ao modelo passou do tempo limite.";
 
 const problemLine = (problem: string | Issue) => (typeof problem === "string" ? problem : problem.path ? `- ${problem.path}: ${problem.message}` : `- ${problem.message}`);
@@ -118,7 +121,7 @@ export async function runStructuredQuery<T, R = T>(input: StructuredQueryInput<T
             if (message.kind === "assistant") {
               for (const block of message.blocks) {
                 if (block.kind !== "tool-call") continue;
-                if (block.name === "StructuredOutput") lastDraft = block.input;
+                if (block.name === "StructuredOutput" && !unparsedInputSchema.safeParse(block.input).success) lastDraft = block.input;
                 if (block.name !== "WebFetch") continue;
                 const fetched = fetchInputSchema.safeParse(block.input);
                 if (fetched.success) pendingFetches.set(block.id, fetched.data.url);
