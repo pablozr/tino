@@ -29,10 +29,9 @@ import { serverStartup } from "./window/server-startup";
 import { beforeApiRequest } from "./window/write-requests";
 
 const config = loadDesktopConfig(process.argv, process.env, app.isPackaged);
-if (config.ok && "smokeDir" in config.value && config.value.smokeDir) {
-  const userData = join(config.value.smokeDir, "electron");
-  mkdirSync(userData, { recursive: true });
-  app.setPath("userData", userData);
+if (config.ok && config.value.userDataDir) {
+  mkdirSync(config.value.userDataDir, { recursive: true });
+  app.setPath("userData", config.value.userDataDir);
 }
 if (!config.ok) {
   console.error(`configuração inválida:\n${config.message}`);

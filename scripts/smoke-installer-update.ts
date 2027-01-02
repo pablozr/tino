@@ -148,6 +148,7 @@ function startApp() {
     "--log-dir", join(testDir, "logs"),
     "--index-file", join(testDir, "index.sqlite"),
     "--engine-preference-dir", join(testDir, "preference"),
+    `--user-data-dir=${join(testDir, "electron")}`,
   ], {
     cwd: testDir,
     env: { ...process.env, APPDATA: profile, LOCALAPPDATA: profile, TINO_UPDATE_SMOKE: "1" },

@@ -40,3 +40,10 @@ test("o ensaio do zip portátil abre o app só com pastas temporárias", () => {
   assert.match(smoke, /const profile = join\(dir, "profile"\);/);
   assert.match(smoke, /`--user-data-dir=\$\{join\(profile, "electron"\)\}`/);
 });
+
+test("os ensaios do app instalado abrem o app com perfil temporário", () => {
+  const language = readFileSync(join(root, "scripts", "smoke-update-language.ts"), "utf8");
+  assert.match(language, /`--user-data-dir=\$\{join\(caseDir, "electron"\)\}`/);
+  const installer = readFileSync(join(root, "scripts", "smoke-installer-update.ts"), "utf8");
+  assert.match(installer, /`--user-data-dir=\$\{join\(testDir, "electron"\)\}`/);
+});
