@@ -71,6 +71,22 @@ describe("researchDirection", () => {
     expect(await ask()).toEqual({ ok: false, error: { kind: "invalid", message: tutorErrorMessage("invalid") } });
   });
 
+  it("no último conserto, tira só o item ruim de ignorar e aproveita a pesquisa", async () => {
+    const good = { title: "Bom", why: "A página só opina.", url: URLS[1]! };
+    const bad = { ...research, ignore: [{ title: "X", why: "17% não usam", url: URLS[0]! }, good] };
+    const { ask } = setup([[...fetches(URLS), resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    expect(await ask()).toEqual({ ok: true, value: { ...research, ignore: [good] } });
+  });
+
+  it("registra por que recusou a pesquisa", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bad = withNow([sourceSample(1, { claim: "Só 31% usam." }), sourceSample(2)]);
+    const { ask } = setup([[...fetches(URLS), resultMessage({ structured: bad })], [resultMessage({ structured: bad })]]);
+    expect((await ask()).ok).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("o número 31% não está na leitura"));
+    warn.mockRestore();
+  });
+
   it("recebe o rumo anterior só ao rever", async () => {
     const previous = { ...directionFileSample({ date: "2026-10-01", chosen: { directionId: "dados", at: "2026-10-01T10:00:00Z", courseId: "dados-2026-10-01" } }), name: "2026-10-01-a" };
     const { ask, fake } = setup([[...fetches(URLS), resultMessage({ structured: research })]]);
