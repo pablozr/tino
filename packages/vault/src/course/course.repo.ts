@@ -16,6 +16,8 @@ function byKey<T>(key: (item: T) => string): (a: T, b: T) => number {
 export function createCourseRepo(root: string, book: IssueBook, log: (message: string) => void = console.warn) {
   // Cada escrita invalida as leituras em andamento: elas só mexem no book se nenhuma escrita aconteceu desde que começaram.
   let writeEpoch = 0;
+  // Cursos com o COURSE.md sendo gravado: a pasta já aparece antes do arquivo, e isso não é um problema.
+  const writing = new Set<string>();
   const parseCache = new Map<string, { mtimeMs: number; size: number; result: Result<Course | Lesson> }>();
 
   /** Lê e parseia um arquivo, reaproveitando o resultado enquanto mtime e tamanho não mudam. `null` = arquivo ausente. */
@@ -114,6 +116,7 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
       dirs.map(async (dir): Promise<CourseSummary | null> => {
         const course = await readCourse(dir.name);
         if (!course.ok) {
+          if (writing.has(dir.name) && !vaultPathInfo(root, courseFile(root, dir.name), "file")) return null;
           const path = course.error.path ?? `cursos/${dir.name}`;
           issues.push({ path, message: course.error.message });
           return null;
@@ -132,8 +135,13 @@ export function createCourseRepo(root: string, book: IssueBook, log: (message: s
     writeEpoch++;
     const file = courseFile(root, course.id);
     parseCache.delete(file);
-    await keepUnreadable(root, file, (text) => parseCourseMarkdown(course.id, text));
-    await writeFileAtomic(root, file, formatCourseMarkdown(course));
+    writing.add(course.id);
+    try {
+      await keepUnreadable(root, file, (text) => parseCourseMarkdown(course.id, text));
+      await writeFileAtomic(root, file, formatCourseMarkdown(course));
+    } finally {
+      writing.delete(course.id);
+    }
     book.clear(relativeToRoot(root, file));
   }
 
