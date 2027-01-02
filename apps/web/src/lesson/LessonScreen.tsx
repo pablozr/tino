@@ -1,3 +1,4 @@
+import { isFragile } from "@tino/core/lesson/step-answers.schema.ts";
 import { REVIEW_SCORE } from "@tino/core/review/review.schema.ts";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { ApiError } from "../api/client.ts";
@@ -23,7 +24,7 @@ import { FragileSteps, LessonSteps } from "./LessonSteps.tsx";
 import { lessonMessages } from "./messages.ts";
 import { lessonOutline, stepAnchor } from "./outline.ts";
 import { markRevisited } from "./revisit.ts";
-import { currentProgress, isFragile, openSteps, releaseAll, stepsDone } from "./step-progress.ts";
+import { openSteps, releaseAll, stepsDone } from "./step-progress.ts";
 import { nextPendingHref, stepHref, stepIndex } from "./steps.ts";
 import { useCompleteLesson } from "./useCompleteLesson.ts";
 import { useLesson } from "./useLesson.ts";
@@ -34,7 +35,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const lessonQuery = useLesson(courseId, lessonId);
   const { today } = useToday();
   const complete = useCompleteLesson();
-  const stepProgress = useStepProgress({ courseId, lessonId });
+  const stepProgress = useStepProgress({ courseId, lessonId }, lessonQuery.data);
 
   const items = fromToday ? (today.data?.session?.items ?? []) : [];
   const ref = { courseId, lessonId };
@@ -79,7 +80,7 @@ export function LessonScreen({ courseId, lessonId, fromToday }: { courseId: stri
   const revealed = data.exerciseResult !== null && !questionOpen;
   const steps = lesson.steps ?? [];
   const released = data.exerciseResult !== null || data.completedAt !== null;
-  const current = currentProgress(steps, stepProgress.saved);
+  const current = stepProgress.progress;
   const progress = released ? releaseAll(steps, current) : current;
   const open = openSteps(steps, progress);
   const finished = stepsDone(steps, progress);

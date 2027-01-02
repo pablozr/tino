@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { renderAssessmentsSection } from "@tino/core";
-import type { Assessment, Confidence } from "@tino/core";
+import { askedIn, renderAssessmentsSection } from "@tino/core";
+import type { Assessment, Confidence, LessonStep, StepAnswers, StepAnswersFile } from "@tino/core";
+import { sampleSteps } from "../../../core/src/lesson/lesson.test-data.ts";
 import { createTestContext, largeStudyCatalog, sampleCards, sampleCourse, sampleLesson } from "../testing/tool-test-data.ts";
 import { readLessonTool } from "./read-lesson.tool.ts";
 import { readStateTool } from "./read-state.tool.ts";
@@ -350,25 +351,95 @@ describe("read_lesson", () => {
     expect((await readLessonTool.call({ ...ref, section: "exercise" }, ctx)).text).toContain("Situação no app: já enviado");
   });
 
-  it("mostra os passos sem dizer qual opção é a certa, até o gabarito ser pedido", async () => {
-    const check = {
-      question: "E se a chave mudar?",
-      options: [
-        { text: "Cobra de novo", correct: true },
-        { text: "Ignora", correct: false, repair: "Chave nova nunca foi vista." },
-        { text: "Falha", correct: false, repair: "A gravação aceita." },
-      ],
-      why: "A chave nasce com a compra.",
+  describe("passos", () => {
+    const steps = sampleSteps();
+    const withSteps = { ...seed, lessons: [{ courseId: ref.courseId, lesson: sampleLesson({ steps }) }] };
+    const [first, second] = steps as [LessonStep, LessonStep];
+    const store = (answers: Record<string, StepAnswers & { asked?: string }>): StepAnswersFile => ({
+      version: 1,
+      lessons: { "backend/01-filas": Object.fromEntries(steps.flatMap((step) => (answers[step.id] ? [[step.id, { asked: askedIn(step), at: { check: "2026-11-30T09:00:00.000Z" }, ...answers[step.id] }]] : []))) },
+    });
+    const read = async (ctx: ReturnType<typeof createTestContext>["ctx"], includeAnswers = true) => {
+      const out = [];
+      for (let offset: number | null = 0; offset !== null; ) {
+        const { text } = await readLessonTool.call({ ...ref, section: "steps", includeAnswers, offset }, ctx);
+        out.push(text);
+        offset = Number(/use offset: (\d+)/.exec(text)?.[1] ?? 0) || null;
+      }
+      return out.join("\n");
     };
-    const steps = [{ id: "chave", title: "A chave", text: "A chave dá memória ao consumidor.", check, secondCase: check }];
-    const { ctx } = createTestContext({ seed: { ...seed, lessons: [{ courseId: ref.courseId, lesson: sampleLesson({ steps }) }] } });
-    const open = await readLessonTool.call({ ...ref, section: "steps" }, ctx);
-    expect(open.text).toContain("A chave dá memória ao consumidor.");
-    expect(open.text).toContain("Cobra de novo");
-    expect(open.text).not.toMatch(/correct|repair|why|nunca foi vista|nasce com a compra/);
-    const answers = await readLessonTool.call({ ...ref, section: "steps", includeAnswers: true }, ctx);
-    expect(answers.text).toContain("Chave nova nunca foi vista.");
-    expect(await readLessonTool.call({ ...ref, section: "steps" }, createTestContext({ seed }).ctx)).toMatchObject({ ok: false, code: "not_found" });
+    const repair = first.check.options[0]!.repair!;
+
+    it("sem resposta, não entrega o gabarito nem quando ele é pedido", async () => {
+      const { ctx } = createTestContext({ seed: withSteps });
+      for (const includeAnswers of [false, true]) {
+        const out = await read(ctx, includeAnswers);
+        expect(out).toContain(first.text.split("\n")[0]);
+        expect(out).toContain(first.check.options[1]!.text);
+        expect(out).not.toMatch(/"correct"|"repair"|"why"/);
+        expect(out).toContain(`Situação no app: ainda não enviado: ${first.id}, ${second.id}`);
+      }
+      expect(await readLessonTool.call({ ...ref, section: "steps" }, createTestContext({ seed }).ctx)).toMatchObject({ ok: false, code: "not_found" });
+    });
+
+    it("libera só o passo respondido; quem errou a checagem ainda deve o segundo caso", async () => {
+      const { ctx } = createTestContext({ seed: withSteps });
+      await ctx.vault.writeStepAnswers(store({ [first.id]: { prediction: 1, check: 1 } }));
+      expect(await read(ctx)).not.toContain(repair);
+
+      await ctx.vault.writeStepAnswers(store({ [first.id]: { prediction: 1, check: 1, second: 1 } }));
+      const out = await read(ctx);
+      expect(out).toContain(repair);
+      expect(out).not.toContain(second.check.why);
+      expect(out).toContain(`ainda não enviado: ${second.id}`);
+      expect(await read(ctx, false)).not.toContain(repair);
+    });
+
+    it("resposta a uma pergunta que a aula já trocou não libera a nova", async () => {
+      const { ctx } = createTestContext({ seed: withSteps });
+      await ctx.vault.writeStepAnswers(store({ [second.id]: { check: 1, asked: "pergunta antiga" } }));
+      expect(await read(ctx)).not.toContain(second.check.why);
+    });
+
+    it("cofre antigo: com o exercício enviado, ou a aula concluída, libera tudo", async () => {
+      const answered = createTestContext({ seed: withSteps }).ctx;
+      await answered.vault.saveAssessment(sent({ target: "exercise", ...ref }));
+      expect(await read(answered)).toContain(repair);
+      const completed = createTestContext({ seed: withSteps }).ctx;
+      await completed.vault.writeProgress({ version: 1, lessons: { "backend/01-filas": { completedAt: "2026-11-30T09:00:00.000Z" } } });
+      expect(await read(completed)).toContain(repair);
+    });
+
+    it("diz em uma linha por passo o que o aluno respondeu e errou, aqui e no estado do estudo", async () => {
+      const { ctx } = createTestContext({ seed: withSteps });
+      expect((await readStateTool.call({}, ctx)).text).not.toContain("Passos respondidos");
+      await ctx.vault.writeStepAnswers(store({ [first.id]: { prediction: 2, check: 1, second: 2 }, [second.id]: { check: 1 } }));
+      const fragile = `errou a checagem (marcou "A fila reentrega") e o segundo caso (marcou "Um e-mail, sempre"): frágil; palpite "Descarta a mensagem"`;
+      const out = (await readLessonTool.call({ ...ref, section: "steps" }, ctx)).text;
+      expect(out).toContain(`\n- ${first.id}: ${fragile}\n- ${second.id}: acertou a checagem de primeira\n`);
+      for (const args of [{}, { courseId: "backend" }]) {
+        const state = (await readStateTool.call(args, ctx)).text;
+        expect(state).toContain(`- backend/01-filas, passo "${first.title}": ${fragile}`);
+        expect(state).toContain(`- backend/01-filas, passo "${second.title}": acertou a checagem de primeira`);
+      }
+    });
+
+    it("o estado do estudo mostra no máximo seis passos e deixa de fora estudo arquivado", async () => {
+      const ids = ["01-filas", "02-topicos", "03-chaves", "04-limites"];
+      const { ctx } = createTestContext({ seed: { ...seed, lessons: ids.map((id) => ({ courseId: "backend", lesson: sampleLesson({ id, steps }) })) } });
+      const at = (day: number) => ({ check: `2026-11-${10 + day}T09:00:00.000Z` });
+      await ctx.vault.writeStepAnswers({
+        version: 1,
+        lessons: Object.fromEntries(ids.map((id, day) => [`backend/${id}`, Object.fromEntries(steps.map((step) => [step.id, { asked: askedIn(step), prediction: "skipped" as const, check: 1 as const, at: at(day) }]))])),
+      });
+      const lines = async () => (await readStateTool.call({}, ctx)).text.split("\n").filter((line) => /^- backend\/\d\d-\S+, passo/.test(line));
+      const shown = await lines();
+      expect(shown).toHaveLength(6);
+      expect(shown[0]).toContain("backend/04-limites");
+      expect(shown.join()).not.toContain("backend/01-filas");
+      await ctx.vault.writeStudies({ version: 1, archived: ["backend"] });
+      expect(await lines()).toEqual([]);
+    });
   });
 
   it("só entrega o segundo caso do cartão depois de o aluno respondê-lo", async () => {

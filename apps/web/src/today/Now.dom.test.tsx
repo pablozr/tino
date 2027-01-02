@@ -9,7 +9,8 @@ import { queryKeys } from "../api/query-keys.ts";
 import { LanguageContext } from "../language/language.ts";
 import { trialClosing } from "../direction/direction.test-data.ts";
 import { markRevisited } from "../lesson/revisit.ts";
-import { askedIn, saveProgress } from "../lesson/step-progress.ts";
+import { askedIn } from "@tino/core/lesson/step-answers.schema.ts";
+import { saveProgress } from "../lesson/step-progress.ts";
 import { resetPreparation } from "./preparation.ts";
 import { TodayScreen } from "./TodayScreen.tsx";
 
@@ -90,6 +91,8 @@ beforeEach(() => {
       if (preparation === undefined) throw new TypeError("fetch failed");
       return Response.json({ preparation });
     }
+    // A leitura da aula, para dizer em que parte ela está, não é pedido da pessoa.
+    if (!init?.method && /^\/api\/courses\/[^/]+\/lessons\/[^/]+$/.test(path)) return answer(path);
     calls.push({ method: init?.method ?? "GET", path, body: init?.body ? JSON.parse(String(init.body)) : null, signal: init?.signal });
     return answer(path);
   });
@@ -580,10 +583,11 @@ describe("aula em partes", () => {
     expect(host.textContent).toContain("Você já fez todas as partes; falta o exercício.");
   });
 
-  it("sem progresso, nem busca a aula", async () => {
+  it("respondida noutro navegador, continua de onde o cofre diz", async () => {
+    answer = (path) => Response.json(path.includes("/lessons/") ? { ...lessonData, stepAnswers: { um: { check: 1 } } } : { ...today });
     await open(steps.start);
     await settle();
-    expect(calls).toEqual([]);
+    expect(title()).toBe("Continuar a aula 03, parte 2 de 2: Consenso");
   });
 
   it.each([[0, "Faça só a parte 1 de 2; o resto"], [1, "Faça só a parte 2 de 2; o resto"], [2, "faça só o exercício"]])("com 10 minutos e %i partes feitas, diz qual fazer", async (count, expected) => {

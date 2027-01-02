@@ -171,6 +171,8 @@ O que você digitou e ainda não enviou continua na tela se você recarregar a p
 
 Recarregar a página não interrompe a resposta: ela continua aparecendo na conversa. Se o Tino fechar antes de o orientador responder, a pergunta continua na conversa com **Ficou sem resposta.** e **Tentar de novo**. Nada é enviado sozinho.
 
+O que você marca em cada passo fica na pasta de dados. A aula continua de onde você parou em qualquer navegador ou no aplicativo, e o Tino sabe em que passo você errou quando você conversa com ele. Vale a primeira resposta, e nada disso conta como nota.
+
 No fim de uma aula em passos, **Para rever** lista as partes em que você errou os dois casos. Clique no nome para voltar à parte.
 
 O arquivo de cada aula fica na pasta do estudo, em `cursos/<estudo>/NN-titulo.md`.

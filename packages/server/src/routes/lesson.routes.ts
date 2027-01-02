@@ -1,11 +1,12 @@
 import type { LanguagePreference } from "@tino/core";
-import { exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, resumedMistake, revealRubric, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
+import { answerStepRequestSchema, currentProgress, exerciseAssessment, followUpRequestSchema, lessonRefKey, lessonRefSchema, optionOrder, resumedMistake, revealRubric, stepAnswersSchema, stepOptionOrders, submitExerciseRequestSchema, toPublicLesson } from "@tino/core";
 import type { GraderPort, LessonRef, LessonResponse, PreparationResponse, TutorPort, VaultPort } from "@tino/core";
 import { Router } from "express";
 import { HttpError } from "../http/http-error.ts";
 import { parseInput } from "../http/parse-input.ts";
 import { serverMessagesFor } from "../messages.ts";
 import { answerFollowUp } from "../usecases/answer-follow-up.ts";
+import { recordStepAnswer } from "../usecases/answer-step.ts";
 import type { createPreparations } from "../usecases/preparations.ts";
 import { readOutlineLessons } from "../usecases/read-outline-lessons.ts";
 import { submitExercise } from "../usecases/submit-exercise.ts";
@@ -18,10 +19,11 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
   router.get("/api/courses/:course/lessons/:lesson", async (req, res) => {
     const t = await serverMessagesFor(deps.language);
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson }, t.invalidInput);
-    const [lesson, course, progress, assessments] = await Promise.all([vault.readLesson(ref), vault.readCourse(ref.courseId), vault.readProgress(), vault.listAssessments()]);
+    const [lesson, course, progress, assessments, steps] = await Promise.all([vault.readLesson(ref), vault.readCourse(ref.courseId), vault.readProgress(), vault.listAssessments(), vault.readStepAnswers()]);
     if (!lesson.ok) throw new HttpError(404, "not_found", t.lessonNotFound(`${ref.courseId}/${ref.lessonId}`));
     const answered = exerciseAssessment(assessments, ref);
     const { exercise } = lesson.value;
+    const stepAnswers = Object.entries(currentProgress(lesson.value.steps ?? [], steps.lessons[lessonRefKey(ref)] ?? {})).map(([id, stored]) => [id, stepAnswersSchema.parse(stored)] as const);
     const lessons = course.ok ? [...(await readOutlineLessons(vault, course.value)).values()] : [];
     const resumed = resumedMistake({ ...ref, lessons, assessments, now: deps.now() });
     const body: LessonResponse = {
@@ -33,6 +35,7 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
       completedAt: progress.lessons[lessonRefKey(ref)]?.completedAt ?? null,
       exerciseResult: answered === undefined ? null : { assessment: answered, rubric: revealRubric(lesson.value) },
       ...(lesson.value.steps && { stepOrders: stepOptionOrders(lesson.value.steps, lessonRefKey(ref)) }),
+      ...(stepAnswers.length > 0 && { stepAnswers: Object.fromEntries(stepAnswers) }),
       // Calculada aqui porque a régua pode citar a ordem, e a tela não pode vê-la antes da resposta.
       ...(exercise.options && { optionOrder: optionOrder({ ...exercise, options: exercise.options }, `${lessonRefKey(ref)}#exercise`) }),
       ...(resumed && { resumes: { lessonId: resumed.lessonId, ...(answered && { label: resumed.label }) } }),
@@ -46,6 +49,13 @@ export function lessonRoutes(deps: { vault: VaultPort; tutor: TutorPort; grader:
     const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson }, t.invalidInput);
     const body = parseInput(submitExerciseRequestSchema, req.body ?? {}, t.invalidInput);
     res.json(await submitExercise(deps, ref, body));
+  });
+
+  router.post("/api/courses/:course/lessons/:lesson/steps", async (req, res) => {
+    const t = await serverMessagesFor(deps.language);
+    const ref = parseInput(lessonRefSchema, { courseId: req.params.course, lessonId: req.params.lesson }, t.invalidInput);
+    const body = parseInput(answerStepRequestSchema, req.body ?? {}, t.invalidInput);
+    res.json(await recordStepAnswer(deps, ref, body));
   });
 
   // Só a segunda resposta (ou o pulo) da pergunta sobre o raciocínio; a nota fica com a primeira tentativa.

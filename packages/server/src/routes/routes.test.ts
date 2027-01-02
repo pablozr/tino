@@ -1,4 +1,5 @@
 import {
+  askedIn,
   answerCardResponseSchema,
   assessmentId,
   boardResponseSchema,
@@ -355,6 +356,25 @@ describe("rotas", () => {
     expect(Object.keys(first ?? {})).toEqual(sampleSteps().map((step) => step.id));
     expect(await orders("03-passos")).toEqual(first);
     expect(await orders("01-primeira")).toBeUndefined();
+  });
+
+  it("POST .../steps recusa opção fora do intervalo; a resposta volta no GET da aula até a pergunta mudar", async () => {
+    const port = await boot();
+    const path = "/api/courses/exemplo/lessons/03-passos";
+    const file = join(vaultRoot, "cursos/exemplo/03-passos.md");
+    const step = sampleSteps()[1]!;
+    await writeFile(file, formatLessonMarkdown(sampleLesson({ id: "03-passos", steps: [step] })));
+    const answer = (move: unknown) => send(port, { method: "POST", path: `${path}/steps`, headers: json, body: JSON.stringify({ stepId: step.id, asked: askedIn(step), move }) });
+    const saved = async () => lessonResponseSchema.parse((await send(port, { path })).json).stepAnswers;
+
+    for (const option of [0, 4, 1.5, "1"]) expect((await answer({ kind: "check", option })).status).toBe(400);
+    expect(await saved()).toBeUndefined();
+
+    expect((await answer({ kind: "check", option: 2 })).json).toEqual({ check: 2 });
+    expect(await saved()).toEqual({ [step.id]: { check: 2 } });
+
+    await writeFile(file, formatLessonMarkdown(sampleLesson({ id: "03-passos", steps: [{ ...step, check: { ...step.check, question: "Outra pergunta?" } }] })));
+    expect(await saved()).toBeUndefined();
   });
 
   it("a aula manda a ordem das opções, a mesma ao recarregar, e a correção segue o número original", async () => {

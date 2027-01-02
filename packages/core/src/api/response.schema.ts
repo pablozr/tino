@@ -7,6 +7,7 @@ import { courseSummarySchema } from "../course/course.schema.ts";
 import { indexStatusSchema } from "../index/index.schema.ts";
 import { learningChangesSchema } from "../mastery/learning-change.schema.ts";
 import { lessonIdSchema, lessonRefSchema, publicLessonSchema, rubricSchema } from "../lesson/lesson.schema.ts";
+import { stepAnswersSchema } from "../lesson/step-answers.schema.ts";
 import { recurringMistakeSchema } from "../mistake/recurring-mistake.schema.ts";
 import { savedItemSchema } from "../saved/saved.schema.ts";
 import { vaultIssueSchema, vaultTopicSchema } from "../ports/vault.schema.ts";
@@ -190,11 +191,16 @@ export const lessonResponseSchema = z.object({
   stepOrders: z
     .record(z.string(), z.object({ prediction: optionOrderSchema.optional(), check: optionOrderSchema, second: optionOrderSchema }))
     .optional(),
+  /** Por passo: o que já foi respondido às perguntas que a aula faz agora. Só vem se houver alguma. */
+  stepAnswers: z.record(z.string(), stepAnswersSchema).optional(),
   /** Ordem em que as opções do exercício aparecem, pelo número original de cada uma (optionOrder). */
   optionOrder: z.array(z.number().int().min(1)).optional(),
   /** O erro de uma aula anterior que esta retoma. O nome dele entrega a opção errada, então só vem depois da resposta. */
   resumes: z.object({ lessonId: lessonIdSchema, label: z.string().optional() }).optional(),
 });
+
+/** POST /api/courses/:c/lessons/:l/steps: as respostas do passo que ficaram valendo. */
+export const answerStepResponseSchema = stepAnswersSchema;
 
 /** POST /api/courses/:c/lessons/:l/exercise/follow-up: mesma forma do envio do exercício. */
 export const followUpResponseSchema = submitExerciseResponseSchema;

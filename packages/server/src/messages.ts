@@ -51,6 +51,9 @@ const pt = {
   exerciseNotAnswered: "O exercício desta aula ainda não foi respondido.",
   exerciseOptionOutOfRange: "Opção fora do intervalo do exercício.",
   exerciseOptionMissing: "Escolha uma opção do exercício antes de enviar.",
+  stepNotFound: "Passo não encontrado nesta aula.",
+  stepChanged: "Este passo mudou. Reabra a aula para responder à pergunta nova.",
+  stepOutOfTurn: "Esta pergunta do passo não está aberta.",
   reviewNotInTodaySession: "Esta revisão não está na sessão de hoje.",
   tutorFailedMidResponse: "O orientador falhou no meio da resposta.",
   notices: {
@@ -115,6 +118,9 @@ const en: typeof pt = {
   exerciseNotAnswered: "This lesson's exercise has not been answered yet.",
   exerciseOptionOutOfRange: "Option outside the exercise's range.",
   exerciseOptionMissing: "Choose one of the exercise's options before sending.",
+  stepNotFound: "Step not found in this lesson.",
+  stepChanged: "This step has changed. Reopen the lesson to answer the new question.",
+  stepOutOfTurn: "This question of the step is not open.",
   reviewNotInTodaySession: "This review is not in today's session.",
   tutorFailedMidResponse: "The tutor failed in the middle of the response.",
   notices: {
